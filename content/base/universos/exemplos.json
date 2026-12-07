@@ -189,7 +189,8 @@
 			],
 			"dano_por_segundo": {
 				"tipo": "fogo",
-				"valor": 9
+				"valor": 9,
+				"penetracao": 0.6
 			},
 			"max_pilhas": 3,
 			"empilhamento": "renovar",
@@ -288,7 +289,8 @@
 			],
 			"dano_por_segundo": {
 				"tipo": "impacto",
-				"valor": 14
+				"valor": 14,
+				"penetracao": 0.5
 			}
 		}
 	}

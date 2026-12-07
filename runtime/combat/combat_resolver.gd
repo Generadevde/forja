@@ -33,13 +33,15 @@ func resist_key() -> String:
 	return str(rule("propriedade_resistencia", "resistencia"))
 
 
-func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause: String) -> float:
+## penetration (0–1): fração da resistência ignorada (ex.: estados como queimando).
+func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause: String, penetration: float = 0.0) -> float:
 	if t == null or amount <= 0.0 or t.state == "morto":
 		return 0.0
 	var ik := integrity_key()
 	if not t.props.has(ik):
 		return 0.0
 	var resist := maxf(0.0, t.props.num(resist_key())) if t.props.has(resist_key()) else 0.0
+	resist *= 1.0 - clampf(penetration, 0.0, 1.0)
 	var k := float(rule("dano.k_resistencia", 100.0))
 	var dealt := amount * k / (k + resist)
 	var applied := -t.props.add_base(ik, -dealt)

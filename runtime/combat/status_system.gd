@@ -94,7 +94,7 @@ func tick(t: EntityState, dt: float) -> void:
 			if st.acumulado >= 1.0:
 				var amount: float = floorf(st.acumulado)
 				st.acumulado -= amount
-				world.combat.damage(t, amount, world.find(int(st.fonte)), str(dps.get("tipo", id)), "estado:" + id)
+				world.combat.damage(t, amount, world.find(int(st.fonte)), str(dps.get("tipo", id)), "estado:" + id, float(dps.get("penetracao", 0.0)))
 		if st.restante <= 0.0:
 			remove(t, id)
 
