@@ -20,6 +20,9 @@ var channel: Dictionary = {}
 var trace_enabled: bool = false
 var trace: Array[Dictionary] = []
 var report: Array[Dictionary] = []    # problemas de compilação por verbo
+var expires_in: float = -1.0          # poderes temporários (cópias)
+var uses: Dictionary = {}             # verbo -> vezes acionado com sucesso (depurador, testes de IA)
+var _interval_t: Dictionary = {}
 
 
 static func build(p_def: Dictionary, registry: ContentRegistry, p_owner: EntityState) -> PowerInstance:
@@ -116,6 +119,7 @@ func press_verb(id: String = "") -> void:
 		return
 	cancel_channel()
 	channel = {"tipo": "verbo", "verbo": v, "tempo": 0.0, "step_params": {}}
+	_count(v)
 	run(v, "pressionar", {})
 
 
@@ -160,12 +164,17 @@ func _continue_app(slot: int, from: int) -> void:
 		if not has_verb(v):
 			continue
 		var sp: Dictionary = s.get("params", {})
+		_count(v)
 		if str(s.get("modo", "uma_vez")) == "segurar":
 			channel = {"tipo": "app", "app": slot, "passo": i, "verbo": v, "tempo": 0.0, "step_params": sp}
 			run(v, "pressionar", sp)
 			return
 		run(v, "pressionar", sp)
 		run(v, "soltar", sp, {"tempo": 0.0})
+
+
+func _count(v: String) -> void:
+	uses[v] = int(uses.get(v, 0)) + 1
 
 
 ## Executa um evento de um verbo. extra: dt, tempo, massa, alvo, ponto.
@@ -186,6 +195,8 @@ func run(verb_id: String, event: String, step_params: Dictionary, extra: Diction
 	ctx.event_mass = extra.get("massa", null)
 	ctx.event_target = extra.get("alvo", null)
 	ctx.event_point = extra.get("ponto", Vector3.ZERO)
+	ctx.event_amount = float(extra.get("quantidade", 0.0))
+	ctx.event_source = extra.get("fonte", null)
 	ctx.intensity = intensity
 	if trace_enabled:
 		ctx.trace = []
@@ -195,6 +206,25 @@ func run(verb_id: String, event: String, step_params: Dictionary, extra: Diction
 		while trace.size() > TRACE_MAX:
 			trace.pop_front()
 	return res
+
+
+## Dispara um evento reativo em todos os verbos que o tratam (receber_dano, derrotado…).
+func fire_event(event: String, extra: Dictionary) -> void:
+	for id in verb_order:
+		if has_verb(id) and verbs[id].programa.get("entradas", {}).has(event):
+			run(id, event, {}, extra)
+
+
+## Verbos passivos com evento "intervalo" (regeneração, auras, armadilhas).
+func tick_passive(dt: float) -> void:
+	for id in verb_order:
+		if not has_verb(id) or not verbs[id].programa.get("entradas", {}).has("intervalo"):
+			continue
+		var every := maxf(0.05, float(param(id, {}, "intervalo", 1.0)))
+		_interval_t[id] = float(_interval_t.get(id, 0.0)) + dt
+		if _interval_t[id] >= every:
+			_interval_t[id] -= every
+			run(id, "intervalo", {}, {"dt": every})
 
 
 ## Ordem de busca: passo da aplicação → verbo → poder → padrão do grafo → padrão do nó.

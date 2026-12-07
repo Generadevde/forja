@@ -1,0 +1,84 @@
+{
+	"id": "base:grafo.fator_cura",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Fator de cura (passivo)",
+	"descricao": "Passivo: depois de alguns segundos sem sofrer dano, regenera sozinho a cada intervalo.",
+	"ia": {
+		"papel": "",
+		"alcance": [
+			0,
+			0
+		]
+	},
+	"parametros": {
+		"intervalo": {
+			"padrao": 0.5,
+			"min": 0.05,
+			"max": 60,
+			"rotulo": "Intervalo (s)"
+		},
+		"espera": {
+			"padrao": 3,
+			"min": 0,
+			"max": 600,
+			"rotulo": "Segundos sem dano"
+		},
+		"quantidade": {
+			"padrao": 12,
+			"min": 0,
+			"max": 1000000000.0,
+			"rotulo": "Cura por intervalo"
+		}
+	},
+	"nos": [
+		{
+			"id": "tick",
+			"tipo": "evento.intervalo",
+			"proximo": "se_calmo"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "t",
+			"tipo": "consulta.tempo_desde_dano",
+			"entradas": {
+				"entidade": "eu.saida"
+			}
+		},
+		{
+			"id": "calmo",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "t.saida",
+				"b": {
+					"param": "espera"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "se_calmo",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "calmo.saida"
+			},
+			"verdadeiro": "cura"
+		},
+		{
+			"id": "cura",
+			"tipo": "op.curar",
+			"entradas": {
+				"alvos": "eu.saida",
+				"quantidade": {
+					"param": "quantidade"
+				}
+			}
+		}
+	]
+}

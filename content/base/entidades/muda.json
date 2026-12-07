@@ -1,0 +1,52 @@
+{
+	"id": "base:entidade.muda",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Muda",
+	"titulo": "arquétipo metamorfo",
+	"descricao": "Troca de forma com regras de transferência de estado.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.78,
+		"largura": 1.0,
+		"musculatura": 0.5,
+		"cabelo": "curto",
+		"capa": false,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#d8b59a",
+			"roupa": "#24302a",
+			"roupa2": "#3a2e24",
+			"detalhe": "#7dff3a",
+			"cabelo": "#5a3a22",
+			"emissao": "#7dff3a"
+		}
+	},
+	"poderes": [
+		"base:poder.metamorfose"
+	],
+	"propriedades": {
+		"forca": {
+			"base": 36
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

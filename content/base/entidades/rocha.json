@@ -1,0 +1,47 @@
+{
+	"id": "base:entidade.rocha",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Rocha solta",
+	"titulo": "objeto",
+	"descricao": "Pode ser agarrada e arremessada.",
+	"tags": [
+		"objeto",
+		"solto"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"forma": "rocha",
+		"altura": 0.9,
+		"largura": 1.1,
+		"cores": {
+			"roupa": "#7a746c"
+		}
+	},
+	"poderes": [],
+	"propriedades": {
+		"integridade_max": {
+			"base": 160
+		},
+		"integridade": {
+			"base": 160
+		},
+		"massa": {
+			"base": 2.5
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "morrer"
+	},
+	"preset_propriedades": "objeto"
+}

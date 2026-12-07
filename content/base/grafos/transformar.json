@@ -1,0 +1,80 @@
+{
+	"id": "base:grafo.transformar",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Transformar",
+	"descricao": "Assume a forma escolhida (definida em 'formas_corpo' do poder). Se já estiver nela, volta ao normal.",
+	"ia": {
+		"papel": "transformar",
+		"alcance": [
+			0,
+			12
+		],
+		"alvo": "proprio",
+		"quando": "perto"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 30,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"forma": {
+			"padrao": "",
+			"rotulo": "Forma"
+		},
+		"duracao": {
+			"padrao": -1,
+			"min": -1,
+			"max": 3600,
+			"rotulo": "Duração (s, -1 = até voltar)"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "vira"
+		},
+		{
+			"id": "vira",
+			"tipo": "op.transformar",
+			"entradas": {
+				"duracao": {
+					"param": "duracao"
+				}
+			},
+			"params": {
+				"forma": {
+					"param": "forma"
+				}
+			},
+			"proximo": "se_nao"
+		},
+		{
+			"id": "nao",
+			"tipo": "mat.nao",
+			"entradas": {
+				"a": "vira.ok"
+			}
+		},
+		{
+			"id": "se_nao",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "nao.saida"
+			},
+			"verdadeiro": "volta"
+		},
+		{
+			"id": "volta",
+			"tipo": "op.reverter_forma"
+		}
+	]
+}

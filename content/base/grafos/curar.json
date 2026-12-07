@@ -1,0 +1,108 @@
+{
+	"id": "base:grafo.curar",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Cura rápida",
+	"descricao": "Gasta energia para recuperar integridade na hora.",
+	"ia": {
+		"papel": "cura",
+		"alcance": [
+			0,
+			100
+		],
+		"alvo": "proprio",
+		"quando": "ferido"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 30,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"quantidade": {
+			"padrao": 120,
+			"min": 0,
+			"max": 1000000000.0,
+			"rotulo": "Cura"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "cura"
+		},
+		{
+			"id": "cura",
+			"tipo": "op.curar",
+			"entradas": {
+				"alvos": "eu.saida",
+				"quantidade": {
+					"param": "quantidade"
+				}
+			}
+		}
+	]
+}

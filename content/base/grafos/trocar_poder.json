@@ -1,0 +1,38 @@
+{
+	"id": "base:grafo.trocar_poder",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Trocar poder",
+	"descricao": "Alterna entre os poderes que você tem (inclusive cópias).",
+	"ia": {
+		"papel": "trocar",
+		"alcance": [
+			0,
+			100
+		],
+		"alvo": "proprio"
+	},
+	"parametros": {
+		"modo": {
+			"padrao": "proximo",
+			"rotulo": "Modo (proximo, original)"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "troca"
+		},
+		{
+			"id": "troca",
+			"tipo": "op.trocar_poder",
+			"params": {
+				"modo": {
+					"param": "modo"
+				}
+			}
+		}
+	]
+}

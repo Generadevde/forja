@@ -1,0 +1,49 @@
+{
+	"id": "base:entidade.chamador",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Chamador",
+	"titulo": "arquétipo invocador",
+	"descricao": "Entidades vinculadas.",
+	"tags": [
+		"exemplo",
+		"arquetipo",
+		"vilao"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.84,
+		"largura": 1.0,
+		"musculatura": 0.3,
+		"cabelo": "longo",
+		"capa": true,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#a46e4c",
+			"roupa": "#1c1626",
+			"roupa2": "#2e2440",
+			"detalhe": "#a96bff",
+			"cabelo": "#c9c2b8",
+			"emissao": "#a96bff"
+		}
+	},
+	"poderes": [
+		"base:poder.invocacao"
+	],
+	"propriedades": {},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

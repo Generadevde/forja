@@ -1,0 +1,147 @@
+{
+	"id": "base:poder.portais",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Portais (arquétipo)",
+	"descricao": "Pares de portais que transformam posição e velocidade; atalhos e disparos pelo flanco.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#8a5bd6",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 280,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 280,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 24,
+			"rotulo": "Energia",
+			"cor": "#8a5bd6",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "portal_aqui",
+	"verbo_primario": "projetar",
+	"verbo_impacto": "projetar",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "portal_aqui",
+			"nome": "Portal aqui",
+			"icone": "sustentar",
+			"grafo": "base:grafo.portal_aqui",
+			"params": {
+				"custo": 25
+			},
+			"ia": {
+				"papel": "portal",
+				"alcance": [
+					7,
+					40
+				],
+				"alvo": "proprio",
+				"quando": "sem_portal"
+			}
+		},
+		{
+			"id": "portal",
+			"nome": "Portal no ponto",
+			"icone": "redirecionar",
+			"grafo": "base:grafo.portal",
+			"params": {
+				"custo": 25
+			},
+			"ia": {
+				"papel": "portal",
+				"alcance": [
+					5,
+					30
+				],
+				"alvo": "ponto",
+				"quando": "portal_pendente"
+			}
+		},
+		{
+			"id": "fechar",
+			"nome": "Fechar",
+			"icone": "dissipar",
+			"grafo": "base:grafo.fechar_portais"
+		},
+		{
+			"id": "projetar",
+			"nome": "Disparo",
+			"icone": "projetar",
+			"grafo": "base:grafo.projetar",
+			"params": {
+				"disparo_rapido": 12
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "atalho",
+			"nome": "Atalho",
+			"passos": [
+				{
+					"verbo": "portal_aqui"
+				},
+				{
+					"verbo": "portal"
+				}
+			]
+		},
+		{
+			"id": "flanco",
+			"nome": "Disparo pelo portal",
+			"passos": [
+				{
+					"verbo": "projetar"
+				}
+			]
+		},
+		{
+			"id": "fechar",
+			"nome": "Fechar portais",
+			"passos": [
+				{
+					"verbo": "fechar"
+				}
+			]
+		}
+	]
+}

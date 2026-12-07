@@ -21,6 +21,7 @@ var app_held: bool = false
 var app_released: bool = false
 var select_verb: String = ""          # troca de verbo ativo (menu radial)
 var intensity_steps: int = 0          # +1/-1 da roda do mouse
+var next_power: bool = false          # alterna entre poderes (copiados, formas, múltiplos)
 var cancel: bool = false
 
 
@@ -35,3 +36,4 @@ func clear_edges() -> void:
 	select_verb = ""
 	intensity_steps = 0
 	cancel = false
+	next_power = false

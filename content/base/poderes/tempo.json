@@ -1,0 +1,200 @@
+{
+	"id": "base:poder.tempo",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Tempo (arquétipo)",
+	"descricao": "Bolha de lentidão, aceleração pessoal, instante quase parado e retorno de 3 s (escopo restrito a si mesmo).",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#7ad6ff",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 300,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 300,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 24,
+			"rotulo": "Energia",
+			"cor": "#7ad6ff",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "bolha",
+	"verbo_primario": "",
+	"verbo_impacto": "",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "bolha",
+			"nome": "Bolha lenta",
+			"icone": "condensar",
+			"grafo": "base:grafo.campo",
+			"params": {
+				"modo": "tempo",
+				"escala_tempo": 0.25,
+				"raio": 5.5,
+				"duracao": 4,
+				"custo": 50
+			}
+		},
+		{
+			"id": "acelerar",
+			"nome": "Acelerar",
+			"icone": "projetar",
+			"grafo": "base:grafo.modificar_si",
+			"params": {
+				"chave": "escala_tempo",
+				"operacao": "multiplicar",
+				"valor": 1.8,
+				"duracao": 3,
+				"custo": 45
+			},
+			"ia": {
+				"papel": "potencializar",
+				"alcance": [
+					0,
+					10
+				]
+			}
+		},
+		{
+			"id": "instante",
+			"nome": "Instante parado",
+			"icone": "sustentar",
+			"grafo": "base:grafo.campo",
+			"params": {
+				"modo": "tempo",
+				"escala_tempo": 0.03,
+				"raio": 2.2,
+				"duracao": 1.6,
+				"custo": 70
+			},
+			"ia": {
+				"papel": "controle_area",
+				"alcance": [
+					0,
+					6
+				],
+				"peso": 0.9
+			}
+		},
+		{
+			"id": "retorno",
+			"nome": "Retorno",
+			"icone": "redirecionar",
+			"grafo": "base:grafo.voltar_no_tempo",
+			"params": {
+				"segundos": 3,
+				"custo": 60
+			},
+			"ia": {
+				"papel": "cura",
+				"quando": "ferido_recente"
+			}
+		},
+		{
+			"id": "pulso",
+			"nome": "Pulso cronal",
+			"icone": "projetar",
+			"grafo": "base:grafo.estado_projetil",
+			"params": {
+				"estado": "lento",
+				"duracao_estado": 3,
+				"potencia": 0.9,
+				"disparo_rapido": 14,
+				"velocidade": 38
+			},
+			"ia": {
+				"papel": "ataque_distancia",
+				"alcance": [
+					3,
+					28
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "pulso",
+			"nome": "Pulso cronal",
+			"passos": [
+				{
+					"verbo": "pulso"
+				}
+			]
+		},
+		{
+			"id": "bolha",
+			"nome": "Bolha lenta",
+			"passos": [
+				{
+					"verbo": "bolha"
+				}
+			]
+		},
+		{
+			"id": "acelerar",
+			"nome": "Acelerar",
+			"passos": [
+				{
+					"verbo": "acelerar"
+				}
+			]
+		},
+		{
+			"id": "instante",
+			"nome": "Instante parado",
+			"passos": [
+				{
+					"verbo": "instante"
+				}
+			]
+		},
+		{
+			"id": "retorno",
+			"nome": "Retorno",
+			"passos": [
+				{
+					"verbo": "retorno"
+				}
+			]
+		}
+	],
+	"historico_s": 5
+}

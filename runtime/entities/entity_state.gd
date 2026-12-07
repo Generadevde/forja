@@ -37,6 +37,21 @@ var stagger: float = 0.0
 var jump_held_time: float = 0.0
 var last_attacker_uid: int = 0
 
+# Fase 2: estados, tempo local, invocação, telecinese, transformação, histórico.
+var statuses: Dictionary = {}       # estado -> {pilhas, restante, intensidade, fonte}
+var time_scale: float = 1.0
+var prev_position: Vector3 = Vector3.ZERO
+var last_damage_time: float = -1.0e9
+var summoner_uid: int = 0
+var summon_timer: float = -1.0
+var held_by_uid: int = 0
+var thrown: Dictionary = {}
+var charge: Dictionary = {}
+var base_def: Dictionary = {}       # definição original (antes de transformações)
+var form: String = ""
+var form_timer: float = -1.0
+var history: Array = []
+
 var intent: ControlIntent = ControlIntent.new()
 var controller: String = "nenhum"   # jogador | ia | nenhum
 var ai_state: Dictionary = {}

@@ -1,0 +1,141 @@
+{
+	"id": "base:grafo.invocar",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Invocar",
+	"descricao": "Traz entidades vinculadas ao conjurador. Elas lutam pela IA e somem quando o tempo acaba ou o conjurador cai.",
+	"ia": {
+		"papel": "invocar",
+		"alcance": [
+			0,
+			40
+		],
+		"alvo": "proprio"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 30,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"entidade": {
+			"padrao": "",
+			"rotulo": "Entidade invocada (id ou nome em 'invocacoes')"
+		},
+		"quantidade": {
+			"padrao": 1,
+			"min": 1,
+			"max": 20,
+			"rotulo": "Quantidade"
+		},
+		"duracao": {
+			"padrao": 18,
+			"min": 1,
+			"max": 600,
+			"rotulo": "Duração (s)"
+		},
+		"max_ativas": {
+			"padrao": 3,
+			"min": 1,
+			"max": 50,
+			"rotulo": "Máximo ao mesmo tempo"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "chama"
+		},
+		{
+			"id": "frente",
+			"tipo": "ctx.socket",
+			"params": {
+				"socket": "frente"
+			}
+		},
+		{
+			"id": "chama",
+			"tipo": "op.invocar",
+			"entradas": {
+				"posicao": "frente.saida",
+				"duracao": {
+					"param": "duracao"
+				},
+				"quantidade": {
+					"param": "quantidade"
+				}
+			},
+			"params": {
+				"entidade": {
+					"param": "entidade"
+				},
+				"max_ativas": {
+					"param": "max_ativas"
+				}
+			}
+		}
+	]
+}

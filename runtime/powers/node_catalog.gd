@@ -19,7 +19,7 @@ const COMPAT := {
 	"texto": ["texto"],
 }
 
-const EVENTS := ["pressionar", "segurar", "soltar", "acertar", "cancelar"]
+const EVENTS := ["pressionar", "segurar", "soltar", "acertar", "cancelar", "intervalo", "receber_dano", "derrotado"]
 
 static var _nodes: Dictionary = {}
 
@@ -74,6 +74,9 @@ static func _ensure() -> void:
 	_reg("evento.soltar", "Eventos", "Ao soltar", "Dispara quando o comando é solto.", {}, {"tempo": "numero"}, {}, true, 0.0, "soltar")
 	_reg("evento.acertar", "Eventos", "Ao acertar", "Dispara quando uma massa lançada por este verbo toca uma entidade.", {}, {"massa": "massa", "alvo": "entidade", "ponto": "posicao"}, {}, true, 0.0, "acertar")
 	_reg("evento.cancelar", "Eventos", "Ao cancelar", "Dispara quando a ação é cancelada (troca de verbo, derrota).", {}, {}, {}, true, 0.0, "cancelar")
+	_reg("evento.intervalo", "Eventos", "A cada intervalo", "Verbo passivo: dispara sozinho a cada 'intervalo' segundos (parâmetro do verbo).", {}, {"dt": "numero"}, {}, true, 0.0, "intervalo")
+	_reg("evento.receber_dano", "Eventos", "Ao receber dano", "Reação quando o dono do poder sofre dano.", {}, {"quantidade": "numero", "fonte": "entidade"}, {}, true, 0.0, "receber_dano")
+	_reg("evento.derrotado", "Eventos", "Ao ser derrotado", "Reação no instante da derrota (pode evitá-la, ex.: cura de emergência).", {}, {"fonte": "entidade"}, {}, true, 0.0, "derrotado")
 	# --- Contexto -----------------------------------------------------------
 	_reg("ctx.conjurador", "Fontes", "Conjurador", "A entidade que usa o poder.", {}, {"saida": "entidade"})
 	_reg("ctx.intensidade", "Fontes", "Intensidade", "Intensidade escolhida (roda do mouse).", {}, {"saida": "numero"})
@@ -90,6 +93,10 @@ static func _ensure() -> void:
 	_reg("ctx.massas_proprias", "Fontes", "Minhas massas", "Massas deste poder no mundo, filtradas por estado.", {}, {"saida": "conjunto_massas"},
 		{"estados": {"tipo": "texto", "padrao": "na_mao,projetil,ancorada"}})
 	_reg("ctx.posicao", "Fontes", "Posição", "Posição de uma entidade (centro do corpo).", {"entidade": "entidade"}, {"saida": "posicao"})
+	_reg("ctx.alvo_mirado", "Fontes", "Alvo mirado", "Entidade sob a mira (ou nada).", {}, {"saida": "entidade"},
+		{"alcance_max": {"tipo": "numero", "padrao": 40.0}, "filtro": {"tipo": "enum", "padrao": "outros", "opcoes": ["outros", "inimigos", "aliados", "todos"]}}, false, 2.0)
+	_reg("ctx.invocados", "Fontes", "Minhas invocações", "Entidades invocadas por este conjurador.", {}, {"saida": "conjunto"})
+	_reg("ctx.agarrados", "Fontes", "O que estou segurando", "Entidades presas pela telecinese deste conjurador.", {}, {"saida": "conjunto"})
 	# --- Consultas ----------------------------------------------------------
 	_reg("consulta.propriedade", "Estado", "Ler propriedade", "Valor efetivo de uma propriedade.", {"entidade": "entidade"}, {"saida": "numero"},
 		{"chave": {"tipo": "texto", "padrao": ""}})
@@ -98,6 +105,9 @@ static func _ensure() -> void:
 		{"atributo": {"tipo": "texto", "padrao": "dano_mult"}})
 	_reg("consulta.existe", "Estado", "Existe?", "Verdadeiro se o valor não é vazio.", {"valor": "qualquer"}, {"saida": "booleano"})
 	_reg("consulta.contar", "Estado", "Contar", "Quantos itens há num conjunto.", {"conjunto": "qualquer"}, {"saida": "numero"})
+	_reg("consulta.tem_estado", "Estado", "Tem estado?", "Verdadeiro se a entidade está sob o estado.", {"entidade": "entidade"}, {"saida": "booleano"}, {"estado": {"tipo": "texto", "padrao": ""}})
+	_reg("consulta.tempo_desde_dano", "Estado", "Tempo desde o último dano", "Segundos desde que a entidade sofreu dano.", {"entidade": "entidade"}, {"saida": "numero"})
+	_reg("consulta.fracao", "Estado", "Fração da propriedade", "Valor dividido pelo máximo (0–1).", {"entidade": "entidade"}, {"saida": "numero"}, {"chave": {"tipo": "texto", "padrao": "integridade"}})
 	# --- Matemática ---------------------------------------------------------
 	_reg("mat.soma", "Matemática", "Soma", "a + b", {"a": "numero", "b": "numero"}, {"saida": "numero"})
 	_reg("mat.subtracao", "Matemática", "Subtração", "a − b", {"a": "numero", "b": "numero"}, {"saida": "numero"})
@@ -114,6 +124,9 @@ static func _ensure() -> void:
 	# --- Seleção ------------------------------------------------------------
 	_reg("selecao.esfera", "Seleção", "Seleção em esfera", "Entidades dentro de uma esfera.", {"centro": "posicao", "raio": "numero"}, {"saida": "conjunto"},
 		{"filtro": {"tipo": "enum", "padrao": "outros", "opcoes": ["outros", "inimigos", "aliados", "todos"]}}, false, 3.0)
+	_reg("selecao.cone", "Seleção", "Seleção em cone", "Entidades dentro de um cone a partir de uma origem.", {"origem": "posicao", "direcao": "vetor", "alcance": "numero"}, {"saida": "conjunto"},
+		{"angulo": {"tipo": "numero", "padrao": 35.0}, "filtro": {"tipo": "enum", "padrao": "outros", "opcoes": ["outros", "inimigos", "aliados", "todos"]}}, false, 3.0)
+	_reg("selecao.mais_proximo", "Seleção", "Mais próximo", "A entidade do conjunto mais perto do ponto.", {"conjunto": "conjunto", "ponto": "posicao"}, {"saida": "entidade"})
 	# --- Fluxo --------------------------------------------------------------
 	_reg("fluxo.se", "Fluxo", "Se", "Segue por 'verdadeiro' ou 'falso'.", {"condicao": "booleano"}, {}, {}, true, 0.5)
 	# --- Operações ----------------------------------------------------------
@@ -145,6 +158,42 @@ static func _ensure() -> void:
 		 "fonte": {"tipo": "texto", "padrao": ""}, "empilhamento": {"tipo": "enum", "padrao": "substituir", "opcoes": PropertySet.STACKING}}, true, 1.5)
 	_reg("op.alterar_propriedade", "Operações", "Alterar propriedade", "Soma um valor à base de uma propriedade (respeita limites).",
 		{"entidade": "entidade", "delta": "numero"}, {"aplicado": "numero"}, {"chave": {"tipo": "texto", "padrao": ""}}, true, 1.0)
+	_reg("op.aplicar_estado", "Operações", "Aplicar estado", "Aplica um estado definido no universo (queimando, congelado, lento…).",
+		{"alvos": "conjunto", "duracao": "numero", "intensidade": "numero"}, {"aplicados": "numero"},
+		{"estado": {"tipo": "texto", "padrao": ""}, "pilhas": {"tipo": "numero", "padrao": 1.0}}, true, 2.0)
+	_reg("op.remover_estado", "Operações", "Remover estado", "Remove um estado dos alvos.", {"alvos": "conjunto"}, {}, {"estado": {"tipo": "texto", "padrao": ""}}, true, 1.0)
+	_reg("op.curar", "Operações", "Curar", "Recupera integridade pelo resolvedor central.", {"alvos": "conjunto", "quantidade": "numero"}, {"total": "numero"}, {}, true, 2.0)
+	_reg("op.drenar", "Operações", "Drenar", "Causa dano e devolve parte ao conjurador como cura.", {"alvos": "conjunto", "quantidade": "numero"}, {"total": "numero"},
+		{"fracao": {"tipo": "numero", "padrao": 0.6}}, true, 3.0)
+	_reg("op.criar_campo", "Operações", "Criar campo", "Campo persistente: atrair, repelir, direcional (gravidade) ou tempo (lento/rápido).",
+		{"posicao": "posicao", "raio": "numero", "forca": "numero", "duracao": "numero"}, {"campo": "numero"},
+		{"modo": {"tipo": "enum", "padrao": "atrair", "opcoes": ["atrair", "repelir", "direcional", "tempo", "estado"]}, "estado": {"tipo": "texto", "padrao": ""}, "filtro": {"tipo": "enum", "padrao": "outros", "opcoes": ["outros", "inimigos", "aliados", "todos", "proprio"]},
+		 "afeta_massas": {"tipo": "booleano", "padrao": true}, "seguir": {"tipo": "enum", "padrao": "", "opcoes": ["", "conjurador"]},
+		 "escala_tempo": {"tipo": "numero", "padrao": 0.35}, "direcao": {"tipo": "enum", "padrao": "baixo", "opcoes": ["baixo", "cima", "frente"]}}, true, 4.0)
+	_reg("op.desfazer_campos", "Operações", "Desfazer campos", "Desfaz todos os campos deste conjurador.", {}, {"desfeitos": "numero"}, {}, true, 1.0)
+	_reg("op.investida", "Operações", "Investida", "Desloca o corpo em alta velocidade com varredura contínua: acerta tudo no caminho.",
+		{"direcao": "vetor", "velocidade": "numero", "distancia": "numero", "dano": "numero"}, {}, {"empurrao": {"tipo": "numero", "padrao": 12.0}}, true, 3.0)
+	_reg("op.teleportar", "Operações", "Teleportar", "Leva o conjurador ao ponto (para antes de obstáculos).", {"posicao": "posicao"}, {"ok": "booleano"}, {}, true, 2.0)
+	_reg("op.agarrar", "Operações", "Agarrar (telecinese)", "Prende a entidade mais próxima do conjunto num ponto à frente.", {"alvos": "conjunto", "distancia": "numero"}, {"agarrado": "entidade"},
+		{"massa_max": {"tipo": "numero", "padrao": 8.0}}, true, 2.0)
+	_reg("op.arremessar", "Operações", "Arremessar", "Solta o que está preso na direção dada; o corpo arremessado causa dano ao colidir.",
+		{"direcao": "vetor", "velocidade": "numero"}, {"arremessados": "numero"}, {"dano_por_impacto": {"tipo": "numero", "padrao": 0.8}, "ao_ponto_mirado": {"tipo": "booleano", "padrao": true}}, true, 2.0)
+	_reg("op.invocar", "Operações", "Invocar", "Traz entidades vinculadas ao conjurador (somem se ele cair ou o tempo acabar).",
+		{"posicao": "posicao", "duracao": "numero", "quantidade": "numero"}, {"invocados": "conjunto"},
+		{"entidade": {"tipo": "texto", "padrao": ""}, "max_ativas": {"tipo": "numero", "padrao": 3.0}}, true, 6.0)
+	_reg("op.dispensar", "Operações", "Dispensar invocação", "Desfaz invocações (opcionalmente explodindo).", {"alvos": "conjunto"}, {"dispensados": "numero"},
+		{"explodir": {"tipo": "booleano", "padrao": false}, "potencia": {"tipo": "numero", "padrao": 60.0}}, true, 3.0)
+	_reg("op.transformar", "Operações", "Transformar", "Assume uma forma de 'formas_corpo' do poder, preservando identidade e proporções de recursos.",
+		{"duracao": "numero"}, {"ok": "booleano"}, {"forma": {"tipo": "texto", "padrao": ""}}, true, 5.0)
+	_reg("op.reverter_forma", "Operações", "Reverter forma", "Volta à forma original.", {}, {"ok": "booleano"}, {}, true, 3.0)
+	_reg("op.copiar_poder", "Operações", "Copiar poder", "Copia temporariamente o poder ativo de um alvo (sem recursão; respeita 'copiavel').",
+		{"alvo": "entidade", "duracao": "numero"}, {"ok": "booleano"}, {}, true, 6.0)
+	_reg("op.trocar_poder", "Operações", "Trocar poder ativo", "Alterna entre os poderes do conjurador.", {}, {}, {"modo": {"tipo": "enum", "padrao": "proximo", "opcoes": ["proximo", "original"]}}, true, 1.0)
+	_reg("op.abrir_portal", "Operações", "Abrir portal", "Abre uma extremidade; a segunda forma o par. Transforma posição e velocidade de quem atravessa.",
+		{"posicao": "posicao", "duracao": "numero"}, {"par": "booleano"}, {"raio": {"tipo": "numero", "padrao": 1.3}}, true, 4.0)
+	_reg("op.fechar_portais", "Operações", "Fechar portais", "Fecha os portais deste conjurador.", {}, {"fechados": "numero"}, {}, true, 1.0)
+	_reg("op.voltar_no_tempo", "Operações", "Voltar no tempo (a si mesmo)", "Restaura posição e recursos do conjurador de alguns segundos atrás (escopo restrito, histórico limitado).",
+		{"segundos": "numero"}, {"ok": "booleano"}, {}, true, 5.0)
 	# --- Estado local -------------------------------------------------------
 	_reg("estado.definir", "Estado", "Guardar valor", "Guarda um número na memória local do poder.", {"valor": "numero"}, {}, {"nome": {"tipo": "texto", "padrao": ""}}, true, 0.5)
 	_reg("estado.ler", "Estado", "Ler valor", "Lê um número da memória local do poder.", {}, {"saida": "numero"}, {"nome": {"tipo": "texto", "padrao": ""}, "padrao": {"tipo": "numero", "padrao": 0.0}})

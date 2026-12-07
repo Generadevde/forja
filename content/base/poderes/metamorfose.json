@@ -1,0 +1,215 @@
+{
+	"id": "base:poder.metamorfose",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Metamorfose (arquétipo)",
+	"descricao": "Troca de forma preservando identidade: fera veloz, colosso resistente, forma miúda e ágil.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#7dff3a",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 200,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 200,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 18,
+			"rotulo": "Energia",
+			"cor": "#7dff3a",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "fera",
+	"verbo_primario": "",
+	"verbo_impacto": "",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "fera",
+			"nome": "Fera",
+			"icone": "revestir",
+			"grafo": "base:grafo.transformar",
+			"params": {
+				"forma": "fera"
+			},
+			"ia": {
+				"papel": "transformar",
+				"quando": "perto"
+			}
+		},
+		{
+			"id": "colosso",
+			"nome": "Colosso",
+			"icone": "sustentar",
+			"grafo": "base:grafo.transformar",
+			"params": {
+				"forma": "colosso"
+			},
+			"ia": {
+				"papel": "transformar",
+				"quando": "ferido"
+			}
+		},
+		{
+			"id": "miudo",
+			"nome": "Miúdo",
+			"icone": "dissipar",
+			"grafo": "base:grafo.transformar",
+			"params": {
+				"forma": "miudo"
+			},
+			"ia": {
+				"papel": "transformar",
+				"quando": "longe"
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "fera",
+			"nome": "Fera",
+			"passos": [
+				{
+					"verbo": "fera"
+				}
+			]
+		},
+		{
+			"id": "colosso",
+			"nome": "Colosso",
+			"passos": [
+				{
+					"verbo": "colosso"
+				}
+			]
+		},
+		{
+			"id": "miudo",
+			"nome": "Miúdo",
+			"passos": [
+				{
+					"verbo": "miudo"
+				}
+			]
+		}
+	],
+	"formas_corpo": {
+		"fera": {
+			"rotulo": "Fera",
+			"corpo": {
+				"altura": 1.55,
+				"largura": 1.25,
+				"musculatura": 0.85,
+				"cabelo": "espetado",
+				"cores": {
+					"pele": "#5a4a3a",
+					"roupa": "#3a2e24",
+					"roupa2": "#2a221a",
+					"cabelo": "#2a221a"
+				}
+			},
+			"propriedades": {
+				"velocidade": {
+					"base": 10.5
+				},
+				"forca": {
+					"base": 58
+				},
+				"aceleracao": {
+					"base": 95
+				},
+				"saltos_extras": {
+					"base": 2
+				}
+			}
+		},
+		"colosso": {
+			"rotulo": "Colosso",
+			"corpo": {
+				"altura": 3.0,
+				"largura": 1.4,
+				"musculatura": 1.0,
+				"cores": {
+					"pele": "#7a7a6a",
+					"roupa": "#4a4a3e",
+					"roupa2": "#3a3a30"
+				}
+			},
+			"propriedades": {
+				"velocidade": {
+					"base": 4.6
+				},
+				"forca": {
+					"base": 150
+				},
+				"resistencia": {
+					"base": 95
+				},
+				"massa": {
+					"base": 5
+				},
+				"integridade_max": {
+					"base": 950
+				}
+			}
+		},
+		"miudo": {
+			"rotulo": "Miúdo",
+			"corpo": {
+				"altura": 0.95,
+				"largura": 0.85,
+				"musculatura": 0.2
+			},
+			"propriedades": {
+				"velocidade": {
+					"base": 9
+				},
+				"saltos_extras": {
+					"base": 4
+				},
+				"salto": {
+					"base": 10
+				},
+				"resistencia": {
+					"base": 8
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,48 @@
+{
+	"id": "base:entidade.espelho",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Espelho",
+	"titulo": "arquétipo copiador",
+	"descricao": "Permissões e restrições de cópia.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.8,
+		"largura": 1.0,
+		"musculatura": 0.4,
+		"cabelo": "raspado",
+		"capa": false,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#e0ac7e",
+			"roupa": "#2a2630",
+			"roupa2": "#d8d4dc",
+			"detalhe": "#d8d4dc",
+			"cabelo": "#121015",
+			"emissao": "#d8d4dc"
+		}
+	},
+	"poderes": [
+		"base:poder.copia"
+	],
+	"propriedades": {},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

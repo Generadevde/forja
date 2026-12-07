@@ -1,0 +1,107 @@
+{
+	"id": "base:grafo.voltar_no_tempo",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Voltar no tempo",
+	"descricao": "Volta você mesmo (posição, integridade e energia) alguns segundos no passado. Escopo restrito ao próprio corpo.",
+	"ia": {
+		"papel": "cura",
+		"alcance": [
+			0,
+			100
+		],
+		"alvo": "proprio",
+		"quando": "ferido"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 30,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"segundos": {
+			"padrao": 3,
+			"min": 0.2,
+			"max": 30,
+			"rotulo": "Segundos"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "volta"
+		},
+		{
+			"id": "volta",
+			"tipo": "op.voltar_no_tempo",
+			"entradas": {
+				"segundos": {
+					"param": "segundos"
+				}
+			}
+		}
+	]
+}

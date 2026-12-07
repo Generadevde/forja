@@ -1,0 +1,248 @@
+{
+	"id": "base:grafo.estado_projetil",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Projétil com estado",
+	"descricao": "Lança a massa da mão (ou um disparo rápido). Ao acertar: dano, empurrão e um estado definido no universo (queimando, resfriado…).",
+	"ia": {
+		"papel": "ataque_distancia",
+		"alcance": [
+			4,
+			30
+		],
+		"alvo": "inimigo"
+	},
+	"parametros": {
+		"velocidade": {
+			"padrao": 34,
+			"min": 1,
+			"max": 600,
+			"rotulo": "Velocidade"
+		},
+		"potencia": {
+			"padrao": 0.9,
+			"min": 0,
+			"max": 1000,
+			"rotulo": "Dano por energia"
+		},
+		"empurrao": {
+			"padrao": 0.2,
+			"min": 0,
+			"max": 50,
+			"rotulo": "Empurrão"
+		},
+		"disparo_rapido": {
+			"padrao": 12,
+			"min": 0,
+			"max": 1000,
+			"rotulo": "Energia do disparo rápido"
+		},
+		"estado": {
+			"padrao": "queimando",
+			"rotulo": "Estado aplicado"
+		},
+		"duracao_estado": {
+			"padrao": 4,
+			"min": 0.1,
+			"max": 120,
+			"rotulo": "Duração do estado"
+		},
+		"intensidade_estado": {
+			"padrao": 1,
+			"min": 0,
+			"max": 20,
+			"rotulo": "Intensidade do estado"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_mao"
+		},
+		{
+			"id": "mao",
+			"tipo": "ctx.massa_na_mao"
+		},
+		{
+			"id": "tem",
+			"tipo": "consulta.existe",
+			"entradas": {
+				"valor": "mao.saida"
+			}
+		},
+		{
+			"id": "dir",
+			"tipo": "ctx.mira_direcao"
+		},
+		{
+			"id": "se_mao",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "tem.saida"
+			},
+			"verdadeiro": "lancar",
+			"falso": "rapido"
+		},
+		{
+			"id": "lancar",
+			"tipo": "op.lancar",
+			"entradas": {
+				"massa": "mao.saida",
+				"direcao": "dir.saida",
+				"velocidade": {
+					"param": "velocidade"
+				}
+			}
+		},
+		{
+			"id": "sock",
+			"tipo": "ctx.socket",
+			"params": {
+				"socket": "mao_d"
+			}
+		},
+		{
+			"id": "int",
+			"tipo": "ctx.intensidade"
+		},
+		{
+			"id": "qr",
+			"tipo": "mat.produto",
+			"entradas": {
+				"a": {
+					"param": "disparo_rapido"
+				},
+				"b": "int.saida"
+			}
+		},
+		{
+			"id": "rapido",
+			"tipo": "op.criar_massa",
+			"entradas": {
+				"posicao": "sock.saida",
+				"quantidade": "qr.saida"
+			},
+			"params": {
+				"segurar": true,
+				"minimo": 2
+			},
+			"proximo": "lancar_r"
+		},
+		{
+			"id": "lancar_r",
+			"tipo": "op.lancar",
+			"entradas": {
+				"massa": "rapido.massa",
+				"direcao": "dir.saida",
+				"velocidade": {
+					"param": "velocidade"
+				}
+			}
+		},
+		{
+			"id": "hit",
+			"tipo": "evento.acertar",
+			"proximo": "dano"
+		},
+		{
+			"id": "qm",
+			"tipo": "consulta.massa_quantidade",
+			"entradas": {
+				"massa": "hit.massa"
+			}
+		},
+		{
+			"id": "fm",
+			"tipo": "consulta.forma",
+			"entradas": {
+				"massa": "hit.massa"
+			},
+			"params": {
+				"atributo": "dano_mult"
+			}
+		},
+		{
+			"id": "d1",
+			"tipo": "mat.produto",
+			"entradas": {
+				"a": "qm.saida",
+				"b": "fm.saida"
+			}
+		},
+		{
+			"id": "d2",
+			"tipo": "mat.produto",
+			"entradas": {
+				"a": "d1.saida",
+				"b": {
+					"param": "potencia"
+				}
+			}
+		},
+		{
+			"id": "dano",
+			"tipo": "op.dano",
+			"entradas": {
+				"alvos": "hit.alvo",
+				"quantidade": "d2.saida"
+			},
+			"params": {
+				"tipo_dano": {
+					"param": "estado"
+				}
+			},
+			"proximo": "est"
+		},
+		{
+			"id": "est",
+			"tipo": "op.aplicar_estado",
+			"entradas": {
+				"alvos": "hit.alvo",
+				"duracao": {
+					"param": "duracao_estado"
+				},
+				"intensidade": {
+					"param": "intensidade_estado"
+				}
+			},
+			"params": {
+				"estado": {
+					"param": "estado"
+				}
+			},
+			"proximo": "emp"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "pos_eu",
+			"tipo": "ctx.posicao",
+			"entradas": {
+				"entidade": "eu.saida"
+			}
+		},
+		{
+			"id": "fe",
+			"tipo": "mat.produto",
+			"entradas": {
+				"a": "qm.saida",
+				"b": {
+					"param": "empurrao"
+				}
+			}
+		},
+		{
+			"id": "emp",
+			"tipo": "op.empurrar",
+			"entradas": {
+				"alvos": "hit.alvo",
+				"origem": "pos_eu.saida",
+				"forca": "fe.saida"
+			}
+		}
+	]
+}

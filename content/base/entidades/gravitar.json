@@ -1,0 +1,49 @@
+{
+	"id": "base:entidade.gravitar",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Gravitar",
+	"titulo": "arquétipo gravitacional",
+	"descricao": "Campos e direção da gravidade.",
+	"tags": [
+		"exemplo",
+		"arquetipo",
+		"heroi"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.9,
+		"largura": 1.1,
+		"musculatura": 0.6,
+		"cabelo": "curto",
+		"capa": true,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#b08a6e",
+			"roupa": "#1e1a2e",
+			"roupa2": "#2e2848",
+			"detalhe": "#8a6dff",
+			"cabelo": "#d8d4dc",
+			"emissao": "#8a6dff"
+		}
+	},
+	"poderes": [
+		"base:poder.gravidade"
+	],
+	"propriedades": {},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

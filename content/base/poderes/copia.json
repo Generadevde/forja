@@ -1,0 +1,122 @@
+{
+	"id": "base:poder.copia",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Cópia (arquétipo)",
+	"descricao": "Copia por um tempo o poder de quem mira; alterna entre o próprio e a cópia. Cópias não copiam (sem recursão).",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#d8d4dc",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 24,
+			"rotulo": "Energia",
+			"cor": "#d8d4dc",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "copiar",
+	"verbo_primario": "projetar",
+	"verbo_impacto": "projetar",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "copiar",
+			"nome": "Copiar",
+			"icone": "moldar",
+			"grafo": "base:grafo.copiar",
+			"params": {
+				"duracao": 25,
+				"custo": 60
+			}
+		},
+		{
+			"id": "trocar",
+			"nome": "Trocar",
+			"icone": "redirecionar",
+			"grafo": "base:grafo.trocar_poder",
+			"params": {
+				"modo": "proximo"
+			}
+		},
+		{
+			"id": "projetar",
+			"nome": "Disparo",
+			"icone": "projetar",
+			"grafo": "base:grafo.projetar",
+			"params": {
+				"disparo_rapido": 12
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "copiar",
+			"nome": "Copiar",
+			"passos": [
+				{
+					"verbo": "copiar"
+				}
+			]
+		},
+		{
+			"id": "trocar",
+			"nome": "Trocar",
+			"passos": [
+				{
+					"verbo": "trocar"
+				}
+			]
+		},
+		{
+			"id": "disparo",
+			"nome": "Disparo",
+			"passos": [
+				{
+					"verbo": "projetar"
+				}
+			]
+		}
+	],
+	"copiavel": false
+}

@@ -1,0 +1,146 @@
+{
+	"id": "base:poder.invocacao",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Invocação (arquétipo)",
+	"descricao": "Guerreiros e torres vinculados; sacrifício explosivo; disparos de defesa.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#a96bff",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 320,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 320,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 22,
+			"rotulo": "Energia",
+			"cor": "#a96bff",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "guerreiros",
+	"verbo_primario": "projetar",
+	"verbo_impacto": "projetar",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "guerreiros",
+			"nome": "Guerreiros",
+			"icone": "condensar",
+			"grafo": "base:grafo.invocar",
+			"params": {
+				"entidade": "base:entidade.guerreiro_sombrio",
+				"quantidade": 2,
+				"max_ativas": 4,
+				"duracao": 22,
+				"custo": 70
+			}
+		},
+		{
+			"id": "torre",
+			"nome": "Torre",
+			"icone": "sustentar",
+			"grafo": "base:grafo.invocar",
+			"params": {
+				"entidade": "base:entidade.torre_arcana",
+				"quantidade": 1,
+				"max_ativas": 1,
+				"duracao": 28,
+				"custo": 80
+			}
+		},
+		{
+			"id": "sacrificar",
+			"nome": "Sacrifício",
+			"icone": "detonar",
+			"grafo": "base:grafo.sacrificar",
+			"params": {
+				"potencia": 85
+			}
+		},
+		{
+			"id": "projetar",
+			"nome": "Disparo",
+			"icone": "projetar",
+			"grafo": "base:grafo.projetar",
+			"params": {
+				"disparo_rapido": 10
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "guerreiros",
+			"nome": "Guerreiros",
+			"passos": [
+				{
+					"verbo": "guerreiros"
+				}
+			]
+		},
+		{
+			"id": "torre",
+			"nome": "Torre",
+			"passos": [
+				{
+					"verbo": "torre"
+				}
+			]
+		},
+		{
+			"id": "sacrificio",
+			"nome": "Sacrifício",
+			"passos": [
+				{
+					"verbo": "sacrificar"
+				}
+			]
+		},
+		{
+			"id": "disparo",
+			"nome": "Disparo",
+			"passos": [
+				{
+					"verbo": "projetar"
+				}
+			]
+		}
+	]
+}

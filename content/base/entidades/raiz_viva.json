@@ -1,0 +1,53 @@
+{
+	"id": "base:entidade.raiz_viva",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Raiz Viva",
+	"titulo": "arquétipo regenerador",
+	"descricao": "Reparo e condições.",
+	"tags": [
+		"exemplo",
+		"arquetipo",
+		"heroi"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.86,
+		"largura": 1.1,
+		"musculatura": 0.7,
+		"cabelo": "longo",
+		"capa": false,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#9c6b4e",
+			"roupa": "#24302a",
+			"roupa2": "#3b4a2a",
+			"detalhe": "#5fd38a",
+			"cabelo": "#2a1c12",
+			"emissao": "#5fd38a"
+		}
+	},
+	"poderes": [
+		"base:poder.regeneracao"
+	],
+	"propriedades": {
+		"forca": {
+			"base": 42
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

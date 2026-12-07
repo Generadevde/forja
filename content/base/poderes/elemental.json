@@ -1,0 +1,215 @@
+{
+	"id": "base:poder.elemental",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Brasa e Geada (arquétipo)",
+	"descricao": "Fogo que queima e gelo que resfria até congelar; muralha de gelo e chão em chamas.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#ff7a2a",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 300,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 300,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 24,
+			"rotulo": "Energia",
+			"cor": "#ff7a2a",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "condensar",
+	"verbo_primario": "fogo",
+	"verbo_impacto": "fogo",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		},
+		"lanca": {
+			"rotulo": "Lança",
+			"raio_base": 0.24,
+			"raio_mult": 0.55,
+			"dano_mult": 1.35,
+			"velocidade_mult": 1.6,
+			"perfura": 1,
+			"visual": "lanca"
+		},
+		"muralha": {
+			"rotulo": "Muralha",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 0.5,
+			"velocidade_mult": 0.6,
+			"bloqueia": true,
+			"largura": 3.2,
+			"altura": 2.4,
+			"absorcao": 0.6,
+			"visual": "muralha"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "condensar",
+			"nome": "Condensar",
+			"icone": "condensar",
+			"grafo": "base:grafo.condensar",
+			"params": {
+				"taxa": 110,
+				"inicial": 6
+			}
+		},
+		{
+			"id": "fogo",
+			"nome": "Fogo",
+			"icone": "projetar",
+			"grafo": "base:grafo.estado_projetil",
+			"params": {
+				"estado": "queimando",
+				"duracao_estado": 4,
+				"potencia": 0.9
+			}
+		},
+		{
+			"id": "gelo",
+			"nome": "Gelo",
+			"icone": "lanca",
+			"grafo": "base:grafo.estado_projetil",
+			"params": {
+				"estado": "resfriado",
+				"duracao_estado": 5,
+				"velocidade": 40,
+				"potencia": 0.7
+			}
+		},
+		{
+			"id": "moldar",
+			"nome": "Moldar",
+			"icone": "moldar",
+			"grafo": "base:grafo.moldar"
+		},
+		{
+			"id": "sustentar",
+			"nome": "Sustentar",
+			"icone": "sustentar",
+			"grafo": "base:grafo.sustentar"
+		},
+		{
+			"id": "chamas",
+			"nome": "Chão em chamas",
+			"icone": "detonar",
+			"grafo": "base:grafo.campo",
+			"params": {
+				"modo": "estado",
+				"estado": "queimando",
+				"raio": 3.5,
+				"duracao": 4,
+				"custo": 45
+			},
+			"ia": {
+				"papel": "controle_area",
+				"alcance": [
+					2,
+					14
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "bola",
+			"nome": "Bola de fogo",
+			"passos": [
+				{
+					"verbo": "condensar",
+					"modo": "segurar"
+				},
+				{
+					"verbo": "fogo"
+				}
+			]
+		},
+		{
+			"id": "lanca_gelo",
+			"nome": "Lança de gelo",
+			"passos": [
+				{
+					"verbo": "condensar",
+					"modo": "segurar"
+				},
+				{
+					"verbo": "moldar",
+					"params": {
+						"forma": "lanca"
+					}
+				},
+				{
+					"verbo": "gelo"
+				}
+			]
+		},
+		{
+			"id": "muralha",
+			"nome": "Muralha de gelo",
+			"passos": [
+				{
+					"verbo": "condensar",
+					"modo": "segurar"
+				},
+				{
+					"verbo": "moldar",
+					"params": {
+						"forma": "muralha"
+					}
+				},
+				{
+					"verbo": "sustentar",
+					"params": {
+						"alcance": 4
+					}
+				}
+			]
+		},
+		{
+			"id": "chamas",
+			"nome": "Chão em chamas",
+			"passos": [
+				{
+					"verbo": "chamas"
+				}
+			]
+		}
+	]
+}

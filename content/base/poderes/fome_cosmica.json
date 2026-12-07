@@ -1,0 +1,175 @@
+{
+	"id": "base:poder.fome_cosmica",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Fome Cósmica",
+	"descricao": "Massas de energia do tamanho de casas, um poço que arrasta tudo e um toque que devora a vida de quem chega perto.",
+	"tags": [
+		"exemplo",
+		"cosmico"
+	],
+	"cor": "#b04dff",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 3000,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 3000,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 160,
+			"rotulo": "Fome",
+			"cor": "#b04dff",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.3,
+	"intensidade_max": 3.0,
+	"intensidade_inicial": 1.0,
+	"energia_referencia": 60,
+	"massa_max": 4000,
+	"vida_projetil": 4.0,
+	"lentidao_canalizando": 0.8,
+	"verbo_padrao": "condensar",
+	"verbo_primario": "projetar",
+	"verbo_impacto": "projetar",
+	"colisao_cenario": {
+		"acao": "detonar",
+		"potencia": 0.35,
+		"empurrao": 0.3,
+		"raio_base": 1.6,
+		"raio_por_unidade": 0.01
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.5,
+			"raio_mult": 1.6,
+			"dano_mult": 1.0,
+			"velocidade_mult": 0.8,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 26,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "condensar",
+			"nome": "Condensar",
+			"icone": "condensar",
+			"grafo": "base:grafo.condensar",
+			"params": {
+				"taxa": 220,
+				"inicial": 30
+			}
+		},
+		{
+			"id": "projetar",
+			"nome": "Projetar",
+			"icone": "projetar",
+			"grafo": "base:grafo.projetar",
+			"params": {
+				"disparo_rapido": 40
+			}
+		},
+		{
+			"id": "poco",
+			"nome": "Poço da Fome",
+			"icone": "condensar",
+			"grafo": "base:grafo.campo",
+			"params": {
+				"modo": "atrair",
+				"forca": 520,
+				"raio": 11,
+				"duracao": 3,
+				"custo": 250
+			},
+			"ia": {
+				"papel": "controle_area",
+				"alcance": [
+					5,
+					24
+				],
+				"peso": 1.2
+			}
+		},
+		{
+			"id": "devorar",
+			"nome": "Devorar",
+			"icone": "dissipar",
+			"grafo": "base:grafo.drenar",
+			"params": {
+				"quantidade": 160,
+				"fracao": 1.0,
+				"alcance": 6.5,
+				"custo": 60
+			},
+			"ia": {
+				"papel": "dreno",
+				"alcance": [
+					0,
+					6
+				]
+			}
+		},
+		{
+			"id": "detonar",
+			"nome": "Detonar",
+			"icone": "detonar",
+			"grafo": "base:grafo.detonar"
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "esfera",
+			"nome": "Esfera devoradora",
+			"passos": [
+				{
+					"verbo": "condensar",
+					"modo": "segurar"
+				},
+				{
+					"verbo": "projetar"
+				}
+			]
+		},
+		{
+			"id": "poco",
+			"nome": "Poço da Fome",
+			"passos": [
+				{
+					"verbo": "poco"
+				}
+			]
+		},
+		{
+			"id": "devorar",
+			"nome": "Devorar",
+			"passos": [
+				{
+					"verbo": "devorar"
+				}
+			]
+		},
+		{
+			"id": "detonar",
+			"nome": "Detonar",
+			"passos": [
+				{
+					"verbo": "detonar"
+				}
+			]
+		}
+	]
+}

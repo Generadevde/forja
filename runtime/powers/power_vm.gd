@@ -140,6 +140,15 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 		# --- eventos: publicam os dados do evento nos registradores
 		"evento.pressionar", "evento.cancelar":
 			_tr(ctx, ins, {}, null)
+		"evento.intervalo":
+			_out(ins, "dt", ctx, ctx.dt)
+		"evento.receber_dano":
+			_out(ins, "quantidade", ctx, ctx.event_amount)
+			_out(ins, "fonte", ctx, ctx.event_source)
+			_tr(ctx, ins, {"quantidade": ctx.event_amount}, null)
+		"evento.derrotado":
+			_out(ins, "fonte", ctx, ctx.event_source)
+			_tr(ctx, ins, {}, null)
 		"evento.segurar":
 			_out(ins, "dt", ctx, ctx.dt)
 			_out(ins, "tempo", ctx, ctx.hold_time)
@@ -173,6 +182,20 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			var states := str(_p(ins, "estados", ctx)).split(",", false)
 			_out(ins, "saida", ctx, w.masses_of(ctx.power, states))
 		"ctx.posicao": _out(ins, "saida", ctx, _entity(_a(ins, "entidade", ctx), ctx).center())
+		"ctx.alvo_mirado":
+			var origin := me.socket("peito")
+			var hit := w.raycast(origin, me.aim_dir, _num(_p(ins, "alcance_max", ctx), 40.0), me)
+			var t: EntityState = hit.entidade
+			var filtro := str(_p(ins, "filtro", ctx))
+			if t != null and ((filtro == "inimigos" and not w.hostile(t.team, me.team)) or (filtro == "aliados" and not w.allied(t.team, me.team))):
+				t = null
+			if t == null:
+				# Assistência de mira: o mais próximo da linha de visada num cone estreito.
+				var cone := w.select_cone(origin, me.aim_dir, _num(_p(ins, "alcance_max", ctx), 40.0), 12.0, filtro, me)
+				t = _closest(cone, me.aim_point)
+			_out(ins, "saida", ctx, t)
+		"ctx.invocados": _out(ins, "saida", ctx, w.effects.summons_of(me))
+		"ctx.agarrados": _out(ins, "saida", ctx, w.effects.held_by(me))
 		# --- consultas
 		"consulta.propriedade":
 			_out(ins, "saida", ctx, _entity(_a(ins, "entidade", ctx), ctx).props.num(str(_p(ins, "chave", ctx))))
@@ -183,6 +206,14 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			var m: Variant = _a(ins, "massa", ctx)
 			_out(ins, "saida", ctx, _num((m as EnergyMass).shape_attr(str(_p(ins, "atributo", ctx)), 0.0)) if m is EnergyMass else 0.0)
 		"consulta.existe": _out(ins, "saida", ctx, _truthy(_a(ins, "valor", ctx)))
+		"consulta.tem_estado":
+			_out(ins, "saida", ctx, _entity(_a(ins, "entidade", ctx), ctx).statuses.has(str(_p(ins, "estado", ctx))))
+		"consulta.tempo_desde_dano":
+			_out(ins, "saida", ctx, w.clock.time - _entity(_a(ins, "entidade", ctx), ctx).last_damage_time)
+		"consulta.fracao":
+			var e := _entity(_a(ins, "entidade", ctx), ctx)
+			var k := str(_p(ins, "chave", ctx))
+			_out(ins, "saida", ctx, e.props.num(k) / maxf(0.0001, e.props.max_value(k)) if e.props.has(k) else 0.0)
 		"consulta.contar":
 			var c: Variant = _a(ins, "conjunto", ctx)
 			_out(ins, "saida", ctx, float(c.size()) if typeof(c) == TYPE_ARRAY else (1.0 if c != null else 0.0))
@@ -219,8 +250,138 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			var sel := w.select_sphere(_vec(_a(ins, "centro", ctx), me.center()), _num(_a(ins, "raio", ctx), 1.0), str(_p(ins, "filtro", ctx)), me)
 			_out(ins, "saida", ctx, sel)
 			_tr(ctx, ins, {"alvos": sel.size()}, null)
+		"selecao.cone":
+			var sel := w.select_cone(_vec(_a(ins, "origem", ctx), me.socket("peito")), _vec(_a(ins, "direcao", ctx), me.aim_dir),
+				_num(_a(ins, "alcance", ctx), 8.0), _num(_p(ins, "angulo", ctx), 35.0), str(_p(ins, "filtro", ctx)), me)
+			_out(ins, "saida", ctx, sel)
+			_tr(ctx, ins, {"alvos": sel.size()}, null)
+		"selecao.mais_proximo":
+			_out(ins, "saida", ctx, _closest(_entities(_a(ins, "conjunto", ctx)), _vec(_a(ins, "ponto", ctx), me.center())))
 		# --- operações
 		"op.criar_massa": _op_criar_massa(ins, ctx)
+		"op.aplicar_estado":
+			var st := str(_p(ins, "estado", ctx))
+			var n := 0
+			for t in _entities(_a(ins, "alvos", ctx)):
+				if w.status.apply(t, st, _num(_a(ins, "duracao", ctx), 3.0), _num(_a(ins, "intensidade", ctx), 1.0), me, int(_num(_p(ins, "pilhas", ctx), 1.0))):
+					n += 1
+			_out(ins, "aplicados", ctx, float(n))
+			_tr(ctx, ins, {"estado": st, "aplicados": n}, null if n > 0 else "nenhum alvo afetado")
+		"op.remover_estado":
+			for t in _entities(_a(ins, "alvos", ctx)):
+				w.status.remove(t, str(_p(ins, "estado", ctx)))
+		"op.curar":
+			var total := 0.0
+			for t in _entities(_a(ins, "alvos", ctx)):
+				total += w.combat.heal(t, _num(_a(ins, "quantidade", ctx)), me, "poder:%s/%s" % [ctx.power.def.get("nome", "?"), ctx.verb_id])
+			_out(ins, "total", ctx, total)
+			_tr(ctx, ins, {"curado": total}, null)
+		"op.drenar":
+			var total := 0.0
+			for t in _entities(_a(ins, "alvos", ctx)):
+				total += w.combat.damage(t, _num(_a(ins, "quantidade", ctx)), me, "dreno", "poder:%s/%s" % [ctx.power.def.get("nome", "?"), ctx.verb_id])
+			var back := w.combat.heal(me, total * clampf(_num(_p(ins, "fracao", ctx), 0.6), 0.0, 1.0), me, "dreno")
+			_out(ins, "total", ctx, total)
+			_tr(ctx, ins, {"drenado": total, "curado": back}, null)
+		"op.criar_campo":
+			var dir := Vector3.DOWN
+			match str(_p(ins, "direcao", ctx)):
+				"cima": dir = Vector3.UP
+				"frente": dir = Vector3(me.aim_dir.x, 0, me.aim_dir.z).normalized()
+			var id := w.effects.create_field(me, ctx.power, _vec(_a(ins, "posicao", ctx), me.center()), _num(_a(ins, "raio", ctx), 5.0),
+				_num(_a(ins, "forca", ctx), 20.0), _num(_a(ins, "duracao", ctx), 4.0),
+				{"modo": str(_p(ins, "modo", ctx)), "filtro": str(_p(ins, "filtro", ctx)), "afeta_massas": bool(_p(ins, "afeta_massas", ctx)),
+				 "seguir": str(_p(ins, "seguir", ctx)), "escala_tempo": _num(_p(ins, "escala_tempo", ctx), 0.35), "direcao": dir,
+				 "estado": str(_p(ins, "estado", ctx))})
+			_out(ins, "campo", ctx, float(id))
+			_tr(ctx, ins, {"modo": str(_p(ins, "modo", ctx))}, null)
+		"op.desfazer_campos":
+			_out(ins, "desfeitos", ctx, float(w.effects.remove_fields_of(me)))
+		"op.investida":
+			w.effects.start_charge(me, _vec(_a(ins, "direcao", ctx), me.aim_dir), _num(_a(ins, "velocidade", ctx), 30.0),
+				_num(_a(ins, "distancia", ctx), 10.0), _num(_a(ins, "dano", ctx), 30.0), _num(_p(ins, "empurrao", ctx), 12.0))
+			_tr(ctx, ins, {"velocidade": _num(_a(ins, "velocidade", ctx), 30.0)}, null)
+		"op.teleportar":
+			var to := _vec(_a(ins, "posicao", ctx), me.position)
+			var from := me.center()
+			var hit := w.raycast(from, (to - from).normalized(), from.distance_to(to), me)
+			var dest: Vector3 = hit.pos if hit.entidade == null else (hit.pos as Vector3)
+			dest = from.lerp(dest, maxf(0.0, 1.0 - 0.8 / maxf(from.distance_to(dest), 0.8)))
+			w.bus.fx.emit("teleporte", me.center(), 1.0, ctx.power.color(), {"dono": me.uid})
+			me.position = Vector3(dest.x, maxf(w.ground_y, dest.y - me.height * 0.55), dest.z)
+			me.velocity = Vector3.ZERO
+			if me.body != null and is_instance_valid(me.body):
+				(me.body as Node3D).global_position = me.position
+			w.bus.fx.emit("teleporte", me.center(), 1.0, ctx.power.color(), {"dono": me.uid})
+			_out(ins, "ok", ctx, true)
+		"op.agarrar":
+			var mmax := _num(_p(ins, "massa_max", ctx), 8.0)
+			var cands := []
+			for t in _entities(_a(ins, "alvos", ctx)):
+				var mass := t.props.num("massa", 1.0) if t.props.has("massa") else 1.0
+				if t != me and t.held_by_uid == 0 and mass <= mmax and t.state != "morto":
+					cands.append(t)
+			var t := _closest(cands, me.aim_point)
+			if t == null:
+				_out(ins, "agarrado", ctx, null)
+				_tr(ctx, ins, {}, "nada que possa ser segurado (massa máx. %.1f)" % mmax)
+				return
+			w.effects.grab(me, t, _num(_a(ins, "distancia", ctx), 3.0))
+			_out(ins, "agarrado", ctx, t)
+			_tr(ctx, ins, {"alvo": t.nome}, null)
+		"op.arremessar":
+			var aim_pt: Variant = me.aim_point if bool(_p(ins, "ao_ponto_mirado", ctx)) else null
+			var n := w.effects.throw_held(me, _vec(_a(ins, "direcao", ctx), me.aim_dir), _num(_a(ins, "velocidade", ctx), 25.0), _num(_p(ins, "dano_por_impacto", ctx), 0.8), aim_pt)
+			_out(ins, "arremessados", ctx, float(n))
+			_tr(ctx, ins, {"arremessados": n}, null if n > 0 else "nada sendo segurado")
+		"op.invocar": _op_invocar(ins, ctx)
+		"op.dispensar":
+			var n := 0
+			for t in _entities(_a(ins, "alvos", ctx)):
+				if t.summoner_uid == me.uid:
+					w.effects.dismiss(t, bool(_p(ins, "explodir", ctx)), _num(_p(ins, "potencia", ctx), 60.0))
+					n += 1
+			_out(ins, "dispensados", ctx, float(n))
+			_tr(ctx, ins, {"dispensados": n}, null if n > 0 else "nenhuma invocação")
+		"op.transformar":
+			var form := str(_p(ins, "forma", ctx))
+			var forms: Dictionary = ctx.power.def.get("formas_corpo", {})
+			if me.form == form or not forms.has(form):
+				_out(ins, "ok", ctx, false)
+				_tr(ctx, ins, {}, "forma '%s' não existe ou já ativa" % form)
+				return
+			if not me.form.is_empty():
+				w.revert_form(me)
+			_out(ins, "ok", ctx, w.transform_entity(me, form, forms[form], _num(_a(ins, "duracao", ctx), -1.0)))
+			_tr(ctx, ins, {"forma": form}, null)
+		"op.reverter_forma":
+			_out(ins, "ok", ctx, w.revert_form(me))
+		"op.copiar_poder":
+			var t := _entity(_a(ins, "alvo", ctx), ctx)
+			if t == me:
+				_out(ins, "ok", ctx, false)
+				_tr(ctx, ins, {}, "sem alvo para copiar")
+				return
+			var pi := w.copy_power(me, t, _num(_a(ins, "duracao", ctx), 20.0))
+			_out(ins, "ok", ctx, pi != null)
+			_tr(ctx, ins, {"de": t.nome}, null if pi != null else "poder não copiável (sem poder, proibido ou já é cópia)")
+		"op.trocar_poder":
+			w.switch_power(me, str(_p(ins, "modo", ctx)))
+		"op.abrir_portal":
+			var pos := _vec(_a(ins, "posicao", ctx), me.socket("frente"))
+			var normal := me.center() - pos
+			normal.y = 0.0
+			if normal.length() < 0.5:
+				normal = -me.facing
+			var paired := w.effects.open_portal(me, pos, normal, _num(_p(ins, "raio", ctx), 1.3), _num(_a(ins, "duracao", ctx), 10.0))
+			_out(ins, "par", ctx, paired)
+			_tr(ctx, ins, {"par": paired}, null)
+		"op.fechar_portais":
+			_out(ins, "fechados", ctx, float(w.effects.close_portals_of(me)))
+		"op.voltar_no_tempo":
+			var ok := w.effects.rewind(me, _num(_a(ins, "segundos", ctx), 3.0))
+			_out(ins, "ok", ctx, ok)
+			_tr(ctx, ins, {}, null if ok else "sem histórico (o poder precisa de 'historico_s')")
 		"op.transferir": _op_transferir(ins, ctx)
 		"op.moldar":
 			var m: Variant = _a(ins, "massa", ctx)
@@ -311,6 +472,57 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			w.bus.fx.emit(str(_p(ins, "efeito", ctx)), _vec(_a(ins, "posicao", ctx), me.center()), _num(_a(ins, "escala", ctx), 1.0), ctx.power.color(), {"dono": me.uid})
 		_:
 			_tr(ctx, ins, {}, "nó sem implementação: %s" % ins.op)
+
+
+func _closest(list: Array, point: Vector3) -> EntityState:
+	var best: EntityState = null
+	var bd := INF
+	for x in list:
+		if x is EntityState:
+			var d := (x as EntityState).center().distance_to(point)
+			if d < bd:
+				bd = d
+				best = x
+	return best
+
+
+func _op_invocar(ins: Dictionary, ctx: PowerContext) -> void:
+	var me := ctx.caster
+	var w := ctx.world
+	var spec: Variant = _p(ins, "entidade", ctx)
+	var d: Dictionary = {}
+	if typeof(spec) == TYPE_DICTIONARY:
+		d = spec
+	elif typeof(spec) == TYPE_STRING and not str(spec).is_empty():
+		d = w.registry.get_def(str(spec))
+		if d.is_empty():
+			d = ctx.power.def.get("invocacoes", {}).get(str(spec), {})
+	if d.is_empty():
+		_out(ins, "invocados", ctx, [])
+		_tr(ctx, ins, {}, "entidade a invocar não encontrada")
+		return
+	var cap := int(_num(_p(ins, "max_ativas", ctx), 3.0))
+	# O limite vale por tipo de invocação (guerreiros não impedem a torre).
+	var active := 0
+	for s0 in w.effects.summons_of(me):
+		if s0.def_id == str(d.get("id", "")) or (s0.def_id.is_empty() and s0.nome == str(d.get("nome", ""))):
+			active += 1
+	var want := mini(int(_num(_a(ins, "quantidade", ctx), 1.0)), cap - active)
+	var out := []
+	var center := _vec(_a(ins, "posicao", ctx), me.socket("frente"))
+	for i in maxi(0, want):
+		var a := TAU * i / maxf(1.0, want) + w.clock.time
+		var pos := Vector3(center.x + cos(a) * 1.4 * float(i > 0), w.ground_y, center.z + sin(a) * 1.4 * float(i > 0))
+		var s := w.spawn(d, pos, me.team, "ia")
+		if s == null:
+			continue
+		s.summoner_uid = me.uid
+		s.summon_timer = _num(_a(ins, "duracao", ctx), 15.0)
+		s.facing = me.facing
+		w.bus.fx.emit("invocar", s.center(), s.height, ctx.power.color(), {"dono": me.uid})
+		out.append(s)
+	_out(ins, "invocados", ctx, out)
+	_tr(ctx, ins, {"invocados": out.size(), "ativos": active + out.size()}, null if not out.is_empty() else "limite de invocações (%d)" % cap)
 
 
 func _op_criar_massa(ins: Dictionary, ctx: PowerContext) -> void:

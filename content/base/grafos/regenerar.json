@@ -1,0 +1,91 @@
+{
+	"id": "base:grafo.regenerar",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Regenerar (segurar)",
+	"descricao": "Enquanto segura, converte energia em integridade.",
+	"ia": {
+		"papel": "cura",
+		"alcance": [
+			0,
+			100
+		],
+		"alvo": "proprio",
+		"quando": "ferido",
+		"segurar": 1.2
+	},
+	"parametros": {
+		"taxa": {
+			"padrao": 60,
+			"min": 0,
+			"max": 100000,
+			"rotulo": "Energia por segundo"
+		},
+		"eficiencia": {
+			"padrao": 1.5,
+			"min": 0,
+			"max": 100,
+			"rotulo": "Integridade por energia"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva"
+		}
+	},
+	"nos": [
+		{
+			"id": "seg",
+			"tipo": "evento.segurar",
+			"proximo": "gasta"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "q",
+			"tipo": "mat.produto",
+			"entradas": {
+				"a": {
+					"param": "taxa"
+				},
+				"b": "seg.dt"
+			}
+		},
+		{
+			"id": "gasta",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": "q.saida"
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "cura"
+		},
+		{
+			"id": "c",
+			"tipo": "mat.produto",
+			"entradas": {
+				"a": "gasta.movido",
+				"b": {
+					"param": "eficiencia"
+				}
+			}
+		},
+		{
+			"id": "cura",
+			"tipo": "op.curar",
+			"entradas": {
+				"alvos": "eu.saida",
+				"quantidade": "c.saida"
+			}
+		}
+	]
+}

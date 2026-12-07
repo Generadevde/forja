@@ -1,0 +1,48 @@
+{
+	"id": "base:entidade.limiar",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Limiar",
+	"titulo": "arquétipo portalista",
+	"descricao": "Pares de portais e transformação de coordenadas.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.82,
+		"largura": 1.0,
+		"musculatura": 0.4,
+		"cabelo": "coque",
+		"capa": true,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#7d4f35",
+			"roupa": "#1e1a2e",
+			"roupa2": "#3a2a5a",
+			"detalhe": "#8a5bd6",
+			"cabelo": "#121015",
+			"emissao": "#8a5bd6"
+		}
+	},
+	"poderes": [
+		"base:poder.portais"
+	],
+	"propriedades": {},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

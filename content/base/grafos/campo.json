@@ -1,0 +1,248 @@
+{
+	"id": "base:grafo.campo",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Campo",
+	"descricao": "Cria um campo persistente: atrair, repelir, direcional (gravidade), tempo ou estado. Pode nascer no ponto mirado ou em volta de si.",
+	"ia": {
+		"papel": "controle_area",
+		"alcance": [
+			2,
+			22
+		],
+		"alvo": "inimigo"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 30,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"raio": {
+			"padrao": 5,
+			"min": 0.5,
+			"max": 200,
+			"rotulo": "Raio (m)"
+		},
+		"forca": {
+			"padrao": 140,
+			"min": -500,
+			"max": 5000,
+			"rotulo": "Força"
+		},
+		"duracao": {
+			"padrao": 3,
+			"min": 0.1,
+			"max": 120,
+			"rotulo": "Duração (s)"
+		},
+		"modo": {
+			"padrao": "atrair",
+			"rotulo": "Modo (atrair, repelir, direcional, tempo, estado)"
+		},
+		"filtro": {
+			"padrao": "outros",
+			"rotulo": "Afeta (outros, inimigos, aliados, todos, proprio)"
+		},
+		"em_si": {
+			"padrao": 0,
+			"min": 0,
+			"max": 1,
+			"rotulo": "Em volta de si (0/1)"
+		},
+		"escala_tempo": {
+			"padrao": 0.3,
+			"min": 0.02,
+			"max": 5,
+			"rotulo": "Ritmo do tempo dentro"
+		},
+		"direcao": {
+			"padrao": "baixo",
+			"rotulo": "Direção (baixo, cima, frente)"
+		},
+		"estado": {
+			"padrao": "",
+			"rotulo": "Estado aplicado (modo estado)"
+		},
+		"alcance": {
+			"padrao": 22,
+			"min": 1,
+			"max": 500,
+			"rotulo": "Alcance (m)"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "se_si"
+		},
+		{
+			"id": "si",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": {
+					"param": "em_si"
+				},
+				"b": 0.5
+			},
+			"params": {
+				"op": ">"
+			}
+		},
+		{
+			"id": "se_si",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "si.saida"
+			},
+			"verdadeiro": "campo_si",
+			"falso": "campo_ponto"
+		},
+		{
+			"id": "peito",
+			"tipo": "ctx.socket",
+			"params": {
+				"socket": "peito"
+			}
+		},
+		{
+			"id": "alvo",
+			"tipo": "ctx.mira_ponto",
+			"params": {
+				"alcance_max": {
+					"param": "alcance"
+				}
+			}
+		},
+		{
+			"id": "campo_si",
+			"tipo": "op.criar_campo",
+			"entradas": {
+				"posicao": "peito.saida",
+				"raio": {
+					"param": "raio"
+				},
+				"forca": {
+					"param": "forca"
+				},
+				"duracao": {
+					"param": "duracao"
+				}
+			},
+			"params": {
+				"modo": {
+					"param": "modo"
+				},
+				"filtro": {
+					"param": "filtro"
+				},
+				"seguir": "conjurador",
+				"escala_tempo": {
+					"param": "escala_tempo"
+				},
+				"direcao": {
+					"param": "direcao"
+				},
+				"estado": {
+					"param": "estado"
+				}
+			}
+		},
+		{
+			"id": "campo_ponto",
+			"tipo": "op.criar_campo",
+			"entradas": {
+				"posicao": "alvo.saida",
+				"raio": {
+					"param": "raio"
+				},
+				"forca": {
+					"param": "forca"
+				},
+				"duracao": {
+					"param": "duracao"
+				}
+			},
+			"params": {
+				"modo": {
+					"param": "modo"
+				},
+				"filtro": {
+					"param": "filtro"
+				},
+				"escala_tempo": {
+					"param": "escala_tempo"
+				},
+				"direcao": {
+					"param": "direcao"
+				},
+				"estado": {
+					"param": "estado"
+				}
+			}
+		}
+	]
+}

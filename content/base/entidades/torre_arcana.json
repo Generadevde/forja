@@ -1,0 +1,56 @@
+{
+	"id": "base:entidade.torre_arcana",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Torre arcana",
+	"titulo": "invocação",
+	"descricao": "Estrutura invocada que atira em inimigos.",
+	"tags": [
+		"invocacao",
+		"estrutura"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"forma": "torre",
+		"altura": 2.6,
+		"largura": 1.2,
+		"cores": {
+			"roupa": "#2a2238",
+			"detalhe": "#c06bff",
+			"emissao": "#c06bff"
+		}
+	},
+	"poderes": [
+		"base:poder.disparo_torre"
+	],
+	"propriedades": {
+		"integridade_max": {
+			"base": 220
+		},
+		"integridade": {
+			"base": 220
+		},
+		"velocidade": {
+			"base": 0
+		},
+		"salto": {
+			"base": 0
+		},
+		"massa": {
+			"base": 20
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.8,
+		"cautela": 0.0,
+		"paciencia": 0.4
+	},
+	"derrota": {
+		"politica": "morrer"
+	}
+}

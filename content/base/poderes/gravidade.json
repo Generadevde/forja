@@ -1,0 +1,215 @@
+{
+	"id": "base:poder.gravidade",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Gravidade (arquétipo)",
+	"descricao": "Campos de atração e repulsão, esmagamento e levitação.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#8a6dff",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 320,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 320,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 26,
+			"rotulo": "Energia",
+			"cor": "#8a6dff",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "poco",
+	"verbo_primario": "",
+	"verbo_impacto": "",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "poco",
+			"nome": "Poço",
+			"icone": "condensar",
+			"grafo": "base:grafo.campo",
+			"params": {
+				"modo": "atrair",
+				"forca": 220,
+				"raio": 6,
+				"duracao": 3,
+				"custo": 40
+			},
+			"ia": {
+				"papel": "controle_area",
+				"alcance": [
+					4,
+					20
+				]
+			}
+		},
+		{
+			"id": "onda",
+			"nome": "Onda",
+			"icone": "detonar",
+			"grafo": "base:grafo.campo",
+			"params": {
+				"modo": "repelir",
+				"forca": 320,
+				"raio": 5,
+				"duracao": 0.3,
+				"em_si": 1,
+				"custo": 35
+			},
+			"ia": {
+				"papel": "defesa_area",
+				"alcance": [
+					0,
+					4.5
+				]
+			}
+		},
+		{
+			"id": "esmagar",
+			"nome": "Esmagar",
+			"icone": "sustentar",
+			"grafo": "base:grafo.campo",
+			"params": {
+				"modo": "estado",
+				"estado": "esmagado",
+				"raio": 4,
+				"duracao": 3.5,
+				"custo": 40
+			},
+			"ia": {
+				"papel": "controle_area",
+				"alcance": [
+					2,
+					16
+				],
+				"peso": 1.2
+			}
+		},
+		{
+			"id": "elevar",
+			"nome": "Elevar",
+			"icone": "redirecionar",
+			"grafo": "base:grafo.campo",
+			"params": {
+				"modo": "direcional",
+				"direcao": "cima",
+				"forca": 70,
+				"raio": 4,
+				"duracao": 1.1,
+				"custo": 35
+			},
+			"ia": {
+				"papel": "controle_area",
+				"alcance": [
+					2,
+					14
+				],
+				"peso": 0.8
+			}
+		},
+		{
+			"id": "levitar",
+			"nome": "Levitar",
+			"icone": "moldar",
+			"grafo": "base:grafo.modificar_si",
+			"params": {
+				"chave": "gravidade_mult",
+				"operacao": "multiplicar",
+				"valor": 0.12,
+				"duracao": 4,
+				"custo": 25
+			},
+			"ia": {
+				"papel": "mobilidade",
+				"alcance": [
+					0,
+					0
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "poco",
+			"nome": "Poço",
+			"passos": [
+				{
+					"verbo": "poco"
+				}
+			]
+		},
+		{
+			"id": "onda",
+			"nome": "Onda",
+			"passos": [
+				{
+					"verbo": "onda"
+				}
+			]
+		},
+		{
+			"id": "esmagar",
+			"nome": "Esmagar",
+			"passos": [
+				{
+					"verbo": "esmagar"
+				}
+			]
+		},
+		{
+			"id": "elevar",
+			"nome": "Elevar",
+			"passos": [
+				{
+					"verbo": "elevar"
+				}
+			]
+		},
+		{
+			"id": "levitar",
+			"nome": "Levitar",
+			"passos": [
+				{
+					"verbo": "levitar"
+				}
+			]
+		}
+	]
+}

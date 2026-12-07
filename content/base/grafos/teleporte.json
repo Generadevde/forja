@@ -1,0 +1,113 @@
+{
+	"id": "base:grafo.teleporte",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Passo instantâneo",
+	"descricao": "Leva você até o ponto mirado, parando antes de obstáculos.",
+	"ia": {
+		"papel": "mobilidade",
+		"alcance": [
+			6,
+			30
+		],
+		"alvo": "ponto"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 30,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"alcance": {
+			"padrao": 14,
+			"min": 1,
+			"max": 500,
+			"rotulo": "Alcance (m)"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "vai"
+		},
+		{
+			"id": "alvo",
+			"tipo": "ctx.mira_ponto",
+			"params": {
+				"alcance_max": {
+					"param": "alcance"
+				}
+			}
+		},
+		{
+			"id": "vai",
+			"tipo": "op.teleportar",
+			"entradas": {
+				"posicao": "alvo.saida"
+			}
+		}
+	]
+}

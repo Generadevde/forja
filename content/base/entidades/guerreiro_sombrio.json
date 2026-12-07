@@ -1,0 +1,56 @@
+{
+	"id": "base:entidade.guerreiro_sombrio",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Guerreiro sombrio",
+	"titulo": "invocação",
+	"descricao": "Combatente invocado. Some quando o tempo acaba.",
+	"tags": [
+		"invocacao"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.78,
+		"largura": 1.05,
+		"musculatura": 0.6,
+		"cabelo": "raspado",
+		"capa": false,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#2a2238",
+			"roupa": "#1c1626",
+			"roupa2": "#2e2440",
+			"detalhe": "#a96bff",
+			"cabelo": "#120e18",
+			"emissao": "#a96bff"
+		}
+	},
+	"poderes": [],
+	"propriedades": {
+		"integridade_max": {
+			"base": 170
+		},
+		"integridade": {
+			"base": 170
+		},
+		"forca": {
+			"base": 24
+		},
+		"velocidade": {
+			"base": 6.6
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.9,
+		"cautela": 0.1,
+		"paciencia": 0.2
+	},
+	"derrota": {
+		"politica": "morrer"
+	}
+}

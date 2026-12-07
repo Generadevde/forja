@@ -1,0 +1,239 @@
+{
+	"id": "base:grafo.telecinese",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Telecinese",
+	"descricao": "Pressione para agarrar o que estiver na mira (objetos ou pessoas leves); segure para manter e gastar energia; solte para arremessar.",
+	"ia": {
+		"papel": "agarrar",
+		"alcance": [
+			2,
+			14
+		],
+		"alvo": "objeto_ou_inimigo",
+		"segurar": 0.7
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 30,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"alcance": {
+			"padrao": 16,
+			"min": 1,
+			"max": 200,
+			"rotulo": "Alcance (m)"
+		},
+		"distancia": {
+			"padrao": 3.2,
+			"min": 0.5,
+			"max": 30,
+			"rotulo": "Distância de sustentação"
+		},
+		"massa_max": {
+			"padrao": 6,
+			"min": 0.1,
+			"max": 10000,
+			"rotulo": "Massa máxima"
+		},
+		"velocidade": {
+			"padrao": 34,
+			"min": 0,
+			"max": 400,
+			"rotulo": "Velocidade do arremesso"
+		},
+		"manter_por_s": {
+			"padrao": 10,
+			"min": 0,
+			"max": 1000,
+			"rotulo": "Custo por segundo segurando"
+		},
+		"dano_por_impacto": {
+			"padrao": 0.9,
+			"min": 0,
+			"max": 50,
+			"rotulo": "Dano por impacto"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "pega"
+		},
+		{
+			"id": "peito",
+			"tipo": "ctx.socket",
+			"params": {
+				"socket": "peito"
+			}
+		},
+		{
+			"id": "dir",
+			"tipo": "ctx.mira_direcao"
+		},
+		{
+			"id": "cone",
+			"tipo": "selecao.cone",
+			"entradas": {
+				"origem": "peito.saida",
+				"direcao": "dir.saida",
+				"alcance": {
+					"param": "alcance"
+				}
+			},
+			"params": {
+				"angulo": 22,
+				"filtro": "outros"
+			}
+		},
+		{
+			"id": "pega",
+			"tipo": "op.agarrar",
+			"entradas": {
+				"alvos": "cone.saida",
+				"distancia": {
+					"param": "distancia"
+				}
+			},
+			"params": {
+				"massa_max": {
+					"param": "massa_max"
+				}
+			}
+		},
+		{
+			"id": "seg",
+			"tipo": "evento.segurar",
+			"proximo": "manter"
+		},
+		{
+			"id": "cs",
+			"tipo": "mat.produto",
+			"entradas": {
+				"a": {
+					"param": "manter_por_s"
+				},
+				"b": "seg.dt"
+			}
+		},
+		{
+			"id": "manter",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": "cs.saida"
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			}
+		},
+		{
+			"id": "fim",
+			"tipo": "evento.soltar",
+			"proximo": "joga"
+		},
+		{
+			"id": "dir2",
+			"tipo": "ctx.mira_direcao"
+		},
+		{
+			"id": "joga",
+			"tipo": "op.arremessar",
+			"entradas": {
+				"direcao": "dir2.saida",
+				"velocidade": {
+					"param": "velocidade"
+				}
+			},
+			"params": {
+				"dano_por_impacto": {
+					"param": "dano_por_impacto"
+				}
+			}
+		},
+		{
+			"id": "cancel",
+			"tipo": "evento.cancelar",
+			"proximo": "solta"
+		},
+		{
+			"id": "solta",
+			"tipo": "op.arremessar",
+			"entradas": {
+				"direcao": "dir2.saida",
+				"velocidade": 0
+			},
+			"params": {
+				"dano_por_impacto": 0
+			}
+		}
+	]
+}

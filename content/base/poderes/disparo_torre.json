@@ -1,0 +1,98 @@
+{
+	"id": "base:poder.disparo_torre",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Disparo da torre",
+	"descricao": "Disparos simples da torre arcana.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#c06bff",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 140,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 140,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 30,
+			"rotulo": "Energia",
+			"cor": "#c06bff",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "condensar",
+	"verbo_primario": "projetar",
+	"verbo_impacto": "projetar",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "condensar",
+			"nome": "Condensar",
+			"icone": "condensar",
+			"grafo": "base:grafo.condensar",
+			"params": {
+				"taxa": 90,
+				"inicial": 6
+			}
+		},
+		{
+			"id": "projetar",
+			"nome": "Projetar",
+			"icone": "projetar",
+			"grafo": "base:grafo.projetar",
+			"params": {
+				"velocidade": 30
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "tiro",
+			"nome": "Tiro",
+			"passos": [
+				{
+					"verbo": "condensar",
+					"modo": "segurar"
+				},
+				{
+					"verbo": "projetar"
+				}
+			]
+		}
+	]
+}

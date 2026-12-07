@@ -1,0 +1,133 @@
+{
+	"id": "base:grafo.portal",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Portal no ponto",
+	"descricao": "Abre uma extremidade de portal no ponto mirado. Duas extremidades formam um par: quem entra por uma sai pela outra.",
+	"ia": {
+		"papel": "portal",
+		"alcance": [
+			3,
+			30
+		],
+		"alvo": "ponto"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 30,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"duracao": {
+			"padrao": 10,
+			"min": 0.5,
+			"max": 600,
+			"rotulo": "Duração (s)"
+		},
+		"raio": {
+			"padrao": 1.3,
+			"min": 0.3,
+			"max": 20,
+			"rotulo": "Raio"
+		},
+		"alcance": {
+			"padrao": 30,
+			"min": 1,
+			"max": 500,
+			"rotulo": "Alcance (m)"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "abre"
+		},
+		{
+			"id": "alvo",
+			"tipo": "ctx.mira_ponto",
+			"params": {
+				"alcance_max": {
+					"param": "alcance"
+				}
+			}
+		},
+		{
+			"id": "abre",
+			"tipo": "op.abrir_portal",
+			"entradas": {
+				"posicao": "alvo.saida",
+				"duracao": {
+					"param": "duracao"
+				}
+			},
+			"params": {
+				"raio": {
+					"param": "raio"
+				}
+			}
+		}
+	]
+}

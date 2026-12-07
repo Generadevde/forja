@@ -1,0 +1,172 @@
+{
+	"id": "base:poder.velocista",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Velocidade (arquétipo)",
+	"descricao": "Disparada, investida com colisão contínua, passo instantâneo e reflexos acelerados.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#f6f36a",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 30,
+			"rotulo": "Energia",
+			"cor": "#f6f36a",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "disparada",
+	"verbo_primario": "",
+	"verbo_impacto": "",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "disparada",
+			"nome": "Disparada",
+			"icone": "projetar",
+			"grafo": "base:grafo.modificar_si",
+			"params": {
+				"chave": "velocidade",
+				"operacao": "multiplicar",
+				"valor": 2.2,
+				"duracao": 3,
+				"custo": 30
+			},
+			"ia": {
+				"papel": "mobilidade",
+				"alcance": [
+					9,
+					60
+				]
+			}
+		},
+		{
+			"id": "investida",
+			"nome": "Investida",
+			"icone": "lanca",
+			"grafo": "base:grafo.investida",
+			"params": {
+				"velocidade": 48,
+				"distancia": 12,
+				"dano_mult": 1.1,
+				"custo": 30
+			}
+		},
+		{
+			"id": "passo",
+			"nome": "Passo relâmpago",
+			"icone": "redirecionar",
+			"grafo": "base:grafo.teleporte",
+			"params": {
+				"alcance": 12,
+				"custo": 25
+			},
+			"ia": {
+				"papel": "mobilidade",
+				"alcance": [
+					10,
+					30
+				],
+				"alvo": "ponto"
+			}
+		},
+		{
+			"id": "reflexos",
+			"nome": "Reflexos",
+			"icone": "condensar",
+			"grafo": "base:grafo.modificar_si",
+			"params": {
+				"chave": "escala_tempo",
+				"operacao": "multiplicar",
+				"valor": 1.8,
+				"duracao": 2.5,
+				"custo": 45
+			},
+			"ia": {
+				"papel": "potencializar",
+				"alcance": [
+					0,
+					8
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "disparada",
+			"nome": "Disparada",
+			"passos": [
+				{
+					"verbo": "disparada"
+				}
+			]
+		},
+		{
+			"id": "investida",
+			"nome": "Investida",
+			"passos": [
+				{
+					"verbo": "investida"
+				}
+			]
+		},
+		{
+			"id": "passo",
+			"nome": "Passo",
+			"passos": [
+				{
+					"verbo": "passo"
+				}
+			]
+		},
+		{
+			"id": "reflexos",
+			"nome": "Reflexos",
+			"passos": [
+				{
+					"verbo": "reflexos"
+				}
+			]
+		}
+	]
+}

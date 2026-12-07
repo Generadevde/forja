@@ -1,0 +1,49 @@
+{
+	"id": "base:entidade.mente_de_ferro",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Mente de Ferro",
+	"titulo": "arquétipo telecinético",
+	"descricao": "Seleção e controle de objetos.",
+	"tags": [
+		"exemplo",
+		"arquetipo",
+		"heroi"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.74,
+		"largura": 0.95,
+		"musculatura": 0.35,
+		"cabelo": "coque",
+		"capa": false,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#f1c9a5",
+			"roupa": "#1b2028",
+			"roupa2": "#2b2f3a",
+			"detalhe": "#4fc3ff",
+			"cabelo": "#5a3a22",
+			"emissao": "#4fc3ff"
+		}
+	},
+	"poderes": [
+		"base:poder.telecinese"
+	],
+	"propriedades": {},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

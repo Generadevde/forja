@@ -1,0 +1,27 @@
+{
+	"id": "base:grafo.fechar_portais",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Fechar portais",
+	"descricao": "Fecha todos os seus portais.",
+	"ia": {
+		"papel": "",
+		"alcance": [
+			0,
+			0
+		]
+	},
+	"parametros": {},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "f"
+		},
+		{
+			"id": "f",
+			"tipo": "op.fechar_portais"
+		}
+	]
+}

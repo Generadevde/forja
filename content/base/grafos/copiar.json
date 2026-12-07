@@ -1,0 +1,124 @@
+{
+	"id": "base:grafo.copiar",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Copiar poder",
+	"descricao": "Copia por um tempo o poder ativo de quem está na mira. Verbos que copiam não são copiados (sem recursão).",
+	"ia": {
+		"papel": "copiar",
+		"alcance": [
+			0,
+			25
+		],
+		"alvo": "inimigo",
+		"quando": "sem_copia"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 30,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"duracao": {
+			"padrao": 20,
+			"min": 1,
+			"max": 3600,
+			"rotulo": "Duração da cópia (s)"
+		},
+		"alcance": {
+			"padrao": 25,
+			"min": 1,
+			"max": 300,
+			"rotulo": "Alcance (m)"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "copia"
+		},
+		{
+			"id": "alvo",
+			"tipo": "ctx.alvo_mirado",
+			"params": {
+				"alcance_max": {
+					"param": "alcance"
+				},
+				"filtro": "outros"
+			}
+		},
+		{
+			"id": "copia",
+			"tipo": "op.copiar_poder",
+			"entradas": {
+				"alvo": "alvo.saida",
+				"duracao": {
+					"param": "duracao"
+				}
+			}
+		}
+	]
+}

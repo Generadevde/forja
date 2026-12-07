@@ -1,0 +1,176 @@
+{
+	"id": "base:poder.telecinese",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Telecinese (arquétipo)",
+	"descricao": "Agarra e arremessa objetos e pessoas leves; puxa, empurra e desvia projéteis.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#4fc3ff",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 300,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 300,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 26,
+			"rotulo": "Energia",
+			"cor": "#4fc3ff",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "agarrar",
+	"verbo_primario": "",
+	"verbo_impacto": "",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "agarrar",
+			"nome": "Agarrar",
+			"icone": "moldar",
+			"grafo": "base:grafo.telecinese",
+			"params": {
+				"massa_max": 6,
+				"velocidade": 36
+			}
+		},
+		{
+			"id": "puxar",
+			"nome": "Puxar",
+			"icone": "redirecionar",
+			"grafo": "base:grafo.telecinese",
+			"params": {
+				"massa_max": 3,
+				"distancia": 1.6,
+				"velocidade": 4,
+				"custo": 20
+			},
+			"ia": {
+				"papel": "agarrar",
+				"alcance": [
+					4,
+					12
+				],
+				"segurar": 0.5,
+				"peso": 0.7
+			}
+		},
+		{
+			"id": "empurrao",
+			"nome": "Empurrão mental",
+			"icone": "detonar",
+			"grafo": "base:grafo.campo",
+			"params": {
+				"modo": "repelir",
+				"forca": 340,
+				"raio": 3,
+				"duracao": 0.3,
+				"custo": 30
+			},
+			"ia": {
+				"papel": "controle_area",
+				"alcance": [
+					2,
+					10
+				]
+			}
+		},
+		{
+			"id": "escudo",
+			"nome": "Escudo cinético",
+			"icone": "sustentar",
+			"grafo": "base:grafo.campo",
+			"params": {
+				"modo": "repelir",
+				"forca": 170,
+				"raio": 2.6,
+				"duracao": 4,
+				"em_si": 1,
+				"custo": 45
+			},
+			"ia": {
+				"papel": "defesa_area",
+				"alcance": [
+					0,
+					12
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "arremesso",
+			"nome": "Agarrar e arremessar",
+			"passos": [
+				{
+					"verbo": "agarrar",
+					"modo": "segurar"
+				}
+			]
+		},
+		{
+			"id": "puxar",
+			"nome": "Puxar",
+			"passos": [
+				{
+					"verbo": "puxar",
+					"modo": "segurar"
+				}
+			]
+		},
+		{
+			"id": "empurrao",
+			"nome": "Empurrão",
+			"passos": [
+				{
+					"verbo": "empurrao"
+				}
+			]
+		},
+		{
+			"id": "escudo",
+			"nome": "Escudo",
+			"passos": [
+				{
+					"verbo": "escudo"
+				}
+			]
+		}
+	]
+}

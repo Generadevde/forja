@@ -1,0 +1,49 @@
+{
+	"id": "base:grafo.sacrificar",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Sacrificar invocações",
+	"descricao": "Desfaz todas as suas invocações numa explosão.",
+	"ia": {
+		"papel": "explosao",
+		"alcance": [
+			0,
+			8
+		],
+		"alvo": "inimigo",
+		"quando": "invocados_perto"
+	},
+	"parametros": {
+		"potencia": {
+			"padrao": 70,
+			"min": 0,
+			"max": 100000,
+			"rotulo": "Dano da explosão"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "vai"
+		},
+		{
+			"id": "meus",
+			"tipo": "ctx.invocados"
+		},
+		{
+			"id": "vai",
+			"tipo": "op.dispensar",
+			"entradas": {
+				"alvos": "meus.saida"
+			},
+			"params": {
+				"explodir": true,
+				"potencia": {
+					"param": "potencia"
+				}
+			}
+		}
+	]
+}

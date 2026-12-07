@@ -1,0 +1,49 @@
+{
+	"id": "base:entidade.ampulheta",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Ampulheta",
+	"titulo": "arquétipo temporal",
+	"descricao": "Tempo local e snapshot restrito.",
+	"tags": [
+		"exemplo",
+		"arquetipo",
+		"heroi"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.72,
+		"largura": 0.95,
+		"musculatura": 0.3,
+		"cabelo": "longo",
+		"capa": true,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#f1c9a5",
+			"roupa": "#1e2a38",
+			"roupa2": "#2b2f3a",
+			"detalhe": "#7ad6ff",
+			"cabelo": "#e8e0d0",
+			"emissao": "#7ad6ff"
+		}
+	},
+	"poderes": [
+		"base:poder.tempo"
+	],
+	"propriedades": {},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

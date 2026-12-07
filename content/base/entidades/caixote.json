@@ -1,0 +1,47 @@
+{
+	"id": "base:entidade.caixote",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Caixote",
+	"titulo": "objeto",
+	"descricao": "Leve, quebra fácil.",
+	"tags": [
+		"objeto",
+		"solto"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"forma": "caixote",
+		"altura": 0.8,
+		"largura": 0.9,
+		"cores": {
+			"roupa": "#8a6238"
+		}
+	},
+	"poderes": [],
+	"propriedades": {
+		"integridade_max": {
+			"base": 70
+		},
+		"integridade": {
+			"base": 70
+		},
+		"massa": {
+			"base": 1.2
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "morrer"
+	},
+	"preset_propriedades": "objeto"
+}

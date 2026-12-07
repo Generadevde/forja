@@ -42,6 +42,7 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 	var dealt := amount * k / (k + resist)
 	var applied := -t.props.add_base(ik, -dealt)
 	t.hurt_timer = 0.22
+	t.last_damage_time = world.clock.time
 	if src != null:
 		t.last_attacker_uid = src.uid
 	world.bus.damaged.emit(t, applied, src, cause)
@@ -49,7 +50,26 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 	if applied > 0.0:
 		world.bus.record("dano", src.nome if src else "?", "%s causou %s de dano (%s) em %s" % [src.nome if src else "?", PropertySet.fmt(applied), tipo, t.nome],
 			{"alvo": t.nome, "valor": applied, "causa": cause})
+	# Reações (evento "receber_dano" dos poderes); profundidade limitada evita laços dano→reação→dano.
+	if applied > 0.0 and world._event_depth < world.vm.max_depth:
+		world._event_depth += 1
+		for p in t.powers.duplicate():
+			p.fire_event("receber_dano", {"quantidade": applied, "fonte": src})
+		world._event_depth -= 1
 	check_defeat(t, src)
+	return applied
+
+
+func heal(t: EntityState, amount: float, src: EntityState, cause: String) -> float:
+	if t == null or amount <= 0.0 or t.state == "morto":
+		return 0.0
+	var ik := integrity_key()
+	if not t.props.has(ik):
+		return 0.0
+	var applied := t.props.add_base(ik, amount)
+	if applied > 0.0:
+		world.bus.fx.emit("cura", t.center(), applied, Color(0.4, 1.0, 0.55), {"alvo": t.uid})
+		world.bus.record("cura", src.nome if src else t.nome, "%s recuperou %s (%s)" % [t.nome, PropertySet.fmt(applied), cause], {"alvo": t.nome, "valor": applied})
 	return applied
 
 
@@ -75,6 +95,13 @@ func check_defeat(t: EntityState, src: EntityState) -> void:
 		return
 	var pol: Dictionary = t.def.get("derrota", {})
 	var politica := str(pol.get("politica", "incapacitar"))
+	if world._event_depth < world.vm.max_depth:
+		world._event_depth += 1
+		for p in t.powers.duplicate():
+			p.fire_event("derrotado", {"fonte": src})
+		world._event_depth -= 1
+	if t.props.num(ik) > float(rule("derrota.limite", 0.0)):
+		return   # uma reação de derrota (ex.: cura de emergência) evitou a queda
 	world.bus.defeated.emit(t, src)
 	var by := src.nome if src else "?"
 	match politica:
@@ -89,6 +116,11 @@ func check_defeat(t: EntityState, src: EntityState) -> void:
 		p.cancel_channel()
 		if p.held_mass != null:
 			world.dissipate_mass(p.held_mass, 0.0)
+	if t.held_by_uid != 0:
+		world.effects.release(t)
+	for h in world.effects.held_by(t):
+		world.effects.release(h)
+	t.charge = {}
 
 
 ## Condição genérica de retorno. Tipos: proximidade_tag, propriedade.

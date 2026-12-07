@@ -1,0 +1,59 @@
+{
+	"id": "base:entidade.rajada",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Rajada",
+	"titulo": "arquétipo velocista",
+	"descricao": "Movimento, percepção e colisão contínua.",
+	"tags": [
+		"exemplo",
+		"arquetipo",
+		"heroi"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (cap. 11). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.76,
+		"largura": 0.95,
+		"musculatura": 0.45,
+		"cabelo": "espetado",
+		"capa": false,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#c4906c",
+			"roupa": "#24302a",
+			"roupa2": "#1b1820",
+			"detalhe": "#f6f36a",
+			"cabelo": "#121015",
+			"emissao": "#f6f36a"
+		}
+	},
+	"poderes": [
+		"base:poder.velocista"
+	],
+	"propriedades": {
+		"velocidade": {
+			"base": 9
+		},
+		"aceleracao": {
+			"base": 95
+		},
+		"forca": {
+			"base": 34
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.45,
+		"paciencia": 0.55
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

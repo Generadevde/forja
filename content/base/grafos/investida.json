@@ -1,0 +1,177 @@
+{
+	"id": "base:grafo.investida",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Investida",
+	"descricao": "Atravessa a distância em altíssima velocidade com colisão contínua, acertando tudo no caminho. Dano proporcional à força.",
+	"ia": {
+		"papel": "investida",
+		"alcance": [
+			3,
+			16
+		],
+		"alvo": "inimigo"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 30,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"velocidade": {
+			"padrao": 42,
+			"min": 5,
+			"max": 500,
+			"rotulo": "Velocidade (m/s)"
+		},
+		"distancia": {
+			"padrao": 11,
+			"min": 1,
+			"max": 200,
+			"rotulo": "Distância (m)"
+		},
+		"dano_mult": {
+			"padrao": 1.2,
+			"min": 0,
+			"max": 100,
+			"rotulo": "Dano × força"
+		},
+		"empurrao": {
+			"padrao": 14,
+			"min": 0,
+			"max": 200,
+			"rotulo": "Empurrão"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "vai"
+		},
+		{
+			"id": "dir",
+			"tipo": "ctx.mira_direcao"
+		},
+		{
+			"id": "forca",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": "forca"
+			}
+		},
+		{
+			"id": "dano",
+			"tipo": "mat.produto",
+			"entradas": {
+				"a": "forca.saida",
+				"b": {
+					"param": "dano_mult"
+				}
+			}
+		},
+		{
+			"id": "vai",
+			"tipo": "op.investida",
+			"entradas": {
+				"direcao": "dir.saida",
+				"velocidade": {
+					"param": "velocidade"
+				},
+				"distancia": {
+					"param": "distancia"
+				},
+				"dano": "dano.saida"
+			},
+			"params": {
+				"empurrao": {
+					"param": "empurrao"
+				}
+			},
+			"proximo": "fx"
+		},
+		{
+			"id": "peito",
+			"tipo": "ctx.socket",
+			"params": {
+				"socket": "peito"
+			}
+		},
+		{
+			"id": "fx",
+			"tipo": "apresentacao.efeito",
+			"entradas": {
+				"posicao": "peito.saida",
+				"escala": 1.5
+			},
+			"params": {
+				"efeito": "dash"
+			}
+		}
+	]
+}

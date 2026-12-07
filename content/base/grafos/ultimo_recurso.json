@@ -1,0 +1,82 @@
+{
+	"id": "base:grafo.ultimo_recurso",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Último recurso (reação)",
+	"descricao": "Reação: no instante da derrota, se ainda não foi usado nesta luta, recupera parte da integridade.",
+	"ia": {
+		"papel": "",
+		"alcance": [
+			0,
+			0
+		]
+	},
+	"parametros": {
+		"quantidade": {
+			"padrao": 220,
+			"min": 0,
+			"max": 1000000000.0,
+			"rotulo": "Cura de emergência"
+		}
+	},
+	"nos": [
+		{
+			"id": "cai",
+			"tipo": "evento.derrotado",
+			"proximo": "se_livre"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "usado",
+			"tipo": "estado.ler",
+			"params": {
+				"nome": "ultimo_recurso_usado",
+				"padrao": 0
+			}
+		},
+		{
+			"id": "livre",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "usado.saida",
+				"b": 0.5
+			},
+			"params": {
+				"op": "<"
+			}
+		},
+		{
+			"id": "se_livre",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "livre.saida"
+			},
+			"verdadeiro": "cura"
+		},
+		{
+			"id": "cura",
+			"tipo": "op.curar",
+			"entradas": {
+				"alvos": "eu.saida",
+				"quantidade": {
+					"param": "quantidade"
+				}
+			},
+			"proximo": "marca"
+		},
+		{
+			"id": "marca",
+			"tipo": "estado.definir",
+			"entradas": {
+				"valor": 1
+			},
+			"params": {
+				"nome": "ultimo_recurso_usado"
+			}
+		}
+	]
+}
