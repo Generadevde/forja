@@ -1,0 +1,207 @@
+{
+	"versao": 1,
+	"descricao": "Tutoriais práticos (cap. 32, seção 37). Cada passo é verificado pelo que existe ou aconteceu de verdade.",
+	"tutoriais": [
+		{
+			"id": "espada",
+			"titulo": "Criar uma espada",
+			"passos": [
+				{
+					"texto": "Abra a Oficina de Objetos. Comece de um objeto novo (Novo) ou use a Espada simples como modelo.",
+					"abrir": "res://scenes/oficina_objetos.tscn"
+				},
+				{
+					"texto": "Aba Peças: monte a lâmina (cubo comprido), a guarda e o cabo. Aba Uso: marque Arma e dê um dano. Dê um nome e Salve.",
+					"verifica": {
+						"tipo": "item_salvo",
+						"com": [
+							"dano"
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "usar_espada",
+			"titulo": "Equipar e usar a espada",
+			"passos": [
+				{
+					"texto": "Na Oficina, abra a sua espada e aperte ▶ Testar. No Laboratório, chegue perto e aperte E para pegar.",
+					"abrir": "res://scenes/oficina_objetos.tscn",
+					"verifica": {
+						"tipo": "marca",
+						"marca": "pegou_arma"
+					}
+				},
+				{
+					"texto": "Golpeie o boneco (botão esquerdo) com a espada na mão direita.",
+					"verifica": {
+						"tipo": "marca",
+						"marca": "golpe_com_arma"
+					}
+				}
+			]
+		},
+		{
+			"id": "artefato_poder",
+			"titulo": "Artefato que concede poder",
+			"passos": [
+				{
+					"texto": "Oficina de Objetos → aba Poderes: escolha um poder da biblioteca e quando ele vale (na mão, equipado ou carregado). Salve.",
+					"abrir": "res://scenes/oficina_objetos.tscn",
+					"verifica": {
+						"tipo": "item_salvo",
+						"com": [
+							"poderes"
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "energia_propria",
+			"titulo": "Objeto com energia própria",
+			"passos": [
+				{
+					"texto": "No mesmo artefato, deixe \"Energia vem do próprio item\" e ajuste a Reserva do item (máximo e recarga). Salve. Teste: quem segura não gasta a própria energia.",
+					"abrir": "res://scenes/oficina_objetos.tscn",
+					"verifica": {
+						"tipo": "item_salvo",
+						"com": [
+							"energia_do_item"
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "mochila",
+			"titulo": "Mochila personalizada",
+			"passos": [
+				{
+					"texto": "Oficina de Objetos → aba Uso: marque Equipável (região costas) e Recipiente (espaços). Salve.",
+					"abrir": "res://scenes/oficina_objetos.tscn",
+					"verifica": {
+						"tipo": "item_salvo",
+						"com": [
+							"recipiente",
+							"costas"
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "evolucao_fisica",
+			"titulo": "Evolução física",
+			"passos": [
+				{
+					"texto": "Abra a Oficina de Evolução, escolha um personagem e ligue a evolução da força. Escolha a curva e o potencial (o gráfico mostra o resultado). Salve.",
+					"abrir": "res://scenes/oficina_evolucao.tscn",
+					"verifica": {
+						"tipo": "entidade_salva",
+						"com": [
+							"forca_evolui"
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "maestria",
+			"titulo": "Maestria energética",
+			"passos": [
+				{
+					"texto": "Oficina de Evolução → aba Maestria: ligue a maestria de um poder e escolha os aspectos (custo, potência…). Salve.",
+					"abrir": "res://scenes/oficina_evolucao.tscn",
+					"verifica": {
+						"tipo": "entidade_salva",
+						"com": [
+							"maestria"
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "transformacao",
+			"titulo": "Transformação desbloqueável",
+			"passos": [
+				{
+					"texto": "Opção 1 — Oficina de Evolução → Regras: quando algo acontecer, resultado \"ganhar_poder\" Metamorfose (ou \"transformar\"). Opção 2 — Oficina de Objetos → Poderes com condição (como a Lâmina faminta). Salve.",
+					"abrir": "res://scenes/oficina_evolucao.tscn",
+					"verifica": {
+						"tipo": "transformacao_salva"
+					}
+				}
+			]
+		},
+		{
+			"id": "adaptacao",
+			"titulo": "Regra de adaptação a dano",
+			"passos": [
+				{
+					"texto": "Oficina de Evolução → Regras (modo simples): Quando ao_sobreviver, filtro fogo, melhora resistencia_fogo, limite e intervalo. Salve. Teste: leve dano de fogo no Laboratório.",
+					"abrir": "res://scenes/oficina_evolucao.tscn",
+					"verifica": {
+						"tipo": "entidade_salva",
+						"com": [
+							"adaptacao"
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "npc_treina",
+			"titulo": "NPC que treina sozinho",
+			"passos": [
+				{
+					"texto": "Oficina de Evolução → aba Vida: dê objetivos (ficar mais forte, dominar um poder…) e personalidade. Salve.",
+					"abrir": "res://scenes/oficina_evolucao.tscn",
+					"verifica": {
+						"tipo": "entidade_salva",
+						"com": [
+							"vida"
+						]
+					}
+				},
+				{
+					"texto": "Jogar → Laboratório → escolha esse personagem como companhia com vida própria e veja-o treinar no saco de pancadas.",
+					"abrir": "res://scenes/main_menu.tscn",
+					"verifica": {
+						"tipo": "marca",
+						"marca": "companhia_treinou"
+					}
+				}
+			]
+		},
+		{
+			"id": "dez_anos",
+			"titulo": "Simular dez anos",
+			"passos": [
+				{
+					"texto": "Oficina de Evolução → Bancada: escolha \"10 anos\" e Simular — ou, no Universo vivo, passe 10 anos.",
+					"abrir": "res://scenes/oficina_evolucao.tscn",
+					"verifica": {
+						"tipo": "marca",
+						"marca": "dez_anos"
+					}
+				}
+			]
+		},
+		{
+			"id": "historico",
+			"titulo": "Histórico e versões",
+			"passos": [
+				{
+					"texto": "Numa partida com alguém que treinou, aperte K (Crônica): veja a cronologia e compare com versões anteriores.",
+					"verifica": {
+						"tipo": "marca",
+						"marca": "cronica_vista"
+					}
+				}
+			]
+		}
+	]
+}

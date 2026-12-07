@@ -141,3 +141,7 @@ func _show() -> void:
 	for ev in events.slice(0, 80):
 		t += "   [color=#a79fb0]%.0fs[/color]  %s\n" % [ev.t, ev.txt]
 	_text.text = t
+	if not e.life.get("versoes", []).is_empty() or not events.is_empty():
+		var f: Node = get_tree().root.get_node_or_null("Forja") if is_inside_tree() else null
+		if f != null:
+			f.call("tutorial_mark", "cronica_vista")

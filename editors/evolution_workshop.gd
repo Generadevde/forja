@@ -158,6 +158,7 @@ func _rebuild_tabs() -> void:
 	tabs.add_child(_page("Propriedades", _tab_props))
 	tabs.add_child(_page("Maestria", _tab_mastery))
 	tabs.add_child(_page("Regras", _tab_rules))
+	tabs.add_child(_page("Vida", _tab_life))
 	tabs.add_child(_page("Bancada", _tab_bench))
 	if HelpIndex.mode() == "especialista":
 		tabs.add_child(_page("JSON", _tab_json))
@@ -560,6 +561,81 @@ func _simple_rule_builder(v: VBoxContainer) -> void:
 	v.add_child(panel)
 
 
+# ------------------------------------------------------------------ Vida (cap. 32, partes IV)
+
+const LIFE_GOALS := {"ficar_mais_forte": "ficar mais forte", "dominar_poder": "dominar um poder", "encontrar_artefato": "encontrar artefatos",
+	"encontrar_mentor": "encontrar um mestre", "proteger": "proteger alguém", "explorar": "explorar", "sobreviver": "sobreviver"}
+const TRAITS := {"disciplina": "Disciplina (treina mais)", "curiosidade": "Curiosidade (explora, acha coisas)", "ambicao": "Ambição",
+	"independencia": "Independência", "disposicao_ensinar": "Disposição para ensinar"}
+
+
+func _tab_life(v: VBoxContainer) -> void:
+	_hint(v, "Com objetivos, o personagem tem vida própria quando a IA o controla: treina, descansa, busca itens que viu, procura mestre, protege — sem saber onde está o que nunca viu. Sem objetivos, só luta quando há ameaça.")
+	if not model.def.has("vida"):
+		v.add_child(Style.accent_button("Dar vida própria a este personagem", func() -> void:
+			model.checkpoint()
+			model.def.vida = {"objetivos": [{"tipo": "ficar_mais_forte", "prioridade": 1.0}], "personalidade": {"disciplina": 0.6, "curiosidade": 0.5}, "percepcao": 30}
+			_changed(), 34))
+		return
+	var vida: Dictionary = model.def.vida
+	ForgeCommon.section(v, "Objetivos")
+	var goals: Array = vida.get("objetivos", [])
+	for i in goals.size():
+		var ii := i
+		var g: Dictionary = goals[i]
+		var h := HBoxContainer.new()
+		var ob := _options(LIFE_GOALS.keys(), str(g.get("tipo", "")), func(x: String) -> void:
+			model.checkpoint()
+			model.def.vida.objetivos[ii].tipo = x
+			if x == "dominar_poder" and not model.def.vida.objetivos[ii].has("poder"):
+				var pw: Array = model.def.get("poderes", [])
+				model.def.vida.objetivos[ii].poder = str(pw[0]) if not pw.is_empty() else ""
+				model.def.vida.objetivos[ii].maestria = 60
+			_changed(), LIFE_GOALS)
+		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(ob)
+		var pr := _spin(float(g.get("prioridade", 1.0)), 0, 1, 0.05, func(x: float) -> void:
+			model.checkpoint()
+			model.def.vida.objetivos[ii].prioridade = x)
+		pr.prefix = "prioridade"
+		pr.custom_minimum_size.x = 140
+		h.add_child(pr)
+		h.add_child(Style.button("✕", func() -> void:
+			model.checkpoint()
+			(model.def.vida.objetivos as Array).remove_at(ii)
+			_changed(), 26))
+		v.add_child(h)
+		if str(g.get("tipo", "")) == "proteger":
+			var tl := LineEdit.new()
+			tl.text = str(g.get("tag", ""))
+			tl.placeholder_text = "proteger quem tem a etiqueta… (civil, heroi)"
+			tl.text_submitted.connect(func(t: String) -> void:
+				model.checkpoint()
+				model.def.vida.objetivos[ii].tag = t.strip_edges())
+			ForgeCommon.row(v, "   quem", tl)
+	v.add_child(Style.button("+ objetivo", func() -> void:
+		model.checkpoint()
+		goals.append({"tipo": "explorar", "prioridade": 0.5})
+		model.def.vida.objetivos = goals
+		_changed(), 28))
+	ForgeCommon.section(v, "Personalidade")
+	var pers: Dictionary = vida.get("personalidade", {})
+	for k in TRAITS:
+		var kk: String = k
+		ForgeCommon.row(v, str(TRAITS[k]), ForgeCommon.slider(0.0, 1.0, 0.05, float(pers.get(kk, 0.5)), func(x: float) -> void:
+			model.checkpoint()
+			var p2: Dictionary = model.def.vida.get("personalidade", {})
+			p2[kk] = x
+			model.def.vida.personalidade = p2), 220.0)
+	ForgeCommon.row(v, "Alcance de percepção (m)", _spin(float(vida.get("percepcao", 30.0)), 5, 200, 1, func(x: float) -> void:
+		model.checkpoint()
+		model.def.vida.percepcao = x))
+	v.add_child(Style.button("Tirar a vida própria", func() -> void:
+		model.checkpoint()
+		model.def.erase("vida")
+		_changed(), 28))
+
+
 # ------------------------------------------------------------------ Bancada
 
 func _tab_bench(v: VBoxContainer) -> void:
@@ -618,6 +694,8 @@ func _simulate() -> void:
 		return
 	var t0 := Time.get_ticks_msec()
 	_last_sim = model.simulate(Forja.registry, int(EvolutionModel.HORIZONS[_horizon]), _routine, _seed)
+	if int(EvolutionModel.HORIZONS[_horizon]) >= 3650:
+		Forja.tutorial_mark("dez_anos")
 	_status("Simulado em %d ms (cópia descartável)." % (Time.get_ticks_msec() - t0), Style.TEXT_DIM)
 	_rebuild_tabs()
 	_update_chart()

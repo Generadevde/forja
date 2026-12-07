@@ -158,7 +158,7 @@ func _build_ui() -> void:
 	sp.custom_minimum_size.x = 60
 	bar.add_child(sp)
 	_nav_buttons.clear()
-	for item in [["inicio", "Início"], ["jogar", "Jogar"], ["criar", "Criar"], ["testes", "Testes"], ["biblioteca", "Biblioteca"]]:
+	for item in [["inicio", "Início"], ["jogar", "Jogar"], ["criar", "Criar"], ["testes", "Testes"], ["biblioteca", "Biblioteca"], ["aprender", "Aprender"]]:
 		var b := Style.button(item[1], _show_section.bind(item[0]), 42)
 		b.custom_minimum_size.x = 118
 		b.add_theme_font_size_override("font_size", 17)
@@ -325,6 +325,7 @@ func _show_section(s: String) -> void:
 			_build_play()
 		"criar": _build_create()
 		"biblioteca": _build_library()
+		"aprender": _build_learn()
 		"config": _build_config()
 		"atualizar": _build_updates()
 
@@ -799,6 +800,35 @@ func _build_create() -> void:
 		if b.disabled:
 			b.tooltip_text = "Ainda não implementado. Entra na %s do roteiro." % c[3]
 		right_box.add_child(b)
+
+
+# ------------------------------------------------------------------ APRENDER (cap. 32, seção 37)
+
+func _build_learn() -> void:
+	right_box.add_child(Style.title("Aprender fazendo", 26))
+	var intro := Style.label("Tutoriais práticos: cada passo abre a tela certa e se marca sozinho quando você faz de verdade (o que você cria é seu; testes no Laboratório não mudam nada). Um painel acompanha você pelas telas até terminar ou sair.", 13, Style.TEXT_DIM)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_box.add_child(intro)
+	var st := Forja.tutorial_state()
+	var n := 0
+	for t in TutorialChecks.all():
+		n += 1
+		var td: Dictionary = t
+		var done: bool = str(td.id) in st.get("concluidos", [])
+		var active: bool = str(st.get("ativo", "")) == str(td.id)
+		var h := HBoxContainer.new()
+		var l := Style.label("%d. %s%s" % [n, td.titulo, "   ✓" if done else ("   (em andamento)" if active else "")], 15, Style.OK if done else Style.TEXT)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		h.add_child(Style.button("Refazer" if done else ("Continuar" if active else "Começar"), func() -> void:
+			if not active:
+				Forja.tutorial_start(str(td.id))
+			var first: Dictionary = (td.get("passos", [{}]) as Array)[int(Forja.tutorial_state().get("passo", 0))] if not (td.get("passos", []) as Array).is_empty() else {}
+			if first.has("abrir") and str(first.abrir) != "res://scenes/main_menu.tscn":
+				Forja.goto(str(first.abrir), {})
+			else:
+				_show_section("aprender"), 32))
+		right_box.add_child(h)
 
 
 # ------------------------------------------------------------------ BIBLIOTECA

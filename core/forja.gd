@@ -58,6 +58,8 @@ func _ready() -> void:
 		push_warning("Biblioteca: " + e)
 	_apply_settings()
 	KeyBindings.apply(bindings())
+	if not str(tutorial_state().get("ativo", "")).is_empty():
+		_ensure_overlay.call_deferred()
 
 
 func _setup_inputs() -> void:
@@ -98,6 +100,59 @@ func _load_settings() -> void:
 	var r := AtomicFile.read_json(SETTINGS_PATH)
 	if r.ok and typeof(r.data) == TYPE_DICTIONARY:
 		settings.merge(r.data, true)
+
+
+# ------------------------------------------------------------------ tutoriais (cap. 32, seção 37)
+
+var _tutorial_overlay: Node
+
+
+func tutorial_state() -> Dictionary:
+	if not settings.has("tutorial"):
+		settings["tutorial"] = {"ativo": "", "passo": 0, "concluidos": [], "marcas": {}}
+	return settings["tutorial"]
+
+
+func tutorial_start(id: String) -> void:
+	var st := tutorial_state()
+	st.ativo = id
+	st.passo = 0
+	save_settings()
+	_ensure_overlay()
+
+
+func tutorial_stop() -> void:
+	tutorial_state().ativo = ""
+	save_settings()
+	if _tutorial_overlay != null:
+		_tutorial_overlay.call("refresh")
+
+
+func tutorial_advance() -> void:
+	var st := tutorial_state()
+	var t := TutorialChecks.find(str(st.ativo))
+	st.passo = int(st.passo) + 1
+	if int(st.passo) >= (t.get("passos", []) as Array).size():
+		if not str(st.ativo) in st.concluidos:
+			(st.concluidos as Array).append(str(st.ativo))
+		st.ativo = ""
+	save_settings()
+
+
+## Marca algo que aconteceu de verdade numa partida (pegou arma, golpeou com ela, viu a crônica…).
+func tutorial_mark(name: String) -> void:
+	var st := tutorial_state()
+	if (st.marcas as Dictionary).has(name):
+		return
+	st.marcas[name] = Time.get_unix_time_from_system()
+	save_settings()
+
+
+func _ensure_overlay() -> void:
+	if _tutorial_overlay == null:
+		_tutorial_overlay = TutorialOverlay.new()
+		add_child(_tutorial_overlay)
+	_tutorial_overlay.call("refresh")
 
 
 func save_settings() -> void:

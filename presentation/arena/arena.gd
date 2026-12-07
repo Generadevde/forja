@@ -97,6 +97,14 @@ func _ready() -> void:
 		world.events.surprise.intervalo = float(Forja.settings.get("eventos_surpresa_intervalo", 120.0))
 	if not _universe_nav.is_empty():
 		_enter_universe_region()
+	# Tutoriais: marcas do que acontece de verdade nesta partida.
+	world.items.changed.connect(func(it: ItemInstance, from: String, to: String) -> void:
+		if from == "mundo" and to in ["mao", "inventario"] and it.portador == controlled and it.props.has("dano"):
+			Forja.tutorial_mark("pegou_arma"))
+	world.bus.struck.connect(func(a: EntityState, _t: EntityState, _f: float) -> void:
+		var wpn := world.items.in_hand(a, "mao_d")
+		if a == controlled and wpn != null and wpn.props.has("dano"):
+			Forja.tutorial_mark("golpe_com_arma"))
 	if runner.player == null:
 		for e in world.entities:
 			if e.is_active() and not "civil" in e.tags:
@@ -424,6 +432,10 @@ func _gather_input() -> void:
 func _physics_process(delta: float) -> void:
 	if paused:
 		return
+	if Engine.get_physics_frames() % 60 == 0:
+		for e in world.entities:
+			if e != controlled and not e.life.is_empty() and str(e.life.get("atividade", {}).get("tipo", "")) == "treinar" and float(e.life.atividade.get("minutos", 0.0)) >= 30.0:
+				Forja.tutorial_mark("companhia_treinou")
 	_gather_input()
 	var dt := world.clock.step(delta)
 	world.step(dt)

@@ -256,6 +256,11 @@ func validate(reg: ContentRegistry) -> PackedStringArray:
 				out.append("%s: poder '%s' não existe" % [where, a.get("poder", "")])
 		if str(r.get("gatilho", "")) == "ao_atingir_propriedade" and str(r.get("propriedade", {}).get("chave", "")).is_empty():
 			out.append("%s: diga qual propriedade observar" % where)
+	for g in def.get("vida", {}).get("objetivos", []):
+		if not str(g.get("tipo", "")) in NpcLife.GOALS:
+			out.append("Objetivo '%s' desconhecido" % g.get("tipo", ""))
+		if str(g.get("tipo", "")) == "dominar_poder" and reg != null and not reg.has(str(g.get("poder", ""))):
+			out.append("Objetivo dominar poder: '%s' não existe" % g.get("poder", ""))
 	return out
 
 

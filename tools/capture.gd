@@ -183,6 +183,10 @@ func _process(delta: float) -> bool:
 		h._search.text = "empurrar"
 		h._run()
 		h._show(h._results[0])
+	if _scene == "menu_aprender" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		root.get_node("Forja").call("tutorial_start", "usar_espada")
+		current_scene.call("_show_section", "aprender")
 	if _scene == "menu_config" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		current_scene.call("_show_section", "config")

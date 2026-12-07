@@ -91,6 +91,8 @@ func _advance(hours: float) -> void:
 	var t0 := Time.get_ticks_msec()
 	_seed += 1
 	_report = session.advance(hours, int(session.now()) + _seed * 7919)
+	if hours >= 87600.0:
+		Forja.tutorial_mark("dez_anos")
 	var lines := []
 	for a in _report.get("achados", []):
 		lines.append("%s encontrou %s" % [a.quem, a.item])
