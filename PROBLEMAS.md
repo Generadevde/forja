@@ -93,6 +93,12 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-095 | baixa | limite | vida própria | Sem malha de navegação: o NPC anda em linha reta com desvio local; em cenários fechados pode prender em paredes | Mapa com obstáculos grandes | Navegação regional (anexo 03) |
 | P-096 | baixa | ux | crônica | Crônica só no mundo aberto agora (Laboratório/partida); não há crônica do universo inteiro por personagem nem restauração de versão em cópia | Tecla K | Etapa F com instâncias vivas |
 | P-097 | baixa | limite | percepção | Percepção é por distância (sem linha de visão) | NPC "vê" através de pilares | Raio de visão com oclusão simples |
+| P-099 | média | limite | universo vivo | Viagens entre regiões são só pelo botão (NPCs não decidem viajar sozinhos; sem rumores entre regiões) | Tela do Universo | Rotas e conhecimento por região na simulação distante |
+| P-100 | média | limite | universo vivo | Só um universo principal por vez na tela; realidades alternativas são criadas mas ainda não há lista para abrir outra | Criar realidade | Seletor de realidade no menu |
+| P-101 | baixa | limite | simulação distante | Disputas distantes não ferem de verdade (incapacita e recupera); mortes, alianças e recrutamento fora da tela ainda não existem | Avançar anos com rivais | Regras de mortalidade do universo |
+| P-102 | baixa | limite | universo vivo | Nível "abstrato" é o mesmo mecanismo do simplificado com blocos maiores (sem agregação de populações grandes) | Universo com muitos personagens | Agregar não-importantes por grupo na Etapa G |
+| P-103 | baixa | física | arena | Dois corpos criados exatamente no mesmo ponto se empurram para cima indefinidamente (Godot); ao carregar região já separamos, mas outros caminhos de criação podem repetir | Criar duas entidades no mesmo ponto | Separação genérica no spawn |
+| P-104 | baixa | ux | universo vivo | Aprovar técnica e aplicar definição só na tela do Universo (não dentro da partida) | — | Avisos na Crônica (K) |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos
@@ -112,4 +118,5 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-063 | 07/12/2026 | Espada na mão não mudava os golpes e escudo não bloqueava | Arma soma dano/alcance/tipo ao golpe no `CombatResolver` e se desgasta; escudo absorve dano frontal e quebra |
 | P-066 | 07/12/2026 | Com as mãos ocupadas o item ia para uma bolsa sem limite e sem tela | Bolsa com regra (espaços/peso/volume/dimensional/ilimitado/nenhum), mochila soma, tela de inventário (I) |
 | P-098 | 07/12/2026 | Poder condicional de item (espada que desperta) só era concedido no passo seguinte ao gatilho; podia "perder" a concessão se o teste olhasse logo depois | Sincronizar poderes condicionais DEPOIS dos gatilhos no mesmo passo |
+| P-105 | 07/12/2026 | Entrando numa região do universo, personagem e espada no mesmo ponto subiam sem parar (a 160 m de altura em 3 s) | `UniverseSession._unstick` separa corpos sobrepostos ao carregar; a disputa distante solta o item à frente, não no mesmo ponto |
 | P-028 | 07/12/2026 | Aviso "ciclo de herança" na saída dos testes parecia erro | É esperado: o teste cria um ciclo de propósito. Documentado aqui |

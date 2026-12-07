@@ -273,6 +273,26 @@ func _instance_panel(iid: String) -> void:
 		var v := session.make_variant(iid, "%s (variante dia %d)" % [rec.def.get("nome", "?"), session.day()])
 		_say("Variante criada: %s" % v.get("nome", "?") if not v.is_empty() else "Não foi possível criar a variante.", Style.TEXT_DIM), 28))
 	_right.add_child(move)
+	var pend := session.pending_techniques(iid)
+	if not pend.is_empty():
+		_right.add_child(Style.label("Técnicas descobertas esperando você:", 13, Style.WARN))
+		for pt in pend:
+			var ptd: Dictionary = pt
+			var h := HBoxContainer.new()
+			var steps := []
+			for st in ptd.app.get("passos", []):
+				steps.append(str(st.get("verbo", "")) + ("(%s)" % st.params.forma if st.get("params", {}).has("forma") else ""))
+			var l := Style.label("%s: %s" % [ptd.app.get("nome", ""), " → ".join(steps)], 12, Style.TEXT)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			h.add_child(l)
+			h.add_child(Style.button("Aprovar", func() -> void:
+				session.decide_technique(iid, str(ptd.poder), str(ptd.app.id), true)
+				_build(), 26))
+			h.add_child(Style.button("Recusar", func() -> void:
+				session.decide_technique(iid, str(ptd.poder), str(ptd.app.id), false)
+				_build(), 26))
+			_right.add_child(h)
 	var events: Array = []
 	for c in vida.get("cronica", []):
 		events.append([float(c.get("t", 0.0)), str(c.get("texto", ""))])

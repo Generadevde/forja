@@ -2,7 +2,7 @@ extends Node
 ## Raiz de composição (autoload "Forja"): biblioteca, configurações, sessão e navegação.
 ## Propositalmente fino — lógica de jogo mora nos módulos, não aqui.
 
-const VERSION := "0.2.9"
+const VERSION := "0.3.0"
 const SETTINGS_PATH := "user://forja/configuracoes.json"
 const SESSION_PATH := "user://forja/sessao.json"
 

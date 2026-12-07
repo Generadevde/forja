@@ -245,6 +245,37 @@ func advance_until_event(max_days: int = 3650) -> int:
 	return days
 
 
+# ------------------------------------------------------------------ técnicas propostas (seção 21)
+
+## Técnicas descobertas que esperam a aprovação do criador: [{poder, app}].
+func pending_techniques(iid: String) -> Array:
+	var out := []
+	var pend: Dictionary = instances().get(iid, {}).get("evolucao", {}).get("pendentes", {})
+	for pid in pend:
+		for app in pend[pid]:
+			out.append({"poder": str(pid), "app": app})
+	return out
+
+
+func decide_technique(iid: String, pid: String, app_id: String, accept: bool) -> bool:
+	var evo: Dictionary = instances().get(iid, {}).get("evolucao", {})
+	var pend: Array = evo.get("pendentes", {}).get(pid, [])
+	for i in pend.size():
+		if str(pend[i].get("id", "")) != app_id:
+			continue
+		var app: Dictionary = pend[i]
+		pend.remove_at(i)
+		if accept:
+			if not evo.has("aplicacoes"):
+				evo.aplicacoes = {}
+			var lst: Array = evo.aplicacoes.get(pid, [])
+			lst.append(app)
+			evo.aplicacoes[pid] = lst
+			(evo.hist as Array).append({"t": 0.0, "tipo": "aplicacao", "chave": app_id, "para": str(app.get("nome", "")), "motivo": "aprovada pelo criador"})
+		return true
+	return false
+
+
 # ------------------------------------------------------------------ definição × instância (seção 34)
 
 ## Instâncias cuja definição na biblioteca mudou depois que elas nasceram.

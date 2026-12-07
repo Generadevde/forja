@@ -120,7 +120,12 @@
 					"intensidade": 0.5
 				},
 				"max": 100,
-				"por_uso": 0.4
+				"por_uso": 0.4,
+				"descoberta": {
+					"modo": "aprovacao",
+					"minima": 20,
+					"a_cada": 20
+				}
 			}
 		},
 		"afinidades": {

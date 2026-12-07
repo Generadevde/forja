@@ -67,7 +67,7 @@ func _on_added(e: EntityState) -> void:
 	if spec.is_empty() or e.memory.has("item_uid"):
 		return
 	if e.evo.is_empty():
-		e.evo = {"progresso": {}, "maestria": {}, "regras": {}, "hist": [], "potencial": {}, "poderes_ganhos": [], "poderes_perdidos": [], "aplicacoes": {}, "dentro": {}}
+		e.evo = {"progresso": {}, "maestria": {}, "regras": {}, "hist": [], "potencial": {}, "poderes_ganhos": [], "poderes_perdidos": [], "aplicacoes": {}, "dentro": {}, "pendentes": {}}
 	if not e in _tracked:
 		_tracked.append(e)
 	_apply_all(e)
@@ -195,10 +195,51 @@ func add_mastery(e: EntityState, p: PowerInstance, amount: float, reason: String
 		return 0.0
 	e.evo.maestria[pid] = cur + real
 	_apply_mastery(e, p)
+	_maybe_discover(e, p, ms, cur, cur + real)
 	var whole_before := floori(cur)
 	if floori(cur + real) != whole_before:
 		_hist(e, {"tipo": "maestria", "chave": pid, "de": whole_before, "para": floori(cur + real), "motivo": reason})
 	return real
+
+
+## Descoberta de técnicas (seção 21): a cada "a_cada" pontos de maestria (a partir de "minima"),
+## uma aplicação nova feita só do que o poder já tem. Automática ou para aprovação do criador.
+func _maybe_discover(e: EntityState, p: PowerInstance, ms: Dictionary, before: float, after: float) -> void:
+	var dc: Dictionary = ms.get("descoberta", {})
+	var mn := float(dc.get("minima", 20.0))
+	if dc.is_empty() or after < mn:
+		return
+	var step := maxf(1.0, float(dc.get("a_cada", 20.0)))
+	var k_before := -1 if before < mn else floori((before - mn) / step)
+	if floori((after - mn) / step) <= k_before:
+		return
+	var pid := str(p.def.get("id", ""))
+	var pend: Dictionary = e.evo.get("pendentes", {})
+	var app := TechniqueDiscovery.propose(p, rng, pend.get(pid, []))
+	if app.is_empty():
+		return
+	if str(dc.get("modo", "aprovacao")) == "automatica":
+		unlock_app(e, p, app, "descoberta pelo treino")
+	else:
+		var lst: Array = pend.get(pid, [])
+		lst.append(app)
+		pend[pid] = lst
+		e.evo.pendentes = pend
+		_hist(e, {"tipo": "proposta", "chave": str(app.id), "para": str(app.get("nome", "")), "motivo": "aguardando aprovação"})
+
+
+## Libera uma aplicação no poder e guarda no estado (sobrevive a salvar e carregar).
+func unlock_app(e: EntityState, p: PowerInstance, app: Dictionary, why: String) -> bool:
+	if not TechniqueDiscovery.valid(p, app).is_empty() or _has_app(p, str(app.get("id", ""))):
+		return false
+	p.apps.append(app)
+	var pid := str(p.def.get("id", ""))
+	var lst: Array = e.evo.get("aplicacoes", {}).get(pid, [])
+	lst.append(app)
+	e.evo.aplicacoes[pid] = lst
+	_hist(e, {"tipo": "aplicacao", "chave": str(app.get("id", "")), "para": str(app.get("nome", "")), "motivo": why})
+	w.entity_changed.emit(e)
+	return true
 
 
 func _apply_mastery(e: EntityState, p: PowerInstance) -> void:

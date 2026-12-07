@@ -86,7 +86,12 @@
 					"intensidade": 0.3
 				},
 				"max": 100,
-				"por_uso": 0.08
+				"por_uso": 0.08,
+				"descoberta": {
+					"modo": "automatica",
+					"minima": 60,
+					"a_cada": 15
+				}
 			}
 		},
 		"regras": [

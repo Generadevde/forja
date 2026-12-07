@@ -72,3 +72,9 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 68. **Tempo de vida em minutos por segundo** (regra do universo `vida.minutos_por_segundo`): sessões de treino na simulação completa calculadas em blocos de 10 min, silenciosas, resumidas na crônica quando a atividade termina.
 69. **Técnica marcial** é uma propriedade comum (`tecnica`, 0–100) aprendida com mestre ou observando; nunca transfere poderes.
 70. **Simulações longas agrupam dias** (`advance_days(…, chunk)`): fadiga de um dia, ganhos × dias; para prévias de séculos.
+71. **Instância viva = registro de entidade com a própria definição** (`SimWorld.entity_record(e, true)`), o mesmo formato do instante salvo. Carregar e salvar a região passam pelos mesmos `restore_entity`/`entity_record`; itens pelo mesmo formato do ItemSystem (`add_from_list` acrescenta sem apagar).
+72. **Simulação distante usa os sistemas reais** num SimWorld sem física (evolução, itens, vida). Nada de motor paralelo de números; achados e disputas dependem de objetivos, percepção e capacidade, com margem de acaso.
+73. **Uma instância, um lugar**: região carregada = simulação completa; as outras = distante. `sim_ate` por instância evita contar o mesmo tempo duas vezes.
+74. **O tempo só avança quando o jogador manda** (tela do Universo); entrar numa região não muda o cânone até salvar.
+75. **Técnica descoberta = aplicação nova feita do que o poder tem** (outra forma declarada, encadeamento de aplicações que funcionam, rajada), validada contra verbos e formas; automática ou pendente de aprovação.
+76. **Acontecimento no universo usa a instância presente** do participante (por definição), em vez de criar outra cópia.

@@ -1,12 +1,12 @@
 {
-	"versao": "0.2.9",
+	"versao": "0.3.0",
 	"data": "2026-12-07",
 	"notas": [
-		"NPCs com vida própria: quem tem objetivos escolhe sozinho o que fazer — treinar no saco de pancadas (golpes de verdade), descansar quando cansado, buscar uma arma que viu, usar poção ferido, procurar um mestre.",
-		"Sem onisciência: o NPC só sabe dos itens e lugares que viu.",
-		"Mestre e aprendiz: Tavi aprende técnica marcial treinando com Jhon Black ou só observando-o lutar — e nunca ganha a Energia Vermelha por isso. Mestres podem recusar.",
-		"Crônica (tecla K): a cronologia de cada personagem (vitórias, treinos, técnicas, mestres, itens) e a comparação com versões anteriores.",
-		"Laboratório: escolha uma companhia com vida própria; saco de pancadas, pedra de meditação e a Lâmina faminta entre os itens.",
-		"Técnica marcial (0–100) soma até 50% ao golpe."
+		"Universo vivo (Jogar → Universo vivo): regiões com personagens que existem de verdade e seguem vivendo. Entre numa região controlando alguém, passe horas, dias ou anos e reencontre quem você deixou — com a força, as técnicas, os itens e a crônica atualizados.",
+		"Simulação distante: quem não está na região aberta treina, acha itens e disputa artefatos sozinho (resultado depende de quem é mais capaz, com margem de acaso).",
+		"Caso G: Dravo (Ordem Rubra) e Seren (Guilda Cinza) disputam o Coração de Kael nas Ruínas de Kael.",
+		"Descoberta de técnicas: com maestria, o poder ganha aplicações novas feitas só do que ele já tem (outra forma, combinação, rajada) — automáticas ou esperando a sua aprovação na tela do Universo.",
+		"Biblioteca × universo: editar a definição não apaga anos de evolução; você escolhe o que aplicar, cria variante ou uma realidade alternativa.",
+		"Nada avança sozinho: o tempo só passa quando você manda; testar não muda o universo até salvar."
 	]
 }
