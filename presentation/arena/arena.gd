@@ -142,9 +142,12 @@ func _lab_items(arena: Dictionary) -> Array:
 	var toward := -base.normalized() if base.length() > 0.1 else Vector3.FORWARD
 	var side := toward.cross(Vector3.UP)
 	var out := []
-	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo", "base:item.mochila_couro", "base:item.bau_madeira"]
+	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo", "base:item.mochila_couro", "base:item.bau_madeira", "base:item.cajado_chamas", "base:item.martelo_trovao", "base:item.escudo_espelho", "base:item.amuleto_fenix", "base:item.lamina_sombria"]
 	for i in ids.size():
-		var p := base + toward * 3.0 + side * (float(i) - 1.5) * 1.3
+		# Duas fileiras: itens comuns na primeira, artefatos na segunda.
+		var row := 0 if i < 6 else 1
+		var col := float(i if row == 0 else i - 6)
+		var p := base + toward * (3.0 + row * 2.2) + side * (col - 2.5) * 1.3
 		out.append({"def": ids[i], "pos": [p.x, 0.0, p.z]})
 	return out
 

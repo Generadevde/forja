@@ -14,15 +14,28 @@ const HANDS := ["mao_d", "mao_e"]
 
 signal changed(it: ItemInstance, from_state: String, to_state: String)
 
+## Gatilhos de item (cap. 32, seção 06). Cada um executa ações dos acontecimentos (que podem
+## acionar verbos de poderes) quando a condição — com E/OU/NÃO — for verdadeira.
+const TRIGGERS := ["ao_criar", "ao_pegar", "ao_soltar", "ao_equipar", "ao_desequipar", "ao_usar", "ao_consumir",
+	"ao_acertar", "ao_matar", "ao_receber_impacto", "ao_bloquear", "ao_quebrar", "ao_trocar_dono",
+	"ao_portador_cair", "ao_aproximar", "ao_condicao", "intervalo"]
+const GRANT_WHEN := ["mao", "equipado", "carregado"]
+
 var w: SimWorld
 var items: Dictionary = {}          # uid -> ItemInstance
 var _disposing := false
+var _powers: Dictionary = {}        # uid do item -> Array[PowerInstance] (estado do poder pertence ao exemplar)
+var _trig: Dictionary = {}          # uid do item -> estado dos gatilhos {usos, ultimo, acc, dentro}
+var _ground_t: Dictionary = {}      # uid -> segundos no chão (retorno ao dono)
+var _reject_t: Dictionary = {}      # uid -> acumulador de rejeição
+var _saved_powers: Dictionary = {}  # durante o carregamento
 
 
 func _init(world: SimWorld) -> void:
 	w = world
 	w.bus.defeated.connect(_on_defeated)
 	w.entity_removed.connect(_on_entity_removed)
+	changed.connect(_on_changed)
 
 
 # ------------------------------------------------------------------ criação
@@ -54,6 +67,8 @@ func create(def_or_id: Variant, pos: Vector3, uid: String = "") -> ItemInstance:
 	it.estado = "mundo"
 	it.log_event(w.clock.time, "criado", "")
 	changed.emit(it, "", "mundo")
+	if not w._restoring:
+		fire(it, "ao_criar")
 	return it
 
 
@@ -189,6 +204,9 @@ func pick_up(actor: EntityState, it: ItemInstance, hand: String = "") -> String:
 		return "%s está destruído" % it.nome()
 	if actor.position.distance_to(it.entidade.position) > reach(actor, it):
 		return "%s está longe demais" % it.nome()
+	var refuse := _refusal(actor, it)
+	if not refuse.is_empty():
+		return refuse
 	if carried_mass(actor) + total_mass(it) > carry_limit(actor):
 		return "%s é pesado demais para %s (%.1f de %.1f)" % [it.nome(), actor.nome, carried_mass(actor) + total_mass(it), carry_limit(actor)]
 	var slot := _free_hand(actor, hand)
@@ -277,6 +295,9 @@ func give(actor: EntityState, it: ItemInstance, to_actor: EntityState) -> String
 		return "ninguém para receber"
 	if actor.position.distance_to(to_actor.position) > actor.radius + to_actor.radius + 2.0:
 		return "%s está longe" % to_actor.nome
+	var refuse := _refusal(to_actor, it)
+	if not refuse.is_empty():
+		return refuse
 	if carried_mass(to_actor) + total_mass(it) > carry_limit(to_actor):
 		return "%s não aguenta carregar %s" % [to_actor.nome, it.nome()]
 	var from := it.estado
@@ -289,9 +310,13 @@ func give(actor: EntityState, it: ItemInstance, to_actor: EntityState) -> String
 	it.portador = to_actor
 	it.mao = slot
 	it.estado = "mao" if not slot.is_empty() else "inventario"
+	var old_owner := it.dono_def
+	it.dono_def = to_actor.def_id     # entregar transfere a propriedade (pegar de alguém não transfere)
 	it.log_event(w.clock.time, "entregue", "%s → %s" % [actor.nome, to_actor.nome])
 	w.bus.record("item", actor.nome, "%s entregou %s a %s" % [actor.nome, it.nome(), to_actor.nome], {"item": it.uid})
 	changed.emit(it, from, it.estado)
+	if old_owner != it.dono_def:
+		fire(it, "ao_trocar_dono", {"alvo": actor})
 	return ""
 
 
@@ -532,6 +557,9 @@ func retrieve(actor: EntityState, it: ItemInstance) -> String:
 		return "%s está longe" % container.nome()
 	if carried_mass(actor) + total_mass(it) > carry_limit(actor) and (container == null or container.portador != actor):
 		return "%s é pesado demais" % it.nome()
+	var refuse := _refusal(actor, it)
+	if not refuse.is_empty():
+		return refuse
 	var slot := _free_hand(actor, "")
 	if slot.is_empty():
 		var bag_err := bag_check(actor, it)
@@ -568,6 +596,336 @@ func tag_near(tag: String, pos: Vector3, r: float, exclude: EntityState = null) 
 	return false
 
 
+# ------------------------------------------------------------------ Etapa C: usar, poderes de item, gatilhos, regras
+
+## Usar (tecla U): dispara "ao_usar"; se o item for consumível, é consumido; se só concede poder,
+## aciona o verbo ativo desse poder. Uma regra para jogador e IA.
+func use(actor: EntityState, it: ItemInstance) -> String:
+	var err := _check_carried(actor, it)
+	if not err.is_empty():
+		return err
+	var used := false
+	if has_trigger(it, "ao_usar"):
+		used = fire(it, "ao_usar", {"alvo": actor}) > 0
+		if not used and it.def.get("ao_consumir", []).is_empty():
+			return "%s ainda não pode ser usado (recarga ou condição)" % it.nome()
+	if not it.def.get("ao_consumir", []).is_empty():
+		return consume(actor, it)
+	if used:
+		it.log_event(w.clock.time, "usado", actor.nome)
+		return ""
+	for pi in _powers.get(it.uid, []):
+		if pi != null and pi.owner == actor and pi in actor.powers:
+			pi.press_verb()
+			pi.release()
+			return ""
+	return "%s não tem uso" % it.nome()
+
+
+func has_trigger(it: ItemInstance, when: String) -> bool:
+	for g in it.def.get("gatilhos", []):
+		if str(g.get("quando", "")) == when:
+			return true
+	return false
+
+
+## Executa os gatilhos "when" do item. Devolve quantos rodaram (condição, recarga e usos respeitados).
+func fire(it: ItemInstance, when: String, extra: Dictionary = {}) -> int:
+	var list: Array = it.def.get("gatilhos", [])
+	if list.is_empty() or w._event_depth >= w.vm.max_depth:
+		return 0
+	var n := 0
+	var st: Dictionary = _trig.get(it.uid, {})
+	for i in list.size():
+		var g: Dictionary = list[i]
+		if str(g.get("quando", "")) != when:
+			continue
+		var key := str(i)
+		var usos: Dictionary = st.get("usos", {})
+		var ultimo: Dictionary = st.get("ultimo", {})
+		if g.has("vezes") and int(usos.get(key, 0)) >= int(g.vezes):
+			continue
+		if g.has("recarga") and ultimo.has(key) and w.clock.time - float(ultimo[key]) < float(g.recarga):
+			continue
+		var inst := instance_for(it, extra)
+		if g.has("condicao") and not w.events.eval(g.condicao, inst):
+			continue
+		w._event_depth += 1
+		for a in g.get("acoes", []):
+			w.events.act(inst, a)
+		w._event_depth -= 1
+		usos[key] = int(usos.get(key, 0)) + 1
+		ultimo[key] = w.clock.time
+		st.usos = usos
+		st.ultimo = ultimo
+		_trig[it.uid] = st
+		if when != "intervalo":
+			it.log_event(w.clock.time, "gatilho:" + when, "")
+		n += 1
+	return n
+
+
+## Contexto de ações para um item: papéis portador, dono, alvo e corpo (quando no chão).
+func instance_for(it: ItemInstance, extra: Dictionary = {}) -> Dictionary:
+	var papeis := {}
+	if it.portador != null:
+		papeis.portador = [it.portador]
+	var owner := owner_entity(it)
+	if owner != null:
+		papeis.dono = [owner]
+	if extra.get("alvo") is EntityState:
+		papeis.alvo = [extra.alvo]
+	if it.entidade != null:
+		papeis.corpo = [it.entidade]
+	var pos: Variant = world_position(it)
+	return {"id": "item:" + it.uid, "nome": it.nome(), "papeis": papeis, "def": {}, "vars": {},
+		"centro": pos if pos != null else Vector3.ZERO, "t": w.clock.time, "item": it, "quantidade": float(extra.get("quantidade", 0.0))}
+
+
+## O dono no mundo agora: a entidade ativa da definição dona (primeira encontrada).
+func owner_entity(it: ItemInstance) -> EntityState:
+	if it.dono_def.is_empty():
+		return null
+	for e in w.entities:
+		if e.def_id == it.dono_def and e.state != "morto" and not e.memory.has("item_uid"):
+			return e
+	return null
+
+
+func indestructible(it: ItemInstance) -> bool:
+	return bool(it.def.get("regras", {}).get("indestrutivel", false))
+
+
+## Vínculo: quem pode carregar. "" = pode; senão o motivo (só quando a rejeição é "recusar").
+func allowed(actor: EntityState, it: ItemInstance) -> bool:
+	var v: Dictionary = it.def.get("regras", {}).get("vinculo", {})
+	if v.is_empty():
+		return true
+	if v.has("entidade") and actor.def_id != str(v.entidade):
+		return false
+	if v.has("tag") and not str(v.tag) in actor.tags:
+		return false
+	if v.has("condicao") and not w.combat.condition_ok(actor, v.condicao):
+		return false
+	return true
+
+
+func _refusal(actor: EntityState, it: ItemInstance) -> String:
+	if allowed(actor, it):
+		return ""
+	if str(it.def.get("regras", {}).get("rejeicao", "recusar")) == "recusar":
+		return "%s rejeita %s" % [it.nome(), actor.nome]
+	return ""
+
+
+func power_of(it: ItemInstance, index: int = 0) -> PowerInstance:
+	var pis: Array = _powers.get(it.uid, [])
+	return pis[index] if index < pis.size() else null
+
+
+## Concede ou retira os poderes do item conforme onde ele está (mão, equipado, carregado).
+## O PowerInstance é do exemplar: reserva, verbo e memória continuam quando troca de portador.
+func _sync_powers(it: ItemInstance) -> void:
+	var specs: Array = it.def.get("poderes", [])
+	if specs.is_empty():
+		return
+	var pis: Array = _powers.get(it.uid, [])
+	pis.resize(specs.size())
+	for i in specs.size():
+		var spec: Dictionary = specs[i]
+		var when := str(spec.get("quando", "mao"))
+		var holder := it.portador
+		var want := holder != null and not it.estado in ["destruido", "consumido"] and (
+			(when == "mao" and it.estado == "mao") or (when == "equipado" and it.estado == "equipado")
+			or (when == "carregado" and it.estado in ["mao", "inventario", "equipado"]))
+		if want and holder != null and not allowed(holder, it):
+			want = false
+		var pi: PowerInstance = pis[i]
+		if pi != null and pi.owner != null and pi in pi.owner.powers and (not want or pi.owner != holder):
+			var old := pi.owner
+			pi.cancel_channel()
+			if pi.held_mass != null and not pi.held_mass.removed:
+				w.dissipate_mass(pi.held_mass, 0.0)
+			old.powers.erase(pi)
+			old.active_power = clampi(old.active_power, 0, maxi(0, old.powers.size() - 1))
+			w.entity_changed.emit(old)
+		if not want:
+			continue
+		if pi == null:
+			var pd: Dictionary = w.registry.get_def(str(spec.get("poder", ""))) if w.registry != null else {}
+			if typeof(spec.get("poder")) == TYPE_DICTIONARY:
+				pd = spec.poder
+			if pd.is_empty():
+				continue
+			pi = PowerInstance.build(pd, w.registry, holder)
+			pi.world = w
+			pi.item_uid = it.uid
+			pi.trace_enabled = w.trace_powers
+			if str(spec.get("energia", "item")) == "item":
+				pi.reserve_owner = it.props
+				var rk := pi.reserve_key()
+				if not it.props.has(rk):
+					it.props.define(rk, pd.get("propriedades_concedidas", {}).get(rk, {"tipo": "float", "base": 100, "min": 0, "max": 100, "regen": 2}))
+			pis[i] = pi
+		if pi in holder.powers:
+			continue
+		pi.owner = holder
+		if str(spec.get("energia", "item")) != "item":
+			for k in pi.def.get("propriedades_concedidas", {}):
+				if not holder.props.has(k):
+					holder.props.define(k, pi.def.propriedades_concedidas[k])
+		holder.powers.append(pi)
+		if bool(spec.get("selecionar", when == "mao")):
+			holder.active_power = holder.powers.size() - 1
+		w.entity_changed.emit(holder)
+	_powers[it.uid] = pis
+
+
+func _on_changed(it: ItemInstance, from: String, to: String) -> void:
+	if _disposing:
+		return
+	_sync_powers(it)
+	if to == "mundo":
+		_ground_t[it.uid] = 0.0
+	var carried := ["mao", "inventario", "equipado"]
+	if from == "mundo" and to in carried:
+		fire(it, "ao_pegar")
+	if from in carried and to == "mundo":
+		fire(it, "ao_soltar")
+	if to == "equipado" and from != "equipado":
+		fire(it, "ao_equipar")
+	if from == "equipado" and to != "equipado":
+		fire(it, "ao_desequipar")
+	if to == "consumido":
+		fire(it, "ao_consumir")
+	if to == "destruido":
+		fire(it, "ao_quebrar")
+
+
+## Portador está caindo: gatilhos "ao_portador_cair" rodam ANTES da queda — uma cura salva.
+func bearer_falling(t: EntityState, src: EntityState) -> void:
+	for it in carried_by(t):
+		fire(it, "ao_portador_cair", {"alvo": src})
+
+
+## Por quadro: propriedades de itens fora do mundo (recarga de energia, regeneração), gatilhos
+## de intervalo/aproximação/condição, rejeição e retorno ao dono. Itens comuns não custam nada.
+func tick(dt: float) -> void:
+	for uid in items.keys():
+		var it: ItemInstance = items.get(uid)
+		if it == null or it.estado in ["destruido", "consumido"]:
+			continue
+		if it.entidade == null and it.props != null:
+			it.props.tick(dt)
+		if it.def.has("gatilhos"):
+			_tick_triggers(it, dt)
+		var rules: Dictionary = it.def.get("regras", {})
+		if rules.is_empty():
+			continue
+		if it.portador != null and not allowed(it.portador, it):
+			_reject(it, rules, dt)
+		if rules.has("retorna_ao_dono") and it.estado == "mundo":
+			_ground_t[uid] = float(_ground_t.get(uid, 0.0)) + dt
+			if float(_ground_t[uid]) >= float(rules.retorna_ao_dono):
+				_return_to_owner(it)
+
+
+func _tick_triggers(it: ItemInstance, dt: float) -> void:
+	var list: Array = it.def.gatilhos
+	var st: Dictionary = _trig.get(it.uid, {})
+	for i in list.size():
+		var g: Dictionary = list[i]
+		var key := str(i)
+		match str(g.get("quando", "")):
+			"intervalo":
+				var acc: Dictionary = st.get("acc", {})
+				acc[key] = float(acc.get(key, 0.0)) + dt
+				st.acc = acc
+				_trig[it.uid] = st
+				if float(acc[key]) >= maxf(0.1, float(g.get("segundos", 1.0))):
+					acc[key] = 0.0
+					fire(it, "intervalo")
+			"ao_aproximar", "ao_condicao":
+				var now := false
+				if str(g.quando) == "ao_aproximar":
+					var pos: Variant = world_position(it)
+					now = pos != null and _near_match(it, pos, g)
+				else:
+					now = w.events.eval(g.get("condicao_borda", g.get("condicao", {})), instance_for(it))
+				var inside: Dictionary = st.get("dentro", {})
+				var was := bool(inside.get(key, false))
+				inside[key] = now
+				st.dentro = inside
+				_trig[it.uid] = st
+				if now and not was:
+					fire(it, str(g.quando), {"alvo": _near_entity(it, g)})
+
+
+func _near_match(it: ItemInstance, pos: Vector3, g: Dictionary) -> bool:
+	return _near_entity(it, g) != null
+
+
+func _near_entity(it: ItemInstance, g: Dictionary) -> EntityState:
+	var pos: Variant = world_position(it)
+	if pos == null or not (g.has("tag") or g.has("entidade")):
+		return null
+	var r := float(g.get("raio", 4.0))
+	for e in w.entities:
+		if e == it.entidade or e == it.portador or e.state == "morto" or e.memory.has("item_uid"):
+			continue
+		if g.has("tag") and not str(g.tag) in e.tags:
+			continue
+		if g.has("entidade") and e.def_id != str(g.entidade):
+			continue
+		if e.position.distance_to(pos) <= r:
+			return e
+	return null
+
+
+## Rejeição: "soltar" (escorrega da mão) ou "ferir" (dano por segundo enquanto carrega).
+func _reject(it: ItemInstance, rules: Dictionary, dt: float) -> void:
+	var who := it.portador
+	_reject_t[it.uid] = float(_reject_t.get(it.uid, 0.0)) + dt
+	match str(rules.get("rejeicao", "recusar")):
+		"soltar":
+			if float(_reject_t[it.uid]) >= 0.5:
+				_reject_t[it.uid] = 0.0
+				drop(who, it)
+				who.memory["item_msg"] = "%s escorregou das mãos de %s" % [it.nome(), who.nome]
+		"ferir":
+			if float(_reject_t[it.uid]) >= 1.0:
+				_reject_t[it.uid] = 0.0
+				w.combat.damage(who, float(rules.get("dano_rejeicao", 20.0)), it.entidade, "rejeicao", "item:" + it.nome())
+		_:
+			# Recusar: só pode ter chegado por um caminho sem checagem (carregar instante antigo): solta.
+			drop(who, it)
+
+
+## Retorna ao dono depois de N segundos no chão (martelo que volta, espada vinculada).
+func _return_to_owner(it: ItemInstance) -> void:
+	var owner := owner_entity(it)
+	if owner == null or not owner.is_active() or it.entidade == null:
+		return
+	if owner.position.distance_to(it.entidade.position) < reach(owner, it):
+		return
+	var slot := _free_hand(owner, "mao_d")
+	if slot.is_empty() and not bag_check(owner, it).is_empty():
+		return
+	var from_pos := it.entidade.position
+	var body := it.entidade
+	it.entidade = null
+	w.remove_entity(body)
+	it.portador = owner
+	it.estado = "mao" if not slot.is_empty() else "inventario"
+	it.mao = slot
+	_ground_t[it.uid] = 0.0
+	it.log_event(w.clock.time, "voltou ao dono", owner.nome)
+	w.bus.record("item", owner.nome, "%s voltou para %s" % [it.nome(), owner.nome], {"item": it.uid})
+	w.bus.fx.emit("portal", from_pos + Vector3.UP * 0.5, 1.0, Color(0.7, 0.85, 1.0), {"partida": true})
+	w.bus.fx.emit("portal", owner.socket("mao_d"), 1.0, Color(0.7, 0.85, 1.0), {})
+	changed.emit(it, "mundo", it.estado)
+
+
 func _check_carried(actor: EntityState, it: ItemInstance) -> String:
 	if it == null:
 		return "nenhum item"
@@ -597,7 +955,7 @@ func _on_defeated(t: EntityState, src: EntityState) -> void:
 
 ## Item carregado que quebra (arma gasta, escudo partido): sai da mão, solta o conteúdo, fica destruído.
 func break_item(it: ItemInstance, cause: String) -> void:
-	if it.estado in ["destruido", "consumido"]:
+	if it.estado in ["destruido", "consumido"] or indestructible(it):
 		return
 	var from := it.estado
 	var pos: Variant = world_position(it)
@@ -698,7 +1056,13 @@ func to_dict() -> Array:
 		var it: ItemInstance = items[uid]
 		var d := {"uid": it.uid, "def_id": it.def_id, "estado": it.estado, "mao": it.mao, "dono": it.dono_def,
 			"portador": it.portador.uid if it.portador != null else 0, "props": it.props.to_dict() if it.props != null else {},
-			"historia": it.historia.duplicate(true), "criado": it.created_at, "regioes": it.regioes.duplicate(), "dentro": it.dentro}
+			"historia": it.historia.duplicate(true), "criado": it.created_at, "regioes": it.regioes.duplicate(), "dentro": it.dentro,
+			"gatilhos": _trig.get(uid, {}).duplicate(true), "chao": float(_ground_t.get(uid, 0.0))}
+		var pw := []
+		for pi in _powers.get(uid, []):
+			pw.append({"verbo": pi.active_verb, "intensidade": pi.intensity, "vars": pi.vars.duplicate(true)} if pi != null else {})
+		if not pw.is_empty():
+			d.poderes = pw
 		if it.def_id.is_empty() or w.registry == null or not w.registry.has(it.def_id):
 			d.def = it.def
 		if it.entidade != null:
@@ -732,6 +1096,12 @@ func from_dict(list: Array, uid_map: Dictionary) -> PackedStringArray:
 		it.regioes = d.get("regioes", []).duplicate()
 		it.dentro = str(d.get("dentro", ""))
 		items[it.uid] = it
+		if not d.get("gatilhos", {}).is_empty():
+			_trig[it.uid] = d.gatilhos.duplicate(true)
+		if float(d.get("chao", 0.0)) > 0.0:
+			_ground_t[it.uid] = float(d.chao)
+		if d.has("poderes"):
+			_saved_powers[it.uid] = d.poderes
 		if it.estado == "mundo":
 			_spawn_body(it, SimWorld._v(d.get("pos", [0, 0, 0])), SimWorld._v(d.get("vel", [0, 0, 0])))
 			it.props = it.entidade.props
@@ -760,6 +1130,17 @@ func from_dict(list: Array, uid_map: Dictionary) -> PackedStringArray:
 						for m in spec.get("modificadores", []):
 							if who.props.has(str(m.get("chave", ""))):
 								who.props.add_modifier({"chave": str(m.chave), "op": str(m.get("op", "somar")), "valor": float(m.get("valor", 0.0)), "fonte": "item:" + it.uid})
+	# Poderes concedidos voltam do estado do exemplar (verbo, intensidade, memória), sem duplicar.
+	for uid in items:
+		_sync_powers(items[uid])
+		var saved: Array = _saved_powers.get(uid, [])
+		var pis: Array = _powers.get(uid, [])
+		for i in mini(saved.size(), pis.size()):
+			if pis[i] != null and not (saved[i] as Dictionary).is_empty():
+				pis[i].active_verb = str(saved[i].get("verbo", pis[i].active_verb))
+				pis[i].intensity = float(saved[i].get("intensidade", pis[i].intensity))
+				pis[i].vars = saved[i].get("vars", {}).duplicate(true)
+	_saved_powers.clear()
 	return problems
 
 
@@ -772,4 +1153,8 @@ func clear() -> void:
 		it.entidade = null
 		it.portador = null
 	items.clear()
+	_powers.clear()
+	_trig.clear()
+	_ground_t.clear()
+	_reject_t.clear()
 	_disposing = false

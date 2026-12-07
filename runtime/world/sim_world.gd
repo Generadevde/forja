@@ -367,6 +367,7 @@ func step(dt: float) -> void:
 		_tick_powers_and_form(e, ldt)
 	effects.tick_after_motion(dt)
 	_tick_masses(dt)
+	items.tick(dt)
 	events.tick(dt)
 	for e in entities:
 		e.intent.clear_edges()
@@ -426,7 +427,7 @@ func _item_intents(e: EntityState, it: ControlIntent) -> void:
 	elif it.throw_item_pressed:
 		msg = items.throw(e, held, e.aim_dir) if held != null else "mãos vazias"
 	elif it.use_item_pressed:
-		msg = items.consume(e, held) if held != null else "mãos vazias"
+		msg = items.use(e, held) if held != null else "mãos vazias"
 	if it.pick_pressed or it.drop_pressed or it.throw_item_pressed or it.use_item_pressed:
 		e.memory["item_msg"] = msg
 
@@ -558,7 +559,7 @@ func dissipate_mass(m: EnergyMass, restitution: float) -> float:
 	var back := 0.0
 	if restitution > 0.0 and m.owner != null:
 		var key := m.power.reserve_key()
-		back = m.owner.props.add_base(key, m.amount * restitution)
+		back = m.power.reserve_props(m.owner).add_base(key, m.amount * restitution)
 	bus.fx.emit("dissipar", m.position, m.radius(), m.color, {"massa": m.uid})
 	remove_mass(m, "dissipada")
 	return back
@@ -829,6 +830,8 @@ func to_snapshot() -> Dictionary:
 			continue                      # corpos de itens são recriados pelo ItemSystem
 		var pw := []
 		for p in e.powers:
+			if not p.item_uid.is_empty():
+				continue                  # poder de item: volta com o item (ItemSystem)
 			pw.append({"def_id": p.def.get("id", ""), "verbo": p.active_verb, "intensidade": p.intensity, "vars": p.vars.duplicate(true)})
 		ents.append({
 			"uid": e.uid, "def_id": e.def_id, "def": e.def if e.def_id.is_empty() or not registry.has(e.def_id) else {},
@@ -845,6 +848,7 @@ func to_snapshot() -> Dictionary:
 			"dono": m.owner.uid, "poder": m.owner.powers.find(m.power), "energia": m.amount, "forma": m.shape,
 			"estado": m.state, "pos": [m.position.x, m.position.y, m.position.z], "vel": [m.velocity.x, m.velocity.y, m.velocity.z],
 			"ori": [m.orient.x, m.orient.y, m.orient.z], "vida": m.life, "idade": m.age, "verbo": m.handler_verb,
+			"poder_item": m.power.item_uid,
 		})
 	return {
 		"tipo_snapshot": "arena", "schema_version": DefTypes.SCHEMA_VERSION, "universo": universe.get("id", ""),
@@ -884,10 +888,16 @@ func from_snapshot(s: Dictionary) -> PackedStringArray:
 	_restoring = false
 	for md in s.get("massas", []):
 		var owner: EntityState = by_uid.get(int(md.dono))
-		if owner == null or int(md.poder) < 0 or int(md.poder) >= owner.powers.size():
+		var p: PowerInstance = null
+		if owner != null and not str(md.get("poder_item", "")).is_empty():
+			for op in owner.powers:
+				if op.item_uid == str(md.poder_item):
+					p = op
+		elif owner != null and int(md.poder) >= 0 and int(md.poder) < owner.powers.size():
+			p = owner.powers[int(md.poder)]
+		if p == null:
 			problems.append("massa sem dono")
 			continue
-		var p := owner.powers[int(md.poder)]
 		var m := create_mass(owner, p, _v(md.pos), float(md.energia), str(md.forma), str(md.estado) == "na_mao")
 		m.state = str(md.estado)
 		m.velocity = _v(md.vel)

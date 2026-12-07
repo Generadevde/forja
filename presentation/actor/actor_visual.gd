@@ -231,7 +231,7 @@ func _build_dummy(cores: Dictionary) -> void:
 	_build_aura()
 
 
-const OBJECT_FORMS := ["rocha", "caixote", "torre", "espada", "pocao", "cristal", "escudo", "bau", "item"]
+const OBJECT_FORMS := ["rocha", "caixote", "torre", "espada", "pocao", "cristal", "escudo", "bau", "item", "pecas"]
 
 
 ## Objetos e itens (provisório, cap. 29): formas simples em METROS reais (altura/largura do corpo).
@@ -243,6 +243,9 @@ func _build_object(form: String, corpo: Dictionary, cores: Dictionary) -> void:
 	var detail := Style.mat(Color.html(str(cores.get("detalhe", "#5a3a22"))), 0.7)
 	var glow_c := Color.html(str(cores.get("emissao", cores.get("detalhe", "#ffffff"))))
 	match form:
+		"pecas":
+			# Montado na Oficina de Objetos (mesma função que a oficina usa para desenhar).
+			PieceBuilder.build(_body_root, corpo.get("pecas", []))
 		"rocha":
 			_body_root.add_child(Style.mesh_node(Style.low_sphere(0.5, 6, 4), main, Vector3(0, h * 0.45, 0), Vector3(0.3, 0.7, 0.1), Vector3(wd, h * 0.9, wd * 0.9)))
 		"caixote":

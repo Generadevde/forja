@@ -19,9 +19,10 @@ const CHECK_EVERY := 0.2
 ## tests/test_eventos.gd confere que cada ação e condição está implementada).
 const ACTIONS := ["surgir", "anunciar", "fala", "clima", "fenomeno", "camera", "musica", "tremor", "dano_area", "modificar",
 	"estado", "transformar", "curar", "variavel", "reacao", "relacao", "mudar_equipe", "etapa", "encerrar", "disparar_evento",
-	"remover", "partir", "lei"]
+	"remover", "partir", "lei", "acionar_poder", "ajustar", "reviver", "quebrar_item"]
 const CONDITIONS := ["sempre", "nunca", "e", "ou", "nao", "tempo", "etapa_tempo", "etapa_ativa", "papel_derrotado",
-	"papel_fracao_ativa", "propriedade", "chegou", "no_chao", "entidade_derrotada", "variavel", "evento_concluido", "objetivo"]
+	"papel_fracao_ativa", "propriedade", "chegou", "no_chao", "entidade_derrotada", "variavel", "evento_concluido", "objetivo",
+	"item_estado", "item_propriedade", "perto", "papel_tem"]
 const TRIGGERS := ["manual", "tempo", "data", "chegada", "morte", "destruicao", "evento", "propriedade", "condicao"]
 const BEHAVIORS := ["", "observar", "civil", "fugir", "abrigar", "pedir_ajuda", "intervir", "combater", "proteger", "explorar"]
 const POSITIONS := ["aleatorio", "ponto", "anel", "perto", "ceu"]
@@ -440,6 +441,54 @@ func eval(c: Variant, inst: Dictionary) -> bool:
 			return not got.is_empty() and (not d.has("desfecho") or str(d.desfecho) == got)
 		"objetivo":
 			return inst.get("objetivos", {}).has(str(d.get("id", "")))
+		"item_estado":
+			var it: ItemInstance = inst.get("item")
+			if it == null:
+				return false
+			var ok_states: Array = d.get("estados", [d.get("estado", "")])
+			return it.estado in ok_states
+		"item_propriedade":
+			var it2: ItemInstance = inst.get("item")
+			var k2 := str(d.get("chave", "integridade"))
+			if it2 == null or it2.props == null or not it2.props.has(k2):
+				return false
+			return _compare(it2.props.num(k2), it2.props.max_value(k2), d)
+		"perto":
+			# Alguém (com etiqueta ou definição) a menos de "raio" de um papel — ou do item.
+			var origin: Variant = null
+			var ref2 := members(inst, str(d.get("papel", "")))
+			if not ref2.is_empty():
+				origin = (ref2[0] as EntityState).position
+			elif inst.get("item") != null:
+				origin = w.items.world_position(inst.item)
+			if origin == null:
+				return false
+			var r2 := float(d.get("raio", 4.0))
+			for e in w.entities:
+				if e.state == "morto" or e.memory.has("item_uid") or ref2.has(e):
+					continue
+				if (d.has("tag") and str(d.tag) in e.tags) or (d.has("entidade") and e.def_id == str(d.entidade)):
+					if e.position.distance_to(origin as Vector3) <= r2:
+						return true
+			return d.has("tag") and w.items != null and w.items.tag_near(str(d.tag), origin as Vector3, r2)
+		"papel_tem":
+			for e in members(inst, str(d.get("papel", ""))):
+				var es4 := e as EntityState
+				if (d.has("tag") and str(d.tag) in es4.tags) or (d.has("entidade") and es4.def_id == str(d.entidade)):
+					return true
+			return false
+	return false
+
+
+func _compare(v: float, vmax: float, d: Dictionary) -> bool:
+	if d.has("fracao_abaixo") and v / maxf(0.0001, vmax) < float(d.fracao_abaixo):
+		return true
+	if d.has("fracao_acima") and v / maxf(0.0001, vmax) > float(d.fracao_acima):
+		return true
+	if d.has("abaixo") and v < float(d.abaixo):
+		return true
+	if d.has("acima") and v > float(d.acima):
+		return true
 	return false
 
 
@@ -523,6 +572,59 @@ func act(inst: Dictionary, a: Dictionary) -> void:
 			for e in members(inst, str(a.get("papel", ""))):
 				w.bus.fx.emit("portal", (e as EntityState).center(), 2.5, Color(0.8, 0.6, 1.0), {"partida": true})
 				w.remove_entity(e)
+		"acionar_poder":
+			# Aciona um verbo: do poder do item (padrão) ou de um poder que o papel tenha.
+			for e in members(inst, str(a.get("papel", "portador"))):
+				var es5 := e as EntityState
+				var pw: PowerInstance = null
+				if a.has("poder"):
+					for p in es5.powers:
+						if str(p.def.get("id", "")) == str(a.poder):
+							pw = p
+				elif inst.get("item") != null:
+					pw = w.items.power_of(inst.item, int(a.get("indice", 0)))
+					if pw != null and pw.owner != es5:
+						pw = null
+				if pw == null:
+					continue
+				pw.press_verb(str(a.get("verbo", "")))
+				pw.release()
+		"ajustar":
+			# Muda a base de uma propriedade: do item ("alvo": "item") ou dos membros de um papel.
+			var sets: Array = []
+			if str(a.get("alvo", "")) == "item" and inst.get("item") != null:
+				sets.append((inst.item as ItemInstance).props)
+			else:
+				for e in members(inst, str(a.get("papel", a.get("alvo", "")))):
+					sets.append((e as EntityState).props)
+			var key := str(a.get("chave", ""))
+			for ps in sets:
+				var pset := ps as PropertySet
+				if pset == null or not pset.has(key):
+					continue
+				if a.has("valor"):
+					pset.set_base(key, float(a.valor))
+				elif a.has("fracao"):
+					pset.set_base(key, pset.max_value(key) * float(a.fracao))
+				else:
+					var amt := float(a.get("somar", 0.0))
+					if bool(a.get("usar_quantidade", false)):
+						amt *= float(inst.get("quantidade", 0.0))
+					pset.add_base(key, amt)
+		"reviver":
+			for e in inst.papeis.get(str(a.get("papel", "")), []):
+				var es6 := e as EntityState
+				if es6 == null or not es6 in w.entities or es6.state == "ativo":
+					continue
+				es6.state = "ativo"
+				var ik := w.combat.integrity_key()
+				es6.props.set_base(ik, es6.props.max_value(ik) * float(a.get("fracao", 0.5)))
+				w.bus.revived.emit(es6)
+				w.bus.record("retorno", es6.nome, "%s foi trazido de volta" % es6.nome, {})
+				w.bus.fx.emit("retorno", es6.center(), 1.8, Color(1, 0.85, 0.5), {"dono": es6.uid})
+		"quebrar_item":
+			if inst.get("item") != null:
+				w.items.break_item(inst.item, str(a.get("motivo", "gatilho")))
 		"lei":
 			w.rules = ContentRegistry.deep_merge(w.rules, a.get("regras", {}))
 			_say(inst, "lei", {"texto": a.get("texto", "A realidade mudou."), "regras": a.get("regras", {})})

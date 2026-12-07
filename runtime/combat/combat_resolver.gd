@@ -40,6 +40,11 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 	var ik := integrity_key()
 	if not t.props.has(ik):
 		return 0.0
+	var body_item: ItemInstance = world.items.of_entity(t) if world.items != null and t.memory.has("item_uid") else null
+	if body_item != null:
+		world.items.fire(body_item, "ao_receber_impacto", {"alvo": src, "quantidade": amount})
+		if world.items.indestructible(body_item):
+			return 0.0
 	var resist := maxf(0.0, t.props.num(resist_key())) if t.props.has(resist_key()) else 0.0
 	resist *= 1.0 - clampf(penetration, 0.0, 1.0)
 	var k := float(rule("dano.k_resistencia", 100.0))
@@ -84,8 +89,10 @@ func _shield_block(t: EntityState, dealt: float, src: EntityState) -> float:
 		if Vector3(t.facing.x, 0, t.facing.z).normalized().dot(to.normalized()) < cosang:
 			continue
 		var absorbed := dealt * clampf(float(spec.get("absorcao", 0.6)), 0.0, 1.0)
-		sh.props.add_base("integridade", -absorbed * float(spec.get("desgaste", 0.5)))
+		if not world.items.indestructible(sh):
+			sh.props.add_base("integridade", -absorbed * float(spec.get("desgaste", 0.5)))
 		world.bus.fx.emit("choque", t.socket(hand), 1.0, Color(0.85, 0.9, 1.0), {"dono": t.uid})
+		world.items.fire(sh, "ao_bloquear", {"alvo": src, "quantidade": absorbed})
 		if sh.props.num("integridade") <= 0.0:
 			world.items.break_item(sh, "bloqueio")
 		return dealt - absorbed
@@ -157,8 +164,10 @@ func check_defeat(t: EntityState, src: EntityState) -> void:
 		for p in t.powers.duplicate():
 			p.fire_event("derrotado", {"fonte": src})
 		world._event_depth -= 1
+	if world.items != null and world._event_depth < world.vm.max_depth:
+		world.items.bearer_falling(t, src)
 	if t.props.num(ik) > float(rule("derrota.limite", 0.0)):
-		return   # uma reação de derrota (ex.: cura de emergência) evitou a queda
+		return   # uma reação de derrota (ex.: cura de emergência, amuleto) evitou a queda
 	world.bus.defeated.emit(t, src)
 	var by := src.nome if src else "?"
 	match politica:
@@ -272,13 +281,19 @@ func resolve_strike(e: EntityState) -> void:
 		var tipo := "impacto"
 		var weapon := world.items.in_hand(e, "mao_d") if world.items != null else null
 		if weapon != null and weapon.props.has("dano"):
-			# A arma soma o próprio dano ao golpe e se desgasta (mesmo resolvedor, sem sistema paralelo).
+			# A arma soma o próprio dano ao golpe (mesmo resolvedor, sem sistema paralelo).
 			force += weapon.props.num("dano") * float(COMBO_MULT[e.strike_combo])
 			tipo = str(weapon.def.get("tipo_dano", "corte"))
-			weapon.props.add_base("integridade", -float(weapon.def.get("desgaste_por_golpe", 1.0)))
-			if weapon.props.has("integridade") and weapon.props.num("integridade") <= 0.0:
-				world.items.break_item(weapon, "desgaste")
+		var was_active: bool = t.is_active()
 		var dealt := damage(t, force, e, tipo, "golpe")
+		if weapon != null:
+			world.items.fire(weapon, "ao_acertar", {"alvo": t, "quantidade": dealt})
+			if was_active and not t.is_active():
+				world.items.fire(weapon, "ao_matar", {"alvo": t})
+			if weapon.props.has("dano") and not world.items.indestructible(weapon):
+				weapon.props.add_base("integridade", -float(weapon.def.get("desgaste_por_golpe", 1.0)))
+				if weapon.props.has("integridade") and weapon.props.num("integridade") <= 0.0:
+					world.items.break_item(weapon, "desgaste")
 		push(t, (f + Vector3.UP * 0.25) * force * float(rule("impulso_golpe", 0.35)))
 		world.bus.struck.emit(e, t, force)
 		world.bus.fx.emit("golpe", t.center() - f * t.radius, clampf(force / 60.0, 0.5, 3.0), _strike_color(e), {"dono": e.uid, "dano": dealt})

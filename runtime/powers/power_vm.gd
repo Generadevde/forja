@@ -529,11 +529,13 @@ func _op_criar_massa(ins: Dictionary, ctx: PowerContext) -> void:
 	var me := ctx.caster
 	var w := ctx.world
 	var key := str(_p(ins, "fonte_chave", ctx))
+	var src_props := me.props
 	if key.is_empty():
 		key = ctx.power.reserve_key()
+		src_props = ctx.power.reserve_props(me)
 	var want := maxf(0.0, _num(_a(ins, "quantidade", ctx), 10.0))
 	var minimum := _num(_p(ins, "minimo", ctx), 1.0)
-	var avail := me.props.num(key) if me.props.has(key) else 0.0
+	var avail := src_props.num(key) if src_props.has(key) else 0.0
 	var take := minf(want, avail)
 	if take < minimum or take <= 0.0:
 		_out(ins, "massa", ctx, null)
@@ -541,7 +543,7 @@ func _op_criar_massa(ins: Dictionary, ctx: PowerContext) -> void:
 		_tr(ctx, ins, {"pedido": want, "disponivel": avail}, "energia insuficiente em '%s'" % key)
 		w.bus.fx.emit("falha", me.socket("mao_d"), 1.0, ctx.power.color(), {"dono": me.uid, "motivo": "sem energia"})
 		return
-	me.props.add_base(key, -take)
+	src_props.add_base(key, -take)
 	var pos := _vec(_a(ins, "posicao", ctx), me.socket("mao_d"))
 	var m := w.create_mass(me, ctx.power, pos, take, str(_p(ins, "forma", ctx)), bool(_p(ins, "segurar", ctx)))
 	_out(ins, "massa", ctx, m)
@@ -556,10 +558,13 @@ func _op_transferir(ins: Dictionary, ctx: PowerContext) -> void:
 	var from_kind := str(_p(ins, "de", ctx))
 	var to_kind := str(_p(ins, "para", ctx))
 	var ek_from := str(_p(ins, "chave_de", ctx))
-	if ek_from.is_empty():
+	var from_reserve := ek_from.is_empty()
+	if from_reserve:
 		ek_from = ctx.power.reserve_key()
 	var ek_to := str(_p(ins, "chave_para", ctx))
 	var e_from := _entity(_a(ins, "entidade_de", ctx), ctx)
+	# Reserva do próprio poder (pode estar no item que o concede, não no portador).
+	var from_props: PropertySet = ctx.power.reserve_props(me) if from_reserve and e_from == me else (e_from.props if e_from != null else null)
 	var e_to := _entity(_a(ins, "entidade_para", ctx), ctx)
 	var m_from: Variant = _a(ins, "massa_de", ctx)
 	var m_to: Variant = _a(ins, "massa_para", ctx)
@@ -572,11 +577,11 @@ func _op_transferir(ins: Dictionary, ctx: PowerContext) -> void:
 			return
 		avail = (m_from as EnergyMass).amount
 	else:
-		if not e_from.props.has(ek_from):
+		if from_props == null or not from_props.has(ek_from):
 			_out(ins, "movido", ctx, 0.0)
 			_tr(ctx, ins, {}, "origem: propriedade '%s' não existe" % ek_from)
 			return
-		avail = maxf(0.0, e_from.props.num(ek_from))
+		avail = maxf(0.0, from_props.num(ek_from))
 	var amount := minf(q, avail)
 	# Quanto cabe no destino.
 	match to_kind:
@@ -601,7 +606,7 @@ func _op_transferir(ins: Dictionary, ctx: PowerContext) -> void:
 		if (m_from as EnergyMass).amount <= 0.01:
 			ctx.world.remove_mass(m_from, "esvaziada")
 	else:
-		e_from.props.add_base(ek_from, -amount)
+		from_props.add_base(ek_from, -amount)
 	match to_kind:
 		"massa": (m_to as EnergyMass).amount += amount
 		"propriedade": e_to.props.add_base(ek_to, amount)

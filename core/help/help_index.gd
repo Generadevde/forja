@@ -66,6 +66,9 @@ static func entries(registry: ContentRegistry = null) -> Array[Dictionary]:
 	for k in d.get("gatilhos", {}):
 		_entries.append({"id": "gatilho:" + k, "tipo": "gatilho", "titulo": "Gatilho: " + k, "grupo": "Acontecimentos • gatilho",
 			"texto": str(d.gatilhos[k].texto), "exemplo": d.gatilhos[k].exemplo})
+	for k in d.get("gatilhos_item", {}):
+		_entries.append({"id": "gatilho_item:" + k, "tipo": "gatilho", "titulo": "Gatilho de item: " + k, "grupo": "Itens • gatilho",
+			"texto": str(d.gatilhos_item[k]), "exemplo": {"quando": k, "acoes": [{"acao": "anunciar", "texto": "…"}]}})
 	for r in UniverseModel.RULES:
 		_entries.append({"id": "regra:" + str(r.caminho), "tipo": "regra", "titulo": "Lei: " + str(r.rotulo), "grupo": "Universo • lei",
 			"texto": "Caminho %s, de %s a %s. Edite em Criar → Regras do universo." % [r.caminho, r.min, r.max]})

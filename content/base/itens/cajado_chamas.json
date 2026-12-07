@@ -1,0 +1,130 @@
+{
+	"id": "base:item.cajado_chamas",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"tags": [
+		"exemplo",
+		"artefato"
+	],
+	"universo": "base:universo.exemplos",
+	"nome": "Cajado das chamas",
+	"descricao": "Na mão, concede o poder Elemental. A energia vem do próprio cajado (160, recarrega 8/s) — quem segura não gasta a sua. U aciona o verbo ativo.",
+	"categorias": [
+		"arma",
+		"foco",
+		"artefato"
+	],
+	"corpo": {
+		"forma": "pecas",
+		"altura": 1.75,
+		"largura": 0.3,
+		"pecas": [
+			{
+				"forma": "cilindro",
+				"pos": [
+					0,
+					0.75,
+					0
+				],
+				"escala": [
+					0.06,
+					1.5,
+					0.06
+				],
+				"cor": "#5a3a22"
+			},
+			{
+				"forma": "cilindro",
+				"pos": [
+					0,
+					1.42,
+					0
+				],
+				"escala": [
+					0.1,
+					0.08,
+					0.1
+				],
+				"cor": "#b07a3a",
+				"metal": 0.7,
+				"rugosidade": 0.35
+			},
+			{
+				"forma": "cone",
+				"pos": [
+					0.07,
+					1.55,
+					0
+				],
+				"rot": [
+					0,
+					0,
+					-20
+				],
+				"escala": [
+					0.05,
+					0.22,
+					0.05
+				],
+				"cor": "#b07a3a",
+				"metal": 0.7,
+				"espelhar_x": true
+			},
+			{
+				"forma": "esfera",
+				"pos": [
+					0,
+					1.6,
+					0
+				],
+				"escala": [
+					0.16,
+					0.2,
+					0.16
+				],
+				"cor": "#ff7a2a",
+				"emissao": 2.6
+			}
+		]
+	},
+	"propriedades": {
+		"massa": {
+			"base": 2.2
+		},
+		"integridade_max": {
+			"base": 220
+		},
+		"integridade": {
+			"base": 220
+		},
+		"dano": {
+			"tipo": "float",
+			"base": 10
+		},
+		"energia_max": {
+			"tipo": "float",
+			"base": 160,
+			"min": 1,
+			"rotulo": "Energia máxima do cajado"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 160,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 8,
+			"rotulo": "Energia do item",
+			"cor": "#ff7a2a",
+			"barra": true
+		}
+	},
+	"tipo_dano": "impacto",
+	"poderes": [
+		{
+			"poder": "base:poder.elemental",
+			"quando": "mao",
+			"energia": "item"
+		}
+	]
+}

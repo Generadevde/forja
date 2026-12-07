@@ -206,6 +206,39 @@
 				},
 				"texto": "A gravidade enfraquece."
 			}
+		},
+		"acionar_poder": {
+			"texto": "Aciona um verbo de um poder de alguém do papel: o poder do item (em gatilhos de item) ou um poder que ele já tenha (\"poder\": id). Útil para varinhas, armadilhas e reações.",
+			"exemplo": {
+				"acao": "acionar_poder",
+				"papel": "herois",
+				"poder": "base:poder.elemental",
+				"verbo": "fogo"
+			}
+		},
+		"ajustar": {
+			"texto": "Muda a base de uma propriedade: do item (\"alvo\": \"item\") ou de quem está no papel. Use \"somar\", \"valor\" ou \"fracao\" (do máximo); \"usar_quantidade\" multiplica pelo valor do momento (dano bloqueado, dano causado).",
+			"exemplo": {
+				"acao": "ajustar",
+				"papel": "herois",
+				"chave": "integridade",
+				"fracao": 1.0
+			}
+		},
+		"reviver": {
+			"texto": "Traz de volta quem está incapacitado no papel, com uma fração da integridade.",
+			"exemplo": {
+				"acao": "reviver",
+				"papel": "herois",
+				"fracao": 0.5
+			}
+		},
+		"quebrar_item": {
+			"texto": "Em gatilhos de item: o próprio item se quebra (amuleto de uso único, selo que se rompe). Conteúdo de recipiente cai no chão.",
+			"exemplo": {
+				"acao": "quebrar_item",
+				"motivo": "usado"
+			}
 		}
 	},
 	"condicoes": {
@@ -355,6 +388,41 @@
 			"exemplo": {
 				"tipo": "objetivo",
 				"id": "civis_salvos"
+			}
+		},
+		"item_estado": {
+			"texto": "Em gatilhos de item: onde o item está agora (mundo, mao, inventario, equipado, recipiente). Aceita \"estado\" ou uma lista em \"estados\".",
+			"exemplo": {
+				"tipo": "item_estado",
+				"estados": [
+					"mao",
+					"equipado"
+				]
+			}
+		},
+		"item_propriedade": {
+			"texto": "Em gatilhos de item: uma propriedade do próprio item (abaixo, acima, fracao_abaixo, fracao_acima).",
+			"exemplo": {
+				"tipo": "item_propriedade",
+				"chave": "carga",
+				"acima": 40
+			}
+		},
+		"perto": {
+			"texto": "Alguém com a etiqueta (ou da definição) está a menos de \"raio\" metros de quem está no papel — ou do item, em gatilhos de item. Itens com a etiqueta também contam.",
+			"exemplo": {
+				"tipo": "perto",
+				"papel": "chefe",
+				"tag": "heroi",
+				"raio": 6
+			}
+		},
+		"papel_tem": {
+			"texto": "Alguém do papel tem a etiqueta (ou é da definição). Ex.: o portador é um herói.",
+			"exemplo": {
+				"tipo": "papel_tem",
+				"papel": "herois",
+				"tag": "heroi"
 			}
 		}
 	},
@@ -764,6 +832,10 @@
 		"inventario": {
 			"titulo": "Inventário",
 			"texto": "Mostra o que o personagem leva nas mãos, no corpo e na bolsa, e os recipientes ao alcance. Cada botão chama a mesma regra que a IA usa: se não der (região ocupada, bolsa cheia, peso demais, recipiente dentro de si mesmo), aparece o motivo e nada muda. O tamanho da bolsa vem da regra do universo (inventario_padrao) ou do campo \"inventario\" do personagem: espacos, peso, volume, dimensional, ilimitado ou nenhum; mochilas equipadas somam espaço."
+		},
+		"oficina_objetos": {
+			"titulo": "Oficina de Objetos",
+			"texto": "Monte o visual com peças (cubo, esfera, cilindro, cone, cápsula, plano, prisma): mova, gire, mude o tamanho, duplique, espelhe. Cor, brilho, metal e rugosidade são só aparência — o que o item faz vem das propriedades, poderes, gatilhos e regras nas outras abas. Testar coloca o item no Laboratório sem salvar."
 		}
 	},
 	"essenciais_grafo": [
@@ -793,5 +865,24 @@
 		"consulta.propriedade",
 		"selecao.esfera",
 		"apresentacao.efeito"
-	]
+	],
+	"gatilhos_item": {
+		"ao_criar": "quando o exemplar passa a existir",
+		"ao_pegar": "quando alguém o pega do chão",
+		"ao_soltar": "quando volta ao chão (soltar, arremessar, cair)",
+		"ao_equipar": "quando é equipado no corpo",
+		"ao_desequipar": "quando sai do corpo",
+		"ao_usar": "quando o portador usa (tecla U); pode ter condição e recarga",
+		"ao_consumir": "quando é consumido",
+		"ao_acertar": "quando um golpe com ele acerta alguém (papel alvo)",
+		"ao_matar": "quando um golpe com ele derruba alguém",
+		"ao_receber_impacto": "quando o item no chão leva dano",
+		"ao_bloquear": "quando o escudo bloqueia (quantidade = dano absorvido)",
+		"ao_quebrar": "quando é destruído",
+		"ao_trocar_dono": "quando é entregue a outro dono",
+		"ao_portador_cair": "quando quem o carrega cairia — roda antes da queda, uma cura salva",
+		"ao_aproximar": "quando alguém com a etiqueta/definição chega a menos de \"raio\"",
+		"ao_condicao": "quando a condição passa a ser verdadeira",
+		"intervalo": "a cada \"segundos\""
+	}
 }

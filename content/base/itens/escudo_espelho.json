@@ -1,0 +1,143 @@
+{
+	"id": "base:item.escudo_espelho",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"tags": [
+		"exemplo",
+		"artefato"
+	],
+	"universo": "base:universo.exemplos",
+	"nome": "Escudo-espelho",
+	"descricao": "Na mão bloqueia 70% do que vem pela frente e guarda o que bloqueou como carga. U libera a carga numa explosão ao redor (precisa de pelo menos 40).",
+	"categorias": [
+		"escudo",
+		"artefato"
+	],
+	"corpo": {
+		"forma": "pecas",
+		"altura": 0.8,
+		"largura": 0.8,
+		"pecas": [
+			{
+				"forma": "cilindro",
+				"pos": [
+					0,
+					0.4,
+					0
+				],
+				"rot": [
+					90,
+					0,
+					0
+				],
+				"escala": [
+					0.78,
+					0.05,
+					0.78
+				],
+				"cor": "#c9d6e3",
+				"metal": 1.0,
+				"rugosidade": 0.08
+			},
+			{
+				"forma": "cilindro",
+				"pos": [
+					0,
+					0.4,
+					0.03
+				],
+				"rot": [
+					90,
+					0,
+					0
+				],
+				"escala": [
+					0.3,
+					0.02,
+					0.3
+				],
+				"cor": "#8fd3ff",
+				"emissao": 1.2,
+				"alfa": 0.8
+			}
+		]
+	},
+	"propriedades": {
+		"massa": {
+			"base": 4
+		},
+		"integridade_max": {
+			"base": 320
+		},
+		"integridade": {
+			"base": 320
+		},
+		"carga": {
+			"tipo": "float",
+			"base": 0,
+			"min": 0,
+			"max": 300,
+			"rotulo": "Carga refletida",
+			"cor": "#8fd3ff",
+			"barra": true
+		}
+	},
+	"escudo": {
+		"absorcao": 0.7,
+		"angulo": 70,
+		"desgaste": 0.3
+	},
+	"equipavel": {
+		"regioes": [
+			"bracos"
+		],
+		"modificadores": [
+			{
+				"chave": "resistencia",
+				"op": "somar",
+				"valor": 12
+			}
+		]
+	},
+	"gatilhos": [
+		{
+			"quando": "ao_bloquear",
+			"acoes": [
+				{
+					"acao": "ajustar",
+					"alvo": "item",
+					"chave": "carga",
+					"somar": 1,
+					"usar_quantidade": true
+				}
+			]
+		},
+		{
+			"quando": "ao_usar",
+			"condicao": {
+				"tipo": "item_propriedade",
+				"chave": "carga",
+				"acima": 40
+			},
+			"acoes": [
+				{
+					"acao": "dano_area",
+					"papel": "portador",
+					"raio": 4.5,
+					"dano": 140,
+					"empurrao": 16,
+					"poupar_papel": "portador",
+					"cor": "#8fd3ff",
+					"tipo_dano": "energia"
+				},
+				{
+					"acao": "ajustar",
+					"alvo": "item",
+					"chave": "carga",
+					"valor": 0
+				}
+			]
+		}
+	]
+}

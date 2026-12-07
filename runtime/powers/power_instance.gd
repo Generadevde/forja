@@ -23,6 +23,8 @@ var report: Array[Dictionary] = []    # problemas de compilação por verbo
 var expires_in: float = -1.0          # poderes temporários (cópias)
 var uses: Dictionary = {}             # verbo -> vezes acionado com sucesso (depurador, testes de IA)
 var _interval_t: Dictionary = {}
+var item_uid := ""                    # poder concedido por um item (Etapa C): não vai no snapshot da entidade
+var reserve_owner: PropertySet = null # reserva fora do portador (a do próprio item); null = a do portador
 
 
 static func build(p_def: Dictionary, registry: ContentRegistry, p_owner: EntityState) -> PowerInstance:
@@ -90,6 +92,11 @@ func color() -> Color:
 
 func reserve_key() -> String:
 	return str(def.get("reserva", "energia"))
+
+
+## Onde fica a reserva deste poder: no portador (padrão) ou no item que concede o poder.
+func reserve_props(caster: EntityState) -> PropertySet:
+	return reserve_owner if reserve_owner != null else caster.props
 
 
 func has_verb(id: String) -> bool:

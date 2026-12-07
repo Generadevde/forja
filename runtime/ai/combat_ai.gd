@@ -234,7 +234,8 @@ func _app_with_role(p: PowerInstance, role: String) -> int:
 
 func _reserve_frac(e: EntityState, p: PowerInstance) -> float:
 	var k := p.reserve_key()
-	return e.props.num(k) / maxf(1.0, e.props.max_value(k)) if e.props.has(k) else 0.0
+	var rp := p.reserve_props(e)
+	return rp.num(k) / maxf(1.0, rp.max_value(k)) if rp.has(k) else 0.0
 
 
 func _incoming(e: EntityState, w: SimWorld) -> EnergyMass:
@@ -406,7 +407,8 @@ func _generic_options(e: EntityState, w: SimWorld, p: PowerInstance, target: Ent
 		aggr: float, caut: float, integ_frac: float, options: Array[Dictionary]) -> void:
 	var cds: Dictionary = e.ai_state.get("recarga", {})
 	var reserve_key := p.reserve_key()
-	var reserve := e.props.num(reserve_key) if e.props.has(reserve_key) else 0.0
+	var rprops := p.reserve_props(e)
+	var reserve := rprops.num(reserve_key) if rprops.has(reserve_key) else 0.0
 	var has_charge := not p.verbs_with_role("carregar").is_empty()
 	var primary := str(p.def.get("verbo_primario", ""))
 	var since_hit := w.clock.time - e.last_damage_time
