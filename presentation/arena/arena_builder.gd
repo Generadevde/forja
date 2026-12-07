@@ -94,6 +94,20 @@ static func build(parent: Node3D, arena: Dictionary) -> Dictionary:
 				var s := Vector3(o.tamanho[0], o.tamanho[1], o.tamanho[2])
 				node.add_child(Style.mesh_node(Style.low_box(s), stone, Vector3(0, s.y * 0.5, 0)))
 				node.add_child(Style.mesh_node(Style.low_box(Vector3(s.x * 0.98, 0.08, 0.04)), crystal, Vector3(0, s.y * 0.6, -s.z * 0.5)))
+			"predio", "casa":
+				var s := Vector3(o.tamanho[0], o.tamanho[1], o.tamanho[2])
+				var wall := Style.mat(Color(arena.cores.get("chao2", "#c2bbb0")).lerp(Color("#e8dccb"), 0.5), 0.9)
+				var roof := Style.mat(Color(arena.cores.get("detalhe", "#e0213a")).darkened(0.35), 0.8)
+				var win := Style.mat(Color("#2a3a4a"), 0.3)
+				node.add_child(Style.mesh_node(Style.low_box(s), wall, Vector3(0, s.y * 0.5, 0)))
+				if str(o.tipo) == "casa":
+					node.add_child(Style.mesh_node(Style.low_prism(Vector3(s.x * 1.1, 1.2, s.z * 1.1), 0.0), roof, Vector3(0, s.y + 0.6, 0)))
+				else:
+					node.add_child(Style.mesh_node(Style.low_box(Vector3(s.x * 1.04, 0.3, s.z * 1.04)), roof, Vector3(0, s.y + 0.15, 0)))
+				var floors := maxi(1, int(s.y / 2.6))
+				for f in floors:
+					for side2 in [-1.0, 1.0]:
+						node.add_child(Style.mesh_node(Style.low_box(Vector3(s.x * 0.7, 0.9, 0.05)), win, Vector3(0, 1.4 + f * 2.6, side2 * (s.z * 0.5 + 0.01))))
 			"arco":
 				var s := Vector3(o.tamanho[0], o.tamanho[1], o.tamanho[2])
 				for side in [-1.0, 1.0]:

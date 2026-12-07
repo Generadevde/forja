@@ -1,0 +1,69 @@
+{
+	"id": "base:entidade.devorador",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "O Devorador",
+	"titulo": "a fome que atravessa estrelas",
+	"descricao": "Entidade de escala cósmica que chega a mundos habitados para se alimentar. Exemplo do cenário de validação da Forja de Eventos.",
+	"tags": [
+		"exemplo",
+		"cosmico",
+		"vilao"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Ninguém sabe de onde vem. Sabe-se o que deixa: cidades vazias e céus rasgados."
+	},
+	"corpo": {
+		"altura": 4.6,
+		"largura": 1.3,
+		"musculatura": 0.9,
+		"cabelo": "raspado",
+		"capa": true,
+		"ombreiras": true,
+		"cores": {
+			"pele": "#2a1838",
+			"roupa": "#140c1c",
+			"roupa2": "#3a2050",
+			"detalhe": "#b04dff",
+			"cabelo": "#0c0810",
+			"emissao": "#d27aff"
+		}
+	},
+	"poderes": [
+		"base:poder.fome_cosmica"
+	],
+	"propriedades": {
+		"integridade_max": {
+			"base": 4800
+		},
+		"integridade": {
+			"base": 4800
+		},
+		"resistencia": {
+			"base": 110
+		},
+		"forca": {
+			"base": 150
+		},
+		"velocidade": {
+			"base": 5.2
+		},
+		"massa": {
+			"base": 30
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.85,
+		"cautela": 0.15,
+		"paciencia": 0.7,
+		"percepcao": 60
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 30,
+		"restaurar": 0.3
+	}
+}

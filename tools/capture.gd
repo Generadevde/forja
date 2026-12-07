@@ -1,7 +1,7 @@
 extends SceneTree
 ## Capturas de tela automáticas (validação visual):
 ##   xvfb-run godot --path . --rendering-method gl_compatibility --script res://tools/capture.gd -- <cena> <saida> <segundos...>
-## cena: menu | arena_lab | arena_batalha:<seed> | forja_personagem | forja_poderes
+## cena: menu | menu_acontecimentos | arena_lab | arena_batalha:<seed> | acontecimento | arquetipo:<id> | forja_personagem | forja_poderes
 
 var _scene := ""
 var _out := ""
@@ -45,6 +45,13 @@ func _process(delta: float) -> bool:
 			var r2 := g2.generate(31337, {"modo": modo, "fonte": "mistura", "ondas": 5, "aliados": 1 if modo == "batalha" else 0})
 			forja.nav = {"encontro": r2.encontro, "assistir": true}
 			path = "res://scenes/arena.tscn"
+		elif _scene == "acontecimento":
+			forja.nav = {"evento": "base:evento.chegada_do_devorador", "assistir": true}
+			path = "res://scenes/arena.tscn"
+		elif _scene.begins_with("arquetipo:"):
+			var arq := _scene.split(":")[1]
+			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade." + arq, "oponentes": ["base:entidade.jhon_black", "base:entidade.rocha"], "captura": true}
+			path = "res://scenes/arena.tscn"
 		elif _scene == "forja_personagem":
 			path = "res://scenes/forja_personagem.tscn"
 		elif _scene == "forja_poderes":
@@ -52,6 +59,10 @@ func _process(delta: float) -> bool:
 		change_scene_to_file(path)
 		return false
 	_t += delta
+	if _scene == "menu_acontecimentos" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		current_scene.set("_mode", "acontecimentos")
+		current_scene.call("_show_section", "jogar")
 	if _shot < _times.size() and _t >= _times[_shot]:
 		var img := root.get_viewport().get_texture().get_image()
 		var p := "res://%s_%d.png" % [_out, _shot]

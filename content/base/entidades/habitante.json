@@ -1,0 +1,55 @@
+{
+	"id": "base:entidade.habitante",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Habitante",
+	"titulo": "morador da cidade",
+	"descricao": "Civil sem poderes. Foge, procura abrigo ou pede ajuda a quem o protege.",
+	"tags": [
+		"exemplo",
+		"civil"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"corpo": {
+		"altura": 1.7,
+		"largura": 0.95,
+		"musculatura": 0.2,
+		"cabelo": "curto",
+		"cores": {
+			"pele": "#c4906c",
+			"roupa": "#5a6a7a",
+			"roupa2": "#3a3440",
+			"detalhe": "#d8d4dc",
+			"cabelo": "#2a1c12",
+			"emissao": "#ffffff"
+		}
+	},
+	"poderes": [],
+	"propriedades": {
+		"integridade_max": {
+			"base": 170
+		},
+		"integridade": {
+			"base": 170
+		},
+		"resistencia": {
+			"base": 12
+		},
+		"forca": {
+			"base": 8
+		},
+		"velocidade": {
+			"base": 6.4
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.0,
+		"cautela": 1.0,
+		"paciencia": 0.5
+	},
+	"derrota": {
+		"politica": "morrer"
+	}
+}

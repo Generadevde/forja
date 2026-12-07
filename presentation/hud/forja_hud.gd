@@ -479,9 +479,10 @@ func _draw_help() -> void:
 		"COMBATE    Botão esquerdo: golpe — ou lança a massa que está na mão",
 		"PODER      Botão direito: verbo ativo (pressionar / segurar / soltar)",
 		"           Roda do mouse: intensidade  •  Q segurado: roda de verbos no centro",
-		"           1–5: aplicações favoritas (macros dos verbos)  •  X: cancelar canal",
+		"           1–5: aplicações favoritas (macros dos verbos)  •  X: cancelar canal  •  G: próximo poder",
 		"CÂMERA     Mouse: olhar  •  R: travar alvo  •  F2: espectador",
 		"ARENA      Tab: trocar de personagem  •  F5 salvar instante  •  F9 carregar  •  F8 reiniciar",
+		"EVENTOS    F6: acontecimento surpresa aqui e agora  •  F2 assistir  •  Tab assumir outro participante",
 		"DEPURAÇÃO  F3: trace do poder (nós executados, valores, falhas)",
 	]
 	var w := 780.0

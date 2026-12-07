@@ -422,6 +422,7 @@ const MODES := [
 	["batalha", "Batalha épica", "Confronto gerado: duelo, chefe, bando ou chefe com artefato.", ""],
 	["sobrevivencia", "Sobrevivência", "Ondas crescentes geradas por seed. Quanto você aguenta?", ""],
 	["laboratorio", "Laboratório", "Arena de teste com seus personagens, sem objetivo.", ""],
+	["acontecimentos", "Acontecimentos", "Eventos da biblioteca ou gerados: viva, assista ou troque de personagem. As consequências ficam na cronologia.", ""],
 	["mundo", "Mundo aberto", "Mundos, cidades e masmorras gerados.", "Fase 4"],
 	["campanha", "Campanha procedural", "Conflitos e capítulos encadeados.", "Fase 6"],
 	["universo", "Universo aleatório", "Leis, povos e história gerados do zero.", "Fase 6"],
@@ -445,7 +446,9 @@ func _build_play() -> void:
 	for m in MODES:
 		if m[0] == _mode:
 			desc = m[2]
-	right_box.add_child(Style.label(desc, 13, Style.TEXT_DIM))
+	var desc_l := Style.label(desc, 13, Style.TEXT_DIM)
+	desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_box.add_child(desc_l)
 	# Personagem
 	var heroes := OptionButton.new()
 	heroes.add_item("Herói gerado pela seed")
@@ -461,6 +464,9 @@ func _build_play() -> void:
 			sel = heroes.item_count - 1
 	heroes.select(sel)
 	heroes.item_selected.connect(func(i): _opts.heroi_id = heroes.get_item_metadata(i); _refresh_preview())
+	if _mode == "acontecimentos":
+		_build_events()
+		return
 	_row("Seu personagem", heroes)
 	if _mode == "laboratorio":
 		right_box.add_child(Style.label("Oponente do Laboratório:", 13, Style.TEXT_DIM))
@@ -511,6 +517,63 @@ func _build_play() -> void:
 	_preview_box = VBoxContainer.new()
 	right_box.add_child(_preview_box)
 	_refresh_preview()
+
+
+## Acontecimentos: lista da biblioteca, "Surpreenda-me" e a cronologia do universo.
+func _build_events() -> void:
+	var hint := Style.label("Escolha um acontecimento. Em \"Viver\" você controla um dos heróis (Tab troca, F2 só assiste).", 13, Style.TEXT_DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_box.add_child(hint)
+	for d in Forja.registry.list("evento"):
+		var info := Style.label("%s%s — %s" % [d.nome, "  (exemplo)" if Forja.registry.is_base(d.id) else "", str(d.get("descricao", "")).left(120)], 13)
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.custom_minimum_size.x = 100
+		right_box.add_child(info)
+		var row := HBoxContainer.new()
+		var id: String = d.id
+		row.add_child(Style.accent_button("Viver", func(): Forja.goto(ARENA, {"evento": id})))
+		row.add_child(Style.button("Assistir", func(): Forja.goto(ARENA, {"evento": id, "assistir": true})))
+		right_box.add_child(row)
+	var gen_row := HBoxContainer.new()
+	gen_row.add_child(Style.accent_button("🎲  Surpreenda-me", func():
+		var ev := EventGenerator.new(Forja.registry).generate(randi())
+		Forja.goto(ARENA, {"evento": ev})))
+	gen_row.add_child(Style.button("Salvar um gerado na biblioteca", func():
+		var ev2 := EventGenerator.new(Forja.registry).generate(randi())
+		ev2.id = ForjaUUID.v4()
+		var r := Forja.registry.save_def(ev2)
+		_show_section("jogar")
+		if not r.ok:
+			push_warning(str(r.erro))))
+	right_box.add_child(gen_row)
+	var surprise := CheckBox.new()
+	surprise.text = "Surpresas durante batalhas (F6 na hora)"
+	surprise.button_pressed = bool(Forja.settings.get("eventos_surpresa", false))
+	surprise.toggled.connect(func(on): Forja.settings["eventos_surpresa"] = on; Forja.save_settings())
+	right_box.add_child(surprise)
+	# Cronologia persistente do universo de exemplo.
+	var st := UniverseState.new(UniverseState.dir_for("base:universo.exemplos").path_join("estado.json")).load_or_new()
+	right_box.add_child(Style.title("Cronologia do universo (dia %d)" % int(st.data.dia), 18))
+	var chron: Array = st.data.cronologia
+	if chron.is_empty():
+		right_box.add_child(Style.label("Nada aconteceu ainda. Viva um acontecimento e ele fica registrado aqui.", 13, Style.TEXT_DIM))
+	for i in range(chron.size() - 1, maxi(-1, chron.size() - 7), -1):
+		var c: Dictionary = chron[i]
+		var deaths: Array = c.get("mortes", [])
+		right_box.add_child(Style.label("Dia %d — %s: %s%s" % [int(c.get("dia", 0)), c.get("nome", "?"), c.get("desfecho", ""),
+			("  (mortes: %s)" % ", ".join(PackedStringArray(deaths.slice(0, 4)))) if not deaths.is_empty() else ""], 13))
+	var places := PackedStringArray()
+	for p in st.data.locais:
+		places.append("%s %d%% destruída" % [p, int(float(st.data.locais[p].get("destruicao", 0.0)) * 100.0)])
+	if not places.is_empty():
+		right_box.add_child(Style.label("Lugares: " + "  •  ".join(places), 13, Style.TEXT_DIM))
+	if not (st.data.agendados as Array).is_empty():
+		right_box.add_child(Style.label("Agendado: %d acontecimento(s) a caminho." % (st.data.agendados as Array).size(), 13, Style.ACCENT_2))
+	var adv := Style.button("Passar 7 dias", func():
+		st.advance_days(7)
+		st.save()
+		_show_section("jogar"))
+	right_box.add_child(adv)
 
 
 func _row(label: String, ctl: Control) -> void:
@@ -597,6 +660,7 @@ const CREATE := [
 	["Efeitos e som", "Camadas de VFX, curvas e áudio.", "", "Fase 3"],
 	["Movimentos e animações", "Poses, golpes e combos.", "", "Fase 3"],
 	["Mundo e construção", "Terreno, vilas e blocos.", "", "Fase 4"],
+	["Forja de Eventos (oficina)", "Hoje: eventos em dados + Jogar → Acontecimentos. Editor visual completo:", "", "Fases 5–6"],
 	["História e cânone", "Lore, linha do tempo e Diretor.", "", "Fase 6"],
 ]
 
@@ -709,7 +773,7 @@ func _build_config() -> void:
 		cb.button_pressed = bool(s.get(pair[0], false))
 		cb.toggled.connect(func(on): Forja.settings[pair[0]] = on; Forja.save_settings())
 		right_box.add_child(cb)
-	right_box.add_child(Style.label("Controles: veja F1 dentro da arena. Remapeamento de teclas: Fase 2.", 12, Style.TEXT_DIM))
+	right_box.add_child(Style.label("Controles: veja F1 dentro da arena (G troca de poder, F6 acontecimento surpresa). Remapeamento de teclas: próxima entrega.", 12, Style.TEXT_DIM))
 	right_box.add_child(Style.label("Renderizador atual: %s. Para comparar, rode tools/benchmark.sh." % ProjectSettings.get_setting("rendering/renderer/rendering_method"), 12, Style.TEXT_DIM))
 
 

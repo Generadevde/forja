@@ -7,6 +7,7 @@ signal entity_added(e: EntityState)
 signal entity_removed(e: EntityState)
 signal mass_added(m: EnergyMass)
 signal mass_removed(m: EnergyMass, reason: String)
+signal entity_changed(e: EntityState)          # transformação, troca de poder (apresentação reconstrói)
 
 var clock := SimClock.new()
 var bus: EventBus
@@ -14,6 +15,11 @@ var vm := PowerVM.new()
 var combat: CombatResolver
 var motion := MotionController.new()
 var ai := CombatAI.new(1)
+var effects: WorldEffects
+var status: StatusSystem
+var events: EventDirector
+var team_rel: Dictionary = {}           # "a|b" -> hostil | aliado | neutro (padrão: equipes diferentes são hostis)
+var shelters: Array[Vector3] = []       # pontos de abrigo do cenário (civis em perigo correm para cá)
 var rng := RandomNumberGenerator.new()
 var spatial := SpatialHash.new(4.0)
 var registry: ContentRegistry
@@ -34,8 +40,26 @@ func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exe
 	registry = p_registry
 	bus = EventBus.new(clock)
 	combat = CombatResolver.new(self)
+	effects = WorldEffects.new(self)
+	status = StatusSystem.new(self)
 	universe = registry.get_def(universe_id) if registry != null else {}
 	rules = universe.get("regras", {})
+	events = EventDirector.new(self)
+
+
+func set_relation(a: int, b: int, kind: String) -> void:
+	team_rel["%d|%d" % [mini(a, b), maxi(a, b)]] = kind
+
+
+func allied(a: int, b: int) -> bool:
+	return a == b or str(team_rel.get("%d|%d" % [mini(a, b), maxi(a, b)], "")) == "aliado"
+
+
+## Quem é inimigo de quem: mesma equipe nunca; relações definidas por eventos; senão, hostis.
+func hostile(a: int, b: int) -> bool:
+	if a == b or a < 0 or b < 0:
+		return false
+	return str(team_rel.get("%d|%d" % [mini(a, b), maxi(a, b)], "hostil")) == "hostil"
 
 
 func next_uid() -> int:
@@ -60,10 +84,31 @@ func spawn(def_or_id: Variant, pos: Vector3, team: int, controller: String = "ne
 	e.controller = controller
 	e.tags = PackedStringArray(d.get("tags", []))
 	e.position = pos
+	e.base_def = d
+	var power_defs := _apply_body_and_props(e, d)
+	for pd in power_defs:
+		var pi := PowerInstance.build(pd, registry, e)
+		pi.world = self
+		pi.trace_enabled = trace_powers
+		e.powers.append(pi)
+		e.memory["historico_s"] = maxf(float(e.memory.get("historico_s", 0.0)), float(pd.get("historico_s", 0.0)))
+	var f := Vector3(-pos.x, 0, -pos.z)
+	e.facing = f.normalized() if f.length() > 0.1 else Vector3.FORWARD
+	e.aim_dir = e.facing
+	e.aim_point = e.center() + e.facing * 10.0
+	entities.append(e)
+	entity_added.emit(e)
+	bus.record("entrada", e.nome, "%s entrou na arena" % e.nome, {"equipe": team})
+	return e
+
+
+## Corpo + propriedades: padrão do universo → propriedades concedidas pelos poderes → overrides.
+## Usado na criação e nas transformações (mesmo caminho, sem duplicar regras).
+func _apply_body_and_props(e: EntityState, d: Dictionary) -> Array[Dictionary]:
 	var corpo: Dictionary = d.get("corpo", {})
 	e.height = clampf(float(corpo.get("altura", 1.8)), 0.4, 12.0)
 	e.radius = clampf(0.42 * float(corpo.get("largura", 1.0)) * e.height / 1.8, 0.15, 4.0)
-	# Propriedades: padrão do universo (se o tipo de corpo pedir) → poderes → overrides da entidade.
+	e.props = PropertySet.new()
 	var preset := str(d.get("preset_propriedades", "humanoide"))
 	var defaults: Dictionary = universe.get("propriedades_padrao", {}).get(preset, {})
 	for k in defaults:
@@ -84,26 +129,134 @@ func spawn(def_or_id: Variant, pos: Vector3, team: int, controller: String = "ne
 			var merged := e.props.get_def(k).duplicate(true)
 			merged.merge(over, true)
 			e.props.define(k, merged)
+		elif not e.props.has(k):
+			e.props.define(k, {"tipo": "float", "base": over})
 		else:
-			if not e.props.has(k):
-				e.props.define(k, {"tipo": "float", "base": over})
-			else:
-				var dd := e.props.get_def(k).duplicate(true)
-				dd.base = over
-				e.props.define(k, dd)
-	for pd in power_defs:
-		var pi := PowerInstance.build(pd, registry, e)
-		pi.world = self
-		pi.trace_enabled = trace_powers
-		e.powers.append(pi)
-	var f := Vector3(-pos.x, 0, -pos.z)
-	e.facing = f.normalized() if f.length() > 0.1 else Vector3.FORWARD
-	e.aim_dir = e.facing
-	e.aim_point = e.center() + e.facing * 10.0
-	entities.append(e)
-	entity_added.emit(e)
-	bus.record("entrada", e.nome, "%s entrou na arena" % e.nome, {"equipe": team})
-	return e
+			var dd := e.props.get_def(k).duplicate(true)
+			dd.base = over
+			e.props.define(k, dd)
+	return power_defs
+
+
+# ------------------------------------------------------------------ transformação e poderes
+
+## Troca de forma preservando identidade: proporções de recursos (integridade, energia),
+## modificadores ativos e poderes continuam. A forma vem dos dados do poder ("formas_corpo").
+func transform_entity(e: EntityState, form_id: String, overlay: Dictionary, duration: float) -> bool:
+	if overlay.is_empty():
+		return false
+	var base := e.base_def
+	var target := ContentRegistry.deep_merge(base, overlay)
+	target.poderes = base.get("poderes", [])
+	_swap_def(e, target)
+	e.form = form_id
+	e.form_timer = duration
+	bus.fx.emit("transformar", e.center(), e.height, e.power().color() if e.power() else Color.WHITE, {"dono": e.uid})
+	bus.record("transformacao", e.nome, "%s assumiu a forma %s" % [e.nome, overlay.get("rotulo", form_id)], {})
+	return true
+
+
+func revert_form(e: EntityState) -> bool:
+	if e.form.is_empty():
+		return false
+	_swap_def(e, e.base_def)
+	bus.record("transformacao", e.nome, "%s voltou à forma original" % e.nome, {})
+	e.form = ""
+	e.form_timer = -1.0
+	bus.fx.emit("transformar", e.center(), e.height, Color.WHITE, {"dono": e.uid})
+	return true
+
+
+func _swap_def(e: EntityState, target: Dictionary) -> void:
+	var fractions := {}
+	for k in e.props.keys():
+		var d: Dictionary = e.props.get_def(k)
+		if d.has("max_de"):
+			var mx := e.props.max_value(k)
+			if mx > 0.0 and mx < PropertySet.SAFETY_LIMIT:
+				fractions[k] = float(e.props.base[k]) / mx
+	var keep_mods: Array[Dictionary] = []
+	for m in e.props.modifiers:
+		keep_mods.append(m)
+	var base_keep := e.base_def
+	_apply_body_and_props(e, target)
+	e.base_def = base_keep
+	e.def = target
+	for k in fractions:
+		if e.props.has(k):
+			e.props.set_base(k, e.props.max_value(k) * float(fractions[k]))
+	for m in keep_mods:
+		if e.props.has(str(m.chave).trim_suffix("@regen")):
+			e.props.modifiers.append(m)
+	entity_changed.emit(e)
+
+
+## Cópia temporária do poder ativo de outra entidade (sem recursão: verbos que copiam são removidos).
+func copy_power(caster: EntityState, target: EntityState, duration: float) -> PowerInstance:
+	var src := target.power()
+	if src == null or not bool(src.def.get("copiavel", true)) or src.def.has("copia_de"):
+		return null
+	var d: Dictionary = src.def.duplicate(true)
+	d.copia_de = str(src.def.get("id", ""))
+	d.nome = "%s (cópia)" % str(src.def.get("nome", "poder"))
+	var kept := []
+	for v in d.get("verbos", []):
+		var prog: Dictionary = src.verbs.get(str(v.id), {}).get("programa", {})
+		var uses_copy := false
+		for ev in prog.get("entradas", {}):
+			for ins in prog.entradas[ev]:
+				if str(ins.op) == "op.copiar_poder":
+					uses_copy = true
+		if not uses_copy:
+			kept.append(v)
+	d.verbos = kept
+	for k in d.get("propriedades_concedidas", {}):
+		if not caster.props.has(k):
+			caster.props.define(k, d.propriedades_concedidas[k])
+	for p in caster.powers.duplicate():
+		if p.def.get("copia_de", "") == d.copia_de:
+			caster.powers.erase(p)
+	var pi := PowerInstance.build(d, registry, caster)
+	pi.world = self
+	pi.trace_enabled = trace_powers
+	pi.expires_in = duration
+	caster.powers.append(pi)
+	caster.active_power = caster.powers.size() - 1
+	entity_changed.emit(caster)
+	bus.record("poder", caster.nome, "%s copiou %s de %s" % [caster.nome, src.def.get("nome", "?"), target.nome], {})
+	bus.fx.emit("copiar", caster.center(), 1.4, src.color(), {"dono": caster.uid})
+	return pi
+
+
+func switch_power(e: EntityState, mode: String = "proximo") -> void:
+	if e.powers.size() < 2:
+		return
+	var p := e.power()
+	if p != null:
+		p.cancel_channel()
+	if mode == "original":
+		e.active_power = 0
+	else:
+		e.active_power = (e.active_power + 1) % e.powers.size()
+	entity_changed.emit(e)
+
+
+func _tick_powers_and_form(e: EntityState, dt: float) -> void:
+	for p in e.powers.duplicate():
+		if e.is_active():
+			p.tick_passive(dt)
+		if p.expires_in > 0.0:
+			p.expires_in -= dt
+			if p.expires_in <= 0.0:
+				p.cancel_channel()
+				e.powers.erase(p)
+				e.active_power = clampi(e.active_power, 0, maxi(0, e.powers.size() - 1))
+				bus.record("poder", e.nome, "a cópia %s se desfez" % p.def.get("nome", "?"), {})
+				entity_changed.emit(e)
+	if e.form_timer > 0.0:
+		e.form_timer -= dt
+		if e.form_timer <= 0.0:
+			revert_form(e)
 
 
 func remove_entity(e: EntityState) -> void:
@@ -131,12 +284,25 @@ func select_sphere(center: Vector3, r: float, filtro: String, me: EntityState) -
 				if e == me:
 					continue
 			"inimigos":
-				if me != null and e.team == me.team:
+				if me != null and not hostile(e.team, me.team):
 					continue
 			"aliados":
-				if e == me or (me != null and e.team != me.team):
+				if e == me or (me != null and not allied(e.team, me.team)):
 					continue
 		if e.center().distance_to(center) <= r + e.radius:
+			out.append(e)
+	return out
+
+
+func select_cone(origin: Vector3, dir: Vector3, reach: float, angle_deg: float, filtro: String, me: EntityState) -> Array:
+	var out := []
+	var d := dir.normalized() if dir.length_squared() > 0.0001 else Vector3.FORWARD
+	var cos_a := cos(deg_to_rad(clampf(angle_deg, 1.0, 180.0)))
+	for e in select_sphere(origin + d * reach * 0.5, reach * 0.5 + 1.0, filtro, me):
+		var to: Vector3 = e.center() - origin
+		if to.length() > reach + e.radius:
+			continue
+		if to.length() < 0.5 or d.dot(to.normalized()) >= cos_a:
 			out.append(e)
 	return out
 
@@ -148,21 +314,33 @@ func step(dt: float) -> void:
 		return
 	spatial.clear()
 	for e in entities:
+		e.prev_position = e.position
 		spatial.insert(e)
 	for e in entities:
 		if e.controller == "ia":
 			ai.update(e, self, dt)
+	# Escala de tempo por entidade (campos de tempo, propriedade escala_tempo): um relógio só.
 	for e in entities:
-		_apply_intent(e, dt)
+		e.time_scale = effects.entity_time_scale(e)
 	for e in entities:
-		motion.step(e, dt, self)
+		_apply_intent(e, dt * e.time_scale)
+	effects.tick_before_motion(dt)
+	for e in entities:
+		var ldt := dt * e.time_scale
+		effects.apply_entity_forces(e, ldt)
+		motion.step(e, ldt, self)
 	spatial.clear()
 	for e in entities:
 		spatial.insert(e)
-	for e in entities:
-		e.props.tick(dt)
-		combat.tick_entity(e, dt)
+	for e in entities.duplicate():
+		var ldt: float = dt * e.time_scale
+		status.tick(e, ldt)
+		e.props.tick(ldt)
+		combat.tick_entity(e, ldt)
+		_tick_powers_and_form(e, ldt)
+	effects.tick_after_motion(dt)
 	_tick_masses(dt)
+	events.tick(dt)
 	for e in entities:
 		e.intent.clear_edges()
 
@@ -173,8 +351,13 @@ func _apply_intent(e: EntityState, dt: float) -> void:
 	e.aim_point = it.aim_point if it.aim_point != Vector3.ZERO else e.center() + e.aim_dir * 20.0
 	if not e.is_active():
 		return
+	if it.next_power:
+		switch_power(e)
 	var p := e.power()
-	if p != null:
+	var power_blocked := status.blocks(e, "poder")
+	if p != null and power_blocked and not p.channel.is_empty():
+		p.cancel_channel()
+	if p != null and not power_blocked:
 		if not it.select_verb.is_empty():
 			p.select_verb(it.select_verb)
 		p.change_intensity(it.intensity_steps)
@@ -193,10 +376,10 @@ func _apply_intent(e: EntityState, dt: float) -> void:
 				p.release()
 	if it.primary_pressed:
 		var prim := str(p.def.get("verbo_primario", "")) if p != null else ""
-		if p != null and not prim.is_empty() and p.held_mass != null and not p.held_mass.removed:
+		if p != null and not power_blocked and not prim.is_empty() and p.held_mass != null and not p.held_mass.removed:
 			p.press_verb(prim)
 			p.release()
-		else:
+		elif not status.blocks(e, "golpe"):
 			combat.begin_strike(e)
 
 
@@ -405,7 +588,9 @@ func _tick_masses(dt: float) -> void:
 	masses = kept
 
 
-func _tick_projectile(m: EnergyMass, dt: float) -> void:
+func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
+	var dt := dt_world * effects.mass_time_scale(m)
+	effects.apply_mass_forces(m, dt)
 	m.life -= dt
 	if m.life <= 0.0 or m.amount <= 0.5:
 		dissipate_mass(m, 0.0)
@@ -421,6 +606,13 @@ func _tick_projectile(m: EnergyMass, dt: float) -> void:
 			m.steer_target = null
 	var p0 := m.position
 	var p1 := p0 + m.velocity * dt
+	var portal := effects.try_portal("m%d" % m.uid, p0, p1, m.velocity)
+	if portal.ok:
+		m.position = portal.pos
+		m.velocity = portal.vel
+		m.orient = m.velocity.normalized()
+		m.hit_set.clear()
+		return
 	var r := m.radius()
 	# Contato mais cedo ao longo do segmento (CCD analítico).
 	var best_t := 2.0
@@ -554,6 +746,11 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, ignore: EntityState) 
 
 ## Quebra referências cíclicas (entidade ↔ poder ↔ mundo) ao fechar a simulação.
 func dispose() -> void:
+	effects.clear()
+	if events != null:
+		events.active.clear()
+		events.library.clear()
+		events.generator = Callable()
 	for m in masses:
 		m.owner = null
 		m.power = null
@@ -582,7 +779,7 @@ func to_snapshot() -> Dictionary:
 			"equipe": e.team, "controle": e.controller,
 			"pos": [e.position.x, e.position.y, e.position.z], "vel": [e.velocity.x, e.velocity.y, e.velocity.z],
 			"frente": [e.facing.x, e.facing.y, e.facing.z], "estado": e.state, "retorno": e.revive_timer,
-			"props": e.props.to_dict(), "poderes": pw,
+			"props": e.props.to_dict(), "poderes": pw, "estados": e.statuses.duplicate(true), "forma": e.form,
 		})
 	var ms := []
 	for m in masses:
@@ -619,6 +816,7 @@ func from_snapshot(s: Dictionary) -> PackedStringArray:
 		e.state = str(ed.estado)
 		e.revive_timer = float(ed.retorno)
 		e.props.from_dict(ed.props)
+		e.statuses = ed.get("estados", {}).duplicate(true)
 		for i in mini(e.powers.size(), ed.poderes.size()):
 			e.powers[i].active_verb = str(ed.poderes[i].verbo)
 			e.powers[i].intensity = float(ed.poderes[i].intensidade)

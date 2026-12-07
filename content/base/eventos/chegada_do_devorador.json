@@ -1,0 +1,574 @@
+{
+	"id": "base:evento.chegada_do_devorador",
+	"tipo": "evento",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "A Chegada do Devorador",
+	"descricao": "Uma entidade extremamente poderosa rasga o céu sobre uma cidade habitada. Os personagens reagem sozinhos; você pode lutar, trocar de personagem ou só assistir. O que acontecer fica na cronologia do universo.",
+	"tags": [
+		"exemplo",
+		"validacao"
+	],
+	"escala": "urbano",
+	"nivel_simulacao": "detalhado",
+	"duracao": 240,
+	"desfecho_tempo": "devorador_saciado",
+	"local": {
+		"nome": "Varn",
+		"bioma": "cidade",
+		"seed": 4207,
+		"centro": [
+			0,
+			0,
+			0
+		]
+	},
+	"gatilho": {
+		"tipo": "manual"
+	},
+	"equipes": {
+		"herois": 0,
+		"invasor": 1,
+		"vilao": 2,
+		"civis": 3
+	},
+	"relacoes": [
+		[
+			"herois",
+			"civis",
+			"aliado"
+		],
+		[
+			"vilao",
+			"invasor",
+			"neutro"
+		]
+	],
+	"participantes": [
+		{
+			"papel": "herois",
+			"entidade": "base:entidade.jhon_black",
+			"equipe": 0,
+			"obrigatorio": true,
+			"tags_extra": [
+				"heroi"
+			],
+			"comportamento": "observar",
+			"posicao": {
+				"tipo": "ponto",
+				"valor": [
+					-6,
+					0,
+					10
+				]
+			}
+		},
+		{
+			"papel": "herois",
+			"entidade": "base:entidade.brasa_geada",
+			"equipe": 0,
+			"tags_extra": [
+				"heroi"
+			],
+			"comportamento": "observar",
+			"posicao": {
+				"tipo": "ponto",
+				"valor": [
+					6,
+					0,
+					11
+				]
+			}
+		},
+		{
+			"papel": "herois",
+			"entidade": "base:entidade.raiz_viva",
+			"equipe": 0,
+			"tags_extra": [
+				"heroi"
+			],
+			"comportamento": "observar",
+			"posicao": {
+				"tipo": "ponto",
+				"valor": [
+					0,
+					0,
+					14
+				]
+			}
+		},
+		{
+			"papel": "herois",
+			"entidade": "base:entidade.mente_de_ferro",
+			"equipe": 0,
+			"tags_extra": [
+				"heroi"
+			],
+			"comportamento": "observar",
+			"posicao": {
+				"tipo": "ponto",
+				"valor": [
+					-10,
+					0,
+					4
+				]
+			}
+		},
+		{
+			"papel": "civis",
+			"entidade": "base:entidade.habitante",
+			"equipe": 3,
+			"quantidade": 10,
+			"posicao": {
+				"tipo": "anel",
+				"raio": 20,
+				"centro": [
+					0,
+					0,
+					4
+				]
+			}
+		},
+		{
+			"papel": "vilao",
+			"entidade": "base:entidade.vilg_bronze",
+			"equipe": 2,
+			"opcional": true,
+			"surgir": "depois",
+			"comportamento": "explorar",
+			"posicao": {
+				"tipo": "ponto",
+				"valor": [
+					18,
+					0,
+					-14
+				]
+			}
+		},
+		{
+			"papel": "chegante",
+			"entidade": "base:entidade.devorador",
+			"equipe": 1,
+			"obrigatorio": true,
+			"surgir": "depois",
+			"posicao": {
+				"tipo": "ceu",
+				"centro": [
+					0,
+					0,
+					-8
+				],
+				"altura": 22
+			}
+		}
+	],
+	"objetivos": [
+		{
+			"id": "civis_salvos",
+			"texto": "Proteger os habitantes (metade viva até o fim)",
+			"para": "herois",
+			"cumprido": {
+				"tipo": "e",
+				"condicoes": [
+					{
+						"tipo": "papel_derrotado",
+						"papel": "chegante"
+					},
+					{
+						"tipo": "papel_fracao_ativa",
+						"papel": "civis",
+						"acima": 0.5
+					}
+				]
+			}
+		},
+		{
+			"id": "devorador_ferido",
+			"texto": "Ferir gravemente o Devorador",
+			"para": "herois",
+			"cumprido": {
+				"tipo": "propriedade",
+				"papel": "chegante",
+				"chave": "integridade",
+				"fracao_abaixo": 0.5
+			}
+		},
+		{
+			"id": "vilg_aproveita",
+			"texto": "Vilg tira proveito do caos",
+			"para": "vilao",
+			"cumprido": {
+				"tipo": "papel_fracao_ativa",
+				"papel": "civis",
+				"abaixo": 0.7
+			}
+		}
+	],
+	"inicio": [
+		"presagio"
+	],
+	"etapas": [
+		{
+			"id": "presagio",
+			"nome": "Presságio",
+			"acoes": [
+				{
+					"acao": "clima",
+					"clima": "ceu_escuro",
+					"transicao": 4
+				},
+				{
+					"acao": "musica",
+					"tema": "tensao"
+				},
+				{
+					"acao": "anunciar",
+					"texto": "O céu de Varn escurece ao meio-dia.",
+					"estilo": "titulo",
+					"duracao": 4
+				},
+				{
+					"acao": "tremor",
+					"intensidade": 0.4,
+					"duracao": 2.5
+				},
+				{
+					"acao": "reacao",
+					"tag": "civil",
+					"comportamento": "observar"
+				}
+			],
+			"saidas": [
+				{
+					"quando": {
+						"tipo": "etapa_tempo",
+						"etapa": "presagio",
+						"apos": 5
+					},
+					"para": "chegada"
+				}
+			]
+		},
+		{
+			"id": "chegada",
+			"nome": "Chegada",
+			"acoes": [
+				{
+					"acao": "fenomeno",
+					"fenomeno": "rasgo_ceu",
+					"ponto": [
+						0,
+						24,
+						-8
+					],
+					"raio": 9,
+					"cor": "#b04dff"
+				},
+				{
+					"acao": "camera",
+					"modo": "olhar",
+					"ponto": [
+						0,
+						10,
+						-8
+					],
+					"duracao": 4
+				},
+				{
+					"acao": "surgir",
+					"papel": "chegante"
+				},
+				{
+					"acao": "tremor",
+					"intensidade": 1.0,
+					"duracao": 1.5
+				}
+			],
+			"saidas": [
+				{
+					"quando": {
+						"tipo": "ou",
+						"condicoes": [
+							{
+								"tipo": "no_chao",
+								"papel": "chegante"
+							},
+							{
+								"tipo": "etapa_tempo",
+								"etapa": "chegada",
+								"apos": 4
+							}
+						]
+					},
+					"para": "impacto"
+				}
+			]
+		},
+		{
+			"id": "impacto",
+			"nome": "Impacto",
+			"acoes": [
+				{
+					"acao": "dano_area",
+					"papel": "chegante",
+					"raio": 8,
+					"dano": 110,
+					"empurrao": 22,
+					"cor": "#d27aff",
+					"poupar_papel": "chegante"
+				},
+				{
+					"acao": "fala",
+					"quem": "chegante",
+					"texto": "Mais um mundo. Mais uma refeição."
+				},
+				{
+					"acao": "musica",
+					"tema": "confronto"
+				},
+				{
+					"acao": "reacao",
+					"tag": "civil",
+					"comportamento": "civil"
+				},
+				{
+					"acao": "reacao",
+					"papel": "herois",
+					"comportamento": "intervir"
+				}
+			],
+			"saidas": [
+				{
+					"quando": {
+						"tipo": "etapa_tempo",
+						"etapa": "impacto",
+						"apos": 10
+					},
+					"para": "oportunista"
+				}
+			]
+		},
+		{
+			"id": "oportunista",
+			"nome": "O oportunista",
+			"acoes": [
+				{
+					"acao": "surgir",
+					"papel": "vilao"
+				},
+				{
+					"acao": "fala",
+					"quem": "vilao",
+					"texto": "Enquanto os heróis olham para o céu, a cidade é minha."
+				},
+				{
+					"acao": "anunciar",
+					"texto": "Vilg Bronze aproveita o caos.",
+					"estilo": "legenda"
+				}
+			],
+			"saidas": [
+				{
+					"quando": {
+						"tipo": "propriedade",
+						"papel": "chegante",
+						"chave": "integridade",
+						"fracao_abaixo": 0.5
+					},
+					"para": "furia"
+				}
+			]
+		},
+		{
+			"id": "furia",
+			"nome": "Fúria",
+			"acoes": [
+				{
+					"acao": "fala",
+					"quem": "chegante",
+					"texto": "Vocês mordem. Interessante."
+				},
+				{
+					"acao": "modificar",
+					"papel": "chegante",
+					"chave": "forca",
+					"op": "multiplicar",
+					"valor": 1.4,
+					"duracao": -1
+				},
+				{
+					"acao": "modificar",
+					"papel": "chegante",
+					"chave": "velocidade",
+					"op": "multiplicar",
+					"valor": 1.3,
+					"duracao": -1
+				},
+				{
+					"acao": "fenomeno",
+					"fenomeno": "aura",
+					"papel": "chegante",
+					"raio": 4,
+					"cor": "#ff3df0"
+				},
+				{
+					"acao": "tremor",
+					"intensidade": 0.7,
+					"duracao": 1.2
+				}
+			]
+		}
+	],
+	"desfechos": [
+		{
+			"id": "devorador_derrotado",
+			"nome": "O Devorador recua",
+			"quando": {
+				"tipo": "papel_derrotado",
+				"papel": "chegante"
+			},
+			"texto": "Ferido, o Devorador se encolhe num ponto de luz e some pelo rasgo no céu. Ele vai lembrar de Varn.",
+			"sentimentos": {
+				"herois": "vitoria_amarga",
+				"civis": "gratidao",
+				"vilao": "frustracao",
+				"chegante": "rancor"
+			},
+			"acoes": [
+				{
+					"acao": "partir",
+					"papel": "chegante"
+				},
+				{
+					"acao": "clima",
+					"clima": "limpo",
+					"transicao": 6
+				},
+				{
+					"acao": "musica",
+					"tema": "alivio"
+				}
+			],
+			"consequencias": [
+				{
+					"tipo": "destruir_local",
+					"local": "Varn",
+					"fracao": 0.35,
+					"reconstrucao_por_dia": 0.05
+				},
+				{
+					"tipo": "relacao",
+					"a": "chegante",
+					"b": "herois",
+					"valor": "rival"
+				},
+				{
+					"tipo": "variavel",
+					"nome": "esperanca",
+					"somar": 0.2
+				},
+				{
+					"tipo": "evento_seguinte",
+					"evento": "base:evento.chegada_do_devorador",
+					"apos_dias": 30
+				}
+			],
+			"resultado_jogador": "vitoria"
+		},
+		{
+			"id": "cidade_devastada",
+			"nome": "Varn devastada",
+			"quando": {
+				"tipo": "ou",
+				"condicoes": [
+					{
+						"tipo": "papel_fracao_ativa",
+						"papel": "civis",
+						"abaixo": 0.2
+					},
+					{
+						"tipo": "papel_derrotado",
+						"papel": "herois"
+					}
+				]
+			},
+			"texto": "Quando a fome passa, Varn é um campo de escombros. Os sobreviventes contam a história em voz baixa.",
+			"sentimentos": {
+				"herois": "culpa",
+				"civis": "medo",
+				"vilao": "triunfo",
+				"chegante": "saciado"
+			},
+			"acoes": [
+				{
+					"acao": "partir",
+					"papel": "chegante"
+				},
+				{
+					"acao": "clima",
+					"clima": "cinzas",
+					"transicao": 5
+				}
+			],
+			"consequencias": [
+				{
+					"tipo": "destruir_local",
+					"local": "Varn",
+					"fracao": 0.85,
+					"reconstrucao_por_dia": 0.02
+				},
+				{
+					"tipo": "variavel",
+					"nome": "medo",
+					"somar": 0.5
+				},
+				{
+					"tipo": "relacao",
+					"a": "vilao",
+					"b": "herois",
+					"valor": "rival"
+				},
+				{
+					"tipo": "lei",
+					"local": "Varn",
+					"regras": {
+						"gravidade": 16
+					}
+				}
+			],
+			"resultado_jogador": "derrota"
+		},
+		{
+			"id": "devorador_saciado",
+			"nome": "Saciado",
+			"texto": "Depois de quatro minutos que pareceram anos, o Devorador simplesmente vai embora. Por enquanto.",
+			"sentimentos": {
+				"*": "alivio_inquieto"
+			},
+			"acoes": [
+				{
+					"acao": "partir",
+					"papel": "chegante"
+				}
+			],
+			"consequencias": [
+				{
+					"tipo": "destruir_local",
+					"local": "Varn",
+					"fracao": 0.5
+				},
+				{
+					"tipo": "variavel",
+					"nome": "medo",
+					"somar": 0.25
+				}
+			],
+			"resultado_jogador": "concluido"
+		}
+	],
+	"apresentacao": {
+		"musica": "adaptativa",
+		"camera": "cinematica_na_chegada",
+		"transicao": "natural"
+	}
+}

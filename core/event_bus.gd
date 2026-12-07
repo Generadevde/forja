@@ -10,6 +10,9 @@ signal struck(attacker: EntityState, target: EntityState, force: float)
 signal mass_hit(mass: EnergyMass, target: EntityState, point: Vector3)
 signal fx(kind: String, pos: Vector3, scale: float, color: Color, extra: Dictionary)
 signal logged(entry: Dictionary)
+## Acontecimentos → apresentação: anuncio, fala, clima, fenomeno, camera, musica, tremor, etapa,
+## objetivo, reacao, lei, evento_inicio, evento_fim. A simulação nunca depende de quem escuta.
+signal narrative(kind: String, data: Dictionary)
 
 const LOG_MAX := 400
 var log: Array[Dictionary] = []

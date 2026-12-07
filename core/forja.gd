@@ -2,7 +2,7 @@ extends Node
 ## Raiz de composição (autoload "Forja"): biblioteca, configurações, sessão e navegação.
 ## Propositalmente fino — lógica de jogo mora nos módulos, não aqui.
 
-const VERSION := "0.1.0"
+const VERSION := "0.2.0"
 const SETTINGS_PATH := "user://forja/configuracoes.json"
 const SESSION_PATH := "user://forja/sessao.json"
 
@@ -36,6 +36,7 @@ const INPUTS := {
 	"favorito_1": [KEY_1], "favorito_2": [KEY_2], "favorito_3": [KEY_3], "favorito_4": [KEY_4], "favorito_5": [KEY_5],
 	"cancelar_poder": [KEY_X], "pausar": [KEY_ESCAPE], "ajuda": [KEY_F1], "trace": [KEY_F3],
 	"salvar_rapido": [KEY_F5], "carregar_rapido": [KEY_F9], "reiniciar": [KEY_F8], "modo_espectador": [KEY_F2],
+	"proximo_poder": [KEY_G], "evento_surpresa": [KEY_F6],
 }
 const MOUSE_INPUTS := {
 	"acao_primaria": MOUSE_BUTTON_LEFT, "canal_poder": MOUSE_BUTTON_RIGHT,

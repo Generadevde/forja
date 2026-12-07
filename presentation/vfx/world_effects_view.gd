@@ -1,0 +1,242 @@
+class_name WorldEffectsView
+extends Node3D
+## Mostra o que a simulação já decidiu: campos, portais, estados, telecinese e os efeitos
+## pontuais das operações da Fase 2 (invocar, transformar, copiar, teleporte, cura…).
+## Só lê o SimWorld; trocar este nó por uma versão caprichada não muda nenhuma regra.
+## Visual PROVISÓRIO de propósito (formas simples e cores do dado) — cap. 29.
+
+var w: SimWorld
+var _fields: Dictionary = {}      # uid -> Node3D
+var _portals: Dictionary = {}     # chave -> Node3D
+var _status: Dictionary = {}      # "uid:estado" -> Node3D
+var _holds: Dictionary = {}       # uid alvo -> MeshInstance3D
+var _t := 0.0
+
+
+func setup(world: SimWorld) -> void:
+	w = world
+	w.bus.fx.connect(_on_fx)
+
+
+func _process(delta: float) -> void:
+	if w == null:
+		return
+	_t += delta
+	_sync_fields()
+	_sync_portals()
+	_sync_status()
+	_sync_holds()
+
+
+func _mat(c: Color, a: float, emit: float = 1.2) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(c.r, c.g, c.b, a)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = emit
+	return m
+
+
+func _torus(r: float, thick: float, c: Color, a: float) -> MeshInstance3D:
+	var t := TorusMesh.new()
+	t.inner_radius = maxf(0.01, r - thick)
+	t.outer_radius = r
+	t.rings = 24
+	t.ring_segments = 6
+	var mi := MeshInstance3D.new()
+	mi.mesh = t
+	mi.material_override = _mat(c, a)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+func _field_color(f: Dictionary) -> Color:
+	var owner: EntityState = f.get("dono")
+	if str(f.modo) == "estado":
+		var st: Dictionary = w.universe.get("estados", {}).get(str(f.get("estado", "")), {})
+		if st.has("cor"):
+			return Color.html(str(st.cor))
+	if owner != null and owner.power() != null:
+		return owner.power().color()
+	return Color(0.6, 0.5, 1.0)
+
+
+func _sync_fields() -> void:
+	var seen := {}
+	for f in w.effects.fields:
+		var uid := int(f.uid)
+		seen[uid] = true
+		var node: Node3D = _fields.get(uid)
+		var r := float(f.raio)
+		if node == null:
+			node = Node3D.new()
+			var c := _field_color(f)
+			var sph := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 1.0
+			sm.height = 2.0
+			sm.radial_segments = 20
+			sm.rings = 10
+			sph.mesh = sm
+			sph.material_override = _mat(c, 0.08 if str(f.modo) != "tempo" else 0.14, 0.6)
+			sph.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			sph.name = "esfera"
+			node.add_child(sph)
+			var ring := _torus(1.0, 0.04, c, 0.7)
+			ring.name = "anel"
+			node.add_child(ring)
+			add_child(node)
+			_fields[uid] = node
+		node.global_position = f.centro
+		var sph2: MeshInstance3D = node.get_node("esfera")
+		sph2.scale = Vector3.ONE * r
+		var ring2: MeshInstance3D = node.get_node("anel")
+		var pulse := 0.85 + 0.15 * sin(_t * (6.0 if str(f.modo) == "atrair" else 3.0))
+		ring2.scale = Vector3(r * pulse, 1.0, r * pulse)
+		ring2.position.y = -float(f.centro.y) + 0.05
+	for uid in _fields.keys():
+		if not seen.has(uid):
+			(_fields[uid] as Node3D).queue_free()
+			_fields.erase(uid)
+
+
+func _sync_portals() -> void:
+	var want := {}
+	for p in w.effects.portals:
+		want["%d:a" % int(p.uid)] = p.a
+		want["%d:b" % int(p.uid)] = p.b
+	for k in w.effects.pending_portal:
+		want["pend:%d" % int(k)] = w.effects.pending_portal[k]
+	for key in want:
+		var end: Dictionary = want[key]
+		var node: Node3D = _portals.get(key)
+		if node == null:
+			var c := Color(0.62, 0.42, 1.0) if not str(key).begins_with("pend") else Color(0.5, 0.5, 0.7)
+			node = _torus(float(end.raio), 0.12, c, 0.9)
+			var disc := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = float(end.raio) * 0.92
+			cm.bottom_radius = cm.top_radius
+			cm.height = 0.02
+			disc.mesh = cm
+			disc.material_override = _mat(c.darkened(0.4), 0.35, 0.8)
+			node.add_child(disc)
+			add_child(node)
+			_portals[key] = node
+		node.global_position = end.pos
+		var n: Vector3 = end.n
+		node.look_at(node.global_position + n, Vector3.UP if absf(n.y) < 0.95 else Vector3.FORWARD)
+		node.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+		node.rotate_object_local(Vector3.UP, _t * 1.5)
+	for key in _portals.keys():
+		if not want.has(key):
+			(_portals[key] as Node3D).queue_free()
+			_portals.erase(key)
+
+
+func _sync_status() -> void:
+	var seen := {}
+	var defs: Dictionary = w.universe.get("estados", {})
+	for e in w.entities:
+		var i := 0
+		for sid in e.statuses:
+			var key := "%d:%s" % [e.uid, sid]
+			seen[key] = true
+			var node: Node3D = _status.get(key)
+			if node == null:
+				var c := Color.html(str(defs.get(sid, {}).get("cor", "#ffffff")))
+				node = _torus(e.radius * 1.5, 0.05, c, 0.85)
+				add_child(node)
+				_status[key] = node
+			var pil := float(e.statuses[sid].get("pilhas", 1))
+			node.global_position = e.position + Vector3.UP * (0.15 + 0.35 * i + 0.1 * sin(_t * 4.0 + i))
+			node.scale = Vector3.ONE * (1.0 + 0.12 * (pil - 1.0))
+			i += 1
+	for key in _status.keys():
+		if not seen.has(key):
+			(_status[key] as Node3D).queue_free()
+			_status.erase(key)
+
+
+func _sync_holds() -> void:
+	var seen := {}
+	for uid in w.effects.holds:
+		var t := w.find(int(uid))
+		var owner: EntityState = w.effects.holds[uid].dono
+		if t == null or owner == null:
+			continue
+		seen[uid] = true
+		var line: MeshInstance3D = _holds.get(uid)
+		if line == null:
+			line = MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.06, 0.06, 1.0)
+			line.mesh = bm
+			line.material_override = _mat(owner.power().color() if owner.power() else Color.WHITE, 0.6, 2.0)
+			add_child(line)
+			_holds[uid] = line
+		var a := owner.socket("mao_d")
+		var b := t.center()
+		line.global_position = (a + b) * 0.5
+		if a.distance_to(b) > 0.05:
+			line.look_at(b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.FORWARD)
+		line.scale = Vector3(1, 1, a.distance_to(b))
+	for uid in _holds.keys():
+		if not seen.has(uid):
+			(_holds[uid] as Node3D).queue_free()
+			_holds.erase(uid)
+
+
+# ------------------------------------------------------------------ efeitos pontuais
+
+func _on_fx(kind: String, pos: Vector3, scale_v: float, color: Color, extra: Dictionary) -> void:
+	match kind:
+		"invocar", "transformar", "copiar", "teleporte", "portal_travessia", "cura", "agarrar", "campo":
+			_pop_ring(pos, color, maxf(0.6, scale_v), 0.45 if kind != "transformar" else 0.8)
+			if kind in ["invocar", "transformar"]:
+				_pillar(pos, color, scale_v)
+		"campo_fim":
+			_pop_ring(pos, color, maxf(1.0, scale_v), 0.35)
+		"portal":
+			if bool(extra.get("partida", false)):
+				_pillar(pos, color, scale_v * 2.0)
+		"estado":
+			_pop_ring(pos, color, 0.8, 0.3)
+
+
+func _pop_ring(pos: Vector3, c: Color, r: float, dur: float) -> void:
+	var ring := _torus(r, 0.06, c, 0.9)
+	add_child(ring)
+	ring.global_position = pos
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(ring, "scale", Vector3.ONE * 1.8, dur)
+	tw.tween_property(ring.material_override, "albedo_color:a", 0.0, dur)
+	tw.chain().tween_callback(ring.queue_free)
+
+
+func _pillar(pos: Vector3, c: Color, h: float) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.5
+	cm.bottom_radius = 0.9
+	cm.height = maxf(2.0, h * 2.0)
+	mi.mesh = cm
+	mi.material_override = _mat(c, 0.5, 2.5)
+	add_child(mi)
+	mi.global_position = Vector3(pos.x, pos.y + cm.height * 0.3, pos.z)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(mi, "scale", Vector3(0.1, 1.4, 0.1), 0.6)
+	tw.tween_property(mi.material_override, "albedo_color:a", 0.0, 0.6)
+	tw.chain().tween_callback(mi.queue_free)
+
+
+func clear_all() -> void:
+	for d in [_fields, _portals, _status, _holds]:
+		for k in d:
+			(d[k] as Node).queue_free()
+		d.clear()

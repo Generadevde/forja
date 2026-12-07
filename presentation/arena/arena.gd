@@ -5,6 +5,7 @@ extends Node3D
 ## Forja.nav aceita:
 ##   {"encontro": {...}}                         — Batalha épica / Sobrevivência (gerados)
 ##   {"modo": "laboratorio", "jogador": id, "oponentes": [ids], "teste_poder": def}
+##   {"evento": def | id, "assistir": bool}      — Acontecimento (Forja de Eventos)
 ##   {"captura": true, ...}                      — usado pela ferramenta de capturas
 
 const ARENA_SCENE := "res://scenes/arena.tscn"
@@ -28,19 +29,31 @@ var _prev_app := [false, false, false, false, false]
 var _radial_was_open := false
 var _result_shown := false
 var capture_mode := false
+var wfx: WorldEffectsView
+var presenter: EventPresenter
+var _env: Environment
 
 
 func _ready() -> void:
 	var nav: Dictionary = Forja.nav.duplicate(true)
 	capture_mode = bool(nav.get("captura", false))
 	enc = nav.get("encontro", {})
+	if enc.is_empty() and nav.has("evento"):
+		var ev: Variant = nav.evento
+		var def: Dictionary = ev if typeof(ev) == TYPE_DICTIONARY else Forja.registry.get_def(str(ev))
+		enc = EncounterGenerator.new(Forja.registry).event_encounter(def, {"papel_jogador": str(nav.get("papel_jogador", "herois"))})
 	if enc.is_empty():
 		enc = _lab_encounter(nav)
 	world = SimWorld.new(Forja.registry)
 	world.trace_powers = true
 	world.entity_added.connect(_on_entity_added)
 	world.entity_removed.connect(_on_entity_removed)
-	ArenaBuilder.build(self, enc.get("arena", {}))
+	world.entity_changed.connect(_on_entity_changed)
+	var built := ArenaBuilder.build(self, enc.get("arena", {}))
+	_env = built.get("ambiente")
+	wfx = WorldEffectsView.new()
+	add_child(wfx)
+	wfx.setup(world)
 	rig = CameraRig.new()
 	add_child(rig)
 	rig.sensitivity = float(Forja.settings.get("sensibilidade_mouse", 0.0025))
@@ -62,6 +75,19 @@ func _ready() -> void:
 	hud.world = world
 	hud.runner = runner
 	hud.cam = rig.cam
+	presenter = EventPresenter.new()
+	add_child(presenter)
+	presenter.setup(world, hud, rig, _env, self)
+	var evgen := EventGenerator.new(Forja.registry)
+	world.events.generator = func(s: int) -> Dictionary: return evgen.generate(s)
+	if str(enc.get("modo", "")) != "evento" and bool(Forja.settings.get("eventos_surpresa", false)):
+		world.events.surprise.ativo = true
+		world.events.surprise.intervalo = float(Forja.settings.get("eventos_surpresa_intervalo", 120.0))
+	if runner.player == null:
+		for e in world.entities:
+			if e.is_active() and not "civil" in e.tags:
+				runner.player = e
+				break
 	_set_controlled(runner.player)
 	if watch:
 		runner.player.controller = "ia"
@@ -108,6 +134,8 @@ func _lab_encounter(nav: Dictionary) -> Dictionary:
 func _nav_for_restart() -> Dictionary:
 	if str(enc.get("modo", "")) == "laboratorio":
 		return enc.get("opcoes", {})
+	if str(enc.get("modo", "")) == "evento":
+		return {"evento": enc.get("evento", {})}
 	return {"encontro": enc}
 
 
@@ -131,6 +159,25 @@ func _on_entity_added(e: EntityState) -> void:
 	var vis := VisualRegistry.create_actor(e, e.def.get("corpo", {}))
 	add_child(vis)
 	actors[e.uid] = {"body": body, "visual": vis}
+
+
+## Transformação ou troca de poder: refaz o visual a partir do corpo atual e ajusta a cápsula.
+func _on_entity_changed(e: EntityState) -> void:
+	var a: Dictionary = actors.get(e.uid, {})
+	if a.is_empty():
+		return
+	a.visual.queue_free()
+	var vis := VisualRegistry.create_actor(e, e.def.get("corpo", {}))
+	add_child(vis)
+	a.visual = vis
+	for c in (a.body as Node).get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape is CapsuleShape3D:
+			var cap := (c as CollisionShape3D).shape as CapsuleShape3D
+			cap.radius = e.radius
+			cap.height = maxf(e.height, e.radius * 2.0 + 0.01)
+			(c as CollisionShape3D).position = Vector3(0, e.height * 0.5, 0)
+	if e == controlled:
+		_set_controlled(e)
 
 
 func _on_entity_removed(e: EntityState) -> void:
@@ -188,6 +235,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_quick_load()
 	elif event.is_action_pressed("reiniciar"):
 		Forja.goto(ARENA_SCENE, _nav_for_restart())
+	elif event.is_action_pressed("evento_surpresa"):
+		if world.events.active.is_empty() and world.events.generator.is_valid():
+			var ev: Dictionary = world.events.generator.call(randi())
+			# O acontecimento acontece AQUI: centro no seu personagem, participantes reais surgem ao redor.
+			if controlled != null:
+				ev.local.centro = [controlled.position.x, 0.0, controlled.position.z]
+			world.events.start(ev)
+		else:
+			hud.toast("Já há um acontecimento em andamento.", Style.TEXT_DIM, 2.0)
 	if event is InputEventMouseButton and event.pressed and controlled != null:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			controlled.intent.intensity_steps += 1
@@ -215,6 +271,10 @@ func _gather_input() -> void:
 		it.dash_pressed = true
 	if Input.is_action_just_pressed("cancelar_poder"):
 		it.cancel = true
+	if Input.is_action_just_pressed("proximo_poder") and e.powers.size() > 1:
+		it.next_power = true
+		var nxt := e.powers[(e.active_power + 1) % e.powers.size()]
+		hud.toast("Poder ativo: %s" % nxt.def.get("nome", "?"), nxt.color(), 1.5)
 	# Mira: raio do centro da tela contra o mundo simulado.
 	var ray := rig.center_ray()
 	var hit := world.raycast(ray[0], ray[1], 120.0, e)
@@ -414,6 +474,17 @@ func _show_result() -> void:
 	if str(enc.get("modo", "")) == "sobrevivencia":
 		stats += "  •  Onda %d" % sumr.onda
 	v.add_child(Style.label(stats, 14))
+	var ev: Dictionary = sumr.get("evento", {})
+	if not ev.is_empty():
+		t.text = str(ev.get("desfecho_nome", "FIM")).to_upper()
+		v.add_child(Style.label(str(ev.get("texto", "")), 15))
+		var roles := PackedStringArray()
+		for r in ev.get("papeis", {}):
+			roles.append("%s: %d/%d de pé" % [r, ev.papeis[r].vivos, ev.papeis[r].total])
+		v.add_child(Style.label("  •  ".join(roles), 13, Style.TEXT_DIM))
+		var objs: Array = ev.get("objetivos", [])
+		v.add_child(Style.label("Objetivos cumpridos: %s" % (", ".join(PackedStringArray(objs)) if not objs.is_empty() else "nenhum"), 13, Style.TEXT_DIM))
+		v.add_child(Style.label("Gravado na cronologia do universo (memórias, mortes, locais e próximos acontecimentos).", 13, Style.ACCENT_2))
 	v.add_child(Style.label("Registro (só o que aconteceu):", 13, Style.TEXT_DIM))
 	for d in sumr.derrotas.slice(0, 6):
 		v.add_child(Style.label("• " + str(d), 13))
