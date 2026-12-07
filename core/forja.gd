@@ -2,7 +2,7 @@ extends Node
 ## Raiz de composição (autoload "Forja"): biblioteca, configurações, sessão e navegação.
 ## Propositalmente fino — lógica de jogo mora nos módulos, não aqui.
 
-const VERSION := "0.2.0"
+const VERSION := "0.2.1"
 const SETTINGS_PATH := "user://forja/configuracoes.json"
 const SESSION_PATH := "user://forja/sessao.json"
 
@@ -55,6 +55,7 @@ func _ready() -> void:
 	for e in registry.load_errors:
 		push_warning("Biblioteca: " + e)
 	_apply_settings()
+	KeyBindings.apply(bindings())
 
 
 func _setup_inputs() -> void:
@@ -73,6 +74,23 @@ func _setup_inputs() -> void:
 		InputMap.action_add_event(action, mb)
 
 
+## Teclas atuais (padrão + trocas salvas). A interface de Configurações usa isto.
+func bindings() -> Dictionary:
+	return KeyBindings.merged(INPUTS, settings.get("teclas", {}))
+
+
+func set_binding(action: String, keys: Array) -> void:
+	var t: Dictionary = settings.get("teclas", {})
+	t[action] = keys
+	settings["teclas"] = t
+	save_settings()
+
+
+func reset_bindings() -> void:
+	settings.erase("teclas")
+	save_settings()
+
+
 func _load_settings() -> void:
 	settings = DEFAULT_SETTINGS.duplicate(true)
 	var r := AtomicFile.read_json(SETTINGS_PATH)
@@ -83,6 +101,7 @@ func _load_settings() -> void:
 func save_settings() -> void:
 	AtomicFile.write_json(SETTINGS_PATH, settings)
 	_apply_settings()
+	KeyBindings.apply(bindings())
 
 
 func _apply_settings() -> void:
