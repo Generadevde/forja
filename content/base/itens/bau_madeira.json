@@ -4,7 +4,7 @@
 	"schema_version": 1,
 	"revision": 1,
 	"nome": "Baú de madeira",
-	"descricao": "Pesado. Recipientes (guardar e retirar) chegam na Etapa B.",
+	"descricao": "Recipiente com 12 espaços. Guarde e retire itens perto dele.",
 	"categorias": [
 		"recipiente"
 	],
@@ -34,5 +34,9 @@
 		"resistencia": {
 			"base": 35
 		}
+	},
+	"recipiente": {
+		"espacos": 12,
+		"peso_max": 200
 	}
 }

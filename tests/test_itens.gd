@@ -95,14 +95,14 @@ func test_invariantes_com_operacoes_aleatorias() -> void:
 	var b: EntityState = x[2]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
-	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo"]
-	for i in 8:
+	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo", "base:item.mochila_couro", "base:item.armadura_vilg", "base:item.bau_madeira"]
+	for i in 10:
 		w.items.create(ids[i % ids.size()], Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.5, 1.5)))
 	var n0 := w.items.items.size()
 	var bad := PackedStringArray()
 	for step in 400:
 		var who: EntityState = a if rng.randf() < 0.5 else b
-		match rng.randi() % 6:
+		match rng.randi() % 10:
 			0, 1:
 				who.intent.pick_pressed = true
 			2:
@@ -116,11 +116,47 @@ func test_invariantes_com_operacoes_aleatorias() -> void:
 					w.items.give(who, c[0], b if who == a else a)
 			5:
 				who.position = Vector3(rng.randf_range(-2, 2), 0, rng.randf_range(-2, 2))
+			6:
+				var c2 := w.items.carried_by(who)
+				if not c2.is_empty():
+					var pick: ItemInstance = c2[rng.randi() % c2.size()]
+					if pick.estado == "equipado":
+						w.items.unequip(who, pick)
+					else:
+						w.items.equip(who, pick)
+			7:
+				var c3 := w.items.carried_by(who)
+				var conts := w.items.containers_for(who)
+				if not c3.is_empty() and not conts.is_empty():
+					w.items.store(who, c3[rng.randi() % c3.size()], conts[rng.randi() % conts.size()])
+			8:
+				for uid in w.items.items:
+					var it: ItemInstance = w.items.items[uid]
+					if it.estado == "recipiente" and rng.randf() < 0.3:
+						w.items.retrieve(who, it)
+						break
+			9:
+				var c4 := w.items.carried_by(who)
+				if not c4.is_empty():
+					var pk: ItemInstance = c4[rng.randi() % c4.size()]
+					if rng.randf() < 0.5:
+						w.items.stow(who, pk)
+					else:
+						w.items.hold(who, pk)
 		w.step(w.clock.step(1.0 / 30.0))
 		var p := w.items.check_invariants()
 		if not p.is_empty() and bad.is_empty():
 			bad = p
 	check(bad.is_empty(), "invariantes sempre válidas: %s" % [bad])
+	# Nenhum bônus de item fica para trás: cada modificador "item:<uid>" pertence a um item equipado naquele personagem.
+	for who2 in [a, b]:
+		for uid in w.items.items:
+			var it2: ItemInstance = w.items.items[uid]
+			var expect := 1 if it2.estado == "equipado" and it2.portador == who2 and not it2.def.get("equipavel", {}).get("modificadores", []).is_empty() else 0
+			var has := 1 if who2.props.remove_modifiers_from("item:" + uid) > 0 else 0
+			if has != expect:
+				bad.append("%s em %s: bônus %d, esperado %d" % [uid, who2.nome, has, expect])
+	check(bad.is_empty(), "bônus de itens coerentes: %s" % [bad])
 	eq(w.items.items.size(), n0, "nenhum item duplicado ou perdido (%d)" % w.items.items.size())
 	var bodies := 0
 	for e in w.entities:

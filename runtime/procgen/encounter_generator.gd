@@ -347,6 +347,10 @@ func validate(enc: Dictionary) -> PackedStringArray:
 					var cd := registry.get_def(str(c.get("entidade", "")))
 					if tag in cd.get("tags", []) and str(cd.get("derrota", {}).get("politica", "")) == "morrer":
 						from_companions = true
+				for c in d.get("itens_iniciais", []):
+					var idf := registry.get_def(str(c.get("item", "")))
+					if tag in idf.get("tags", []):
+						from_companions = true
 				if holder == null and not from_companions:
 					p.append("%s volta sempre: artefato '%s' ausente" % [d.nome, tag])
 				elif holder != null and str(holder.def.get("derrota", {}).get("politica", "")) != "morrer":

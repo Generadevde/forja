@@ -123,9 +123,44 @@ static func carry_limit(actor: EntityState) -> float:
 
 func carried_mass(actor: EntityState) -> float:
 	var m := 0.0
+	# Bolsa "dimensional": o que está guardado nela não pesa (só o que está nas mãos e no corpo).
+	var dimensional := str(bag_rules(actor).get("modo", "")) == "dimensional"
 	for it in carried_by(actor):
-		m += it.mass()
+		if dimensional and it.estado == "inventario":
+			continue
+		m += total_mass(it)
 	return m
+
+
+## Massa do item com tudo que está dentro dele (recipientes).
+func total_mass(it: ItemInstance, depth: int = 0) -> float:
+	var m := it.mass()
+	if depth > 16:
+		return m
+	for c in contents(it):
+		m += total_mass(c, depth + 1)
+	return m
+
+
+func contents(container: ItemInstance) -> Array[ItemInstance]:
+	var out: Array[ItemInstance] = []
+	for uid in items:
+		var it: ItemInstance = items[uid]
+		if it.estado == "recipiente" and it.dentro == container.uid:
+			out.append(it)
+	return out
+
+
+## Onde o item está no espaço agora (no chão, com quem carrega ou dentro de um recipiente).
+func world_position(it: ItemInstance, depth: int = 0) -> Variant:
+	if it.entidade != null and it.estado == "mundo":
+		return it.entidade.position
+	if it.portador != null:
+		return it.portador.position
+	if it.estado == "recipiente" and depth < 16:
+		var c: ItemInstance = items.get(it.dentro)
+		return world_position(c, depth + 1) if c != null else null
+	return null
 
 
 func _free_hand(actor: EntityState, prefer: String) -> String:
@@ -154,10 +189,14 @@ func pick_up(actor: EntityState, it: ItemInstance, hand: String = "") -> String:
 		return "%s está destruído" % it.nome()
 	if actor.position.distance_to(it.entidade.position) > reach(actor, it):
 		return "%s está longe demais" % it.nome()
-	if carried_mass(actor) + it.mass() > carry_limit(actor):
-		return "%s é pesado demais para %s (%.1f de %.1f)" % [it.nome(), actor.nome, carried_mass(actor) + it.mass(), carry_limit(actor)]
+	if carried_mass(actor) + total_mass(it) > carry_limit(actor):
+		return "%s é pesado demais para %s (%.1f de %.1f)" % [it.nome(), actor.nome, carried_mass(actor) + total_mass(it), carry_limit(actor)]
 	var slot := _free_hand(actor, hand)
 	var to := "mao" if not slot.is_empty() else "inventario"
+	if to == "inventario":
+		var bag_err := bag_check(actor, it)
+		if not bag_err.is_empty():
+			return "mãos ocupadas e " + bag_err
 	# Tudo validado: agora muda.
 	var body := it.entidade
 	it.entidade = null
@@ -238,10 +277,15 @@ func give(actor: EntityState, it: ItemInstance, to_actor: EntityState) -> String
 		return "ninguém para receber"
 	if actor.position.distance_to(to_actor.position) > actor.radius + to_actor.radius + 2.0:
 		return "%s está longe" % to_actor.nome
-	if carried_mass(to_actor) + it.mass() > carry_limit(to_actor):
+	if carried_mass(to_actor) + total_mass(it) > carry_limit(to_actor):
 		return "%s não aguenta carregar %s" % [to_actor.nome, it.nome()]
 	var from := it.estado
 	var slot := _free_hand(to_actor, "")
+	if slot.is_empty():
+		var bag_err := bag_check(to_actor, it)
+		if not bag_err.is_empty():
+			return "%s: %s" % [to_actor.nome, bag_err]
+	_release(it)
 	it.portador = to_actor
 	it.mao = slot
 	it.estado = "mao" if not slot.is_empty() else "inventario"
@@ -251,17 +295,277 @@ func give(actor: EntityState, it: ItemInstance, to_actor: EntityState) -> String
 	return ""
 
 
+## Da bolsa (ou do corpo) para uma mão livre.
+func hold(actor: EntityState, it: ItemInstance, hand: String = "") -> String:
+	var err := _check_carried(actor, it)
+	if not err.is_empty():
+		return err
+	if it.estado == "mao":
+		return ""
+	var slot := _free_hand(actor, hand)
+	if slot.is_empty():
+		return "as duas mãos estão ocupadas"
+	var from := it.estado
+	if from == "equipado":
+		actor.props.remove_modifiers_from("item:" + it.uid)
+		it.regioes = []
+	it.estado = "mao"
+	it.mao = slot
+	changed.emit(it, from, "mao")
+	return ""
+
+
+## Recipientes que o personagem pode usar agora: os que carrega e os do chão ao alcance.
+func containers_for(actor: EntityState) -> Array[ItemInstance]:
+	var out: Array[ItemInstance] = []
+	for uid in items:
+		var it: ItemInstance = items[uid]
+		if not it.def.has("recipiente") or it.estado in ["destruido", "consumido", "recipiente"]:
+			continue
+		if it.portador == actor:
+			out.append(it)
+		elif it.estado == "mundo" and it.entidade != null and actor.position.distance_to(it.entidade.position) <= reach(actor, it):
+			out.append(it)
+	return out
+
+
 func stow(actor: EntityState, it: ItemInstance) -> String:
 	var err := _check_carried(actor, it)
 	if not err.is_empty():
 		return err
 	if it.estado == "inventario":
 		return ""
+	var bag_err := bag_check(actor, it)
+	if not bag_err.is_empty():
+		return bag_err
 	var from := it.estado
+	if from == "equipado":
+		actor.props.remove_modifiers_from("item:" + it.uid)
+		it.regioes = []
 	it.estado = "inventario"
 	it.mao = ""
 	changed.emit(it, from, "inventario")
 	return ""
+
+
+# ------------------------------------------------------------------ Etapa B: inventário configurável
+
+const DEFAULT_REGIONS := ["cabeca", "tronco", "bracos", "maos", "pernas", "pes", "costas", "cintura", "pescoco", "dedos"]
+
+
+## Regras de inventário: definição da entidade > regra do universo > padrão (10 espaços).
+## modos: espacos | peso | volume | dimensional | ilimitado | nenhum. Mochilas equipadas somam.
+func bag_rules(actor: EntityState) -> Dictionary:
+	var r: Dictionary = actor.def.get("inventario", w.rules.get("inventario_padrao", {"modo": "espacos", "espacos": 10}))
+	var out := r.duplicate()
+	for it in carried_by(actor):
+		if it.estado == "equipado" and it.def.has("recipiente"):
+			var c: Dictionary = it.def.recipiente
+			out.espacos = int(out.get("espacos", 0)) + int(c.get("espacos", 0))
+			out.peso_max = float(out.get("peso_max", 0.0)) + float(c.get("peso_max", 0.0))
+			out.volume_max = float(out.get("volume_max", 0.0)) + float(c.get("volume_max", 0.0))
+	return out
+
+
+static func volume_of(it: ItemInstance) -> float:
+	if it.props != null and it.props.has("volume"):
+		return it.props.num("volume")
+	var c: Dictionary = it.def.get("corpo", {})
+	return float(c.get("altura", 0.3)) * float(c.get("largura", 0.3)) * float(c.get("largura", 0.3))
+
+
+func bag_items(actor: EntityState) -> Array[ItemInstance]:
+	var out: Array[ItemInstance] = []
+	for it in carried_by(actor):
+		if it.estado == "inventario":
+			out.append(it)
+	return out
+
+
+## "" se cabe na bolsa; senão o motivo.
+func bag_check(actor: EntityState, it: ItemInstance) -> String:
+	var r := bag_rules(actor)
+	var bag := bag_items(actor)
+	match str(r.get("modo", "espacos")):
+		"nenhum":
+			return "%s não tem onde guardar (só carrega nas mãos)" % actor.nome
+		"ilimitado":
+			return ""
+		"espacos", "dimensional":
+			if bag.size() + 1 > int(r.get("espacos", 10)):
+				return "sem espaço na bolsa (%d de %d)" % [bag.size(), int(r.get("espacos", 10))]
+		"peso":
+			var m := 0.0
+			for b in bag:
+				m += total_mass(b)
+			if m + total_mass(it) > float(r.get("peso_max", 20.0)):
+				return "bolsa pesada demais (%.1f + %.1f de %.1f)" % [m, total_mass(it), float(r.get("peso_max", 20.0))]
+		"volume":
+			var v := 0.0
+			for b in bag:
+				v += volume_of(b)
+			if v + volume_of(it) > float(r.get("volume_max", 0.1)):
+				return "não cabe na bolsa (volume)"
+	return ""
+
+
+# ------------------------------------------------------------------ Etapa B: equipamentos por região
+
+## Regiões do corpo: "anatomia.regioes" da definição (qualquer corpo, não só humanoide) ou o padrão
+## humanoide. Objetos sem anatomia não equipam nada.
+func regions_of(actor: EntityState) -> Array:
+	var an: Dictionary = actor.def.get("anatomia", {})
+	if an.has("regioes"):
+		return an.regioes
+	if "objeto" in actor.tags:
+		return []
+	return DEFAULT_REGIONS
+
+
+func equipped(actor: EntityState) -> Array[ItemInstance]:
+	var out: Array[ItemInstance] = []
+	for it in carried_by(actor):
+		if it.estado == "equipado":
+			out.append(it)
+	return out
+
+
+## Equipa um item que o personagem carrega. Modificadores entram com fonte "item:<uid>" —
+## equipar e tirar mil vezes não acumula nada.
+func equip(actor: EntityState, it: ItemInstance) -> String:
+	var err := _check_carried(actor, it)
+	if not err.is_empty():
+		return err
+	var spec: Dictionary = it.def.get("equipavel", {})
+	if spec.is_empty():
+		return "%s não é equipável" % it.nome()
+	if it.estado == "equipado":
+		return ""
+	var need: Array = spec.get("regioes", [])
+	var have := regions_of(actor)
+	for r in need:
+		if not r in have:
+			return "%s não tem %s para usar %s" % [actor.nome, r, it.nome()]
+	for other in equipped(actor):
+		for r in need:
+			if r in other.regioes:
+				return "%s já ocupa %s" % [other.nome(), r]
+	var cond: Dictionary = spec.get("condicao", {})
+	if not cond.is_empty() and not w.combat.condition_ok(actor, cond):
+		return "%s não pode usar %s (%s)" % [actor.nome, it.nome(), w.combat.describe_condition(cond)]
+	var from := it.estado
+	actor.props.remove_modifiers_from("item:" + it.uid)
+	for m in spec.get("modificadores", []):
+		if actor.props.has(str(m.get("chave", ""))):
+			actor.props.add_modifier({"chave": str(m.chave), "op": str(m.get("op", "somar")), "valor": float(m.get("valor", 0.0)), "fonte": "item:" + it.uid})
+	it.estado = "equipado"
+	it.mao = ""
+	it.regioes = need.duplicate()
+	it.log_event(w.clock.time, "equipado", actor.nome)
+	w.bus.record("item", actor.nome, "%s equipou %s" % [actor.nome, it.nome()], {"item": it.uid})
+	changed.emit(it, from, "equipado")
+	return ""
+
+
+func unequip(actor: EntityState, it: ItemInstance) -> String:
+	if it == null or it.portador != actor or it.estado != "equipado":
+		return "%s não está equipado" % (it.nome() if it != null else "item")
+	actor.props.remove_modifiers_from("item:" + it.uid)
+	it.regioes = []
+	var slot := _free_hand(actor, "")
+	it.estado = "mao" if not slot.is_empty() else "inventario"
+	it.mao = slot
+	it.log_event(w.clock.time, "desequipado", actor.nome)
+	changed.emit(it, "equipado", it.estado)
+	return ""
+
+
+# ------------------------------------------------------------------ Etapa B: recipientes
+
+## Guarda um item carregado num recipiente (carregado ou ao alcance). Sem ciclos, sem guardar em si.
+func store(actor: EntityState, it: ItemInstance, container: ItemInstance) -> String:
+	var err := _check_carried(actor, it)
+	if not err.is_empty():
+		return err
+	if container == null or not container.def.has("recipiente"):
+		return "isso não é um recipiente"
+	if container == it:
+		return "%s não cabe dentro de si mesmo" % it.nome()
+	var cur := container
+	var depth := 0
+	while cur != null and cur.estado == "recipiente" and depth < 32:
+		if cur.dentro == it.uid:
+			return "%s está dentro de %s: guardar criaria um ciclo" % [container.nome(), it.nome()]
+		cur = items.get(cur.dentro)
+		depth += 1
+	if container.estado in ["destruido", "consumido"]:
+		return "%s não existe mais" % container.nome()
+	var pos: Variant = world_position(container)
+	if container.portador != actor and (pos == null or actor.position.distance_to(pos) > reach(actor, container)):
+		return "%s está longe" % container.nome()
+	var spec: Dictionary = container.def.recipiente
+	var inside := contents(container)
+	if spec.has("espacos") and inside.size() + 1 > int(spec.espacos):
+		return "%s está cheio (%d de %d)" % [container.nome(), inside.size(), int(spec.espacos)]
+	if spec.has("peso_max"):
+		var m := 0.0
+		for c in inside:
+			m += total_mass(c)
+		if m + total_mass(it) > float(spec.peso_max):
+			return "%s não aguenta mais peso" % container.nome()
+	var from := it.estado
+	_release(it)
+	it.estado = "recipiente"
+	it.dentro = container.uid
+	it.log_event(w.clock.time, "guardado", container.nome())
+	w.bus.record("item", actor.nome, "%s guardou %s em %s" % [actor.nome, it.nome(), container.nome()], {"item": it.uid})
+	changed.emit(it, from, "recipiente")
+	return ""
+
+
+func retrieve(actor: EntityState, it: ItemInstance) -> String:
+	if it == null or it.estado != "recipiente":
+		return "nada para retirar"
+	var container: ItemInstance = items.get(it.dentro)
+	var pos: Variant = world_position(container) if container != null else null
+	if container != null and container.portador != actor and (pos == null or actor.position.distance_to(pos) > reach(actor, container)):
+		return "%s está longe" % container.nome()
+	if carried_mass(actor) + total_mass(it) > carry_limit(actor) and (container == null or container.portador != actor):
+		return "%s é pesado demais" % it.nome()
+	var slot := _free_hand(actor, "")
+	if slot.is_empty():
+		var bag_err := bag_check(actor, it)
+		if not bag_err.is_empty():
+			return bag_err
+	it.estado = "mao" if not slot.is_empty() else "inventario"
+	it.mao = slot
+	it.dentro = ""
+	it.portador = actor
+	it.log_event(w.clock.time, "retirado", actor.nome)
+	changed.emit(it, "recipiente", it.estado)
+	return ""
+
+
+## Recipiente destruído: o conteúdo cai no lugar onde ele estava.
+func _spill(container: ItemInstance, at: Vector3) -> void:
+	for c in contents(container):
+		c.dentro = ""
+		_spawn_body(c, at + Vector3(randf_range(-0.6, 0.6), 0.2, randf_range(-0.6, 0.6)), Vector3.ZERO)
+		c.estado = "mundo"
+		c.log_event(w.clock.time, "derramado", container.nome())
+		changed.emit(c, "recipiente", "mundo")
+
+
+## Item com uma etiqueta: está a menos de r de pos? Vale no chão, carregado, equipado ou num recipiente.
+func tag_near(tag: String, pos: Vector3, r: float, exclude: EntityState = null) -> bool:
+	for uid in items:
+		var it: ItemInstance = items[uid]
+		if it.estado in ["destruido", "consumido"] or not tag in it.def.get("tags", []):
+			continue
+		var p: Variant = world_position(it)
+		if p != null and (p as Vector3).distance_to(pos) <= r:
+			return true
+	return false
 
 
 func _check_carried(actor: EntityState, it: ItemInstance) -> String:
@@ -273,8 +577,11 @@ func _check_carried(actor: EntityState, it: ItemInstance) -> String:
 
 
 func _release(it: ItemInstance) -> void:
+	if it.estado == "equipado" and it.portador != null:
+		it.portador.props.remove_modifiers_from("item:" + it.uid)
 	it.portador = null
 	it.mao = ""
+	it.regioes = []
 
 
 func _on_defeated(t: EntityState, src: EntityState) -> void:
@@ -285,6 +592,29 @@ func _on_defeated(t: EntityState, src: EntityState) -> void:
 	it.log_event(w.clock.time, "destruido", src.nome if src != null else "")
 	w.bus.record("item", "FORJA", "%s foi destruído" % it.nome(), {"item": it.uid})
 	changed.emit(it, "mundo", "destruido")
+	_spill(it, t.position)
+
+
+## Item carregado que quebra (arma gasta, escudo partido): sai da mão, solta o conteúdo, fica destruído.
+func break_item(it: ItemInstance, cause: String) -> void:
+	if it.estado in ["destruido", "consumido"]:
+		return
+	var from := it.estado
+	var pos: Variant = world_position(it)
+	if it.entidade != null and it.entidade in w.entities:
+		var body := it.entidade
+		it.entidade = null
+		w.remove_entity(body)
+	var who := it.portador
+	_release(it)
+	it.estado = "destruido"
+	it.dentro = ""
+	it.log_event(w.clock.time, "quebrou", cause)
+	w.bus.record("item", who.nome if who else "FORJA", "%s quebrou" % it.nome(), {"item": it.uid})
+	w.bus.fx.emit("impacto", (pos as Vector3) + Vector3.UP if pos != null else Vector3.ZERO, 1.2, Color(0.9, 0.85, 0.7), {})
+	changed.emit(it, from, "destruido")
+	if pos != null:
+		_spill(it, pos)
 
 
 ## Quem sai de cena (invocação dispensada, partida) deixa cair o que carregava.
@@ -337,6 +667,20 @@ func check_invariants() -> PackedStringArray:
 					if hands.has(k):
 						p.append("%s: mão já ocupada por %s" % [uid, hands[k]])
 					hands[k] = uid
+			"recipiente":
+				var c: ItemInstance = items.get(it.dentro)
+				if c == null or c.estado in ["destruido", "consumido"]:
+					p.append("%s: dentro de recipiente inexistente" % uid)
+				if it.portador != null or it.entidade != null:
+					p.append("%s: dentro de recipiente e também carregado/no chão" % uid)
+				var cur: ItemInstance = c
+				var depth := 0
+				while cur != null and cur.estado == "recipiente" and depth < 40:
+					if cur.uid == uid:
+						p.append("%s: ciclo de recipientes" % uid)
+						break
+					cur = items.get(cur.dentro)
+					depth += 1
 			"destruido", "consumido":
 				if it.portador != null:
 					p.append("%s: %s mas ainda com portador" % [uid, it.estado])
@@ -354,7 +698,7 @@ func to_dict() -> Array:
 		var it: ItemInstance = items[uid]
 		var d := {"uid": it.uid, "def_id": it.def_id, "estado": it.estado, "mao": it.mao, "dono": it.dono_def,
 			"portador": it.portador.uid if it.portador != null else 0, "props": it.props.to_dict() if it.props != null else {},
-			"historia": it.historia.duplicate(true), "criado": it.created_at}
+			"historia": it.historia.duplicate(true), "criado": it.created_at, "regioes": it.regioes.duplicate(), "dentro": it.dentro}
 		if it.def_id.is_empty() or w.registry == null or not w.registry.has(it.def_id):
 			d.def = it.def
 		if it.entidade != null:
@@ -385,6 +729,8 @@ func from_dict(list: Array, uid_map: Dictionary) -> PackedStringArray:
 		it.dono_def = str(d.get("dono", ""))
 		it.historia = d.get("historia", []).duplicate(true)
 		it.created_at = float(d.get("criado", 0.0))
+		it.regioes = d.get("regioes", []).duplicate()
+		it.dentro = str(d.get("dentro", ""))
 		items[it.uid] = it
 		if it.estado == "mundo":
 			_spawn_body(it, SimWorld._v(d.get("pos", [0, 0, 0])), SimWorld._v(d.get("vel", [0, 0, 0])))
@@ -407,6 +753,13 @@ func from_dict(list: Array, uid_map: Dictionary) -> PackedStringArray:
 					it.mao = ""
 				else:
 					it.portador = who
+					if it.estado == "equipado":
+						# Os modificadores vieram no snapshot do portador; reaplicar garante a fonte certa sem duplicar.
+						var spec: Dictionary = it.def.get("equipavel", {})
+						who.props.remove_modifiers_from("item:" + it.uid)
+						for m in spec.get("modificadores", []):
+							if who.props.has(str(m.get("chave", ""))):
+								who.props.add_modifier({"chave": str(m.chave), "op": str(m.get("op", "somar")), "valor": float(m.get("valor", 0.0)), "fonte": "item:" + it.uid})
 	return problems
 
 

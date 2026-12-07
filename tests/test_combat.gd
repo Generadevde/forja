@@ -72,29 +72,33 @@ func test_immortal_is_incapacitated_then_returns() -> void:
 
 
 func test_vilg_returns_only_near_armor() -> void:
+	# A armadura agora é um ITEM (Caso A, cap. 32): nasce no chão perto do Vilg pelos "itens_iniciais".
 	var w := make_world()
 	var v := w.spawn("base:entidade.vilg_bronze", Vector3(0, 0, 0), 0)
-	var armor := w.spawn("base:entidade.armadura_vilg", Vector3(3, 0, 0), -1)
+	var armor: ItemInstance = null
+	for uid in w.items.items:
+		armor = w.items.items[uid]
+	check(armor != null and armor.def_id == "base:item.armadura_vilg" and armor.estado == "mundo", "armadura nasce como item no chão")
 	w.combat.damage(v, 99999.0, null, "teste", "teste")
 	eq(v.state, "incapacitado", "Vilg cai")
 	run_for(w, 4.5)
-	eq(v.state, "ativo", "volta com a armadura a 3 m")
+	eq(v.state, "ativo", "volta com a armadura perto")
 	# Armadura longe: não volta.
-	armor.position = Vector3(30, 0, 0)
+	armor.entidade.position = Vector3(30, 0, 0)
 	w.combat.damage(v, 99999.0, null, "teste", "teste")
 	run_for(w, 8.0)
 	eq(v.state, "incapacitado", "armadura a 30 m: não volta")
-	armor.position = Vector3(2, 0, 0)
+	armor.entidade.position = Vector3(2, 0, 0)
 	run_for(w, 1.0)
 	eq(v.state, "ativo", "aproximar a armadura permite o retorno")
 	# Armadura destruída: não volta.
-	w.combat.damage(armor, 99999.0, null, "teste", "teste")
-	eq(armor.state, "morto", "armadura destruída")
+	w.combat.damage(armor.entidade, 99999.0, null, "teste", "teste")
+	eq(armor.estado, "destruido", "armadura destruída")
 	w.combat.damage(v, 99999.0, null, "teste", "teste")
 	run_for(w, 8.0)
 	eq(v.state, "incapacitado", "armadura destruída: não volta")
 	check(w.combat.describe_condition(v.def.derrota.condicao).contains("armadura"), "condição explicável na interface")
-
+	w.dispose()
 
 func test_wall_blocks_projectile() -> void:
 	var w := make_world()

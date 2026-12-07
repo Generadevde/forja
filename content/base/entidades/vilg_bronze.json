@@ -73,9 +73,10 @@
 			"rotulo": "armadura encantada"
 		}
 	},
-	"acompanhantes": [
+	"itens_iniciais": [
 		{
-			"entidade": "base:entidade.armadura_vilg",
+			"item": "base:item.armadura_vilg",
+			"local": "chao",
 			"deslocamento": [
 				2.6,
 				0,

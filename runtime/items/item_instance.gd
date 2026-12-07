@@ -14,6 +14,8 @@ var mao := ""                         # mao_d / mao_e quando estado == "mao"
 var portador: EntityState = null      # quem carrega agora
 var entidade: EntityState = null      # corpo físico quando estado == "mundo"
 var dono_def := ""                    # proprietário (definição), diferente de quem carrega
+var regioes: Array = []               # regiões do corpo ocupadas quando equipado
+var dentro := ""                      # uid do recipiente quando estado == "recipiente"
 var historia: Array = []
 var created_at := 0.0
 

@@ -60,11 +60,15 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-059 | baixa | limite | Forjas de Personagem e Poderes | Ainda sem F1 da central de ajuda e sem seletor de modo | Abrir as Forjas | Mesma integração dos outros editores |
 | P-060 | baixa | ux | arena | F1 na arena mostra o painel antigo de controles, não a central de ajuda | F1 numa partida | Abrir a central com a tela "arena" (pausando) |
 | P-062 | baixa | ux | HUD | Itens no chão mostram nome e barra de vida como personagens (poluem a tela com muitos itens) | Laboratório: poção, cristal e escudo | Rótulo só ao mirar/aproximar; barra só se danificado |
-| P-063 | média | limite | itens × combate | A espada na mão ainda não muda os golpes; escudo ainda não bloqueia (Etapa B) | Pegar a espada e golpear | Etapa B: arma passa dano/alcance ao CombatResolver |
 | P-064 | baixa | ux | visual de item na mão | O item na mão é uma cópia reduzida presa ao ponto da mão, não ao osso; a animação de prévia pode balançá-lo | Pegar a espada e andar | Esqueleto da Fase 3 com ponto de encaixe real |
 | P-065 | média | limite | IA × itens | NPCs usam as mesmas intenções, mas a IA ainda não decide pegar, usar ou disputar itens (Etapa E) | — | Opções de utilidade para itens ao alcance |
-| P-066 | baixa | limite | inventário | Com as duas mãos ocupadas o item vai para uma "bolsa" sem limite e sem tela (regras e interface na Etapa B) | Pegar três itens | Etapa B: inventário configurável com interface |
 | P-067 | baixa | limite | itens no jogo | Itens de exemplo só aparecem no Laboratório; batalhas e acontecimentos ainda não colocam itens nem dão recompensas | Batalha épica | Recompensas e itens no gerador (Etapas C/F) |
+| P-068 | baixa | ferramenta | testes | Um SCRIPT ERROR no meio de um teste interrompe a função mas o executor GDScript não conta como falha (o teste parece passar com menos verificações) | Erro de tipo dentro de um teste | Mitigado: `tools/testar.sh` falha se aparecer SCRIPT ERROR; ideal: contar verificações esperadas por teste |
+| P-069 | baixa | ux | visual de equipamento | Equipado no corpo é uma cópia da forma do item posta por região (armadura vestindo o corpo inteiro, mochila nas costas); não segue animação nem ossos | Equipar armadura e andar | Encaixe por osso no esqueleto da Fase 3 |
+| P-070 | baixa | limite | equipamentos | Equipar ainda não liga/desliga poderes nem muda colisão e animações (seção 11 pede); só propriedades, resistências, peso e aparência | Equipar a armadura | Poderes de item na Etapa C; colisão/animação com o esqueleto |
+| P-071 | baixa | limite | bolsa por volume | Volume do item, sem propriedade "volume", é estimado pela caixa do corpo (altura × largura²) | Universo com bolsa por volume | Propriedade volume nos itens base ou calculada pelo visual |
+| P-072 | baixa | limite | escudo | Escudo bloqueia por ângulo em relação a quem causou o dano; dano de área ou sem autor (queda, estado) passa direto, e projétil vale pela posição do atirador, não pela direção do projétil | Detonar perto de quem segura o escudo | Passar a direção do impacto ao `damage` |
+| P-073 | baixa | ux | inventário | Arrastar e soltar entre grupos ainda não existe (só botões); roubar e "abrir/fechar" recipiente não têm ação própria | Abrir inventário | Arrastar na lista; roubar com regra do universo |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos
@@ -81,4 +85,6 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-030 | 07/12/2026 | Entrada de massa/conjunto sem ligação compilava calada (o nó simplesmente não fazia nada) | Compilador avisa no próprio nó |
 | P-014 | 07/12/2026 | Dano contínuo de estados sumia contra resistência alta (queimando 9/s → 0,5 no Devorador) | Estados têm "ignora resistência" (penetração 0–1) no dano por segundo; queimando 0,6, esmagado 0,5; editável em Regras do universo |
 | P-061 | 07/12/2026 | Rocha, caixote e torre não tinham visual próprio e eram desenhados como humanoides | Formas de objeto em tamanho real (rocha, caixote, torre, espada, poção, cristal, escudo, baú) |
+| P-063 | 07/12/2026 | Espada na mão não mudava os golpes e escudo não bloqueava | Arma soma dano/alcance/tipo ao golpe no `CombatResolver` e se desgasta; escudo absorve dano frontal e quebra |
+| P-066 | 07/12/2026 | Com as mãos ocupadas o item ia para uma bolsa sem limite e sem tela | Bolsa com regra (espaços/peso/volume/dimensional/ilimitado/nenhum), mochila soma, tela de inventário (I) |
 | P-028 | 07/12/2026 | Aviso "ciclo de herança" na saída dos testes parecia erro | É esperado: o teste cria um ciclo de propósito. Documentado aqui |

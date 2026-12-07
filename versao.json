@@ -1,12 +1,12 @@
 {
-	"versao": "0.2.5",
+	"versao": "0.2.6",
 	"data": "2026-12-07",
 	"notas": [
-		"Itens (Etapa A): espada, poção, cristal e escudo no Laboratório — E pega, Z solta, T arremessa, U usa.",
-		"Cada item é um exemplar único com propriedades e história próprias; dano no chão continua quando você pega.",
-		"Rochas, caixotes e torres agora têm visual próprio (antes apareciam como bonecos).",
-		"Ajuda integrada (F1 ou botão Ajuda): busca por nome e finalidade, explicações e exemplos de tudo, \"como corrigir\" nas mensagens de erro.",
-		"Modos de edição simples, avançado e especialista (Configurações ou no topo dos editores).",
-		"Busca na paleta do editor de grafo; dicas ao passar o mouse nas ações e condições da Forja de Eventos."
+		"Inventário (tecla I): mãos, corpo, bolsa e baús/mochilas ao alcance; equipar, guardar, retirar, entregar, usar e soltar. O mundo pausa enquanto a tela está aberta.",
+		"Equipamentos por região do corpo (tronco, costas, braços…): bônus entram uma vez só e saem ao tirar; armadura e mochila aparecem no personagem.",
+		"Espada na mão direita soma dano e alcance aos golpes e se gasta; escudo na mão bloqueia o que vem pela frente até quebrar.",
+		"Recipientes: mochila (+6 espaços nas costas) e baú; nada entra em si mesmo, baú destruído derrama o conteúdo.",
+		"Tamanho da bolsa pela regra do universo ou do personagem: espaços, peso, volume, dimensional, ilimitado ou nenhum.",
+		"A armadura encantada do Vilg agora é um item: no chão, carregada, equipada ou guardada, perto dele ele se levanta; levada para longe ou destruída, não."
 	]
 }

@@ -35,6 +35,7 @@ var max_active_masses := 120
 var trace_powers := false
 var _uid := 0
 var _event_depth := 0
+var _restoring := false                 # carregando instante: itens iniciais vêm do save
 
 
 func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exemplos") -> void:
@@ -47,6 +48,28 @@ func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exe
 	rules = universe.get("regras", {})
 	events = EventDirector.new(self)
 	items = ItemSystem.new(self)
+
+
+## "itens_iniciais": [{"item": id, "local": "chao"|"equipado"|"mao"|"bolsa", "deslocamento": [x,y,z]}]
+func _initial_items(e: EntityState, d: Dictionary) -> void:
+	for spec in d.get("itens_iniciais", []):
+		var off: Array = spec.get("deslocamento", [0.6, 0, 0.6])
+		var it := items.create(str(spec.get("item", "")), e.position + Vector3(float(off[0]), float(off[1]), float(off[2])))
+		if it == null:
+			continue
+		var where := str(spec.get("local", "chao"))
+		if where == "chao":
+			continue
+		var body := it.entidade
+		it.entidade = null
+		remove_entity(body)
+		it.portador = e
+		it.estado = "inventario"
+		if where == "mao":
+			it.estado = "mao"
+			it.mao = "mao_d"
+		elif where == "equipado":
+			items.equip(e, it)
 
 
 func set_relation(a: int, b: int, kind: String) -> void:
@@ -100,6 +123,8 @@ func spawn(def_or_id: Variant, pos: Vector3, team: int, controller: String = "ne
 	e.aim_point = e.center() + e.facing * 10.0
 	entities.append(e)
 	entity_added.emit(e)
+	if not _restoring and items != null:
+		_initial_items(e, d)
 	bus.record("entrada", e.nome, "%s entrou na arena" % e.nome, {"equipe": team})
 	return e
 
@@ -829,6 +854,7 @@ func to_snapshot() -> Dictionary:
 
 func from_snapshot(s: Dictionary) -> PackedStringArray:
 	var problems := PackedStringArray()
+	_restoring = true
 	items.clear()
 	for e in entities.duplicate():
 		remove_entity(e)
@@ -855,6 +881,7 @@ func from_snapshot(s: Dictionary) -> PackedStringArray:
 			e.powers[i].vars = ed.poderes[i].vars.duplicate(true)
 		by_uid[int(ed.uid)] = e
 	problems.append_array(items.from_dict(s.get("itens", []), by_uid))
+	_restoring = false
 	for md in s.get("massas", []):
 		var owner: EntityState = by_uid.get(int(md.dono))
 		if owner == null or int(md.poder) < 0 or int(md.poder) >= owner.powers.size():

@@ -78,7 +78,11 @@ func _draw() -> void:
 		_draw_crosshair()
 		_draw_hotbar()
 		if not item_line.is_empty():
-			_txt(Vector2(size.x * 0.5 - 420, size.y - 232), item_line, 14, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 840)
+			# Até duas linhas (estado / teclas), centradas e estreitas o bastante para não invadir a roda.
+			var lines := item_line.split("\n")
+			var w := minf(700.0, size.x - 640.0)
+			for i in lines.size():
+				_txt(Vector2(size.x * 0.5 - w * 0.5, size.y - 250 + i * 19), lines[i], 14, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER, w)
 		if controlled.power() != null:
 			if radial_open:
 				_draw_wheel(size * 0.5, 1.45, true)

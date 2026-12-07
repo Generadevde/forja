@@ -23,6 +23,7 @@ var controlled: EntityState
 var paused := false
 var _ui_layer: CanvasLayer
 var _pause_panel: Control
+var _inv_panel: InventoryPanel
 var _result_panel: Control
 var _prev_rmb := false
 var _prev_app := [false, false, false, false, false]
@@ -141,7 +142,7 @@ func _lab_items(arena: Dictionary) -> Array:
 	var toward := -base.normalized() if base.length() > 0.1 else Vector3.FORWARD
 	var side := toward.cross(Vector3.UP)
 	var out := []
-	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo"]
+	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo", "base:item.mochila_couro", "base:item.bau_madeira"]
 	for i in ids.size():
 		var p := base + toward * 3.0 + side * (float(i) - 1.5) * 1.3
 		out.append({"def": ids[i], "pos": [p.x, 0.0, p.z]})
@@ -240,6 +241,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.show_help = not hud.show_help
 	elif event.is_action_pressed("trace"):
 		hud.show_trace = not hud.show_trace
+	elif event.is_action_pressed("inventario"):
+		_open_inventory()
 	elif event.is_action_pressed("trocar_personagem"):
 		_cycle_character()
 	elif event.is_action_pressed("travar_alvo"):
@@ -363,24 +366,26 @@ func _update_item_line() -> void:
 	if e == null or capture_mode:
 		hud.item_line = ""
 		return
-	var parts := PackedStringArray()
+	var state := PackedStringArray()
+	var keys := PackedStringArray()
 	for h in ["mao_d", "mao_e"]:
 		var it := world.items.in_hand(e, h)
 		if it != null:
-			parts.append("%s: %s" % ["mão direita" if h == "mao_d" else "mão esquerda", it.nome()])
-	var bag := world.items.carried_by(e).filter(func(x: ItemInstance) -> bool: return x.estado == "inventario").size()
+			state.append("%s: %s" % ["mão dir." if h == "mao_d" else "mão esq.", it.nome()])
+	var bag := world.items.bag_items(e).size()
 	if bag > 0:
-		parts.append("bolsa: %d" % bag)
+		state.append("bolsa: %d" % bag)
 	var near := world.items.nearest_reachable(e)
 	if near != null:
-		parts.append("[E] pegar %s" % near.nome())
-	if not parts.is_empty() and world.items.in_hand(e) != null:
-		parts.append("[Z] soltar [T] arremessar [U] usar")
+		keys.append("[E] pegar %s" % near.nome())
+	if world.items.in_hand(e) != null:
+		keys.append("[Z] soltar  [T] arremessar  [U] usar")
+	if not world.items.carried_by(e).is_empty():
+		keys.append("[I] inventário")
 	var msg := str(e.memory.get("item_msg", ""))
 	if not msg.is_empty():
-		parts.append("— " + msg)
-	hud.item_line = "   ".join(parts)
-
+		state.append("— " + msg)
+	hud.item_line = "   ".join(state) + ("\n" if not state.is_empty() and not keys.is_empty() else "") + "   ".join(keys)
 
 func _cycle_character() -> void:
 	var list: Array[EntityState] = []
@@ -439,6 +444,20 @@ func _quick_load() -> void:
 
 
 # ------------------------------------------------------------------ pausa e resultado
+
+## Inventário (I): o mundo para enquanto a tela está aberta; tudo que se faz nela passa pelo ItemSystem.
+func _open_inventory() -> void:
+	if controlled == null or _inv_panel != null or world.items == null:
+		return
+	paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_inv_panel = InventoryPanel.open(_ui_layer, world, controlled)
+	_inv_panel.closed.connect(func() -> void:
+		_inv_panel = null
+		paused = false
+		if not capture_mode:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
+
 
 func _toggle_pause() -> void:
 	if _result_shown:

@@ -55,7 +55,7 @@ func _process(delta: float) -> bool:
 		elif _scene == "editor_grafo":
 			forja.nav = {"grafo": "base:grafo.estado_projetil"}
 			path = "res://scenes/editor_grafo.tscn"
-		elif _scene == "itens":
+		elif _scene in ["itens", "inventario", "equipado"]:
 			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.boneco"]}
 			path = "res://scenes/arena.tscn"
 		elif _scene == "ajuda":
@@ -91,6 +91,29 @@ func _process(delta: float) -> bool:
 		if best != null:
 			me.position = best.entidade.position + Vector3(0.8, 0, 0.8)
 			w.items.pick_up(me, best)
+	if _scene in ["inventario", "equipado"] and _t > 1.0 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		var wi: SimWorld = current_scene.get("world")
+		var mi: EntityState = current_scene.get("controlled")
+		mi.props.set_base("forca", 300.0)
+		for id in ["base:item.espada_simples", "base:item.escudo_redondo", "base:item.mochila_couro", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.armadura_vilg"]:
+			var made := wi.items.create(id, mi.position + Vector3(0.4, 0, 0.4))
+			wi.items.pick_up(mi, made)
+			if id.ends_with("mochila_couro") or id.ends_with("armadura_vilg"):
+				wi.items.equip(mi, made)
+		var chest := wi.items.create("base:item.bau_madeira", mi.position + Vector3(1.0, 0, 0.0))
+		var extra := wi.items.create("base:item.pocao_vital", mi.position)
+		wi.items.pick_up(mi, extra)
+		wi.items.store(mi, extra, chest)
+		if _scene == "equipado":
+			mi.facing = Vector3(0.6, 0, 0.8).normalized()
+			return false
+		current_scene.call("_open_inventory")
+		var inv: InventoryPanel = current_scene.get("_inv_panel")
+		for i in inv._rows.size():
+			if not inv._rows[i].cab and str(inv._rows[i].item.def_id).ends_with("armadura_vilg"):
+				inv._list.select(i)
+				inv._on_select(i)
 	if _scene == "ajuda" and _t > 0.8 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		var h: HelpCenter = HelpCenter.open(current_scene, "editor_grafo")

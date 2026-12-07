@@ -1,0 +1,45 @@
+{
+	"id": "base:item.mochila_couro",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"tags": [
+		"exemplo"
+	],
+	"universo": "base:universo.exemplos",
+	"nome": "Mochila de couro",
+	"descricao": "Equipada nas costas: +6 espaços e +25 de peso na bolsa.",
+	"categorias": [
+		"recipiente",
+		"vestimenta"
+	],
+	"corpo": {
+		"forma": "bau",
+		"altura": 0.45,
+		"largura": 0.4,
+		"cores": {
+			"roupa": "#6b4a2b",
+			"detalhe": "#3a2a1a"
+		}
+	},
+	"propriedades": {
+		"massa": {
+			"base": 1.2
+		},
+		"integridade_max": {
+			"base": 80
+		},
+		"integridade": {
+			"base": 80
+		}
+	},
+	"equipavel": {
+		"regioes": [
+			"costas"
+		]
+	},
+	"recipiente": {
+		"espacos": 6,
+		"peso_max": 25
+	}
+}

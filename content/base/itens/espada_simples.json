@@ -4,7 +4,7 @@
 	"schema_version": 1,
 	"revision": 1,
 	"nome": "Espada simples",
-	"descricao": "Lâmina de aço comum. Na Etapa B ela entra nos golpes; hoje dá para pegar, carregar, soltar e arremessar.",
+	"descricao": "Lâmina de aço. Na mão direita soma o dano dela aos golpes e aumenta o alcance; gasta um pouco a cada golpe.",
 	"categorias": [
 		"arma",
 		"lamina"
@@ -50,5 +50,7 @@
 			"unidade": "m"
 		}
 	},
-	"dano_arremesso": 1.4
+	"dano_arremesso": 1.4,
+	"tipo_dano": "corte",
+	"desgaste_por_golpe": 1.0
 }

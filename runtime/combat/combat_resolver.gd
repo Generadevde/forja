@@ -44,6 +44,7 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 	resist *= 1.0 - clampf(penetration, 0.0, 1.0)
 	var k := float(rule("dano.k_resistencia", 100.0))
 	var dealt := amount * k / (k + resist)
+	dealt = _shield_block(t, dealt, src)
 	var applied := -t.props.add_base(ik, -dealt)
 	t.hurt_timer = 0.22
 	t.last_damage_time = world.clock.time
@@ -63,6 +64,32 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 		world._event_depth -= 1
 	check_defeat(t, src)
 	return applied
+
+
+## Escudo em qualquer mão bloqueia parte do dano que vem pela frente (golpes e projéteis com dono).
+## O escudo absorve e se desgasta; quebrado, sai da mão.
+func _shield_block(t: EntityState, dealt: float, src: EntityState) -> float:
+	if world.items == null or src == null or src == t:
+		return dealt
+	for hand in ["mao_e", "mao_d"]:
+		var sh := world.items.in_hand(t, hand)
+		if sh == null or not sh.def.has("escudo"):
+			continue
+		var spec: Dictionary = sh.def.escudo
+		var to := src.position - t.position
+		to.y = 0.0
+		if to.length() < 0.05:
+			continue
+		var cosang := cos(deg_to_rad(float(spec.get("angulo", 70.0))))
+		if Vector3(t.facing.x, 0, t.facing.z).normalized().dot(to.normalized()) < cosang:
+			continue
+		var absorbed := dealt * clampf(float(spec.get("absorcao", 0.6)), 0.0, 1.0)
+		sh.props.add_base("integridade", -absorbed * float(spec.get("desgaste", 0.5)))
+		world.bus.fx.emit("choque", t.socket(hand), 1.0, Color(0.85, 0.9, 1.0), {"dono": t.uid})
+		if sh.props.num("integridade") <= 0.0:
+			world.items.break_item(sh, "bloqueio")
+		return dealt - absorbed
+	return dealt
 
 
 func heal(t: EntityState, amount: float, src: EntityState, cause: String) -> float:
@@ -164,7 +191,8 @@ func condition_ok(t: EntityState, cond: Variant) -> bool:
 			for e in world.entities:
 				if e != t and e.state != "morto" and tag in e.tags and e.position.distance_to(t.position) <= r:
 					return true
-			return false
+			# Itens também contam onde quer que estejam: no chão, carregados, equipados, guardados.
+			return world.items != null and world.items.tag_near(tag, t.position, r, t)
 		"propriedade":
 			var v := t.props.num(str(cond.get("chave", "")))
 			var x := float(cond.get("valor", 0.0))
@@ -230,6 +258,9 @@ func tick_entity(e: EntityState, dt: float) -> void:
 func resolve_strike(e: EntityState) -> void:
 	var s := e.height / 1.8
 	var reach := 1.7 * s
+	var held := world.items.in_hand(e, "mao_d") if world.items != null else null
+	if held != null and held.props.has("alcance"):
+		reach += held.props.num("alcance")
 	var f := Vector3(e.facing.x, 0, e.facing.z).normalized()
 	var hit_any := false
 	for t in world.select_sphere(e.center() + f * reach * 0.5, reach, "outros", e):
@@ -238,7 +269,16 @@ func resolve_strike(e: EntityState) -> void:
 		if to.length() > reach + t.radius or (to.length() > 0.3 and f.dot(to.normalized()) < 0.35):
 			continue
 		var force: float = e.props.num("forca", 10.0) * float(COMBO_MULT[e.strike_combo])
-		var dealt := damage(t, force, e, "impacto", "golpe")
+		var tipo := "impacto"
+		var weapon := world.items.in_hand(e, "mao_d") if world.items != null else null
+		if weapon != null and weapon.props.has("dano"):
+			# A arma soma o próprio dano ao golpe e se desgasta (mesmo resolvedor, sem sistema paralelo).
+			force += weapon.props.num("dano") * float(COMBO_MULT[e.strike_combo])
+			tipo = str(weapon.def.get("tipo_dano", "corte"))
+			weapon.props.add_base("integridade", -float(weapon.def.get("desgaste_por_golpe", 1.0)))
+			if weapon.props.has("integridade") and weapon.props.num("integridade") <= 0.0:
+				world.items.break_item(weapon, "desgaste")
+		var dealt := damage(t, force, e, tipo, "golpe")
 		push(t, (f + Vector3.UP * 0.25) * force * float(rule("impulso_golpe", 0.35)))
 		world.bus.struck.emit(e, t, force)
 		world.bus.fx.emit("golpe", t.center() - f * t.radius, clampf(force / 60.0, 0.5, 3.0), _strike_color(e), {"dono": e.uid, "dano": dealt})

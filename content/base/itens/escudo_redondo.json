@@ -4,7 +4,7 @@
 	"schema_version": 1,
 	"revision": 1,
 	"nome": "Escudo redondo",
-	"descricao": "Madeira com aro de ferro. Bloqueio chega na Etapa B; hoje é um objeto físico pesado.",
+	"descricao": "Madeira com aro de ferro. Na mão, bloqueia 60% do que vem pela frente e se desgasta; equipado no braço dá +10 de resistência.",
 	"categorias": [
 		"defesa",
 		"escudo"
@@ -36,5 +36,22 @@
 			"base": 60
 		}
 	},
-	"dano_arremesso": 0.9
+	"dano_arremesso": 0.9,
+	"escudo": {
+		"absorcao": 0.6,
+		"angulo": 70,
+		"desgaste": 0.5
+	},
+	"equipavel": {
+		"regioes": [
+			"bracos"
+		],
+		"modificadores": [
+			{
+				"chave": "resistencia",
+				"op": "somar",
+				"valor": 10
+			}
+		]
+	}
 }

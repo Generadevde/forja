@@ -1,0 +1,61 @@
+{
+	"id": "base:item.armadura_vilg",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"tags": [
+		"exemplo",
+		"armadura_vilg",
+		"artefato"
+	],
+	"universo": "base:universo.exemplos",
+	"nome": "Armadura encantada de Vilg",
+	"descricao": "Enquanto existir a menos de 7 m de Vilg Bronze (no chão, carregada, equipada ou guardada), ele se levanta quando cai. Destrua-a para acabar com isso.",
+	"categorias": [
+		"armadura",
+		"artefato"
+	],
+	"corpo": {
+		"forma": "armadura",
+		"altura": 1.7,
+		"largura": 1.0,
+		"cores": {
+			"roupa": "#b07a3a",
+			"detalhe": "#ffd27a",
+			"emissao": "#ffb347"
+		}
+	},
+	"propriedades": {
+		"massa": {
+			"base": 12
+		},
+		"integridade_max": {
+			"base": 420
+		},
+		"integridade": {
+			"base": 420
+		},
+		"resistencia": {
+			"base": 45
+		}
+	},
+	"equipavel": {
+		"regioes": [
+			"tronco",
+			"bracos",
+			"pernas"
+		],
+		"modificadores": [
+			{
+				"chave": "resistencia",
+				"op": "somar",
+				"valor": 35
+			},
+			{
+				"chave": "velocidade",
+				"op": "multiplicar",
+				"valor": 0.9
+			}
+		]
+	}
+}

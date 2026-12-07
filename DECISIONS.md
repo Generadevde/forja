@@ -51,3 +51,8 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 47. **Item = definição + exemplar**; o corpo físico no mundo é uma entidade objeto comum que compartilha o `PropertySet` do exemplar (sem cópia, sem física paralela). O `ItemSystem` é o único que muda onde um item está, sempre validando tudo antes de mudar.
 48. **Consumo usa as ações dos acontecimentos** (papel "portador"), não um sistema de efeitos próprio; poderes de itens (Etapa C) usarão o motor de poderes.
 49. **Carga pela força** quando não houver propriedade `carga_max`: superforça carrega muito sem regra especial.
+50. **Equipar = modificadores com fonte `item:<uid>`** no PropertySet do portador (remove tudo da fonte antes de aplicar): não há "slots" com estado próprio que possam divergir. Regiões vêm de `anatomia.regioes` da definição (qualquer corpo) ou do padrão humanoide.
+51. **Arma e escudo entram no CombatResolver existente** (dano/alcance/tipo da arma no golpe, absorção do escudo no `damage`), sem sistema de combate paralelo. Desgaste usa a integridade do próprio exemplar.
+52. **Regras de bolsa são dados** (`inventario` da entidade > `inventario_padrao` do universo > 10 espaços); mãos primeiro, bolsa depois.
+53. **Condição de proximidade conta itens onde quer que estejam** (`ItemSystem.tag_near` + `world_position`): no chão, carregado, equipado, dentro de recipiente. Itens iniciais (`itens_iniciais`) nascem só na criação, nunca ao carregar um instante.
+54. **Tela de inventário pausa o mundo** e só chama o ItemSystem (mesma regra da IA); recusa aparece como texto e nada muda.

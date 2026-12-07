@@ -197,7 +197,10 @@ func _sync_held_items() -> void:
 	var seen := {}
 	for uid in w.items.items:
 		var it: ItemInstance = w.items.items[uid]
-		if it.estado != "mao" or it.portador == null:
+		if it.portador == null or not it.estado in ["mao", "equipado"]:
+			continue
+		if it.estado == "equipado":
+			_sync_worn(it, seen)
 			continue
 		seen[uid] = true
 		var node: Node3D = _held_items.get(uid)
@@ -218,6 +221,41 @@ func _sync_held_items() -> void:
 		if not seen.has(uid):
 			(_held_items[uid] as Node).queue_free()
 			_held_items.erase(uid)
+
+
+## Equipado aparece no corpo: armadura de tronco veste o personagem (mesma forma, na escala dele),
+## mochila nas costas, elmo na cabeça, o resto na cintura. Provisório até o esqueleto (cap. 32, seção 11).
+func _sync_worn(it: ItemInstance, seen: Dictionary) -> void:
+	var key := it.uid + "#corpo"
+	seen[key] = true
+	var p := it.portador
+	var corpo: Dictionary = it.def.get("corpo", {})
+	var node: Node3D = _held_items.get(key)
+	var torso := "tronco" in it.regioes
+	if node == null:
+		var vis := ActorVisual.new()
+		vis.build(null, corpo)
+		node = Node3D.new()
+		node.add_child(vis)
+		add_child(node)
+		_held_items[key] = node
+	var s := p.height / 1.8
+	var f := Vector3(p.facing.x, 0, p.facing.z).normalized()
+	if f.length_squared() < 0.001:
+		f = Vector3.FORWARD
+	if torso:
+		node.scale = Vector3.ONE * (p.height / maxf(0.2, float(corpo.get("altura", 1.7)))) * 1.06
+		node.global_position = p.position
+	elif "costas" in it.regioes:
+		node.scale = Vector3.ONE * 0.9
+		node.global_position = p.position + Vector3.UP * 0.95 * s - f * (p.radius + 0.12)
+	elif "cabeca" in it.regioes:
+		node.scale = Vector3.ONE * 0.7
+		node.global_position = p.socket("cabeca") - Vector3.UP * 0.15
+	else:
+		node.scale = Vector3.ONE * 0.6
+		node.global_position = p.position + Vector3.UP * 0.9 * s + f.cross(Vector3.UP) * (p.radius + 0.1)
+	node.rotation.y = atan2(-f.x, -f.z)
 
 
 # ------------------------------------------------------------------ efeitos pontuais
