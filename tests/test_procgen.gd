@@ -135,3 +135,96 @@ func test_generated_saved_to_library_and_editable() -> void:
 	var e := w.spawn(saved.entidade_id, Vector3.ZERO, 0)
 	check(e != null and e.nome == foe.nome, "gerado salvo é jogável")
 	check(ent.has("gerado_por") and int(ent.gerado_por.seed) != 0, "origem procedural registrada")
+
+
+## Fase 2: arquétipos gerados a partir dos moldes, cada um com ≥3 aplicações e compilando.
+func test_fase2_arquetipos_gerados() -> void:
+	var reg := make_registry("lib_pg_arq")
+	var pg := PowerGenerator.new()
+	pg.registry = reg
+	var arqs := ProcLibrary.shared().section("arquetipos").keys()
+	arqs.sort()
+	var seen := {}
+	var grafts := 0
+	for i in 40:
+		var arq := str(arqs[i % arqs.size()])
+		var d := pg.generate(ProcRng.new(31337 + i * 101), {"arquetipo": arq, "escala": ["humano", "super", "lendario"][i % 3]})
+		var probs := pg.validate(d, reg)
+		check(probs.is_empty(), "arquétipo gerado %d (%s/%s) válido: %s" % [i, arq, d.nome, probs])
+		check((d.aplicacoes as Array).size() >= 3, "%s tem ≥3 aplicações" % d.nome)
+		check(str(d.id).begins_with("gen:poder."), "id de conteúdo gerado")
+		seen[str(d.gerado_por.get("arquetipo", ""))] = true
+		if not str(d.gerado_por.get("enxerto", "")).is_empty():
+			grafts += 1
+	eq(seen.size(), arqs.size(), "todos os moldes produzem poderes")
+	check(grafts >= 5, "enxertos entre arquétipos acontecem (%d/40)" % grafts)
+	# Mesma seed → mesmo poder (inclusive o enxerto).
+	var a := pg.generate(ProcRng.new(77), {"arquetipo": "elemental"})
+	var b := pg.generate(ProcRng.new(77), {"arquetipo": "elemental"})
+	eq(JSON.stringify(a), JSON.stringify(b), "arquétipo gerado é reproduzível")
+
+
+## Critério de validação da Fase 2: dez seeds consecutivas válidas, com estruturas novas
+## (emboscada, torneio, chefe em fases), aliados por papel e engajamento real simulado.
+func test_fase2_dez_seeds_consecutivas() -> void:
+	var reg := make_registry("lib_pg_f2")
+	var g := EncounterGenerator.new(reg)
+	var estruturas := ["emboscada", "torneio", "chefe_fases", "duelo", "chefe", "bando", "emboscada", "torneio", "chefe_fases", "chefe_artefato"]
+	var report := PackedStringArray()
+	var arq_count := 0
+	for i in 10:
+		var r := g.generate(5000 + i, {"modo": "batalha", "fonte": "gerado", "estrutura": estruturas[i], "aliados": 2, "dificuldade": "justa"})
+		check(r.ok, "seed %d válida: %s" % [5000 + i, r.problemas])
+		if not r.ok:
+			continue
+		var enc: Dictionary = r.encontro
+		eq(str(enc.estrutura), estruturas[i] if estruturas[i] != "chefe_artefato" or true else "", "estrutura pedida %s" % estruturas[i])
+		check((enc.aliados as Array).size() == 2 and not str(enc.aliados[0].get("papel_aliado", "")).is_empty(), "aliados com papel (%s)" % [enc.aliados.map(func(a: Dictionary) -> String: return str(a.get("papel_aliado", "")))])
+		for e in enc.inimigos + enc.aliados:
+			if "arquetipo" in e.def.get("tags", []):
+				arq_count += 1
+		match str(enc.estrutura):
+			"emboscada":
+				check(enc.inimigos.any(func(e: Dictionary) -> bool: return e.has("atraso")), "emboscada tem chegadas atrasadas")
+			"torneio":
+				check(enc.inimigos.all(func(e: Dictionary) -> bool: return e.has("ordem")), "torneio em sequência")
+			"chefe_fases":
+				check((enc.eventos as Array).size() == 1, "chefe em fases usa o motor de eventos")
+		var sim := g.simulate(enc, 20.0)
+		check(bool(sim.engajou), "seed %d: os dois lados causam dano (%s)" % [5000 + i, sim])
+		report.append("%d %s %s" % [5000 + i, enc.estrutura, sim.status])
+	check(arq_count >= 6, "arquétipos gerados aparecem nos encontros (%d)" % arq_count)
+	print("    fase 2, dez seeds: " + " | ".join(report))
+
+
+func test_torneio_chama_o_proximo_e_fases_do_chefe() -> void:
+	var reg := make_registry("lib_pg_tor")
+	var g := EncounterGenerator.new(reg)
+	var r := g.generate(808, {"modo": "batalha", "fonte": "gerado", "estrutura": "torneio"})
+	check(r.ok, "torneio gerado")
+	var w := SimWorld.new(reg)
+	var run := EncounterRunner.new()
+	run.setup(w, r.encontro, "nenhum")
+	eq(run.enemies.size(), 0, "nenhum rival em campo antes do início")
+	run_for(w, 1.2, func(_i: int) -> void: run.tick(1.0 / 60.0))
+	eq(run.enemies.size(), 1, "primeiro rival entra")
+	w.combat.damage(run.enemies[0], 1.0e7, run.player, "energia", "teste")
+	run_for(w, 0.5, func(_i: int) -> void: run.tick(1.0 / 60.0))
+	eq(run.enemies.size(), 2, "derrotar um chama o próximo")
+	check(run.status == "em_andamento", "torneio continua até o último")
+	run.dispose()
+	w.dispose()
+	# Chefe em fases: a 60% ele muda de forma e chama reforços (EventDirector).
+	var r2 := g.generate(909, {"modo": "batalha", "fonte": "gerado", "estrutura": "chefe_fases"})
+	var w2 := SimWorld.new(reg)
+	var run2 := EncounterRunner.new()
+	run2.setup(w2, r2.encontro, "nenhum")
+	var boss: EntityState = run2.enemies[0]
+	var n0 := run2.enemies.size()
+	var h0 := boss.height
+	boss.props.set_base("integridade", boss.props.max_value("integridade") * 0.5)
+	run_for(w2, 0.5, func(_i: int) -> void: run2.tick(1.0 / 60.0))
+	check(boss.height > h0 * 1.1, "chefe assumiu a segunda forma (%.2f → %.2f)" % [h0, boss.height])
+	eq(run2.enemies.size(), n0 + 2, "reforços contam como inimigos")
+	run2.dispose()
+	w2.dispose()

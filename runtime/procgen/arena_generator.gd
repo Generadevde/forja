@@ -105,6 +105,8 @@ func _obstacle(kind: String, rng: ProcRng) -> Dictionary:
 		"rocha_grande": return {"tipo": kind, "forma": "cilindro", "raio": rng.range_f(1.2, 2.2), "altura": rng.range_f(1.6, 3.2)}
 		"espinho_gelo": return {"tipo": kind, "forma": "cilindro", "raio": rng.range_f(0.5, 0.9), "altura": rng.range_f(3.0, 6.0)}
 		"arvore": return {"tipo": kind, "forma": "cilindro", "raio": rng.range_f(0.4, 0.6), "altura": rng.range_f(6.0, 9.0)}
+		"predio": return {"tipo": kind, "forma": "caixa", "tamanho": [rng.range_f(3.5, 5.0), rng.range_f(6.0, 11.0), rng.range_f(3.5, 5.0)]}
+		"casa": return {"tipo": kind, "forma": "caixa", "tamanho": [rng.range_f(3.0, 4.2), rng.range_f(2.6, 3.4), rng.range_f(3.0, 4.2)]}
 	return {"tipo": "pilar", "forma": "cilindro", "raio": 0.8, "altura": 5.0}
 
 

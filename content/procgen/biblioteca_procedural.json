@@ -739,6 +739,36 @@
 				"Clareira de {lugar}"
 			],
 			"piso": "natural"
+		},
+		"cidade": {
+			"rotulo": "Cidade",
+			"chao": "#9a958d",
+			"chao2": "#b9b2a6",
+			"rocha": "#7f7a73",
+			"detalhe": "#b5482f",
+			"grama": "#6f9a3c",
+			"ceu_topo": "#4f88c9",
+			"ceu_horizonte": "#d9e6ee",
+			"neblina": "#cfdbe2",
+			"sol": "#fff1dc",
+			"obstaculos": [
+				"predio",
+				"casa",
+				"casa",
+				"predio",
+				"bloco"
+			],
+			"decoracao": [
+				"rocha",
+				"grama"
+			],
+			"nomes": [
+				"Praça de {lugar}",
+				"Centro de {lugar}",
+				"Bairro Velho de {lugar}"
+			],
+			"piso": "lajotas",
+			"habitado": true
 		}
 	},
 	"lugares": [
@@ -824,5 +854,421 @@
 				"hitstop_mult": 2.2
 			}
 		}
-	]
+	],
+	"chance_arquetipo": 0.55,
+	"enxerto": {
+		"chance": 0.4,
+		"papeis_proibidos": [
+			"transformar",
+			"copiar",
+			"trocar",
+			"portal",
+			""
+		],
+		"descricao": "Chance de um poder gerado por arquétipo receber UMA aplicação de outro arquétipo compatível (ex.: velocista com projétil de gelo)."
+	},
+	"arquetipos": {
+		"gravitacional": {
+			"rotulo": "Gravitacional",
+			"poder": "base:poder.gravidade",
+			"temas": [
+				"sombra",
+				"aurora"
+			],
+			"nucleos": [
+				"Gravidade",
+				"Órbita",
+				"Peso",
+				"Massa Escura"
+			],
+			"adjetivos": [
+				"Abissal",
+				"Esmagadora",
+				"Silenciosa",
+				"do Poço"
+			],
+			"variacao": 0.25,
+			"corpo": {
+				"capa": 0.6
+			},
+			"personalidade": {
+				"cautela": [
+					0.4,
+					0.8
+				]
+			}
+		},
+		"elemental": {
+			"rotulo": "Elemental",
+			"poder": "base:poder.elemental",
+			"temas": [
+				"brasa",
+				"geada"
+			],
+			"nucleos": [
+				"Brasa e Geada",
+				"Dois Climas",
+				"Febre Fria"
+			],
+			"adjetivos": [
+				"Instável",
+				"Antiga",
+				"Rebelde"
+			],
+			"variacao": 0.25
+		},
+		"velocista": {
+			"rotulo": "Velocista",
+			"poder": "base:poder.velocista",
+			"temas": [
+				"tempestade",
+				"aurora"
+			],
+			"nucleos": [
+				"Rajada",
+				"Relâmpago",
+				"Passo Curto",
+				"Vento"
+			],
+			"adjetivos": [
+				"Inquieto",
+				"Fugidio",
+				"Sem Freio"
+			],
+			"variacao": 0.25,
+			"propriedades": {
+				"velocidade": [
+					8.5,
+					10.0
+				],
+				"aceleracao": [
+					80,
+					100
+				]
+			},
+			"personalidade": {
+				"agressividade": [
+					0.6,
+					0.95
+				]
+			}
+		},
+		"telecinetico": {
+			"rotulo": "Telecinético",
+			"poder": "base:poder.telecinese",
+			"temas": [
+				"aurora",
+				"sombra"
+			],
+			"nucleos": [
+				"Mente",
+				"Vontade",
+				"Mão Invisível"
+			],
+			"adjetivos": [
+				"de Ferro",
+				"Paciente",
+				"Distante"
+			],
+			"variacao": 0.25,
+			"personalidade": {
+				"cautela": [
+					0.4,
+					0.8
+				]
+			}
+		},
+		"invocador": {
+			"rotulo": "Invocador",
+			"poder": "base:poder.invocacao",
+			"temas": [
+				"sombra",
+				"veneno"
+			],
+			"nucleos": [
+				"Chamado",
+				"Legião",
+				"Pacto"
+			],
+			"adjetivos": [
+				"Sombrio",
+				"Antigo",
+				"Sem Rosto"
+			],
+			"variacao": 0.25,
+			"corpo": {
+				"capa": 0.8
+			}
+		},
+		"metamorfo": {
+			"rotulo": "Metamorfo",
+			"poder": "base:poder.metamorfose",
+			"temas": [
+				"bruta",
+				"veneno"
+			],
+			"nucleos": [
+				"Muda",
+				"Pele Nova",
+				"Fera"
+			],
+			"adjetivos": [
+				"Inquieta",
+				"Faminta",
+				"Selvagem"
+			],
+			"variacao": 0.25,
+			"propriedades": {
+				"forca": [
+					32,
+					44
+				]
+			}
+		},
+		"copiador": {
+			"rotulo": "Copiador",
+			"poder": "base:poder.copia",
+			"temas": [
+				"aurora",
+				"tempestade"
+			],
+			"nucleos": [
+				"Espelho",
+				"Reflexo",
+				"Eco"
+			],
+			"adjetivos": [
+				"Vazio",
+				"Atento",
+				"Ladino"
+			],
+			"variacao": 0.25
+		},
+		"portalista": {
+			"rotulo": "Portalista",
+			"poder": "base:poder.portais",
+			"temas": [
+				"sombra",
+				"tempestade"
+			],
+			"nucleos": [
+				"Limiar",
+				"Passagem",
+				"Fenda"
+			],
+			"adjetivos": [
+				"Errante",
+				"Torta",
+				"Entre Mundos"
+			],
+			"variacao": 0.25,
+			"corpo": {
+				"capa": 0.5
+			}
+		},
+		"regenerador": {
+			"rotulo": "Regenerador",
+			"poder": "base:poder.regeneracao",
+			"temas": [
+				"veneno",
+				"bruta",
+				"aurora"
+			],
+			"nucleos": [
+				"Raiz",
+				"Seiva",
+				"Carne Teimosa"
+			],
+			"adjetivos": [
+				"Viva",
+				"Que Não Cai",
+				"Verde"
+			],
+			"variacao": 0.25,
+			"propriedades": {
+				"forca": [
+					36,
+					48
+				]
+			}
+		},
+		"temporal": {
+			"rotulo": "Temporal",
+			"poder": "base:poder.tempo",
+			"temas": [
+				"aurora",
+				"geada"
+			],
+			"nucleos": [
+				"Ampulheta",
+				"Instante",
+				"Relógio Partido"
+			],
+			"adjetivos": [
+				"Lenta",
+				"Esquecida",
+				"Paciente"
+			],
+			"variacao": 0.25,
+			"corpo": {
+				"capa": 0.6
+			}
+		}
+	},
+	"estruturas": {
+		"duelo": {
+			"rotulo": "Duelo",
+			"peso": 1.0
+		},
+		"chefe": {
+			"rotulo": "Chefe",
+			"peso": 1.2
+		},
+		"bando": {
+			"rotulo": "Bando",
+			"peso": 0.8
+		},
+		"chefe_artefato": {
+			"rotulo": "O Artefato",
+			"peso": 0.7
+		},
+		"emboscada": {
+			"rotulo": "Emboscada",
+			"peso": 0.8,
+			"descricao": "Inimigos começam cercando o herói por vários lados; dois chegam depois."
+		},
+		"torneio": {
+			"rotulo": "Torneio",
+			"peso": 0.7,
+			"descricao": "Três rivais, um de cada vez; cada vitória chama o próximo."
+		},
+		"chefe_fases": {
+			"rotulo": "Chefe em fases",
+			"peso": 0.7,
+			"descricao": "O chefe muda de forma a 60% e a 30% da integridade (reforços na segunda fase)."
+		}
+	},
+	"papeis_aliados": {
+		"tanque": {
+			"arquetipos": [
+				"regenerador",
+				"metamorfo",
+				"gravitacional"
+			],
+			"rotulo": "Protetor"
+		},
+		"suporte": {
+			"arquetipos": [
+				"temporal",
+				"telecinetico",
+				"invocador"
+			],
+			"rotulo": "Apoio"
+		},
+		"atacante": {
+			"arquetipos": [
+				"elemental",
+				"velocista",
+				"portalista",
+				"copiador"
+			],
+			"rotulo": "Atacante"
+		}
+	},
+	"eventos_procedurais": {
+		"chegada": {
+			"presagio": [
+				"O céu de {lugar} escurece ao meio-dia.",
+				"Os cães de {lugar} param de latir ao mesmo tempo.",
+				"Uma sombra sem dono atravessa a praça de {lugar}."
+			],
+			"fala_chegada": [
+				"{lugar}. Serve.",
+				"Saiam da frente ou virem parte do chão.",
+				"Eu vim buscar o que é meu."
+			],
+			"fala_vilao": [
+				"Enquanto os heróis olham para o alto, {lugar} é minha.",
+				"Caos é só oportunidade mal administrada.",
+				"Ninguém vai sentir falta de uma cidade."
+			],
+			"fala_furia": [
+				"Vocês mordem. Interessante.",
+				"Agora eu levo isso a sério.",
+				"Basta!"
+			],
+			"fim_vitoria": [
+				"{ameaca} recua ferido. {lugar} vai lembrar desse dia.",
+				"Os sinos de {lugar} tocam pela primeira vez em horas."
+			],
+			"fim_derrota": [
+				"Quando a poeira baixa, {lugar} é um campo de escombros.",
+				"Os sobreviventes de {lugar} contam a história em voz baixa."
+			],
+			"fim_tempo": [
+				"{ameaca} se cansa e vai embora. Por enquanto.",
+				"Tão de repente quanto veio, {ameaca} parte."
+			],
+			"nomes": [
+				"A Chegada de {ameaca}",
+				"{ameaca} sobre {lugar}",
+				"O Dia em que {ameaca} Desceu"
+			],
+			"descricao": "Uma entidade poderosa chega a {lugar}. Os personagens reagem sozinhos; você pode lutar, trocar de personagem ou assistir.",
+			"escala_ameaca": "lendario",
+			"forca_ameaca": 2.4,
+			"fenomeno": "rasgo_ceu",
+			"chance_vilao": 0.6,
+			"duracao": 200
+		},
+		"invasao": {
+			"presagio": [
+				"O céu de {lugar} escurece ao meio-dia.",
+				"Os cães de {lugar} param de latir ao mesmo tempo.",
+				"Uma sombra sem dono atravessa a praça de {lugar}."
+			],
+			"fala_chegada": [
+				"{lugar}. Serve.",
+				"Saiam da frente ou virem parte do chão.",
+				"Eu vim buscar o que é meu."
+			],
+			"fala_vilao": [
+				"Enquanto os heróis olham para o alto, {lugar} é minha.",
+				"Caos é só oportunidade mal administrada.",
+				"Ninguém vai sentir falta de uma cidade."
+			],
+			"fala_furia": [
+				"Vocês mordem. Interessante.",
+				"Agora eu levo isso a sério.",
+				"Basta!"
+			],
+			"fim_vitoria": [
+				"{ameaca} recua ferido. {lugar} vai lembrar desse dia.",
+				"Os sinos de {lugar} tocam pela primeira vez em horas."
+			],
+			"fim_derrota": [
+				"Quando a poeira baixa, {lugar} é um campo de escombros.",
+				"Os sobreviventes de {lugar} contam a história em voz baixa."
+			],
+			"fim_tempo": [
+				"{ameaca} se cansa e vai embora. Por enquanto.",
+				"Tão de repente quanto veio, {ameaca} parte."
+			],
+			"nomes": [
+				"A Invasão de {lugar}",
+				"{ameaca} e seu bando",
+				"Portões Quebrados de {lugar}"
+			],
+			"descricao": "{ameaca} invade {lugar} com um bando. A guarda local se mobiliza; os heróis decidem como intervir.",
+			"mobilizacao": [
+				"A guarda de {lugar} se reúne na praça.",
+				"Sinos de alarme: a guarda de {lugar} marcha."
+			],
+			"escala_ameaca": "super",
+			"forca_ameaca": 1.8,
+			"fenomeno": "portal",
+			"chance_vilao": 0.35,
+			"duracao": 220
+		}
+	}
 }

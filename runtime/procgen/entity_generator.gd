@@ -31,7 +31,7 @@ func generate(rng: ProcRng, opts: Dictionary = {}) -> Dictionary:
 	var power: Dictionary = {}
 	var tema := str(opts.get("tema", ""))
 	if rng.chance(float(papel.get("poder_chance", 1.0))):
-		power = powers.generate(rng.sub("poder"), {"tema": tema, "escala": esc_id, "forca_rel": float(papel.get("mult", 1.0)) * rel})
+		power = powers.generate(rng.sub("poder"), {"tema": tema, "escala": esc_id, "forca_rel": float(papel.get("mult", 1.0)) * rel, "arquetipo": str(opts.get("arquetipo", ""))})
 		tema = str(power.get("gerado_por", {}).get("tema", tema))
 	var temas := lib.section("temas")
 	var t: Dictionary = temas.get(tema, {})
@@ -61,6 +61,15 @@ func generate(rng: ProcRng, opts: Dictionary = {}) -> Dictionary:
 		"massa": {"base": snappedf(peso * altura / 1.8, 0.05)},
 	}
 	props.integridade.base = props.integridade_max.base
+	# Dicas do molde de arquétipo (corpo, atributos, temperamento) — tudo dado editável.
+	var arq := str(power.get("gerado_por", {}).get("arquetipo", ""))
+	var tpl: Dictionary = lib.section("arquetipos").get(arq, {})
+	var trng := rng.sub("molde")
+	for k in tpl.get("propriedades", {}):
+		var r: Array = tpl.propriedades[k]
+		props[k] = {"base": snappedf(trng.range_f(float(r[0]), float(r[1])), 0.1)}
+	if tpl.get("corpo", {}).has("capa"):
+		corpo.capa = trng.chance(float(tpl.corpo.capa))
 	# --- personalidade e história
 	var aggr := clampf(rng.range_f(0.3, 0.95) + (0.15 if papel_id in ["capanga", "bruto"] else 0.0), 0.0, 1.0)
 	var pers := {
@@ -68,6 +77,9 @@ func generate(rng: ProcRng, opts: Dictionary = {}) -> Dictionary:
 		"paciencia": snappedf(rng.range_f(0.2, 0.9) if papel_id != "capanga" else rng.range_f(0.1, 0.4), 0.01),
 		"tracos": rng.shuffle(TRAITS).slice(0, 2),
 	}
+	for k in tpl.get("personalidade", {}):
+		var pr: Array = tpl.personalidade[k]
+		pers[k] = snappedf(trng.range_f(float(pr[0]), float(pr[1])), 0.01)
 	var hist := lib.section("historia")
 	var lugar := str(opts.get("lugar", rng.pick(lib.data.get("lugares", ["Lugar Nenhum"]))))
 	var rival := str(opts.get("rival", "um velho inimigo"))
@@ -80,7 +92,7 @@ func generate(rng: ProcRng, opts: Dictionary = {}) -> Dictionary:
 		"id": ProcRng.hex_id("gen:entidade.", rng.seed_value, nome), "tipo": "entidade", "schema_version": DefTypes.SCHEMA_VERSION, "revision": 1,
 		"nome": nome, "titulo": titulo,
 		"descricao": "%s %s. %s." % [nome, origem, motivo[0].to_upper() + motivo.substr(1)],
-		"tags": ["gerado", papel_id, tema],
+		"tags": ["gerado", papel_id, tema] + (["arquetipo", arq] if not arq.is_empty() else []),
 		"universo": "base:universo.exemplos", "canon": "gerado",
 		"identidade": {"origem": origem, "motivo": motivo, "lugar": lugar, "biografia": "%s %s, e %s." % [nome, origem, motivo], "tracos": pers.tracos},
 		"corpo": corpo, "poderes": [power] if not power.is_empty() else [],

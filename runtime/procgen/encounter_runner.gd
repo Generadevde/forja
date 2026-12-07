@@ -17,6 +17,8 @@ var _wave_cooldown := 0.0
 var _gen: EncounterGenerator = null
 var enemies: Array[EntityState] = []
 var objects: Array[EntityState] = []
+var pending: Array[Dictionary] = []        # inimigos que chegam depois (emboscada) ou em sequência (torneio)
+var event_inst: Dictionary = {}            # modo "evento": a instância conduzida pelo EventDirector
 
 
 func setup(w: SimWorld, p_enc: Dictionary, player_controller: String = "jogador") -> void:
@@ -29,18 +31,37 @@ func setup(w: SimWorld, p_enc: Dictionary, player_controller: String = "jogador"
 	var law: Dictionary = enc.get("lei", {})
 	if not law.is_empty():
 		world.rules = ContentRegistry.deep_merge(world.rules, law.get("regras", {}))
+	world.shelters = EncounterGenerator.shelters_for(arena)
+	if str(enc.get("modo", "")) == "evento":
+		_setup_event(player_controller)
+		return
 	player = _spawn(enc.jogador, 0, player_controller)
 	for a in enc.get("aliados", []):
 		_spawn(a, 0, "ia")
 	for e in enc.get("inimigos", []):
+		if e.has("atraso") or e.has("ordem"):
+			pending.append(e)
+			continue
 		var st := _spawn(e, 1, "ia")
 		if st != null:
-			enemies.append(st)
+			if not st in enemies:
+				enemies.append(st)
+	pending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("ordem", 0)) < int(b.get("ordem", 0)))
+	# Acontecimentos embutidos no encontro (ex.: fases do chefe) usam o mesmo motor de eventos.
+	for ev in enc.get("eventos", []):
+		var binds := {}
+		for role in ev.get("vinculos", {}):
+			var idx := int(ev.vinculos[role])
+			if idx >= 0 and idx < enemies.size():
+				binds[role] = [enemies[idx]]
+		binds["jogador"] = [player]
+		world.events.start(ev, binds)
 	for o in enc.get("objetos", []):
 		var st := _spawn(o, int(o.get("equipe", -1)), "nenhum")
 		if st != null:
 			objects.append(st)
 	world.bus.defeated.connect(_on_defeated)
+	world.entity_added.connect(_on_added)
 	if str(enc.get("modo", "")) == "sobrevivencia":
 		waves_total = int(enc.get("objetivo", {}).get("ondas", 10))
 		_gen = EncounterGenerator.new(world.registry)
@@ -69,8 +90,15 @@ func _spawn_wave() -> void:
 	for entry in _gen.wave(enc, wave_index - 1):
 		var st := _spawn(entry, 1, "ia")
 		if st != null:
-			enemies.append(st)
+			if not st in enemies:
+				enemies.append(st)
 	world.bus.record("onda", "FORJA", "Onda %d chegou" % wave_index, {"onda": wave_index})
+
+
+## Reforços que surgem no meio da luta (fases do chefe, eventos) também contam como inimigos.
+func _on_added(e: EntityState) -> void:
+	if e.team == 1 and e.controller == "ia" and e.summoner_uid == 0 and not e in enemies and not "objeto" in e.tags:
+		enemies.append(e)
 
 
 func _on_defeated(t: EntityState, _src: EntityState) -> void:
@@ -82,6 +110,10 @@ func tick(dt: float) -> void:
 	if status != "em_andamento" or dt <= 0.0:
 		return
 	elapsed += dt
+	if str(enc.get("modo", "")) == "evento":
+		_tick_event()
+		return
+	_tick_pending()
 	# Derrota: o personagem do jogador está fora de combate e não vai voltar.
 	if player != null and not player.is_active():
 		_down_time += dt
@@ -94,7 +126,7 @@ func tick(dt: float) -> void:
 		_down_time = 0.0
 	var alive := 0
 	for e in enemies:
-		if e.is_active():
+		if e.is_active() and e in world.entities:
 			alive += 1
 	var objects_alive := 0
 	for o in objects:
@@ -102,7 +134,7 @@ func tick(dt: float) -> void:
 			objects_alive += 1
 	match str(enc.get("objetivo", {}).get("tipo", "derrotar_todos")):
 		"derrotar_todos":
-			if alive == 0 and objects_alive == 0 and not enemies.is_empty():
+			if alive == 0 and objects_alive == 0 and not enemies.is_empty() and pending.is_empty():
 				_finish("vitoria")
 		"sobreviver":
 			if alive == 0:
@@ -140,6 +172,59 @@ func objective_text() -> String:
 
 
 ## Resumo a partir do registro de eventos (nada inventado).
+func _tick_pending() -> void:
+	if pending.is_empty():
+		return
+	var alive := 0
+	for e in enemies:
+		if e.is_active():
+			alive += 1
+	var next: Dictionary = pending[0]
+	var go := false
+	if next.has("atraso"):
+		go = elapsed >= float(next.atraso)
+	elif next.has("ordem"):
+		go = alive == 0 and elapsed > 1.0
+	if not go:
+		return
+	pending.pop_front()
+	var st := _spawn(next, 1, "ia")
+	if st != null:
+		if not st in enemies:
+			enemies.append(st)
+		var msg := "%s chega pelo flanco!" % st.nome if next.has("atraso") else "Próximo rival: %s" % st.nome
+		world.bus.record("chegada", st.nome, msg, {"uid": st.uid})
+		world.bus.narrative.emit("anuncio", {"texto": msg, "estilo": "legenda", "duracao": 3.0})
+
+
+## Modo evento: o palco é do EventDirector; o jogador assume um participante (ou só assiste).
+func _setup_event(player_controller: String) -> void:
+	var def: Dictionary = enc.get("evento", {})
+	var opts: Dictionary = enc.get("opcoes", {})
+	var path := str(opts.get("estado_path", UniverseState.dir_for(str(def.get("universo", "base:universo.exemplos"))).path_join("estado.json")))
+	world.events.state = UniverseState.new(path).load_or_new()
+	event_inst = world.events.start(def)
+	var role := str(opts.get("papel_jogador", "herois"))
+	var cands: Array = world.events.members(event_inst, role) if not event_inst.is_empty() else []
+	if cands.is_empty():
+		for e in world.entities:
+			if e.is_active() and not "civil" in e.tags:
+				cands.append(e)
+	player = cands[0] if not cands.is_empty() else null
+	if player != null and player_controller == "jogador":
+		player.controller = "jogador"
+	world.bus.record("encontro", "FORJA", "%s: %s" % [enc.get("titulo", "Acontecimento"), enc.get("premissa", "")], {})
+
+
+func _tick_event() -> void:
+	if event_inst.is_empty() or event_inst.get("fim", false):
+		var outcome: Dictionary = {}
+		for o in enc.get("evento", {}).get("desfechos", []):
+			if str(o.get("id", "")) == str(event_inst.get("desfecho", "")):
+				outcome = o
+		_finish(str(outcome.get("resultado_jogador", "concluido")))
+
+
 func summary() -> Dictionary:
 	var dealt := 0.0
 	var taken := 0.0
@@ -152,10 +237,13 @@ func summary() -> Dictionary:
 				taken += float(entry.get("valor", 0.0))
 		elif entry.tipo == "derrota":
 			defeats.append(entry.texto)
-	return {"resultado": status, "tempo": elapsed, "onda": wave_index, "dano_causado": dealt, "dano_recebido": taken, "derrotas": defeats}
+	var ev: Dictionary = world.events.finished.back() if world.events != null and not world.events.finished.is_empty() else {}
+	return {"resultado": status, "tempo": elapsed, "onda": wave_index, "dano_causado": dealt, "dano_recebido": taken, "derrotas": defeats, "evento": ev}
 
 
 func dispose() -> void:
+	pending.clear()
+	event_inst = {}
 	enemies.clear()
 	objects.clear()
 	player = null

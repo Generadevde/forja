@@ -4,6 +4,22 @@ extends RefCounted
 ## (papel declarado no grafo: carregar, ataque_distancia, fortalecer, defesa_area, explosao…)
 ## e produz o MESMO ControlIntent que o teclado. Pensa em intervalos escalonados.
 ## Sem onisciência: só "vê" alvos dentro do alcance de percepção.
+##
+## Dicas genéricas lidas do campo "ia" do grafo (e sobrescritas pelo verbo no poder):
+##   papel   — o que o verbo faz (tabela UTIL abaixo); verbos sem papel conhecido são ignorados
+##   alcance — [mín, máx] de distância até o alvo em que vale usar
+##   alvo    — inimigo | proprio | ponto (perto do alvo) | objeto_ou_inimigo (agarra objeto solto se houver)
+##   quando  — ferido | ferido_recente | perto | longe | sem_copia | invocados_perto | sem_portal | portal_pendente
+##   segurar — segundos segurando o comando
+##   peso    — multiplica a vontade de usar
+## Nenhum personagem tem script: um arquétipo novo feito na Forja é jogado pela IA pelos mesmos dados.
+
+## Papéis tratados pela camada genérica (os demais seguem as regras clássicas abaixo).
+const UTIL := {
+	"ataque_distancia": 0.5, "controle_area": 0.62, "investida": 0.62, "agarrar": 0.58,
+	"invocar": 0.78, "explosao": 0.85, "transformar": 0.72, "copiar": 0.82, "potencializar": 0.52,
+	"mobilidade": 0.42, "cura": 0.9, "dreno": 0.62, "defesa_area": 0.5, "portal": 0.4,
+}
 
 var rng := RandomNumberGenerator.new()
 
@@ -21,11 +37,17 @@ func update(e: EntityState, w: SimWorld, dt: float) -> void:
 		it.move = Vector2.ZERO
 		st.erase("plano")
 		return
+	var beh := str(st.get("comportamento", "civil" if "civil" in e.tags else ""))
+	if beh in ["civil", "fugir", "abrigar", "pedir_ajuda", "observar", "abrigado"]:
+		_civilian(e, w, dt, beh)
+		return
+	if beh == "intervir":
+		_decide_intervention(e, w)
 	var pers: Dictionary = e.def.get("personalidade", {})
 	var aggr := float(pers.get("agressividade", 0.6))
 	var caut := float(pers.get("cautela", 0.4))
 	var pac := float(pers.get("paciencia", 0.5))
-	var target := _pick_target(e, w, float(pers.get("percepcao", 45.0)))
+	var target := _pick_target(e, w, float(pers.get("percepcao", 45.0)), str(st.get("comportamento", "")))
 	if target == null:
 		it.move = Vector2.ZERO
 		it.channel_held = false
@@ -85,17 +107,120 @@ func _avoid_statics(e: EntityState, w: SimWorld, want: Vector3) -> Vector3:
 	return out
 
 
-func _pick_target(e: EntityState, w: SimWorld, perception: float) -> EntityState:
+## Alvo: o hostil mais próximo, pesado pelo comportamento e pelas relações da cronologia.
+##   explorar — vilão oportunista: prefere quem está mais fraco (inclusive civis)
+##   proteger — herói protetor: prefere quem ameaça civis e aliados
+##   rival    — rivalidade registrada no universo puxa o alvo (memória de eventos passados)
+func _pick_target(e: EntityState, w: SimWorld, perception: float, beh: String = "") -> EntityState:
 	var best: EntityState = null
 	var bd := INF
+	var protect: Array[EntityState] = []
+	if beh == "proteger":
+		for o in w.entities:
+			if o != e and o.is_active() and ("civil" in o.tags) and not w.hostile(o.team, e.team):
+				protect.append(o)
 	for o in w.entities:
-		if o == e or o.team == e.team or o.team < 0 or not o.is_active() or "objeto" in o.tags:
+		if o == e or not w.hostile(e.team, o.team) or not o.is_active() or "objeto" in o.tags:
 			continue
 		var d := o.position.distance_to(e.position)
-		if d < bd and d <= perception:
-			bd = d
+		if d > perception:
+			continue
+		var score := d
+		if beh == "explorar" and o.props.has("integridade"):
+			score *= 0.3 + o.props.num("integridade") / maxf(1.0, o.props.max_value("integridade"))
+		if not protect.is_empty():
+			var near_c := INF
+			for c in protect:
+				near_c = minf(near_c, c.position.distance_to(o.position))
+			score = score * 0.4 + near_c
+		if w.events != null and not e.def_id.is_empty() and w.events.state.relation(e.def_id, o.def_id) == "rival":
+			score *= 0.5
+		# Revide: quem me feriu por último chama a atenção (heróis "seguram" a ameaça).
+		if o.uid == e.last_attacker_uid:
+			score *= 0.45
+		if score < bd:
+			bd = score
 			best = o
 	return best
+
+
+## Herói diante da ameaça: decide pela personalidade se enfrenta ou protege os civis.
+func _decide_intervention(e: EntityState, w: SimWorld) -> void:
+	var pers: Dictionary = e.def.get("personalidade", {})
+	var courage := clampf(float(pers.get("coragem", 1.0 - float(pers.get("cautela", 0.4)) * 0.7)), 0.0, 1.0)
+	var choice := "combater" if rng.randf() < courage else "proteger"
+	e.ai_state.comportamento = choice
+	w.bus.record("decisao", e.nome, "%s decide %s" % [e.nome, "enfrentar a ameaça" if choice == "combater" else "proteger os civis"], {"uid": e.uid})
+
+
+## Civis: fogem da ameaça, correm para abrigos ou pedem ajuda a quem os protege.
+func _civilian(e: EntityState, w: SimWorld, dt: float, beh: String) -> void:
+	var it := e.intent
+	it.channel_held = false
+	it.app_held = false
+	it.move_basis_yaw = 0.0
+	var threat: EntityState = null
+	var td := 24.0
+	for o in w.entities:
+		if o != e and o.is_active() and w.hostile(e.team, o.team) and not "objeto" in o.tags and not "civil" in o.tags:
+			var d := o.position.distance_to(e.position)
+			if d < td:
+				td = d
+				threat = o
+	var want := Vector3.ZERO
+	if beh == "abrigado":
+		it.move = Vector2.ZERO
+		return
+	if threat == null:
+		it.move = Vector2.ZERO
+		it.sprint = false
+		return
+	var away := e.position - threat.position
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else Vector3.BACK
+	var mode := beh
+	if mode == "civil":
+		mode = "abrigar" if not w.shelters.is_empty() else "pedir_ajuda"
+	match mode:
+		"abrigar":
+			var best := Vector3.INF
+			for s in w.shelters:
+				if best == Vector3.INF or s.distance_to(e.position) < best.distance_to(e.position):
+					best = s
+			if best != Vector3.INF:
+				var to := best - e.position
+				to.y = 0.0
+				if to.length() < 1.5:
+					e.ai_state.comportamento = "abrigado"
+					# Dentro de casa: paredes absorvem boa parte do dano de área.
+					e.props.add_modifier({"chave": "resistencia", "op": "somar", "valor": 80.0, "fonte": "abrigo"})
+					w.bus.record("reacao", e.nome, "%s se abrigou" % e.nome, {"uid": e.uid})
+				want = to.normalized() + away * 0.35
+			else:
+				want = away
+		"pedir_ajuda":
+			var hero: EntityState = null
+			var hd := 30.0
+			for o in w.entities:
+				if o != e and o.is_active() and "heroi" in o.tags and not w.hostile(e.team, o.team):
+					var d2 := o.position.distance_to(e.position)
+					if d2 < hd:
+						hd = d2
+						hero = o
+			if hero != null and hd > 2.5:
+				var to2 := hero.position - e.position
+				to2.y = 0.0
+				want = to2.normalized() * 0.8 + away * 0.5
+				if not e.ai_state.has("pediu"):
+					e.ai_state.pediu = true
+					w.bus.record("reacao", e.nome, "%s pede ajuda a %s" % [e.nome, hero.nome], {"uid": e.uid})
+			else:
+				want = away
+		_:
+			want = away
+	want = _avoid_statics(e, w, want)
+	it.sprint = td < 14.0
+	it.move = Vector2(want.x, -want.z).limit_length(1.0)
 
 
 func _app_with_role(p: PowerInstance, role: String) -> int:
@@ -126,7 +251,7 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 	var p := e.power()
 	var integ_frac := e.props.num("integridade") / maxf(1.0, e.props.max_value("integridade"))
 	# Canal em andamento continua até o tempo planejado.
-	if prev.get("acao", "") in ["carregar", "revestir", "defender"] and float(prev.get("t", 0.0)) > 0.0 and p != null and not p.channel.is_empty():
+	if prev.get("acao", "") in ["carregar", "revestir", "defender", "habilidade"] and float(prev.get("t", 0.0)) > 0.0 and p != null and not p.channel.is_empty():
 		return prev
 	var threat := _incoming(e, w)
 	var options: Array[Dictionary] = []
@@ -138,7 +263,10 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 		var carregar := p.verbs_with_role("carregar")
 		var fortalecer := p.verbs_with_role("fortalecer")
 		var defesa := p.verbs_with_role("defesa_area")
-		var explosao := p.verbs_with_role("explosao")
+		var explosao: Array[String] = []
+		for v in p.verbs_with_role("explosao"):
+			if not p.verbs[v].ia.has("quando"):
+				explosao.append(v)
 		var has_primary := not str(p.def.get("verbo_primario", "")).is_empty()
 		if held and has_primary and dist < 40.0:
 			var want := lerpf(15.0, 90.0, pac) * p.intensity
@@ -159,6 +287,8 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 					near += 1
 			if near > 0 or (e.props.num("revestimento") > 40.0 and dist < 3.5):
 				options.append({"acao": "detonar", "verbo": explosao[0], "u": 0.8 + aggr * 0.2})
+	if p != null:
+		_generic_options(e, w, p, target, dist, aggr, caut, integ_frac, options)
 	if dist < 2.6:
 		options.append({"acao": "golpear", "u": 0.6 + aggr * 0.5})
 	options.append({"acao": "posicionar", "u": 0.3})
@@ -170,11 +300,19 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 			best = o
 	best = best.duplicate()
 	best.inicio = true
+	if best.get("acao", "") == "habilidade":
+		var cds: Dictionary = e.ai_state.get("recarga", {})
+		cds[best.verbo] = w.clock.time + float(best.recarga)
+		e.ai_state.recarga = cds
 	if not best.has("t"):
 		best.t = 0.25
 	# Distância preferida: corpo a corpo sem poder de distância (ou revestido), média com ele.
 	var ranged := p != null and not p.verbs_with_role("ataque_distancia").is_empty() and not str(p.def.get("verbo_primario", "")).is_empty()
 	best.dist_pref = 1.6 if (not ranged or e.props.num("revestimento") > 30.0) else lerpf(6.0, 13.0, caut)
+	if not ranged and p != null:
+		var mid := _preferred_from_hints(p)
+		if mid > 0.0:
+			best.dist_pref = lerpf(mid * 0.8, mid * 1.1, caut)
 	best.lado = -1.0 if rng.randf() < 0.5 else 1.0
 	return best
 
@@ -224,6 +362,24 @@ func _execute(e: EntityState, w: SimWorld, target: EntityState, dist: float, pla
 			if first and p != null:
 				it.select_verb = str(plan.verbo)
 				it.channel_pressed = true
+		"habilidade":
+			if first and p != null:
+				it.select_verb = str(plan.verbo)
+				it.channel_pressed = true
+			plan.segurar = float(plan.get("segurar", 0.0)) - dt
+			it.channel_held = float(plan.segurar) > 0.0
+			if not it.channel_held:
+				plan.t = 0.0
+			match str(plan.get("alvo", "inimigo")):
+				"proprio":
+					it.aim_point = e.center() + fwd * 2.0
+				"ponto":
+					it.aim_point = target.center() - fwd * 2.2
+				"objeto_ou_inimigo":
+					if first and plan.has("objeto"):
+						it.aim_point = plan.objeto
+			if it.aim_point.distance_to(e.socket("mao_d")) > 0.05:
+				it.aim_dir = (it.aim_point - e.socket("mao_d")).normalized()
 		"golpear":
 			if first or e.strike_timer < CombatResolver.STRIKE_TIME * 0.35:
 				it.primary_pressed = true
@@ -243,3 +399,132 @@ func _execute(e: EntityState, w: SimWorld, target: EntityState, dist: float, pla
 		it.jump_held = true
 	else:
 		it.jump_held = false
+
+
+## Camada genérica: transforma as dicas "ia" dos verbos em opções de utilidade.
+func _generic_options(e: EntityState, w: SimWorld, p: PowerInstance, target: EntityState, dist: float,
+		aggr: float, caut: float, integ_frac: float, options: Array[Dictionary]) -> void:
+	var cds: Dictionary = e.ai_state.get("recarga", {})
+	var reserve_key := p.reserve_key()
+	var reserve := e.props.num(reserve_key) if e.props.has(reserve_key) else 0.0
+	var has_charge := not p.verbs_with_role("carregar").is_empty()
+	var primary := str(p.def.get("verbo_primario", ""))
+	var since_hit := w.clock.time - e.last_damage_time
+	for v in p.verb_order:
+		if not p.has_verb(v):
+			continue
+		var ia: Dictionary = p.verbs[v].ia
+		var role := str(ia.get("papel", ""))
+		if not UTIL.has(role):
+			continue
+		# Regras clássicas já cuidam destes casos.
+		if role == "ataque_distancia" and has_charge and v == primary:
+			continue
+		if role == "explosao" and not ia.has("quando"):
+			continue
+		if role == "defesa_area" and not ia.has("alcance"):
+			continue
+		if float(cds.get(v, -1.0)) > w.clock.time:
+			continue
+		var rng_a: Array = ia.get("alcance", [0.0, 40.0])
+		if rng_a.size() >= 2 and (dist < float(rng_a[0]) or dist > float(rng_a[1])):
+			continue
+		var cost := float(p.param(v, {}, "custo", 0.0))
+		if cost > 0.0 and reserve < cost * 1.1:
+			continue
+		var u := float(UTIL[role]) * float(ia.get("peso", 1.0))
+		match str(ia.get("quando", "")):
+			"ferido":
+				if integ_frac > 0.6:
+					continue
+				u += (0.6 - integ_frac) * 0.8
+			"ferido_recente":
+				if integ_frac > 0.7 or since_hit > 2.5:
+					continue
+			"perto":
+				if dist > 5.0:
+					continue
+			"longe":
+				if dist < 9.0:
+					continue
+			"sem_copia":
+				if e.powers.size() > 1 or target.power() == null:
+					continue
+			"sem_portal":
+				if w.effects.pending_portal.has(e.uid):
+					continue
+				var has_pair := false
+				for pp in w.effects.portals:
+					if pp.dono == e:
+						has_pair = true
+				if has_pair:
+					continue
+			"portal_pendente":
+				if not w.effects.pending_portal.has(e.uid):
+					continue
+				u += 0.4
+			"invocados_perto":
+				var n := 0
+				for s0 in w.effects.summons_of(e):
+					if s0.center().distance_to(target.center()) < 4.0:
+						n += 1
+				if n == 0:
+					continue
+				u += 0.1 * n
+		var rec := rng.randf_range(1.4, 3.2) * (1.4 - aggr * 0.6)
+		match role:
+			"cura":
+				if integ_frac > 0.75 and str(ia.get("quando", "")) == "":
+					continue
+			"transformar":
+				var forma := str(p.param(v, {}, "forma", ""))
+				if forma == e.form:
+					continue
+				rec = rng.randf_range(6.0, 10.0)
+			"invocar":
+				if w.effects.summons_of(e).size() >= int(p.param(v, {}, "max_ativas", 3)):
+					continue
+				rec = rng.randf_range(4.0, 7.0)
+			"potencializar", "mobilidade":
+				rec = maxf(rec, float(p.param(v, {}, "duracao", 2.0)) + 0.5)
+			"controle_area":
+				rec = maxf(rec, float(p.param(v, {}, "duracao", 1.0)) * 0.8)
+				u += aggr * 0.15
+			"investida", "dreno", "ataque_distancia", "agarrar":
+				u += aggr * 0.2
+		u += rng.randf_range(-0.12, 0.12) - caut * 0.05
+		var opt := {"acao": "habilidade", "verbo": v, "u": u, "recarga": rec,
+			"segurar": float(ia.get("segurar", 0.0)), "alvo": str(ia.get("alvo", "inimigo"))}
+		opt.t = maxf(0.25, float(opt.segurar) + 0.05)
+		if opt.alvo == "objeto_ou_inimigo":
+			var obj := _loose_object_near(e, w, float(rng_a[1]) if rng_a.size() >= 2 else 14.0)
+			if obj != null:
+				opt.objeto = obj.center()
+		options.append(opt)
+
+
+func _loose_object_near(e: EntityState, w: SimWorld, reach: float) -> EntityState:
+	var best: EntityState = null
+	var bd := reach
+	for o in w.entities:
+		if not "solto" in o.tags or o.held_by_uid != 0 or o.state == "morto":
+			continue
+		var d := o.position.distance_to(e.position)
+		if d < bd:
+			bd = d
+			best = o
+	return best
+
+
+## Distância de combate sugerida pelos alcances dos verbos ofensivos (0 = sem dica).
+func _preferred_from_hints(p: PowerInstance) -> float:
+	var total := 0.0
+	var n := 0
+	for v in p.verb_order:
+		var ia: Dictionary = p.verbs[v].ia
+		if not str(ia.get("papel", "")) in ["ataque_distancia", "controle_area", "agarrar"] or not ia.has("alcance"):
+			continue
+		var a: Array = ia.alcance
+		total += (float(a[0]) + float(a[1])) * 0.5
+		n += 1
+	return clampf(total / n, 1.6, 14.0) if n > 0 else 0.0

@@ -20,6 +20,7 @@ func _init(p_registry: ContentRegistry, p_lib: ProcLibrary = null) -> void:
 	registry = p_registry
 	lib = p_lib if p_lib != null else ProcLibrary.shared()
 	entities = EntityGenerator.new(lib)
+	entities.powers.registry = p_registry
 	arenas = ArenaGenerator.new(lib)
 
 
@@ -61,9 +62,15 @@ func _build(rng: ProcRng, seed_value: int, opts: Dictionary) -> Dictionary:
 	var hero_T := threat(hero)
 	var budget := hero_T * float(dif.get("orcamento", 1.0))
 	var allies := []
+	var ally_roles: Dictionary = lib.section("papeis_aliados")
+	var ally_keys: Array = ally_roles.keys()
+	ally_keys.sort()
 	for i in int(opts.get("aliados", 0)):
-		var a := entities.generate(rng.sub("aliado:%d" % i), {"papel": "duelista", "escala": escala, "rival": "?", "lugar": arena.lugar, "forca_rel": 0.6})
-		allies.append({"def": a, "equipe": 0})
+		var ar := rng.sub("aliado:%d" % i)
+		var role_id := str(ally_keys[i % ally_keys.size()]) if not ally_keys.is_empty() else ""
+		var arq := str(ar.pick(ally_roles[role_id].get("arquetipos", [""]))) if not role_id.is_empty() else ""
+		var a := entities.generate(ar, {"papel": "duelista", "escala": escala, "rival": "?", "lugar": arena.lugar, "forca_rel": 0.6, "arquetipo": arq})
+		allies.append({"def": a, "equipe": 0, "papel_aliado": role_id, "rotulo": ally_roles.get(role_id, {}).get("rotulo", "")})
 		budget += threat(a) * 0.9
 	# --- estrutura do confronto
 	var enemies := []
@@ -71,7 +78,12 @@ func _build(rng: ProcRng, seed_value: int, opts: Dictionary) -> Dictionary:
 	var estrutura := "sobrevivencia"
 	var boss_name := ""
 	if modo == "batalha":
-		estrutura = str(rng.weighted({"duelo": 1.0, "chefe": 1.4, "bando": 0.9, "chefe_artefato": 0.8}))
+		var pesos := {}
+		for k in lib.section("estruturas"):
+			pesos[k] = float(lib.section("estruturas")[k].get("peso", 1.0))
+		if pesos.is_empty():
+			pesos = {"duelo": 1.0, "chefe": 1.4, "bando": 0.9, "chefe_artefato": 0.8}
+		estrutura = str(opts.get("estrutura", rng.weighted(pesos)))
 		var roles: Array[String] = []
 		match estrutura:
 			"duelo": roles = ["duelista"]
@@ -83,6 +95,15 @@ func _build(rng: ProcRng, seed_value: int, opts: Dictionary) -> Dictionary:
 				roles = ["bruto"]
 				for i in rng.range_i(3, 5):
 					roles.append("capanga")
+			"emboscada":
+				roles = ["bruto"]
+				for i in rng.range_i(3, 4):
+					roles.append("capanga")
+				roles.append_array(["capanga", "duelista"])
+			"torneio":
+				roles = ["duelista", "duelista", "chefe"]
+			"chefe_fases":
+				roles = ["chefe", "capanga"]
 		enemies = _cast(rng, roles, budget, escala, fonte, hero, arena, hero_id)
 		if not enemies.is_empty():
 			boss_name = str(enemies[0].def.nome)
@@ -105,6 +126,26 @@ func _build(rng: ProcRng, seed_value: int, opts: Dictionary) -> Dictionary:
 	for e in enemies:
 		e.pos = spawns[mini(k, spawns.size() - 1)]
 		k += 1
+	var events := []
+	match estrutura:
+		"emboscada":
+			# Cercam o herói por vários lados; os dois últimos chegam depois, pelo flanco.
+			var hp: Array = spawns[0]
+			var n_now := enemies.size() - 2
+			for i in enemies.size():
+				var a := TAU * float(i) / float(maxi(1, n_now)) + rng.range_f(-0.3, 0.3)
+				var r := rng.range_f(8.0, 11.0)
+				var pos := Vector2(float(hp[0]) + cos(a) * r, float(hp[2]) + sin(a) * r).limit_length(float(arena.raio) - 3.0)
+				enemies[i].pos = [pos.x, 0.0, pos.y] if i < n_now else spawns[mini(4 + i - n_now, spawns.size() - 1)]
+				if i >= n_now:
+					enemies[i].atraso = 9.0 + 5.0 * float(i - n_now)
+		"torneio":
+			for i in enemies.size():
+				enemies[i].ordem = i
+				enemies[i].pos = spawns[mini(1 + i, spawns.size() - 1)]
+		"chefe_fases":
+			if not enemies.is_empty():
+				events.append(_boss_phases(rng.sub("fases"), enemies, escala, arena, hero))
 	for o in objects:
 		# Artefato fica atrás do chefe, perto da borda, protegido.
 		var bp: Array = enemies[0].pos
@@ -122,16 +163,82 @@ func _build(rng: ProcRng, seed_value: int, opts: Dictionary) -> Dictionary:
 		objective.texto = "Derrube %s e seus capangas." % boss_name
 	elif estrutura == "duelo":
 		objective.texto = "Vença o duelo contra %s." % boss_name
+	elif estrutura == "emboscada":
+		objective.texto = "Sobreviva à emboscada e derrube todos."
+	elif estrutura == "torneio":
+		objective.texto = "Vença três rivais em sequência."
+	elif estrutura == "chefe_fases":
+		objective.texto = "Derrube %s em todas as suas fases." % boss_name
 	if modo == "sobrevivencia":
 		objective = {"tipo": "sobreviver", "texto": "Sobreviva a %d ondas." % int(opts.get("ondas", 10)), "ondas": int(opts.get("ondas", 10))}
-	var title := "%s — %s" % [arena_name, {"duelo": "Duelo", "chefe": "Chefe", "bando": "Bando", "chefe_artefato": "O Artefato", "sobrevivencia": "Sobrevivência"}.get(estrutura, "")]
+	var title := "%s — %s" % [arena_name, {"duelo": "Duelo", "chefe": "Chefe", "bando": "Bando", "chefe_artefato": "O Artefato", "sobrevivencia": "Sobrevivência",
+		"emboscada": "Emboscada", "torneio": "Torneio", "chefe_fases": "Chefe em fases"}.get(estrutura, "")]
 	return {
 		"forja_encontro": 1, "seed": seed_value, "modo": modo, "estrutura": estrutura, "titulo": title, "premissa": premise,
 		"escala": escala, "dificuldade": dif.get("rotulo", ""), "dificuldade_id": str(opts.get("dificuldade", "justa")), "fonte": fonte,
 		"arena": arena, "lei": law, "jogador": hero_entry, "aliados": allies, "inimigos": enemies, "objetos": objects,
-		"objetivo": objective, "orcamento": {"heroi": hero_T, "alvo": budget, "inimigos": _sum_threat(enemies)},
+		"objetivo": objective, "orcamento": {"heroi": hero_T, "alvo": budget, "inimigos": _sum_threat(enemies)}, "eventos": events,
 		"opcoes": opts.duplicate(true),
 	}
+
+
+## Fases do chefe como ACONTECIMENTO (mesmo motor dos eventos): a 60% ele se transforma e chama
+## reforços; a 30% entra em fúria. Nada de script: só dados que o EventDirector interpreta.
+func _boss_phases(rng: ProcRng, enemies: Array, escala: String, arena: Dictionary, hero: Dictionary) -> Dictionary:
+	var boss: Dictionary = enemies[0].def
+	var reinf := entities.generate(rng.sub("reforco"), {"papel": "capanga", "escala": escala, "rival": hero.get("nome", "?"), "lugar": arena.lugar, "forca_rel": 0.7})
+	var forma := {"rotulo": "Desperto", "corpo": {"altura": float(boss.get("corpo", {}).get("altura", 1.9)) * 1.25, "ombreiras": true, "capa": true},
+		"propriedades": {"resistencia": {"base": float(boss.get("propriedades", {}).get("resistencia", {}).get("base", 30.0)) * 1.4}}}
+	return {"id": "fases:%s" % boss.get("id", "chefe"), "nome": "Fases de %s" % boss.get("nome", "?"), "escala": "local",
+		"vinculos": {"chefe": 0},
+		"participantes": [{"papel": "reforcos", "entidade": reinf, "equipe": 1, "quantidade": 2, "surgir": "depois", "posicao": {"tipo": "perto", "papel": "chefe", "raio": 4.0}}],
+		"inicio": ["luta"],
+		"etapas": [
+			{"id": "luta", "saidas": [{"quando": {"tipo": "propriedade", "papel": "chefe", "chave": "integridade", "fracao_abaixo": 0.6}, "para": "despertar"}]},
+			{"id": "despertar", "nome": "Segunda fase", "acoes": [
+				{"acao": "transformar", "papel": "chefe", "forma": "desperto", "sobrepor": forma},
+				{"acao": "fala", "quem": "chefe", "texto": str(rng.pick(["Agora você me viu de verdade.", "Isso foi só o aquecimento.", "Levantem-se. Todos."]))},
+				{"acao": "surgir", "papel": "reforcos"}, {"acao": "tremor", "intensidade": 0.6, "duracao": 1.0}],
+				"saidas": [{"quando": {"tipo": "propriedade", "papel": "chefe", "chave": "integridade", "fracao_abaixo": 0.3}, "para": "furia"}]},
+			{"id": "furia", "nome": "Fúria", "acoes": [
+				{"acao": "modificar", "papel": "chefe", "chave": "forca", "op": "multiplicar", "valor": 1.35, "duracao": -1},
+				{"acao": "modificar", "papel": "chefe", "chave": "velocidade", "op": "multiplicar", "valor": 1.25, "duracao": -1},
+				{"acao": "fenomeno", "fenomeno": "aura", "papel": "chefe", "raio": 2.5, "cor": str(boss.get("corpo", {}).get("cores", {}).get("emissao", "#ff5a1a"))},
+				{"acao": "anunciar", "texto": "%s entra em fúria!" % boss.get("nome", "?"), "estilo": "legenda"}]}],
+		"desfechos": [{"id": "caiu", "quando": {"tipo": "papel_derrotado", "papel": "chefe"}}]}
+
+
+## Encontro que só monta o palco de um acontecimento: o cenário vem do "local" do evento
+## e os participantes surgem pelo EventDirector (o runner não decide quem luta).
+func event_encounter(def: Dictionary, opts: Dictionary = {}) -> Dictionary:
+	var loc: Dictionary = def.get("local", {})
+	var seed_value := int(loc.get("seed", hash(str(def.get("id", "evento"))) & 0x7FFFFFFF))
+	var arena := arenas.generate(ProcRng.new(seed_value).sub("arena"), {"bioma": str(loc.get("bioma", ""))})
+	if loc.has("nome"):
+		arena.lugar = str(loc.nome)
+		arena.nome = "%s — %s" % [str(loc.nome), str(arena.get("rotulo_bioma", ""))]
+	var objs: Array = def.get("objetivos", [])
+	return {
+		"forja_encontro": 1, "seed": seed_value, "modo": "evento", "estrutura": "evento", "evento": def,
+		"titulo": str(def.get("nome", "Acontecimento")), "premissa": str(def.get("descricao", "")),
+		"escala": str(def.get("escala", "local")), "dificuldade": "", "fonte": "evento", "arena": arena, "lei": {},
+		"jogador": {}, "aliados": [], "inimigos": [], "objetos": [],
+		"objetivo": {"tipo": "evento", "texto": str(objs[0].get("texto", "")) if not objs.is_empty() else "Viva o acontecimento."},
+		"orcamento": {}, "opcoes": opts.duplicate(true),
+	}
+
+
+## Pontos de abrigo: portas das casas e prédios do cenário (civis correm para cá).
+static func shelters_for(arena: Dictionary) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for o in arena.get("obstaculos", []):
+		if not str(o.get("tipo", "")) in ["casa", "predio"]:
+			continue
+		var p := Vector3(float(o.pos[0]), 0.0, float(o.pos[2]))
+		var t: Array = o.get("tamanho", [3, 3, 3])
+		var to_c := -p.normalized() if p.length() > 0.1 else Vector3.FORWARD
+		out.append(p + to_c * (maxf(float(t[0]), float(t[2])) * 0.5 + 0.9))
+	return out
 
 
 ## Escolhe quem luta: biblioteca, gerado ou mistura. Gerados são escalados ao orçamento.
@@ -205,6 +312,10 @@ func validate(enc: Dictionary) -> PackedStringArray:
 		return p
 	for e in arenas.validate(enc.arena):
 		p.append("arena: " + e)
+	if str(enc.get("modo", "")) == "evento":
+		if enc.get("evento", {}).get("participantes", []).is_empty():
+			p.append("evento sem participantes")
+		return p
 	var hero: Dictionary = enc.jogador.def
 	for e in _validate_def(hero):
 		p.append("herói: " + e)
