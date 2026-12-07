@@ -285,6 +285,9 @@ func resolve_strike(e: EntityState) -> void:
 		if to.length() > reach + t.radius or (to.length() > 0.3 and f.dot(to.normalized()) < 0.35):
 			continue
 		var force: float = e.props.num("forca", 10.0) * float(COMBO_MULT[e.strike_combo])
+		# Técnica marcial (aprendida treinando ou observando): até +50% no golpe.
+		if e.props.has("tecnica"):
+			force *= 1.0 + clampf(e.props.num("tecnica"), 0.0, 100.0) / 200.0
 		var tipo := "impacto"
 		var weapon := world.items.in_hand(e, "mao_d") if world.items != null else null
 		if weapon != null and weapon.props.has("dano"):

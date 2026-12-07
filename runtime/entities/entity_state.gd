@@ -50,6 +50,7 @@ var charge: Dictionary = {}
 var base_def: Dictionary = {}       # definição original (antes de transformações)
 var form: String = ""
 var evo: Dictionary = {}              # estado da evolução (progresso, maestria, regras, histórico) — EvolutionSystem
+var life: Dictionary = {}             # vida própria (conhecimento, atividade, mestre, crônica, versões) — NpcLife
 var form_timer: float = -1.0
 var history: Array = []
 

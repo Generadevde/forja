@@ -63,5 +63,8 @@
 		"atividade": "meditacao",
 		"mult": 1.6,
 		"raio": 3
+	},
+	"regras": {
+		"indestrutivel": true
 	}
 }

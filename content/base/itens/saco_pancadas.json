@@ -78,5 +78,8 @@
 		"atividade": "musculacao",
 		"mult": 1.5,
 		"raio": 3
+	},
+	"regras": {
+		"indestrutivel": true
 	}
 }

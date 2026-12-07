@@ -176,7 +176,7 @@ func test_caso_c_espada_evolutiva() -> void:
 			break
 	check(blade.props.num("energia_max") > cap0, "capacidade cresceu (%.0f → %.0f)" % [cap0, blade.props.num("energia_max")])
 	eq(blade.props.num("desperta"), 1.0, "passou de 300: despertou")
-	check(j.powers.size() == n0 + 1 and w.items.power_of(blade) in j.powers, "despertada, dá a Metamorfose a quem empunha")
+	check(j.powers.size() == n0 + 1 and w.items.power_of(blade) in j.powers, "despertada, dá a Metamorfose a quem empunha (%d→%d, %s, %s)" % [n0, j.powers.size(), w.items.power_of(blade), blade.mao])
 	# Troca de dono preserva a evolução (é do exemplar).
 	var h := _actor(w, "base:entidade.rajada", Vector3(1, 0, 0))
 	h.props.set_base("forca", 100.0)

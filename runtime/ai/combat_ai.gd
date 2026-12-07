@@ -37,6 +37,7 @@ func update(e: EntityState, w: SimWorld, dt: float) -> void:
 		it.move = Vector2.ZERO
 		st.erase("plano")
 		return
+	_item_tactics(e, w)
 	var beh := str(st.get("comportamento", "civil" if "civil" in e.tags else ""))
 	if beh in ["civil", "fugir", "abrigar", "pedir_ajuda", "observar", "abrigado"]:
 		_civilian(e, w, dt, beh)
@@ -530,3 +531,28 @@ func _preferred_from_hints(p: PowerInstance) -> float:
 		total += (float(a[0]) + float(a[1])) * 0.5
 		n += 1
 	return clampf(total / n, 1.6, 14.0) if n > 0 else 0.0
+
+
+## Itens no combate (mesmas regras do jogador): ferido, usa o que cura que estiver carregando.
+func _item_tactics(e: EntityState, w: SimWorld) -> void:
+	if w.items == null:
+		return
+	var hp := e.props.num("integridade") / maxf(1.0, e.props.max_value("integridade"))
+	if hp >= 0.35 or w.clock.time - float(e.ai_state.get("ultimo_item", -99.0)) < 3.0:
+		return
+	for it in w.items.carried_by(e):
+		var heals := false
+		for a in it.def.get("ao_consumir", []):
+			if str(a.get("acao", "")) == "curar":
+				heals = true
+		if not heals:
+			continue
+		if it.estado != "mao":
+			if not w.items.hold(e, it).is_empty():
+				continue
+		e.ai_state.ultimo_item = w.clock.time
+		var err := w.items.use(e, it)
+		if err.is_empty():
+			w.bus.record("item", e.nome, "%s usou %s no meio da luta" % [e.nome, it.nome()], {"item": it.uid})
+		return
+

@@ -20,6 +20,7 @@ var status: StatusSystem
 var events: EventDirector
 var items: ItemSystem
 var evolution: EvolutionSystem
+var life: NpcLife
 var team_rel: Dictionary = {}           # "a|b" -> hostil | aliado | neutro (padrão: equipes diferentes são hostis)
 var shelters: Array[Vector3] = []       # pontos de abrigo do cenário (civis em perigo correm para cá)
 var rng := RandomNumberGenerator.new()
@@ -50,6 +51,7 @@ func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exe
 	events = EventDirector.new(self)
 	items = ItemSystem.new(self)
 	evolution = EvolutionSystem.new(self)
+	life = NpcLife.new(self)
 
 
 ## "itens_iniciais": [{"item": id, "local": "chao"|"equipado"|"mao"|"bolsa", "deslocamento": [x,y,z]}]
@@ -348,7 +350,11 @@ func step(dt: float) -> void:
 		spatial.insert(e)
 	for e in entities:
 		if e.controller == "ia":
-			ai.update(e, self, dt)
+			# Vida própria quando não há ameaça; com ameaça (ou reação a acontecimento), a IA de combate.
+			if life.wants_control(e):
+				life.update(e, dt)
+			else:
+				ai.update(e, self, dt)
 	# Escala de tempo por entidade (campos de tempo, propriedade escala_tempo): um relógio só.
 	for e in entities:
 		e.time_scale = effects.entity_time_scale(e)
@@ -802,6 +808,8 @@ func dispose() -> void:
 	effects.clear()
 	if evolution != null:
 		evolution._tracked.clear()
+	if life != null:
+		life._tracked.clear()
 	if items != null:
 		items._disposing = true
 		for uid in items.items:
@@ -845,7 +853,7 @@ func to_snapshot() -> Dictionary:
 			"pos": [e.position.x, e.position.y, e.position.z], "vel": [e.velocity.x, e.velocity.y, e.velocity.z],
 			"frente": [e.facing.x, e.facing.y, e.facing.z], "estado": e.state, "retorno": e.revive_timer,
 			"props": e.props.to_dict(), "poderes": pw, "estados": e.statuses.duplicate(true), "forma": e.form,
-			"evolucao": evolution.to_dict(e),
+			"evolucao": evolution.to_dict(e), "vida": life.to_dict(e),
 		})
 	var ms := []
 	for m in masses:
@@ -887,6 +895,7 @@ func from_snapshot(s: Dictionary) -> PackedStringArray:
 		e.props.from_dict(ed.props)
 		e.statuses = ed.get("estados", {}).duplicate(true)
 		evolution.restore(e, ed.get("evolucao", {}))
+		life.restore(e, ed.get("vida", {}))
 		for i in mini(e.powers.size(), ed.poderes.size()):
 			e.powers[i].active_verb = str(ed.poderes[i].verbo)
 			e.powers[i].intensity = float(ed.poderes[i].intensidade)

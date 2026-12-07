@@ -53,12 +53,16 @@
 		},
 		"resistencia": {
 			"base": 35
+		},
+		"tecnica": {
+			"base": 80
 		}
 	},
 	"personalidade": {
 		"agressividade": 0.7,
 		"cautela": 0.35,
-		"paciencia": 0.6
+		"paciencia": 0.6,
+		"disposicao_ensinar": 0.9
 	},
 	"derrota": {
 		"politica": "incapacitar",

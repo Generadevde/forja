@@ -43,6 +43,9 @@
 			"min": 0,
 			"rotulo": "Idade",
 			"unidade": "anos"
+		},
+		"tecnica": {
+			"base": 5
 		}
 	},
 	"poderes": [
@@ -98,6 +101,13 @@
 					"taxa_depois": 1.2
 				},
 				"potencial": 900
+			},
+			"tecnica": {
+				"curva": {
+					"tipo": "linear",
+					"taxa": 1.0
+				},
+				"potencial": 90
 			}
 		},
 		"maestria": {
@@ -152,5 +162,30 @@
 				"retorno_decrescente": true
 			}
 		]
+	},
+	"vida": {
+		"objetivos": [
+			{
+				"tipo": "ficar_mais_forte",
+				"prioridade": 1.0
+			},
+			{
+				"tipo": "dominar_poder",
+				"poder": "base:poder.telecinese",
+				"maestria": 60,
+				"prioridade": 0.7
+			},
+			{
+				"tipo": "encontrar_mentor",
+				"prioridade": 0.6
+			}
+		],
+		"personalidade": {
+			"disciplina": 0.8,
+			"curiosidade": 0.6,
+			"ambicao": 0.7,
+			"independencia": 0.3
+		},
+		"percepcao": 30
 	}
 }

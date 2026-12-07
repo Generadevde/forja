@@ -831,10 +831,11 @@ func tick(dt: float) -> void:
 			continue
 		if it.entidade == null and it.props != null:
 			it.props.tick(dt)
-		if it.portador != null and _has_conditional_power(it):
-			_sync_powers(it)
 		if it.def.has("gatilhos"):
 			_tick_triggers(it, dt)
+		# Depois dos gatilhos: um gatilho que muda o item (despertar) já vale neste mesmo passo.
+		if it.portador != null and _has_conditional_power(it):
+			_sync_powers(it)
 		var rules: Dictionary = it.def.get("regras", {})
 		if rules.is_empty():
 			continue
