@@ -606,31 +606,34 @@
 	"biomas": {
 		"ruinas": {
 			"rotulo": "Ruínas antigas",
-			"chao": "#7a7470",
-			"chao2": "#8d8781",
-			"rocha": "#5d5853",
-			"detalhe": "#a3322f",
-			"grama": "#5f7a3a",
-			"ceu_topo": "#3a78c8",
-			"ceu_horizonte": "#e9c9a0",
-			"neblina": "#d8c4a8",
-			"sol": "#ffe7c4",
+			"chao": "#a9a39b",
+			"chao2": "#c2bbb0",
+			"rocha": "#8f8a83",
+			"detalhe": "#e0213a",
+			"grama": "#6f9a3c",
+			"ceu_topo": "#4f93dc",
+			"ceu_horizonte": "#d6ebf5",
+			"neblina": "#cfe2ec",
+			"sol": "#fff3df",
 			"obstaculos": [
 				"pilar",
 				"pilar_quebrado",
+				"arco",
 				"bloco",
-				"arco"
+				"arvore"
 			],
 			"decoracao": [
 				"cristal",
 				"rocha",
-				"grama"
+				"grama",
+				"arvore_pequena"
 			],
 			"nomes": [
 				"Ruínas de {lugar}",
 				"Anfiteatro de {lugar}",
 				"Templo Caído de {lugar}"
-			]
+			],
+			"piso": "lajotas"
 		},
 		"deserto": {
 			"rotulo": "Deserto de vidro",
@@ -655,7 +658,8 @@
 			"nomes": [
 				"Dunas de {lugar}",
 				"Vale de Vidro de {lugar}"
-			]
+			],
+			"piso": "lajotas"
 		},
 		"geleira": {
 			"rotulo": "Geleira",
@@ -680,7 +684,8 @@
 			"nomes": [
 				"Geleira de {lugar}",
 				"Passo Gelado de {lugar}"
-			]
+			],
+			"piso": "natural"
 		},
 		"vulcanico": {
 			"rotulo": "Campo vulcânico",
@@ -705,12 +710,13 @@
 			"nomes": [
 				"Caldeira de {lugar}",
 				"Cicatriz de {lugar}"
-			]
+			],
+			"piso": "lajotas"
 		},
 		"bosque": {
 			"rotulo": "Bosque antigo",
-			"chao": "#5d7a3e",
-			"chao2": "#6e8c48",
+			"chao": "#6e8c48",
+			"chao2": "#7f9a52",
 			"rocha": "#6b6560",
 			"detalhe": "#ff3a5a",
 			"grama": "#4f7a32",
@@ -731,7 +737,8 @@
 			"nomes": [
 				"Bosque de {lugar}",
 				"Clareira de {lugar}"
-			]
+			],
+			"piso": "natural"
 		}
 	},
 	"lugares": [

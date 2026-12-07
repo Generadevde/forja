@@ -1,0 +1,481 @@
+extends Node3D
+## Cena de jogo: monta cenário, simulação, atores, efeitos, câmera e HUD a partir de
+## um encontro (gerado ou do Laboratório). O relógio de simulação avança aqui, num lugar só.
+##
+## Forja.nav aceita:
+##   {"encontro": {...}}                         — Batalha épica / Sobrevivência (gerados)
+##   {"modo": "laboratorio", "jogador": id, "oponentes": [ids], "teste_poder": def}
+##   {"captura": true, ...}                      — usado pela ferramenta de capturas
+
+const ARENA_SCENE := "res://scenes/arena.tscn"
+const MENU_SCENE := "res://scenes/main_menu.tscn"
+const QUICK_PATH := "user://forja/snapshots/rapido.json"
+
+var world: SimWorld
+var runner: EncounterRunner
+var enc: Dictionary = {}
+var rig: CameraRig
+var vfx: VfxRuntime
+var hud: ForjaHUD
+var actors: Dictionary = {}      # uid -> {body, visual}
+var controlled: EntityState
+var paused := false
+var _ui_layer: CanvasLayer
+var _pause_panel: Control
+var _result_panel: Control
+var _prev_rmb := false
+var _prev_app := [false, false, false, false, false]
+var _radial_was_open := false
+var _result_shown := false
+var capture_mode := false
+
+
+func _ready() -> void:
+	var nav: Dictionary = Forja.nav.duplicate(true)
+	capture_mode = bool(nav.get("captura", false))
+	enc = nav.get("encontro", {})
+	if enc.is_empty():
+		enc = _lab_encounter(nav)
+	world = SimWorld.new(Forja.registry)
+	world.trace_powers = true
+	world.entity_added.connect(_on_entity_added)
+	world.entity_removed.connect(_on_entity_removed)
+	ArenaBuilder.build(self, enc.get("arena", {}))
+	rig = CameraRig.new()
+	add_child(rig)
+	rig.sensitivity = float(Forja.settings.get("sensibilidade_mouse", 0.0025))
+	rig.invert_y = bool(Forja.settings.get("inverter_y", false))
+	rig.shake_mult = float(Forja.settings.get("tremor_camera", 1.0))
+	vfx = VfxRuntime.new()
+	add_child(vfx)
+	vfx.setup(world, rig.cam)
+	vfx.reduce_flashes = bool(Forja.settings.get("reduzir_flashes", false))
+	vfx.shake_cb = rig.add_shake
+	runner = EncounterRunner.new()
+	var watch := bool(nav.get("assistir", false))
+	runner.setup(world, enc, "nenhum" if capture_mode else ("ia" if watch else "jogador"))
+	_ui_layer = CanvasLayer.new()
+	add_child(_ui_layer)
+	hud = ForjaHUD.new()
+	hud.theme = Style.theme()
+	_ui_layer.add_child(hud)
+	hud.world = world
+	hud.runner = runner
+	hud.cam = rig.cam
+	_set_controlled(runner.player)
+	if watch:
+		runner.player.controller = "ia"
+		hud.toast("Simulação automática: todos pela IA • Tab assume o controle de alguém", Color.WHITE, 5.0)
+	if capture_mode:
+		for e in world.entities:
+			if e.controller == "nenhum" and not "objeto" in e.tags and not "alvo" in e.tags:
+				e.controller = "ia"
+	var p := runner.player
+	rig.yaw = atan2(p.position.x, p.position.z)
+	rig.global_position = p.position + Vector3.UP * 1.5
+	if not capture_mode:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	hud.toast(str(enc.get("premissa", "")), Color.WHITE, 5.0)
+	Forja.save_session({"ultimo": {"tipo": "arena", "nav": _nav_for_restart()}})
+
+
+func _lab_encounter(nav: Dictionary) -> Dictionary:
+	var reg := Forja.registry
+	var arena := ArenaGenerator.new().generate(ProcRng.from_text("laboratorio-forja"), {"bioma": str(nav.get("bioma", "ruinas"))})
+	arena.nome = "Laboratório da Forja"
+	var hero_id := str(nav.get("jogador", "base:entidade.jhon_black"))
+	var hero: Dictionary = reg.get_def(hero_id)
+	if nav.has("teste_poder"):
+		hero = hero.duplicate(true)
+		hero.poderes = [nav.teste_poder]
+	var foes := []
+	var ids: Array = nav.get("oponentes", ["base:entidade.vilg_bronze"])
+	for i in ids.size():
+		var d := reg.get_def(str(ids[i]))
+		if d.is_empty():
+			continue
+		var sp: Array = arena.spawns[1 + i % (arena.spawns.size() - 1)]
+		foes.append({"def": d, "pos": sp, "equipe": 1})
+	return {
+		"forja_encontro": 1, "seed": 0, "modo": "laboratorio", "titulo": "Laboratório — teste livre",
+		"premissa": "Teste em cópia descartável: nada aqui altera o mundo canônico.",
+		"arena": arena, "lei": {}, "jogador": {"def": hero, "pos": arena.spawns[0], "equipe": 0},
+		"aliados": [], "inimigos": foes, "objetos": [], "objetivo": {"tipo": "livre", "texto": "Teste à vontade • F8 reinicia • Tab troca de personagem"},
+		"escala": "super", "fonte": "minhas", "opcoes": nav,
+	}
+
+
+func _nav_for_restart() -> Dictionary:
+	if str(enc.get("modo", "")) == "laboratorio":
+		return enc.get("opcoes", {})
+	return {"encontro": enc}
+
+
+# ------------------------------------------------------------------ atores
+
+func _on_entity_added(e: EntityState) -> void:
+	var body := CharacterBody3D.new()
+	body.collision_layer = 2
+	body.collision_mask = 1 | 2
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = e.radius
+	cap.height = maxf(e.height, e.radius * 2.0 + 0.01)
+	cs.shape = cap
+	cs.position = Vector3(0, e.height * 0.5, 0)
+	body.add_child(cs)
+	add_child(body)
+	body.global_position = e.position
+	body.floor_snap_length = 0.3
+	e.body = body
+	var vis := VisualRegistry.create_actor(e, e.def.get("corpo", {}))
+	add_child(vis)
+	actors[e.uid] = {"body": body, "visual": vis}
+
+
+func _on_entity_removed(e: EntityState) -> void:
+	var a: Dictionary = actors.get(e.uid, {})
+	if a.is_empty():
+		return
+	a.body.queue_free()
+	a.visual.queue_free()
+	actors.erase(e.uid)
+
+
+func _set_controlled(e: EntityState) -> void:
+	if controlled != null and controlled != e and controlled.controller == "jogador":
+		controlled.controller = "ia" if controlled.team >= 0 else "nenhum"
+	controlled = e
+	if e != null and not capture_mode:
+		e.controller = "jogador"
+		if runner != null and runner.player != e:
+			pass
+	rig.target = e
+	hud.controlled = e
+	if e != null and e.power() != null:
+		hud.radial_items.assign(e.power().verb_order.filter(func(v): return e.power().has_verb(v)))
+	else:
+		hud.radial_items.clear()
+
+
+# ------------------------------------------------------------------ entrada
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not paused:
+		if hud.radial_open:
+			hud.radial_vec += event.relative
+			if hud.radial_vec.length() > 120.0:
+				hud.radial_vec = hud.radial_vec.normalized() * 120.0
+		else:
+			rig.look(event.relative)
+	if event.is_action_pressed("pausar"):
+		_toggle_pause()
+	if paused or _result_shown:
+		return
+	if event.is_action_pressed("ajuda"):
+		hud.show_help = not hud.show_help
+	elif event.is_action_pressed("trace"):
+		hud.show_trace = not hud.show_trace
+	elif event.is_action_pressed("trocar_personagem"):
+		_cycle_character()
+	elif event.is_action_pressed("travar_alvo"):
+		_toggle_lock()
+	elif event.is_action_pressed("modo_espectador"):
+		_toggle_spectator()
+	elif event.is_action_pressed("salvar_rapido"):
+		_quick_save()
+	elif event.is_action_pressed("carregar_rapido"):
+		_quick_load()
+	elif event.is_action_pressed("reiniciar"):
+		Forja.goto(ARENA_SCENE, _nav_for_restart())
+	if event is InputEventMouseButton and event.pressed and controlled != null:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			controlled.intent.intensity_steps += 1
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			controlled.intent.intensity_steps -= 1
+		elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _gather_input() -> void:
+	var e := controlled
+	if e == null or e.controller != "jogador":
+		return
+	var it := e.intent
+	var mv := Vector2(
+		Input.get_action_strength("mover_direita") - Input.get_action_strength("mover_esquerda"),
+		Input.get_action_strength("mover_frente") - Input.get_action_strength("mover_tras"))
+	it.move = mv
+	it.move_basis_yaw = rig.yaw
+	it.sprint = Input.is_action_pressed("correr")
+	if Input.is_action_just_pressed("saltar"):
+		it.jump_pressed = true
+	it.jump_held = Input.is_action_pressed("saltar")
+	if Input.is_action_just_pressed("esquivar"):
+		it.dash_pressed = true
+	if Input.is_action_just_pressed("cancelar_poder"):
+		it.cancel = true
+	# Mira: raio do centro da tela contra o mundo simulado.
+	var ray := rig.center_ray()
+	var hit := world.raycast(ray[0], ray[1], 120.0, e)
+	var aim_pt: Vector3 = hit.pos
+	if rig.lock_target != null:
+		aim_pt = rig.lock_target.center()
+	it.aim_point = aim_pt
+	var dir: Vector3 = (aim_pt - e.socket("mao_d"))
+	it.aim_dir = dir.normalized() if dir.length() > 0.5 else ray[1]
+	# Menu radial (Q): escolhe o verbo ativo ao soltar.
+	var radial := Input.is_action_pressed("menu_radial") and e.power() != null
+	if radial and not _radial_was_open:
+		hud.radial_vec = Vector2.ZERO
+	if not radial and _radial_was_open:
+		var sel := hud.radial_selection()
+		if not sel.is_empty():
+			it.select_verb = sel
+			hud.toast("Verbo ativo: %s" % e.power().verbs[sel].nome, e.power().color(), 1.2)
+	hud.radial_open = radial
+	_radial_was_open = radial
+	world.clock.menu_slow = 0.25 if radial and bool(Forja.settings.get("camera_lenta_radial", true)) else 1.0
+	if radial:
+		return
+	if Input.is_action_just_pressed("acao_primaria"):
+		it.primary_pressed = true
+	var rmb := Input.is_action_pressed("canal_poder")
+	it.channel_pressed = rmb and not _prev_rmb
+	it.channel_held = rmb
+	it.channel_released = not rmb and _prev_rmb
+	_prev_rmb = rmb
+	for i in 5:
+		var down := Input.is_action_pressed("favorito_%d" % (i + 1))
+		if down and not _prev_app[i]:
+			it.app_slot = i
+			it.app_pressed = true
+		if it.app_slot == i:
+			it.app_held = down
+			if not down and _prev_app[i]:
+				it.app_released = true
+		_prev_app[i] = down
+
+
+# ------------------------------------------------------------------ laço
+
+func _physics_process(delta: float) -> void:
+	if paused:
+		return
+	_gather_input()
+	var dt := world.clock.step(delta)
+	world.step(dt)
+	runner.tick(dt)
+	if runner.status != "em_andamento" and not _result_shown and not capture_mode:
+		_show_result()
+	hud.lock_target = rig.lock_target
+
+
+func _cycle_character() -> void:
+	var list: Array[EntityState] = []
+	for e in world.entities:
+		if e.is_active() and not "objeto" in e.tags and not "alvo" in e.tags:
+			list.append(e)
+	if list.size() < 2:
+		return
+	var i := list.find(controlled)
+	var nxt := list[(i + 1) % list.size()]
+	_set_controlled(nxt)
+	hud.toast("Controlando %s" % nxt.nome, Color.WHITE, 1.5)
+
+
+func _toggle_lock() -> void:
+	if rig.lock_target != null:
+		rig.lock_target = null
+		return
+	var best: EntityState = null
+	var bd := 1e9
+	for e in world.entities:
+		if e == controlled or not e.is_active() or e.team == controlled.team:
+			continue
+		var d := e.position.distance_to(controlled.position)
+		if d < bd:
+			bd = d
+			best = e
+	rig.lock_target = best
+
+
+func _toggle_spectator() -> void:
+	rig.free_mode = not rig.free_mode
+	hud.spectator = rig.free_mode
+	if controlled != null:
+		controlled.controller = "ia" if rig.free_mode else "jogador"
+	hud.toast("Modo espectador" if rig.free_mode else "Modo jogador", Color.WHITE, 1.2)
+
+
+func _quick_save() -> void:
+	var snap := world.to_snapshot()
+	snap.encontro_titulo = enc.get("titulo", "")
+	var err := AtomicFile.write_json(QUICK_PATH, {"encontro": enc, "snapshot": snap, "controlado": controlled.uid if controlled else 0})
+	hud.toast("Instante salvo" if err == OK else "Falha ao salvar: %s" % error_string(err), Style.OK if err == OK else Style.WARN, 1.5)
+
+
+func _quick_load() -> void:
+	var r := AtomicFile.read_json(QUICK_PATH)
+	if not r.ok:
+		hud.toast("Nada salvo ainda (%s)" % r.erro, Style.WARN, 2.0)
+		return
+	vfx.clear_all()
+	var probs := world.from_snapshot(r.data.snapshot)
+	runner.player = world.entities[0] if not world.entities.is_empty() else null
+	_set_controlled(runner.player)
+	hud.toast("Instante carregado" + ("" if probs.is_empty() else " (com avisos)"), Style.OK, 1.5)
+
+
+# ------------------------------------------------------------------ pausa e resultado
+
+func _toggle_pause() -> void:
+	if _result_shown:
+		return
+	paused = not paused
+	if paused:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_pause_panel = _make_pause()
+		_ui_layer.add_child(_pause_panel)
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if _pause_panel:
+			_pause_panel.queue_free()
+
+
+func _make_pause() -> Control:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = Style.theme()
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var p := Style.panel(22)
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.custom_minimum_size = Vector2(380, 0)
+	p.position = Vector2(-190, -210)
+	root.add_child(p)
+	var v := VBoxContainer.new()
+	p.add_child(v)
+	v.add_child(Style.title("Pausa"))
+	v.add_child(Style.label(str(enc.get("titulo", "")), 13, Style.TEXT_DIM))
+	if int(enc.get("seed", 0)) != 0:
+		v.add_child(Style.label("Seed %d" % int(enc.seed), 12, Style.TEXT_DIM))
+	v.add_child(Style.accent_button("Continuar", _toggle_pause))
+	v.add_child(Style.button("Reiniciar (mesma seed)", func(): Forja.goto(ARENA_SCENE, _nav_for_restart())))
+	v.add_child(Style.button("Salvar este instante (F5)", _quick_save))
+	var cb := CheckBox.new()
+	cb.text = "Reduzir flashes"
+	cb.button_pressed = vfx.reduce_flashes
+	cb.toggled.connect(_on_reduce_flashes)
+	v.add_child(cb)
+	var cb2 := CheckBox.new()
+	cb2.text = "Câmera lenta no menu radial"
+	cb2.button_pressed = bool(Forja.settings.get("camera_lenta_radial", true))
+	cb2.toggled.connect(_on_slow_radial)
+	v.add_child(cb2)
+	var hs := HSlider.new()
+	hs.min_value = 0.0
+	hs.max_value = 1.5
+	hs.step = 0.1
+	hs.value = rig.shake_mult
+	hs.value_changed.connect(_on_shake)
+	v.add_child(Style.label("Tremor de câmera", 13, Style.TEXT_DIM))
+	v.add_child(hs)
+	v.add_child(Style.button("Voltar ao menu", func(): Forja.goto(MENU_SCENE)))
+	return root
+
+
+func _show_result() -> void:
+	_result_shown = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var sumr := runner.summary()
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = Style.theme()
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.5)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var p := Style.panel(24)
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.custom_minimum_size = Vector2(560, 0)
+	p.position = Vector2(-280, -250)
+	root.add_child(p)
+	var v := VBoxContainer.new()
+	p.add_child(v)
+	var win: bool = sumr.resultado == "vitoria"
+	var t := Style.title("VITÓRIA" if win else "DERROTA", 34)
+	t.add_theme_color_override("font_color", Style.ACCENT_2 if win else Style.TEXT_DIM)
+	v.add_child(t)
+	v.add_child(Style.label(str(enc.get("titulo", "")), 14, Style.TEXT_DIM))
+	var stats := "Tempo %02d:%02d  •  Dano causado %s  •  Dano recebido %s" % [int(sumr.tempo) / 60, int(sumr.tempo) % 60, PropertySet.fmt(sumr.dano_causado), PropertySet.fmt(sumr.dano_recebido)]
+	if str(enc.get("modo", "")) == "sobrevivencia":
+		stats += "  •  Onda %d" % sumr.onda
+	v.add_child(Style.label(stats, 14))
+	v.add_child(Style.label("Registro (só o que aconteceu):", 13, Style.TEXT_DIM))
+	for d in sumr.derrotas.slice(0, 6):
+		v.add_child(Style.label("• " + str(d), 13))
+	# Salvar gerados na biblioteca (viram itens editáveis na Forja).
+	var row := HFlowContainer.new()
+	for e in enc.get("inimigos", []) + [enc.get("jogador", {})]:
+		if e.is_empty() or str(e.def.get("canon", "")) != "gerado":
+			continue
+		var d: Dictionary = e.def
+		var b := Style.button("Salvar %s na biblioteca" % d.nome, Callable())
+		b.pressed.connect(_save_generated.bind(d, b))
+		row.add_child(b)
+	if row.get_child_count() > 0:
+		v.add_child(Style.label("Gostou de alguém? Salve e edite depois na Forja:", 13, Style.TEXT_DIM))
+		v.add_child(row)
+	var h := HBoxContainer.new()
+	v.add_child(h)
+	h.add_child(Style.accent_button("Jogar de novo", func(): Forja.goto(ARENA_SCENE, _nav_for_restart())))
+	if int(enc.get("seed", 0)) != 0:
+		h.add_child(Style.button("Nova seed", _new_seed))
+		h.add_child(Style.button("Guardar seed", _keep_seed))
+	h.add_child(Style.button("Menu", func(): Forja.goto(MENU_SCENE)))
+	_ui_layer.add_child(root)
+
+
+func _on_reduce_flashes(on: bool) -> void:
+	vfx.reduce_flashes = on
+	Forja.settings.reduzir_flashes = on
+	Forja.save_settings()
+
+
+func _on_slow_radial(on: bool) -> void:
+	Forja.settings.camera_lenta_radial = on
+	Forja.save_settings()
+
+
+func _on_shake(x: float) -> void:
+	rig.shake_mult = x
+	Forja.settings.tremor_camera = x
+	Forja.save_settings()
+
+
+func _save_generated(d: Dictionary, b: Button) -> void:
+	var r := GeneratedContent.save_entity(Forja.registry, d)
+	b.disabled = true
+	b.text = ("%s salvo ✓" % d.nome) if r.ok else ("Erro: %s" % r.erro)
+
+
+func _new_seed() -> void:
+	var g := EncounterGenerator.new(Forja.registry)
+	var r := g.generate(randi() & 0x7FFFFFFF, enc.get("opcoes", {}))
+	if r.ok:
+		Forja.goto(ARENA_SCENE, {"encontro": r.encontro})
+
+
+func _keep_seed() -> void:
+	GeneratedContent.save_encounter_seed(enc)
+	hud.toast("Seed guardada", Style.OK)
+
+
+func _exit_tree() -> void:
+	if runner:
+		runner.dispose()
+	if world:
+		world.dispose()

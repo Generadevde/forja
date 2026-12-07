@@ -1,0 +1,80 @@
+# FORJA — Arquitetura
+
+Godot 4.7.2 • GDScript tipado • Linux Mint (alvo) • renderizador padrão Mobile (ver DECISIONS.md).
+
+## Camadas
+
+```
+core/            dados e serviços sem jogo: IDs, JSON atômico, biblioteca, relógio, barramento
+runtime/         simulação (roda headless, testável sem cena)
+  properties/    PropertySet: propriedades tipadas + modificadores
+  powers/        catálogo de nós → compilador → IR → PowerVM; massas de energia; instâncias de poder
+  combat/        CombatResolver: ÚNICO lugar que altera integridade
+  entities/      EntityState (instância), ControlIntent, MotionController
+  world/         SimWorld (um mundo/arena), SpatialHash, Sweep (CCD analítico)
+  ai/            CombatAI por utilidade (usa os MESMOS verbos via ControlIntent)
+  procgen/       ProcRng, bibliotecas de regras, geradores de poder/entidade/arena/encontro, runner
+presentation/    só lê a simulação: atores, VFX, câmera, HUD, cenário, registro de visuais
+editors/         menu principal, Forja de Personagem, Forja de Poderes
+content/base/    conteúdo base somente leitura (JSON)
+content/procgen/ regras do gerador (JSON, ampliável em user://forja/procgen)
+tests/           suíte headless
+tools/           capturas, benchmark, verificação de scripts
+```
+
+Regras: a simulação nunca referencia `presentation/` nem `editors/`. A apresentação nunca altera estado de jogo (só lê e mostra). O único autoload (`Forja`) é a raiz de composição: biblioteca, configurações, sessão e navegação.
+
+## Fluxo de um tick (60 Hz)
+
+```
+arena._physics_process
+  ├─ entrada do jogador → ControlIntent         (IA escreve o mesmo ControlIntent)
+  ├─ SimClock.step(real_dt) → dt                (relógio único; hitstop e câmera lenta são escalas dele)
+  └─ SimWorld.step(dt)
+       ├─ CombatAI.update (entidades "ia")
+       ├─ _apply_intent → PowerInstance (pressionar/segurar/soltar/aplicação) → PowerVM.run(IR)
+       ├─ MotionController (move_and_slide ou integração headless)
+       ├─ PropertySet.tick (durações, regen) + CombatResolver.tick_entity (golpes, retorno)
+       └─ massas: na mão / projétil (varredura CCD) / ancorada → evento "acertar" no grafo
+  EncounterRunner.tick → objetivo, ondas, vitória/derrota
+```
+
+## Dados
+
+- Formato de intercâmbio e fonte de verdade do conteúdo do usuário: **JSON versionado** (`schema_version`, `revision`, `id`).
+- Conteúdo do usuário em `user://forja/biblioteca/<tipo>/<id>.json` com envelope (cabeçalho + SHA-256), escrita atômica, 3 backups, lixeira.
+- Tipos: `universo` (com `regras` = RuleSet e `propriedades_padrao`), `entidade`, `poder`, `grafo`, `snapshot`, `pacote`.
+- Herança opcional (`herda`), dependências e detecção de ciclos; exclusão bloqueada por referências.
+- Pacotes de exportação: manifesto + hashes canônicos; conflito de id → manter, substituir ou importar como cópia.
+- Nunca carregar `.tres/.res` vindos do usuário (podem conter script).
+
+## Propriedades
+
+Pipeline: base → `somar` → `multiplicar` → `sobrescrever` (maior prioridade vence) → `minimo`/`maximo` de modificadores → limites da definição (`max` ou `max_de` outra propriedade) → limite de segurança finito. `teto: "sem_teto"` remove o máximo narrativo sem virar infinito. `chave@regen` é a taxa por segundo, também modificável. Modificadores podem ser **vinculados** a outra propriedade (`vinculo: {chave, escala}`), com guarda de ciclo.
+
+## Poderes
+
+- **Poder** = capacidade persistente (reserva, propriedades concedidas, formas, parâmetros, verbos, aplicações, permissões de operação).
+- **Verbo** = um grafo (JSON) com eventos `pressionar`, `segurar`, `soltar`, `acertar`, `cancelar`.
+- **Aplicação** = macro de verbos existentes (passo "segurar" fica ativo enquanto a tecla estiver pressionada).
+- Compilador: valida tipos de porta, nós/portas inexistentes, fluxo para nó de dados, uso antes de definir, ciclos de fluxo e de dados, eventos duplicados, permissões; gera IR com registradores, desvios e fontes (constante/registrador/parâmetro). Cache por grafo+revisão.
+- VM: orçamento de instruções, profundidade de eventos, trace opcional (F3), falha parcial sem derrubar o grafo, transações em `transferir`.
+- Ordem de parâmetros: passo da aplicação → verbo → poder → padrão do grafo → padrão do nó.
+
+### Como acrescentar um verbo novo (sem código)
+Crie um JSON `tipo: "grafo"` com nós do catálogo e referencie no poder (`verbos: [{id, nome, grafo}]`). Se faltar uma **operação**, isso é extensão do motor: implemente o nó em `power_vm.gd`, registre em `node_catalog.gd` e o teste `test_catalog_every_node_has_real_implementation` cobra a implementação.
+
+## Combate
+
+`CombatResolver` lê as chaves do RuleSet (`propriedade_integridade`, `propriedade_resistencia`, `dano.k_resistencia`, `derrota.limite`, `impulso_max`, `hitstop_mult`, `gravidade`). Derrota por entidade: `morrer`, `incapacitar` (imortal volta), `retorno` com condição genérica (`proximidade_tag`, `propriedade`). Projéteis: varredura segmento×cápsula/caixa/cilindro/chão por tick (sem atravessar a 800 m/s). Choque com muralhas e com explosões.
+
+## Geração procedural (cap. 28)
+
+`ProcRng` hierárquico → `PowerGenerator` (só verbos existentes) / `EntityGenerator` / `ArenaGenerator` → `EncounterGenerator` (orçamento de ameaça, fonte minhas/gerado/mistura, leis alternativas, validação e simulação IA×IA) → `EncounterRunner` (objetivo, ondas, resumo sem invenção). `GeneratedContent` converte qualquer gerado em itens normais da biblioteca.
+
+## Apresentação substituível (cap. 29)
+
+- `VisualRegistry.create_actor(e, corpo)`: hoje `ActorVisual` procedural; registre outro construtor para `corpo.modelo_tipo` (ex.: `glb` com Skeleton3D) sem tocar na simulação.
+- `ActorVisual` usa juntas com nomes do futuro esqueleto e expõe `get_socket()`.
+- `VfxRuntime` reage a `mass_added/mass_removed` e a eventos `fx` (impacto, explosao, revestir…); a forma escolhe o visual por `formas.<x>.visual`.
+- Interface em código (`Style`), sem arquivos binários; layout segue `docs/referencias/`.

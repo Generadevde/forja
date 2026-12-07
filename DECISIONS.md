@@ -1,0 +1,29 @@
+# FORJA — Registro de decisões
+
+Formato: decisão • motivo • reversível? (custo de reverter)
+
+1. **Godot 4.7.2 estável, GDScript tipado.** Mesma versão que o criador já usa nos outros projetos. Reversível dentro do 4.x.
+2. **Renderizador padrão: Mobile** (Vulkan, passe único, glow). Melhor relação custo/visual provável na Radeon 680M; Forward+ e Compatibility disponíveis por linha de comando. *Não medido no hardware real* — rodar `tools/benchmark.sh` e trocar se necessário (uma linha em `project.godot`).
+3. **Sem recursos exclusivos do Forward+** na base (SDFGI, névoa volumétrica, SSR). Mantém os três renderizadores funcionando.
+4. **Resolução base 1366×768** (tela real do criador), `canvas_items/expand`; 1280×720 e 1920×1080 seguem suportados.
+5. **JSON é a fonte de verdade do conteúdo do usuário**; `.tres` só para recursos internos. Nunca carregar `.tres/.res` importado (pode conter script).
+6. **IDs:** UUID v4 para conteúdo do usuário; `base:` legível para conteúdo base (estável entre versões).
+7. **Envelope com SHA-256 do texto exato**, escrita em `.tmp` → verificação → backup por cópia → `rename`. O principal nunca fica ausente no Linux.
+8. **Hash de pacote canônico** (passa por um ciclo JSON) para não acusar diferença entre `1` e `1.0`.
+9. **"Sem teto" ≠ infinito:** limite de segurança 1e15 e exibição em magnitude. Impulso físico tem teto próprio (regra física, não narrativa).
+10. **Um único relógio de simulação**; hitstop e câmera lenta do menu radial são escalas dele.
+11. **Projéteis não são corpos físicos**: massas com varredura analítica (CCD) no tick da simulação — determinístico na mesma máquina e sem atravessar alvos. Física de corpos rígidos fica para destroços (cosméticos).
+12. **Personagens usam CharacterBody3D só para colisão com o cenário**; posição/estado vivem em `EntityState`. Headless integra num plano (testes).
+13. **Verbos da Energia Vermelha são grafos JSON**, não código: condensar, projetar, revestir, moldar, sustentar, redirecionar, dissipar, detonar.
+14. **Controle em camadas:** botão direito = verbo ativo (pressionar/segurar/soltar); esquerdo = golpe ou verbo primário com massa na mão; Q = roda de verbos (câmera lenta opcional); 1–5 = aplicações; roda = intensidade.
+15. **IA por utilidade lendo `ia.papel` dos grafos** (carregar, ataque_distancia, fortalecer, defesa_area, explosao…), emitindo o mesmo `ControlIntent`. Adiantada da Fase 2 para a Fase 1 porque sem oponente a arena não diverte.
+16. **Partículas CPU** (`CPUParticles3D`) na Fase 1: idênticas nos três renderizadores, contagens baixas. GPU quando o editor de VFX exigir.
+17. **Teto de 6 luzes dinâmicas de efeito** (respeita o limite por malha do Mobile); o resto brilha por emissão/HDR.
+18. **Geração procedural produz as mesmas definições das Forjas** (sem motor paralelo). Seeds hierárquicas; regras em JSON ampliável.
+19. **Fonte "minhas criações" inclui os exemplos base** enquanto a biblioteca do usuário está vazia — assim o modo funciona desde o primeiro minuto.
+20. **Objetivos com inimigos imortais** contam "derrubados ao mesmo tempo"; retorno condicionado a artefato exige artefato destrutível (validado).
+21. **Derrota do jogador** só quando não há volta (fora de combate permanente ou retorno sem condição por >10 s). Herói imortal não perde — a dificuldade vira tempo.
+22. **Conteúdo base é somente leitura**; editar e salvar cria cópia sua com `copiado_de`.
+23. **"Testar agora" da Forja de Poderes usa cópia descartável** (o poder vai embutido no herói de teste, nada é salvo).
+24. **Visuais provisórios atrás de `VisualRegistry`** (cap. 29): troca futura por GLB+esqueleto, receitas de VFX e shaders sem mexer na simulação.
+25. **Lua/scripts de usuário adiados** (Fase 7, após auditoria). Primeiro uma linguagem de expressões própria compilada para a mesma IR.

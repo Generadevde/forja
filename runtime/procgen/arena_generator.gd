@@ -75,7 +75,7 @@ func generate(rng: ProcRng, opts: Dictionary = {}) -> Dictionary:
 	var lugar := str(rng.pick(lib.data.get("lugares", ["Lugar"])))
 	var nome := lib.fill(str(rng.pick(b.get("nomes", ["Arena de {lugar}"]))), {"lugar": lugar})
 	var arena := {
-		"seed": rng.seed_value, "bioma": bid, "rotulo_bioma": b.get("rotulo", bid), "nome": nome, "lugar": lugar,
+		"seed": rng.seed_value, "bioma": bid, "rotulo_bioma": b.get("rotulo", bid), "nome": nome, "lugar": lugar, "piso": str(b.get("piso", "natural")),
 		"raio": R, "centro_livre": center_free, "simetria": sym,
 		"cores": {"chao": b.chao, "chao2": b.get("chao2", b.chao), "rocha": b.rocha, "detalhe": b.detalhe, "grama": b.get("grama", "#557733"),
 			"ceu_topo": b.ceu_topo, "ceu_horizonte": b.ceu_horizonte, "neblina": b.neblina, "sol": b.sol},

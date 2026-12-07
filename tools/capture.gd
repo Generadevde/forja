@@ -1,0 +1,61 @@
+extends SceneTree
+## Capturas de tela automáticas (validação visual):
+##   xvfb-run godot --path . --rendering-method gl_compatibility --script res://tools/capture.gd -- <cena> <saida> <segundos...>
+## cena: menu | arena_lab | arena_batalha:<seed> | forja_personagem | forja_poderes
+
+var _scene := ""
+var _out := ""
+var _times: Array[float] = []
+var _t := 0.0
+var _started := false
+var _shot := 0
+
+
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args()
+	_scene = a[0] if a.size() > 0 else "menu"
+	_out = a[1] if a.size() > 1 else "tools/_saida/captura"
+	for i in range(2, a.size()):
+		_times.append(float(a[i]))
+	if _times.is_empty():
+		_times = [2.0]
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://" + _out.get_base_dir()))
+
+
+func _process(delta: float) -> bool:
+	if not _started:
+		_started = true
+		var forja = root.get_node("Forja")
+		var path := "res://scenes/main_menu.tscn"
+		if _scene == "arena_lab":
+			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.vilg_bronze"], "captura": true}
+			path = "res://scenes/arena.tscn"
+		elif _scene.begins_with("arena_batalha"):
+			var seed_value := int(_scene.split(":")[1]) if _scene.contains(":") else 77
+			var g := EncounterGenerator.new(forja.registry)
+			var r := g.generate(seed_value, {"modo": "batalha", "fonte": "mistura", "leis": false})
+			forja.nav = {"encontro": r.encontro, "captura": true}
+			path = "res://scenes/arena.tscn"
+		elif _scene == "arena_jogador":
+			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.vilg_bronze"]}
+			path = "res://scenes/arena.tscn"
+		elif _scene.begins_with("sobrevivencia") or _scene.begins_with("assistir"):
+			var g2 := EncounterGenerator.new(forja.registry)
+			var modo := "sobrevivencia" if _scene.begins_with("sobrevivencia") else "batalha"
+			var r2 := g2.generate(31337, {"modo": modo, "fonte": "mistura", "ondas": 5, "aliados": 1 if modo == "batalha" else 0})
+			forja.nav = {"encontro": r2.encontro, "assistir": true}
+			path = "res://scenes/arena.tscn"
+		elif _scene == "forja_personagem":
+			path = "res://scenes/forja_personagem.tscn"
+		elif _scene == "forja_poderes":
+			path = "res://scenes/forja_poderes.tscn"
+		change_scene_to_file(path)
+		return false
+	_t += delta
+	if _shot < _times.size() and _t >= _times[_shot]:
+		var img := root.get_viewport().get_texture().get_image()
+		var p := "res://%s_%d.png" % [_out, _shot]
+		img.save_png(ProjectSettings.globalize_path(p))
+		print("captura: ", ProjectSettings.globalize_path(p))
+		_shot += 1
+	return _shot >= _times.size()

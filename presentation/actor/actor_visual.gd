@@ -1,0 +1,419 @@
+class_name ActorVisual
+extends Node3D
+## Corpo low poly montado por peças a partir do "corpo" da definição (proporções e cores),
+## com animação procedural lida do estado da simulação (andar, correr, saltar, golpear,
+## canalizar, revestir, cair). Juntas usam os nomes do futuro esqueleto compartilhado.
+## Idle estável de propósito: só respiração, sem oscilar o quadril.
+
+var e: EntityState = null
+var corpo: Dictionary = {}
+var j: Dictionary = {}                 # juntas por nome
+var glow_mats: Array[StandardMaterial3D] = []
+var aura: CPUParticles3D = null
+var phase := 0.0
+var lie := 0.0
+var _t := 0.0
+var _yaw := 0.0
+var _prev := Vector3.ZERO
+var _spd_s := 0.0
+var _cape: Array[Node3D] = []
+var _body_root: Node3D
+var _emit_color := Color(1, 0.2, 0.3)
+var _form := "humanoide"
+var preview_mode := false              # usado nas Forjas (sem simulação)
+var preview_pose := "idle"
+
+
+func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
+	e = entity
+	corpo = p_corpo if not p_corpo.is_empty() else (entity.def.get("corpo", {}) if entity else {})
+	for c in get_children():
+		c.queue_free()
+	j.clear()
+	glow_mats.clear()
+	_cape.clear()
+	_form = str(corpo.get("forma", "humanoide"))
+	var cores: Dictionary = corpo.get("cores", {})
+	_emit_color = Color.html(str(cores.get("emissao", "#ff2238")))
+	if entity != null and entity.power() != null:
+		_emit_color = entity.power().color()
+	_body_root = Node3D.new()
+	_body_root.name = "pose"
+	add_child(_body_root)
+	match _form:
+		"armadura": _build_armor_stand(cores)
+		"boneco": _build_dummy(cores)
+		"artefato": _build_artifact(cores)
+		_: _build_humanoid(cores)
+	var s := float(corpo.get("altura", 1.8)) / 1.8
+	_body_root.scale = Vector3.ONE * s
+	if entity != null:
+		_prev = entity.position
+		_yaw = atan2(-entity.facing.x, -entity.facing.z)
+
+
+func _jn(name: String, parent: Node3D, pos: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.name = name
+	n.position = pos
+	parent.add_child(n)
+	j[name] = n
+	return n
+
+
+func _glow(c: Color, energy: float) -> StandardMaterial3D:
+	var m := Style.mat(c, 0.5, 0.0, energy)
+	glow_mats.append(m)
+	return m
+
+
+func _build_humanoid(cores: Dictionary) -> void:
+	var w := float(corpo.get("largura", 1.0))
+	var mus := float(corpo.get("musculatura", 0.5))
+	var arm_l := float(corpo.get("bracos", 1.0))
+	var leg_l := float(corpo.get("pernas", 1.0))
+	var head_s := float(corpo.get("cabeca", 1.0))
+	var sh_w := float(corpo.get("ombros", 1.0))
+	var hip_w := float(corpo.get("quadril", 1.0))
+	var tronco := float(corpo.get("tronco", 1.0))
+	var skin := Style.mat(Color.html(str(cores.get("pele", "#c4906c"))), 0.8)
+	var cloth := Style.mat(Color.html(str(cores.get("roupa", "#1b1820"))), 0.75)
+	var cloth2 := Style.mat(Color.html(str(cores.get("roupa2", "#34303b"))), 0.6, 0.25)
+	var detail_c := Color.html(str(cores.get("detalhe", "#d0152d")))
+	var detail := Style.mat(detail_c, 0.55, 0.2)
+	var hair := Style.mat(Color.html(str(cores.get("cabelo", "#121015"))), 0.9)
+	var glow := _glow(_emit_color, 1.2 * float(corpo.get("brilho", 1.0)))
+	var th := 1.0 + mus * 0.45
+	var hips := _jn("quadril", _body_root, Vector3(0, 0.98 * leg_l, 0))
+	hips.add_child(Style.mesh_node(Style.low_box(Vector3(0.34 * w * hip_w, 0.2, 0.21)), cloth))
+	hips.add_child(Style.mesh_node(Style.low_box(Vector3(0.37 * w * hip_w, 0.06, 0.23)), detail, Vector3(0, 0.08, 0)))
+	var spine := _jn("coluna", hips, Vector3(0, 0.1, 0))
+	spine.add_child(Style.mesh_node(Style.low_cyl(0.16 * w * th, 0.14 * w, 0.26, 6), cloth, Vector3(0, 0.12, 0), Vector3(0, PI / 6, 0), Vector3(1.0, 1, 0.7)))
+	spine.scale.y = tronco
+	var chest := _jn("peito", spine, Vector3(0, 0.24, 0))
+	chest.add_child(Style.mesh_node(Style.low_cyl(0.26 * w * th * sh_w, 0.18 * w * th, 0.36, 4), cloth, Vector3(0, 0.16, 0), Vector3(0, PI / 4, 0), Vector3(1.0, 1, 0.62)))
+	chest.add_child(Style.mesh_node(Style.low_cyl(0.2 * w * th, 0.15 * w, 0.2, 4), cloth2, Vector3(0, 0.22, -0.06), Vector3(0, PI / 4, 0), Vector3(1.0, 1, 0.5)))
+	# Veias de energia no peito (visual das referências).
+	chest.add_child(Style.mesh_node(Style.low_prism(Vector3(0.09, 0.14, 0.02)), glow, Vector3(0, 0.2, -0.16), Vector3(PI, 0, 0)))
+	chest.add_child(Style.mesh_node(Style.low_box(Vector3(0.015, 0.22, 0.015)), glow, Vector3(0.09 * w, 0.12, -0.15), Vector3(0, 0, 0.35)))
+	chest.add_child(Style.mesh_node(Style.low_box(Vector3(0.015, 0.22, 0.015)), glow, Vector3(-0.09 * w, 0.12, -0.15), Vector3(0, 0, -0.35)))
+	var neck := _jn("pescoco", chest, Vector3(0, 0.34, 0))
+	neck.add_child(Style.mesh_node(Style.low_cyl(0.055, 0.065, 0.1, 6), skin, Vector3(0, 0.03, 0)))
+	var head := _jn("cabeca", neck, Vector3(0, 0.08, 0))
+	head.scale = Vector3.ONE * head_s
+	head.add_child(Style.mesh_node(Style.low_sphere(0.125, 6, 4), skin, Vector3(0, 0.12, 0), Vector3.ZERO, Vector3(0.92, 1.12, 1.0)))
+	head.add_child(Style.mesh_node(Style.low_prism(Vector3(0.17, 0.09, 0.17)), skin, Vector3(0, 0.03, -0.015), Vector3(PI, 0, 0)))
+	var eye_m := _glow(_emit_color.lightened(0.3), 1.3)
+	head.add_child(Style.mesh_node(Style.low_box(Vector3(0.04, 0.014, 0.01)), eye_m, Vector3(0.045, 0.13, -0.118)))
+	head.add_child(Style.mesh_node(Style.low_box(Vector3(0.04, 0.014, 0.01)), eye_m, Vector3(-0.045, 0.13, -0.118)))
+	_build_hair(head, hair, str(corpo.get("cabelo", "curto")))
+	for side in [1.0, -1.0]:
+		var sfx := "_d" if side > 0 else "_e"
+		var sh := _jn("ombro" + sfx, chest, Vector3(0.25 * w * sh_w * side * (1.0 + mus * 0.15), 0.27, 0))
+		sh.add_child(Style.mesh_node(Style.low_sphere(0.085 * th, 6, 3), cloth, Vector3.ZERO))
+		if bool(corpo.get("ombreiras", false)):
+			sh.add_child(Style.mesh_node(Style.low_prism(Vector3(0.24, 0.12, 0.2), 0.5), cloth2, Vector3(0.03 * side, 0.07, 0), Vector3(0, 0, -0.35 * side)))
+		sh.add_child(Style.mesh_node(Style.low_cyl(0.07 * th, 0.06 * th, 0.3 * arm_l, 6), cloth, Vector3(0, -0.15 * arm_l, 0)))
+		var el := _jn("cotovelo" + sfx, sh, Vector3(0, -0.3 * arm_l, 0))
+		el.add_child(Style.mesh_node(Style.low_cyl(0.06 * th, 0.05 * th, 0.27 * arm_l, 6), cloth2, Vector3(0, -0.135 * arm_l, 0)))
+		el.add_child(Style.mesh_node(Style.low_box(Vector3(0.012, 0.2 * arm_l, 0.012)), glow, Vector3(0.0, -0.13 * arm_l, -0.055 * th)))
+		var hand := _jn("mao" + sfx, el, Vector3(0, -0.29 * arm_l, 0))
+		hand.add_child(Style.mesh_node(Style.low_box(Vector3(0.085, 0.1, 0.075)), cloth2, Vector3(0, -0.04, 0)))
+	for side in [1.0, -1.0]:
+		var sfx := "_d" if side > 0 else "_e"
+		var hip := _jn("coxa" + sfx, hips, Vector3(0.105 * w * hip_w * side, -0.06, 0))
+		hip.add_child(Style.mesh_node(Style.low_cyl(0.09 * th, 0.07 * th, 0.44 * leg_l, 6), cloth, Vector3(0, -0.22 * leg_l, 0)))
+		var knee := _jn("joelho" + sfx, hip, Vector3(0, -0.44 * leg_l, 0))
+		knee.add_child(Style.mesh_node(Style.low_cyl(0.07 * th, 0.058 * th, 0.42 * leg_l, 6), cloth2, Vector3(0, -0.21 * leg_l, 0)))
+		knee.add_child(Style.mesh_node(Style.low_prism(Vector3(0.1, 0.1, 0.06)), detail, Vector3(0, -0.02, -0.06)))
+		var foot := _jn("pe" + sfx, knee, Vector3(0, -0.43 * leg_l, 0))
+		foot.add_child(Style.mesh_node(Style.low_box(Vector3(0.11, 0.08, 0.24)), cloth2, Vector3(0, -0.01, -0.05)))
+	if bool(corpo.get("capa", false)):
+		var cape_mat := Style.mat(detail_c.darkened(0.15), 0.8)
+		cape_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var parent: Node3D = _jn("capa", chest, Vector3(0, 0.3, 0.13))
+		for i in 4:
+			var seg := _jn("capa_%d" % i, parent, Vector3(0, 0, 0) if i == 0 else Vector3(0, -0.3, 0))
+			var wd := (0.48 + i * 0.07) * w
+			seg.add_child(Style.mesh_node(Style.low_box(Vector3(wd, 0.31, 0.025)), cape_mat, Vector3(0, -0.15, 0)))
+			if i == 3:
+				for k in 3:
+					seg.add_child(Style.mesh_node(Style.low_prism(Vector3(wd / 3.0, 0.16, 0.025), 0.5), cape_mat, Vector3((k - 1) * wd / 3.0, -0.38, 0), Vector3(PI, 0, 0)))
+			_cape.append(seg)
+			parent = seg
+	_build_aura()
+
+
+func _build_hair(head: Node3D, hair: Material, style: String) -> void:
+	match style:
+		"raspado":
+			head.add_child(Style.mesh_node(Style.low_sphere(0.128, 6, 3), hair, Vector3(0, 0.15, 0.01), Vector3.ZERO, Vector3(0.94, 0.8, 1.0)))
+		"longo":
+			head.add_child(Style.mesh_node(Style.low_sphere(0.135, 6, 3), hair, Vector3(0, 0.17, 0.015), Vector3.ZERO, Vector3(1.0, 0.85, 1.05)))
+			head.add_child(Style.mesh_node(Style.low_box(Vector3(0.24, 0.3, 0.06)), hair, Vector3(0, 0.02, 0.1), Vector3(0.12, 0, 0)))
+		"coque":
+			head.add_child(Style.mesh_node(Style.low_sphere(0.132, 6, 3), hair, Vector3(0, 0.17, 0.012), Vector3.ZERO, Vector3(0.97, 0.82, 1.03)))
+			head.add_child(Style.mesh_node(Style.low_sphere(0.06, 5, 3), hair, Vector3(0, 0.27, 0.08)))
+		"espetado":
+			head.add_child(Style.mesh_node(Style.low_sphere(0.13, 6, 3), hair, Vector3(0, 0.17, 0.012), Vector3.ZERO, Vector3(0.96, 0.82, 1.03)))
+			for i in 7:
+				var a := -0.9 + i * 0.3
+				head.add_child(Style.mesh_node(Style.low_cyl(0.0, 0.05, 0.16, 4), hair, Vector3(sin(a) * 0.08, 0.25 + cos(a * 1.3) * 0.02, 0.05 + absf(a) * 0.02), Vector3(0.7 + absf(a) * 0.2, 0, -a * 0.8)))
+		"nenhum":
+			pass
+		_:
+			head.add_child(Style.mesh_node(Style.low_sphere(0.131, 6, 3), hair, Vector3(0, 0.165, 0.012), Vector3.ZERO, Vector3(0.96, 0.8, 1.03)))
+
+
+func _build_aura() -> void:
+	aura = CPUParticles3D.new()
+	aura.amount = 48
+	aura.lifetime = 0.9
+	aura.local_coords = true
+	aura.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	aura.emission_box_extents = Vector3(0.35, 0.85, 0.22)
+	aura.position = Vector3(0, 1.0, 0)
+	aura.direction = Vector3(0, 1, 0)
+	aura.spread = 25.0
+	aura.gravity = Vector3(0, 2.5, 0)
+	aura.initial_velocity_min = 0.4
+	aura.initial_velocity_max = 1.4
+	aura.scale_amount_min = 0.06
+	aura.scale_amount_max = 0.16
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	q.material = Style.particle_mat(_emit_color, 2.0)
+	aura.mesh = q
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.2))
+	curve.add_point(Vector2(0.3, 1.0))
+	curve.add_point(Vector2(1, 0.0))
+	aura.scale_amount_curve = curve
+	aura.emitting = false
+	_body_root.add_child(aura)
+
+
+func _build_armor_stand(cores: Dictionary) -> void:
+	var metal := Style.mat(Color.html(str(cores.get("roupa", "#b07a3a"))), 0.35, 0.8)
+	var trim := Style.mat(Color.html(str(cores.get("detalhe", "#ffd27a"))), 0.3, 0.9)
+	var glow := _glow(Color.html(str(cores.get("emissao", "#ffb347"))), 2.0)
+	var wood := Style.mat(Color("#4a3322"), 0.9)
+	_body_root.add_child(Style.mesh_node(Style.low_cyl(0.32, 0.38, 0.1, 6), wood, Vector3(0, 0.05, 0)))
+	_body_root.add_child(Style.mesh_node(Style.low_cyl(0.04, 0.04, 1.1, 5), wood, Vector3(0, 0.6, 0)))
+	var torso := _jn("peito", _body_root, Vector3(0, 1.1, 0))
+	torso.add_child(Style.mesh_node(Style.low_cyl(0.3, 0.22, 0.5, 4), metal, Vector3.ZERO, Vector3(0, PI / 4, 0), Vector3(1, 1, 0.65)))
+	torso.add_child(Style.mesh_node(Style.low_prism(Vector3(0.12, 0.16, 0.03)), glow, Vector3(0, 0.05, -0.17), Vector3(PI, 0, 0)))
+	for side in [1.0, -1.0]:
+		torso.add_child(Style.mesh_node(Style.low_prism(Vector3(0.26, 0.14, 0.22), 0.5), trim, Vector3(0.3 * side, 0.22, 0), Vector3(0, 0, -0.4 * side)))
+	var helm := _jn("cabeca", _body_root, Vector3(0, 1.55, 0))
+	helm.add_child(Style.mesh_node(Style.low_sphere(0.15, 6, 4), metal, Vector3.ZERO, Vector3.ZERO, Vector3(1, 1.15, 1.05)))
+	helm.add_child(Style.mesh_node(Style.low_cyl(0.0, 0.04, 0.22, 4), trim, Vector3(0, 0.2, 0.02)))
+	helm.add_child(Style.mesh_node(Style.low_box(Vector3(0.18, 0.025, 0.01)), glow, Vector3(0, 0.01, -0.15)))
+	_build_aura()
+
+
+func _build_dummy(cores: Dictionary) -> void:
+	var straw := Style.mat(Color.html(str(cores.get("roupa", "#d8cbb0"))), 0.95)
+	var red := Style.mat(Color.html(str(cores.get("roupa2", "#aa3333"))), 0.8)
+	var wood := Style.mat(Color("#5a3e28"), 0.9)
+	_body_root.add_child(Style.mesh_node(Style.low_cyl(0.06, 0.06, 1.0, 5), wood, Vector3(0, 0.5, 0)))
+	var torso := _jn("peito", _body_root, Vector3(0, 1.15, 0))
+	torso.add_child(Style.mesh_node(Style.low_cyl(0.22, 0.26, 0.6, 7), straw))
+	torso.add_child(Style.mesh_node(Style.low_cyl(0.12, 0.12, 0.02, 7), red, Vector3(0, 0.05, -0.24), Vector3(PI / 2, 0, 0)))
+	torso.add_child(Style.mesh_node(Style.low_cyl(0.05, 0.05, 1.0, 5), wood, Vector3(0, 0.18, 0), Vector3(0, 0, PI / 2)))
+	var head := _jn("cabeca", _body_root, Vector3(0, 1.6, 0))
+	head.add_child(Style.mesh_node(Style.low_sphere(0.15, 6, 4), straw))
+	_build_aura()
+
+
+func _build_artifact(cores: Dictionary) -> void:
+	var c := Color.html(str(cores.get("emissao", "#ffd27a")))
+	var stone := Style.mat(Color.html(str(cores.get("roupa", "#2a2630"))), 0.8)
+	_body_root.add_child(Style.mesh_node(Style.low_cyl(0.45, 0.6, 0.35, 6), stone, Vector3(0, 0.17, 0)))
+	var core := _jn("peito", _body_root, Vector3(0, 1.1, 0))
+	core.add_child(Style.mesh_node(Style.low_sphere(0.28, 5, 3), _glow(c, 3.0), Vector3.ZERO, Vector3.ZERO, Vector3(0.8, 1.3, 0.8)))
+	for i in 2:
+		var ring := Style.mesh_node(Style.low_cyl(0.55 + i * 0.12, 0.55 + i * 0.12, 0.03, 10), _glow(c.lightened(0.2), 1.5), Vector3.ZERO, Vector3(0.4 + i, i * 1.2, 0))
+		core.add_child(ring)
+	var light := OmniLight3D.new()
+	light.light_color = c
+	light.light_energy = 1.5
+	light.omni_range = 5.0
+	core.add_child(light)
+	_build_aura()
+
+
+## Junta nomeada (mesmos nomes do futuro esqueleto) para anexar efeitos/armas.
+func get_socket(name: String) -> Node3D:
+	var map := {"mao_d": "mao_d", "mao_e": "mao_e", "peito": "peito", "cabeca": "cabeca"}
+	return j.get(map.get(name, name), self)
+
+
+# ------------------------------------------------------------------ animação
+
+func _process(delta: float) -> void:
+	_t += delta
+	if e == null:
+		_animate_preview(delta)
+		return
+	var pos := e.position
+	global_position = pos
+	var target_yaw := atan2(-e.facing.x, -e.facing.z)
+	_yaw = lerp_angle(_yaw, target_yaw, clampf(delta * 18.0, 0.0, 1.0))
+	rotation.y = _yaw
+	var hv := Vector3(e.velocity.x, 0, e.velocity.z)
+	var vmax := maxf(e.props.num("velocidade", 6.0), 0.1)
+	_spd_s = lerpf(_spd_s, hv.length() / vmax, clampf(delta * 10.0, 0.0, 1.0))
+	phase += hv.length() * delta / (0.95 * float(corpo.get("altura", 1.8)) / 1.8) * PI * 0.55
+	_prev = pos
+	# Brilho e aura acompanham o revestimento / canal.
+	var coat := e.props.num("revestimento") if e.props.has("revestimento") else 0.0
+	var pw := e.power()
+	var channel := pw != null and not pw.channel.is_empty()
+	var g := 1.0 + coat / 40.0 + (0.8 if channel else 0.0)
+	if e.state == "morto":
+		g = 0.1
+	for m in glow_mats:
+		m.emission_energy_multiplier = lerpf(m.emission_energy_multiplier, g, clampf(delta * 6.0, 0.0, 1.0))
+	if aura:
+		aura.emitting = coat > 2.0 or (channel and pw.active_verb == "revestir")
+	match _form:
+		"humanoide":
+			_animate_humanoid(delta)
+		"artefato":
+			if j.has("peito"):
+				j.peito.rotation.y += delta * 1.4
+				j.peito.position.y = 1.1 + sin(_t * 2.0) * 0.08
+				visible = e.state != "morto"
+		_:
+			var down := e.state == "morto"
+			_body_root.rotation.z = lerpf(_body_root.rotation.z, 1.4 if down else (sin(_t * 30.0) * 0.06 * e.hurt_timer * 4.0), clampf(delta * 6.0, 0.0, 1.0))
+
+
+func _rx(name: String, v: float, k: float, delta: float) -> void:
+	if j.has(name):
+		j[name].rotation.x = lerpf(j[name].rotation.x, v, clampf(delta * k, 0.0, 1.0))
+
+
+func _rz(name: String, v: float, k: float, delta: float) -> void:
+	if j.has(name):
+		j[name].rotation.z = lerpf(j[name].rotation.z, v, clampf(delta * k, 0.0, 1.0))
+
+
+func _ry(name: String, v: float, k: float, delta: float) -> void:
+	if j.has(name):
+		j[name].rotation.y = lerpf(j[name].rotation.y, v, clampf(delta * k, 0.0, 1.0))
+
+
+func _animate_humanoid(delta: float) -> void:
+	var down := not e.is_active()
+	lie = lerpf(lie, 1.0 if down else 0.0, clampf(delta * (5.0 if down else 3.0), 0.0, 1.0))
+	_body_root.rotation.x = lie * 1.45
+	_body_root.position = Vector3(0, lie * 0.22, lie * 0.55)
+	var spd := clampf(_spd_s, 0.0, 1.8)
+	var sw := sin(phase)
+	var air := not e.on_ground and e.position.y > 0.05
+	var k := 14.0
+	# Pernas
+	var thigh := sw * 0.75 * minf(spd, 1.4)
+	var thigh_l := -thigh
+	var knee_r := -maxf(0.0, -sin(phase + 0.6)) * 1.1 * minf(spd, 1.4)
+	var knee_l := -maxf(0.0, sin(phase + 0.6)) * 1.1 * minf(spd, 1.4)
+	if air:
+		thigh = 0.55
+		thigh_l = 0.2
+		knee_r = -0.9
+		knee_l = -0.5
+	# Tronco
+	var lean := -0.12 * minf(spd, 1.6) - (0.25 if e.dash_timer > 0.0 else 0.0)
+	lean += e.hurt_timer * 1.2
+	var breathe := sin(_t * 2.1) * 0.012 if spd < 0.1 else 0.0
+	# Braços
+	var arm_r := -sw * 0.55 * minf(spd, 1.4)
+	var arm_l := sw * 0.55 * minf(spd, 1.4)
+	var el_r := -0.25 - 0.4 * minf(spd, 1.0)
+	var el_l := -0.25 - 0.4 * minf(spd, 1.0)
+	var twist := 0.0
+	var arm_r_z := 0.08
+	var arm_l_z := -0.08
+	var pw := e.power()
+	var holding := pw != null and pw.held_mass != null and not pw.held_mass.removed
+	var channel := pw != null and not pw.channel.is_empty()
+	if holding or (channel and pw.active_verb != "revestir"):
+		arm_r = 1.35
+		el_r = -0.2
+		arm_l = 0.6
+		el_l = -1.2
+		twist = -0.25
+	elif channel and pw.active_verb == "revestir":
+		arm_r = 0.35
+		arm_l = 0.35
+		el_r = -1.9
+		el_l = -1.9
+		arm_r_z = 0.35
+		arm_l_z = -0.35
+		lean -= 0.1
+	# Golpes (combo: direto, cruzado, chute)
+	if e.strike_timer > 0.0:
+		var p := 1.0 - e.strike_timer / CombatResolver.STRIKE_TIME
+		var ext := clampf((p - 0.12) / 0.2, 0.0, 1.0) * (1.0 - clampf((p - 0.55) / 0.45, 0.0, 1.0))
+		var wind := clampf(p / 0.15, 0.0, 1.0) * (1.0 - ext)
+		match e.strike_combo:
+			0:
+				arm_r = lerpf(0.4, 1.6, ext) - wind * 0.4
+				el_r = lerpf(-1.7, -0.05, ext)
+				twist = lerpf(0.25, -0.45, ext)
+			1:
+				arm_l = lerpf(0.4, 1.6, ext) - wind * 0.4
+				el_l = lerpf(-1.7, -0.05, ext)
+				twist = lerpf(-0.25, 0.45, ext)
+			2:
+				thigh = lerpf(-0.3, 1.5, ext)
+				knee_r = lerpf(-1.4, -0.05, ext)
+				lean += 0.25 * ext
+				arm_r = -0.4
+				arm_l = 0.5
+	_rx("coxa_d", thigh, k, delta)
+	_rx("coxa_e", thigh_l, k, delta)
+	_rx("joelho_d", knee_r, k, delta)
+	_rx("joelho_e", knee_l, k, delta)
+	_rx("coluna", lean, 10.0, delta)
+	_ry("coluna", twist, 12.0, delta)
+	_rx("ombro_d", arm_r, 16.0, delta)
+	_rx("ombro_e", arm_l, 16.0, delta)
+	_rz("ombro_d", arm_r_z, 10.0, delta)
+	_rz("ombro_e", arm_l_z, 10.0, delta)
+	_rx("cotovelo_d", el_r, 16.0, delta)
+	_rx("cotovelo_e", el_l, 16.0, delta)
+	if j.has("peito"):
+		j.peito.scale = Vector3(1.0, 1.0 + breathe, 1.0 + breathe)
+	if j.has("quadril"):
+		j.quadril.position.y = 0.98 * float(corpo.get("pernas", 1.0)) - absf(sin(phase)) * 0.03 * minf(spd, 1.4)
+	# Capa: balança com a velocidade e o vento.
+	for i in _cape.size():
+		var a := 0.12 + minf(spd, 1.6) * (0.45 + i * 0.12) + sin(_t * 3.0 + i) * 0.05 + (0.6 if air else 0.0)
+		# Rotação negativa em X leva a ponta da capa para trás (+Z local).
+		_cape[i].rotation.x = lerpf(_cape[i].rotation.x, -(a if i == 0 else a * 0.35), clampf(delta * 6.0, 0.0, 1.0))
+
+
+## Pose de vitrine nas Forjas (sem simulação).
+func _animate_preview(delta: float) -> void:
+	var breathe := sin(_t * 2.0) * 0.015
+	if j.has("peito"):
+		j.peito.scale = Vector3(1, 1.0 + breathe, 1.0 + breathe)
+	match preview_pose:
+		"acao":
+			_rx("ombro_d", 1.35, 8.0, delta)
+			_rx("cotovelo_d", -0.15, 8.0, delta)
+			_rx("ombro_e", 0.6, 8.0, delta)
+			_rx("cotovelo_e", -1.3, 8.0, delta)
+			_rx("coxa_d", 0.35, 8.0, delta)
+			_rx("coxa_e", -0.25, 8.0, delta)
+			_rx("joelho_d", -0.4, 8.0, delta)
+		_:
+			_rz("ombro_d", 0.12, 8.0, delta)
+			_rz("ombro_e", -0.12, 8.0, delta)
+			_rx("cotovelo_d", -0.15, 8.0, delta)
+			_rx("cotovelo_e", -0.15, 8.0, delta)
+	for i in _cape.size():
+		_cape[i].rotation.x = -(0.12 if i == 0 else 0.04) - sin(_t * 1.6 + i) * 0.03

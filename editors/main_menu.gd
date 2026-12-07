@@ -1,0 +1,731 @@
+extends Node3D
+## Tela inicial: JOGAR (experiências prontas, geradas por seed) separado de CRIAR (Forjas).
+## Começar a brincar em menos de um minuto: "Batalha épica" e "Laboratório" já vêm prontos.
+
+const ARENA := "res://scenes/arena.tscn"
+
+var ui: Control
+var right: PanelContainer
+var right_box: VBoxContainer
+var preview_actor: ActorVisual
+var _cam: Camera3D
+var _t := 0.0
+var _section := "jogar"
+var _mode := "batalha"
+var _opts := {"fonte": "mistura", "escala": "super", "dificuldade": "justa", "leis": false, "aliados": 0, "heroi_id": "", "ondas": 10}
+var _seed_text := ""
+var _preview: Dictionary = {}
+var _preview_box: VBoxContainer
+var _gen: EncounterGenerator
+
+
+func _ready() -> void:
+	_gen = EncounterGenerator.new(Forja.registry)
+	_seed_text = str(randi() % 1000000)
+	var last: Dictionary = Forja.session.get("jogar_opcoes", {})
+	_opts.merge(last, true)
+	_build_stage()
+	_build_ui()
+	_show_section("inicio")
+
+
+# ------------------------------------------------------------------ palco 3D
+
+func _build_stage() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#120d14")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#5a3a5e")
+	env.ambient_light_energy = 0.6
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.9
+	env.glow_bloom = 0.08
+	env.fog_enabled = true
+	env.fog_light_color = Color("#2a1420")
+	env.fog_density = 0.03
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-35, 40, 0)
+	key.light_color = Color("#ffd9c4")
+	key.light_energy = 0.8
+	key.shadow_enabled = true
+	add_child(key)
+	var red := OmniLight3D.new()
+	red.light_color = Color("#ff2238")
+	red.light_energy = 1.3
+	red.omni_range = 5.0
+	red.position = Vector3(0, 0.5, 1.6)
+	add_child(red)
+	var rim := OmniLight3D.new()
+	rim.light_color = Color("#7a4dff")
+	rim.light_energy = 2.0
+	rim.omni_range = 9.0
+	rim.position = Vector3(-2.5, 3.0, -2.0)
+	add_child(rim)
+	var stone := Style.mat(Color("#2b2630"), 0.85)
+	var glow := Style.glow_mat(Color("#ff2238"), 3.0)
+	add_child(Style.mesh_node(Style.low_cyl(1.7, 1.9, 0.35, 10), stone, Vector3(0, 0.17, 0)))
+	add_child(Style.mesh_node(Style.low_cyl(2.3, 2.5, 0.18, 12), stone, Vector3(0, 0.09, 0)))
+	var tor := TorusMesh.new()
+	tor.inner_radius = 1.38
+	tor.outer_radius = 1.46
+	tor.rings = 32
+	tor.ring_segments = 4
+	add_child(Style.mesh_node(tor, glow, Vector3(0, 0.36, 0)))
+	for i in 8:
+		var a := i * TAU / 8.0
+		add_child(Style.mesh_node(Style.low_box(Vector3(0.5, 0.06, 0.12)), glow, Vector3(cos(a) * 2.05, 0.19, sin(a) * 2.05), Vector3(0, -a, 0)))
+	for i in 3:
+		var hr := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 1.25 + i * 0.05
+		tm.outer_radius = 1.3 + i * 0.05
+		tm.rings = 24
+		tm.ring_segments = 3
+		hr.mesh = tm
+		hr.material_override = Style.glow_mat(Color("#ff3048"), 2.0, 0.55)
+		hr.position = Vector3(0, 2.7 + i * 0.12, 0)
+		hr.name = "anel_%d" % i
+		add_child(hr)
+	var floor_m := Style.mat(Color("#1a161d"), 0.9)
+	add_child(Style.mesh_node(Style.low_cyl(14, 14, 0.1, 16), floor_m, Vector3(0, -0.05, 0)))
+	var crystal := Style.mat(Color("#c01830"), 0.3, 0.0, 1.2)
+	for i in 7:
+		var a := i * 0.9 + 0.4
+		add_child(Style.mesh_node(Style.low_cyl(0.0, 0.25 + (i % 3) * 0.1, 1.2 + (i % 2) * 0.8, 5), crystal, Vector3(cos(a) * (4.0 + i % 3), 0.5, sin(a) * (4.0 + i % 3) - 2.0), Vector3(0.1 * (i % 3), 0, -0.15)))
+	preview_actor = ActorVisual.new()
+	add_child(preview_actor)
+	var hero_id := str(Forja.session.get("heroi_vitrine", "base:entidade.jhon_black"))
+	var hd := Forja.registry.get_def(hero_id)
+	if hd.is_empty():
+		hd = Forja.registry.get_def("base:entidade.jhon_black")
+	preview_actor.build(null, hd.get("corpo", {}))
+	preview_actor.preview_pose = "idle"
+	preview_actor.position = Vector3(0, 0.36, 0)
+	preview_actor.aura.emitting = false
+	_cam = Camera3D.new()
+	_cam.fov = 45
+	add_child(_cam)
+	_cam.position = Vector3(0.42, 1.75, 6.6)
+	_cam.look_at(Vector3(0.42, 1.3, 0))
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if preview_actor:
+		preview_actor.rotation.y = PI + sin(_t * 0.3) * 0.45 - 0.15
+	for i in 3:
+		var r := get_node_or_null("anel_%d" % i)
+		if r:
+			r.rotation = Vector3(sin(_t * 0.7 + i) * 0.08, _t * (0.4 + i * 0.2), cos(_t * 0.5 + i) * 0.08)
+
+
+# ------------------------------------------------------------------ interface
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	ui = Control.new()
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.theme = Style.theme()
+	layer.add_child(ui)
+	# --- barra superior (referência 01)
+	var top := Panel.new()
+	top.add_theme_stylebox_override("panel", Style.box(Color("#0f0c12f0"), Color("#3a1620"), 1, 0, 0))
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_bottom = 66
+	ui.add_child(top)
+	var bar := HBoxContainer.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bar.offset_left = 22
+	bar.offset_right = -18
+	bar.add_theme_constant_override("separation", 10)
+	top.add_child(bar)
+	bar.add_child(GlyphIcon.make("cristal", Style.ACCENT, 46))
+	var logo := VBoxContainer.new()
+	logo.add_theme_constant_override("separation", -6)
+	logo.alignment = BoxContainer.ALIGNMENT_CENTER
+	var lt := Style.title("FORJA", 32)
+	lt.add_theme_color_override("font_color", Color("#f3e9f6"))
+	logo.add_child(lt)
+	logo.add_child(Style.label("Simulador de Universos", 13, Style.TEXT_DIM))
+	bar.add_child(logo)
+	var sp := Control.new()
+	sp.custom_minimum_size.x = 60
+	bar.add_child(sp)
+	_nav_buttons.clear()
+	for item in [["inicio", "Início"], ["jogar", "Jogar"], ["criar", "Criar"], ["testes", "Testes"], ["biblioteca", "Biblioteca"]]:
+		var b := Style.button(item[1], _show_section.bind(item[0]), 42)
+		b.custom_minimum_size.x = 118
+		b.add_theme_font_size_override("font_size", 17)
+		_nav_buttons[item[0]] = b
+		bar.add_child(b)
+	var fill := Control.new()
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(fill)
+	var help := Style.button("?", _show_help, 40)
+	help.custom_minimum_size.x = 42
+	help.tooltip_text = "Como jogar"
+	bar.add_child(help)
+	var cfg := Style.button("⚙", _show_section.bind("config"), 40)
+	cfg.custom_minimum_size.x = 42
+	cfg.tooltip_text = "Configurações"
+	bar.add_child(cfg)
+	var quit := Style.button("⏻", func(): get_tree().quit(), 40)
+	quit.custom_minimum_size.x = 42
+	quit.tooltip_text = "Sair"
+	quit.add_theme_color_override("font_color", Style.ACCENT_2)
+	bar.add_child(quit)
+	# --- cartões à esquerda
+	var left := VBoxContainer.new()
+	left.position = Vector2(22, 88)
+	left.add_theme_constant_override("separation", 10)
+	ui.add_child(left)
+	_cards.clear()
+	for c in [["personagens", "pessoa", "Personagens", "Crie heróis, vilões e criaturas"], ["poderes", "chama", "Poderes", "Crie e edite habilidades e fenômenos"],
+			["mundos", "montanha", "Mundos", "Mapas, cidades e dimensões — Fase 4"], ["batalhas", "espadas", "Batalhas", "Confrontos gerados e sobrevivência"],
+			["biblioteca", "livro", "Biblioteca", "Salve, organize e reutilize criações"], ["config", "engrenagem", "Configurações", "Ajustes, desempenho e acessibilidade"]]:
+		var card := _card(c[1], c[2], c[3])
+		card.pressed.connect(_on_card.bind(c[0]))
+		card.disabled = c[0] == "mundos"
+		_cards[c[0]] = card
+		left.add_child(card)
+	# --- painel direito
+	right = Style.panel(16)
+	right.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	right.offset_left = -486
+	right.offset_right = -22
+	right.offset_top = 88
+	right.offset_bottom = -50
+	ui.add_child(right)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(scroll)
+	right_box = VBoxContainer.new()
+	right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(right_box)
+	# --- barra de status inferior
+	var status := Panel.new()
+	status.add_theme_stylebox_override("panel", Style.box(Color("#0f0c12f0"), Color("#2a2030"), 1, 0, 0))
+	status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	status.offset_top = -38
+	ui.add_child(status)
+	var sl := Style.label("   FORJA v%s (Hobby)" % Forja.VERSION, 14, Style.TEXT)
+	sl.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	sl.offset_left = 16
+	sl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status.add_child(sl)
+	var mem := OS.get_memory_info()
+	var ram := float(mem.get("physical", 0)) / 1073741824.0
+	var gpu := RenderingServer.get_video_adapter_name()
+	var sr := Style.label("Godot %s   •   %s   •   RAM: %.0f GB   •   GPU: %s   " % [Engine.get_version_info().string.split("-")[0], OS.get_distribution_name() if not OS.get_distribution_name().is_empty() else OS.get_name(), ram, gpu if not gpu.is_empty() else "?"], 13, Style.TEXT_DIM)
+	sr.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	sr.offset_left = -760
+	sr.offset_right = -16
+	sr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	sr.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status.add_child(sr)
+	if not Forja.registry.load_errors.is_empty() or not Forja.registry.load_notes.is_empty():
+		var warn := Style.label("⚠ Biblioteca: %d avisos (veja Biblioteca)" % (Forja.registry.load_errors.size() + Forja.registry.load_notes.size()), 13, Style.WARN)
+		warn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		warn.offset_top = -32
+		status.add_child(warn)
+
+
+var _nav_buttons := {}
+var _cards := {}
+
+
+func _card(icon: String, title: String, sub: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(380, 78)
+	b.add_theme_stylebox_override("normal", Style.box(Color("#1a1620e8"), Color("#3a3240"), 1, 10, 10))
+	b.add_theme_stylebox_override("hover", Style.box(Color("#241c28f0"), Style.ACCENT, 1, 10, 10))
+	b.add_theme_stylebox_override("pressed", Style.box(Color("#4a1220f0"), Style.ACCENT_2, 2, 10, 10))
+	b.add_theme_stylebox_override("disabled", Style.box(Color("#15121af0"), Color("#2a2530"), 1, 10, 10))
+	var h := HBoxContainer.new()
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 18
+	h.add_theme_constant_override("separation", 18)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	var ic := GlyphIcon.make(icon, Style.ACCENT_2, 46)
+	h.add_child(ic)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t := Style.title(title, 24)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(t)
+	var st := Style.label(sub, 14, Style.TEXT_DIM)
+	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(st)
+	h.add_child(v)
+	return b
+
+
+func _big_button(t: String, sub: String, cb: Callable) -> Button:
+	var b := Style.button("", cb, 64)
+	b.text = "%s\n%s" % [t, sub]
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_size_override("font_size", 16)
+	return b
+
+
+func _on_card(id: String) -> void:
+	match id:
+		"personagens": Forja.goto("res://scenes/forja_personagem.tscn")
+		"poderes": Forja.goto("res://scenes/forja_poderes.tscn")
+		"batalhas": _show_section("jogar")
+		"biblioteca": _show_section("biblioteca")
+		"config": _show_section("config")
+
+
+func _show_help() -> void:
+	_clear_right()
+	right_box.add_child(Style.title("Como jogar", 26))
+	for l in ["JOGAR: escolha Batalha épica ou Sobrevivência. Tudo é gerado pela seed e validado antes de começar.",
+			"CRIAR: monte personagens e poderes. Tudo fica em user://forja e aparece no Jogar.",
+			"Na arena: WASD move, mouse mira, botão esquerdo golpeia ou lança a massa da mão, botão direito usa o verbo ativo.",
+			"Segure Q para a roda de verbos. Teclas 1–5 são aplicações favoritas. Roda do mouse muda a intensidade.",
+			"F1 mostra todos os controles dentro da arena. F3 mostra o trace do poder."]:
+		var lb := Style.label("• " + l, 14)
+		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		right_box.add_child(lb)
+
+
+func _clear_right() -> void:
+	for c in right_box.get_children():
+		c.queue_free()
+
+
+func _show_section(s: String) -> void:
+	_section = s
+	_clear_right()
+	for k in _nav_buttons:
+		var b: Button = _nav_buttons[k]
+		if k == s:
+			b.add_theme_stylebox_override("normal", Style.box(Style.ACCENT_DIM, Style.ACCENT, 2, 8, 10))
+		else:
+			b.remove_theme_stylebox_override("normal")
+	match s:
+		"inicio": _build_home()
+		"jogar": _build_play()
+		"testes":
+			_mode = "laboratorio"
+			_build_play()
+		"criar": _build_create()
+		"biblioteca": _build_library()
+		"config": _build_config()
+
+
+# ------------------------------------------------------------------ INÍCIO
+
+func _build_home() -> void:
+	var reg := Forja.registry
+	var n_ent := 0
+	for d in reg.list("entidade"):
+		if not "objeto" in d.get("tags", []) and not "alvo" in d.get("tags", []):
+			n_ent += 1
+	var head := HBoxContainer.new()
+	head.add_child(GlyphIcon.make("livro", Style.TEXT, 26))
+	head.add_child(Style.title("Projeto Atual", 22))
+	right_box.add_child(head)
+	var card := HBoxContainer.new()
+	card.add_theme_constant_override("separation", 14)
+	var thumb := ColorRect.new()
+	thumb.color = Color("#4f93dc")
+	thumb.custom_minimum_size = Vector2(170, 104)
+	var mtn := GlyphIcon.make("montanha", Color("#5d7a3e"), 96)
+	mtn.position = Vector2(36, 8)
+	thumb.add_child(mtn)
+	card.add_child(thumb)
+	var info := VBoxContainer.new()
+	var uni := reg.get_raw("base:universo.exemplos")
+	info.add_child(Style.title(str(uni.get("nome", "Universo")), 20))
+	info.add_child(Style.label("%d personagens" % n_ent, 14))
+	info.add_child(Style.label("%d poderes" % reg.list("poder").size(), 14))
+	info.add_child(Style.label("%d verbos (grafos)" % reg.list("grafo").size(), 14))
+	info.add_child(Style.label("Arenas: geradas por seed", 14))
+	card.add_child(info)
+	right_box.add_child(card)
+	var last: Dictionary = Forja.session.get("ultimo", {})
+	var cont := Style.accent_button("▶  Continuar última sessão", func(): Forja.goto(ARENA, last.get("nav", {})))
+	cont.disabled = last.is_empty()
+	right_box.add_child(cont)
+	right_box.add_child(Style.button("⚔  Batalha épica agora (seed aleatória)", _quick_battle, 42))
+	var sp := Control.new()
+	sp.custom_minimum_size.y = 8
+	right_box.add_child(sp)
+	var head2 := HBoxContainer.new()
+	head2.add_child(Style.label("☆", 22, Style.WARN))
+	head2.add_child(Style.title("Acesso Rápido", 22))
+	right_box.add_child(head2)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	right_box.add_child(grid)
+	for q in [["pessoa", "Editor de\nPersonagem", "res://scenes/forja_personagem.tscn", ""], ["chama", "Editor de\nPoderes", "res://scenes/forja_poderes.tscn", ""],
+			["montanha", "Editor de\nMundo", "", "Fase 4"], ["arena", "Arena de\nTestes", "lab", ""], ["claquete", "Modo\nDiretor", "", "Fase 6"], ["play", "Simulação\nAutomática", "assistir", ""]]:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(138, 104)
+		b.add_theme_stylebox_override("normal", Style.box(Color("#2a1018e0") if q[0] in ["pessoa", "chama", "arena"] else Color("#1e1430e0"), Color("#5a1a2a") if q[0] in ["pessoa", "chama", "arena"] else Color("#3a2a5a"), 1, 10, 8))
+		b.add_theme_stylebox_override("hover", Style.box(Color("#3a1420f0"), Style.ACCENT_2, 2, 10, 8))
+		var v := VBoxContainer.new()
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var icon := GlyphIcon.make(q[0], Style.ACCENT_2 if q[0] in ["pessoa", "chama", "arena"] else Color("#a98bff"), 40)
+		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(icon)
+		var lb := Style.label(str(q[1]) + ("\n(%s)" % q[3] if not str(q[3]).is_empty() else ""), 13)
+		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(lb)
+		b.add_child(v)
+		b.disabled = not str(q[3]).is_empty()
+		b.pressed.connect(_quick_access.bind(str(q[2])))
+		grid.add_child(b)
+
+
+func _quick_access(target: String) -> void:
+	match target:
+		"lab":
+			Forja.goto(ARENA, {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.vilg_bronze"]})
+		"assistir":
+			var r := _gen.generate(randi() & 0x7FFFFFFF, {"modo": "batalha", "fonte": "mistura", "aliados": 1})
+			if r.ok:
+				Forja.goto(ARENA, {"encontro": r.encontro, "assistir": true})
+		"":
+			pass
+		_:
+			Forja.goto(target)
+
+
+func _quick_battle() -> void:
+	var opts := _opts.duplicate(true)
+	opts.modo = "batalha"
+	var r := _gen.generate(randi() & 0x7FFFFFFF, opts)
+	if r.ok:
+		Forja.goto(ARENA, {"encontro": r.encontro})
+
+
+# ------------------------------------------------------------------ JOGAR
+
+const MODES := [
+	["batalha", "Batalha épica", "Confronto gerado: duelo, chefe, bando ou chefe com artefato.", ""],
+	["sobrevivencia", "Sobrevivência", "Ondas crescentes geradas por seed. Quanto você aguenta?", ""],
+	["laboratorio", "Laboratório", "Arena de teste com seus personagens, sem objetivo.", ""],
+	["mundo", "Mundo aberto", "Mundos, cidades e masmorras gerados.", "Fase 4"],
+	["campanha", "Campanha procedural", "Conflitos e capítulos encadeados.", "Fase 6"],
+	["universo", "Universo aleatório", "Leis, povos e história gerados do zero.", "Fase 6"],
+]
+
+
+func _build_play() -> void:
+	right_box.add_child(Style.title("Jogar", 26))
+	var modes := GridContainer.new()
+	modes.columns = 2
+	right_box.add_child(modes)
+	for m in MODES:
+		var b := Style.button("%s%s" % [m[1], ("  (%s)" % m[3]) if not str(m[3]).is_empty() else ""], func(): _mode = m[0]; _show_section("jogar"), 40)
+		b.custom_minimum_size.x = 214
+		b.tooltip_text = m[2] + ("\nAinda não implementado — entra na %s do roteiro." % m[3] if not str(m[3]).is_empty() else "")
+		b.disabled = not str(m[3]).is_empty()
+		if m[0] == _mode:
+			b.add_theme_stylebox_override("normal", Style.box(Style.ACCENT_DIM, Style.ACCENT, 2, 8, 10))
+		modes.add_child(b)
+	var desc := ""
+	for m in MODES:
+		if m[0] == _mode:
+			desc = m[2]
+	right_box.add_child(Style.label(desc, 13, Style.TEXT_DIM))
+	# Personagem
+	var heroes := OptionButton.new()
+	heroes.add_item("Herói gerado pela seed")
+	heroes.set_item_metadata(0, "")
+	var sel := 0
+	for d in Forja.registry.list("entidade"):
+		var tags: Array = d.get("tags", [])
+		if "objeto" in tags or "alvo" in tags or "artefato" in tags:
+			continue
+		heroes.add_item("%s%s" % [d.nome, "  (exemplo)" if Forja.registry.is_base(d.id) else ""])
+		heroes.set_item_metadata(heroes.item_count - 1, d.id)
+		if d.id == _opts.heroi_id:
+			sel = heroes.item_count - 1
+	heroes.select(sel)
+	heroes.item_selected.connect(func(i): _opts.heroi_id = heroes.get_item_metadata(i); _refresh_preview())
+	_row("Seu personagem", heroes)
+	if _mode == "laboratorio":
+		right_box.add_child(Style.label("Oponente do Laboratório:", 13, Style.TEXT_DIM))
+		var foes := OptionButton.new()
+		for d in Forja.registry.list("entidade"):
+			foes.add_item(d.nome)
+			foes.set_item_metadata(foes.item_count - 1, d.id)
+			if d.id == "base:entidade.vilg_bronze":
+				foes.select(foes.item_count - 1)
+		right_box.add_child(foes)
+		right_box.add_child(Style.accent_button("ENTRAR NO LABORATÓRIO", func():
+			var hid: String = _opts.heroi_id if not str(_opts.heroi_id).is_empty() else "base:entidade.jhon_black"
+			Forja.goto(ARENA, {"modo": "laboratorio", "jogador": hid, "oponentes": [foes.get_item_metadata(foes.selected)]})))
+		return
+	_row("Fonte dos personagens", _option([["minhas", "Minhas criações"], ["gerado", "Gerado"], ["mistura", "Mistura"]], "fonte"))
+	_row("Escala de poder", _option([["humano", "Humano"], ["super", "Super-humano"], ["lendario", "Lendário"], ["cosmico", "Cósmico"]], "escala"))
+	_row("Dificuldade", _option([["tranquila", "Tranquila"], ["justa", "Justa"], ["dificil", "Difícil"], ["epica", "Épica"]], "dificuldade"))
+	if _mode == "batalha":
+		var al := SpinBox.new()
+		al.min_value = 0
+		al.max_value = 2
+		al.value = int(_opts.aliados)
+		al.value_changed.connect(func(v): _opts.aliados = int(v); _refresh_preview())
+		_row("Aliados gerados", al)
+	else:
+		var on := SpinBox.new()
+		on.min_value = 3
+		on.max_value = 30
+		on.value = int(_opts.ondas)
+		on.value_changed.connect(func(v): _opts.ondas = int(v); _refresh_preview())
+		_row("Ondas", on)
+	var laws := CheckBox.new()
+	laws.text = "Permitir leis alternativas da realidade"
+	laws.button_pressed = bool(_opts.leis)
+	laws.toggled.connect(func(on): _opts.leis = on; _refresh_preview())
+	right_box.add_child(laws)
+	var srow := HBoxContainer.new()
+	var seed_edit := LineEdit.new()
+	seed_edit.text = _seed_text
+	seed_edit.placeholder_text = "número ou frase"
+	seed_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seed_edit.text_submitted.connect(func(t): _seed_text = t; _refresh_preview())
+	seed_edit.focus_exited.connect(func(): if seed_edit.text != _seed_text: _seed_text = seed_edit.text; _refresh_preview())
+	srow.add_child(Style.label("Seed", 14, Style.TEXT_DIM))
+	srow.add_child(seed_edit)
+	srow.add_child(Style.button("🎲", func(): _seed_text = str(randi() % 1000000); seed_edit.text = _seed_text; _refresh_preview(), 34))
+	right_box.add_child(srow)
+	_preview_box = VBoxContainer.new()
+	right_box.add_child(_preview_box)
+	_refresh_preview()
+
+
+func _row(label: String, ctl: Control) -> void:
+	var h := HBoxContainer.new()
+	var l := Style.label(label, 14, Style.TEXT_DIM)
+	l.custom_minimum_size.x = 170
+	h.add_child(l)
+	ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(ctl)
+	right_box.add_child(h)
+
+
+func _option(items: Array, key: String) -> OptionButton:
+	var o := OptionButton.new()
+	for i in items.size():
+		o.add_item(items[i][1])
+		o.set_item_metadata(i, items[i][0])
+		if items[i][0] == _opts.get(key):
+			o.select(i)
+	o.item_selected.connect(func(i): _opts[key] = o.get_item_metadata(i); _refresh_preview())
+	return o
+
+
+func _refresh_preview() -> void:
+	if _preview_box == null:
+		return
+	for c in _preview_box.get_children():
+		c.queue_free()
+	var opts := _opts.duplicate(true)
+	opts.modo = _mode
+	var t0 := Time.get_ticks_msec()
+	var r := _gen.generate(EncounterGenerator.seed_from(_seed_text), opts)
+	var ms := Time.get_ticks_msec() - t0
+	_preview = r
+	var p := Style.panel(12)
+	p.add_theme_stylebox_override("panel", Style.box(Color("#151219"), Style.ACCENT_DIM, 1, 10, 12))
+	_preview_box.add_child(p)
+	var v := VBoxContainer.new()
+	p.add_child(v)
+	if not r.ok:
+		v.add_child(Style.label("Não foi possível gerar um encontro válido com essa seed:", 14, Style.WARN))
+		for prob in r.problemas.slice(0, 3):
+			var l := Style.label("• " + prob, 12, Style.TEXT_DIM)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(l)
+		return
+	var e: Dictionary = r.encontro
+	v.add_child(Style.title(str(e.titulo), 18))
+	var prem := Style.label(str(e.premissa), 13, Style.TEXT)
+	prem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(prem)
+	v.add_child(Style.label("%s  •  %s  •  %s" % [e.arena.rotulo_bioma, e.dificuldade, e.objetivo.texto], 12, Style.WARN))
+	if not e.lei.is_empty():
+		v.add_child(Style.label("Lei alternativa: %s — %s" % [e.lei.rotulo, e.lei.descricao], 12, Style.PURPLE.lightened(0.3)))
+	var hero: Dictionary = e.jogador.def
+	v.add_child(Style.label("Você: %s %s" % [hero.nome, ("— " + str(hero.get("titulo", ""))) if hero.has("titulo") else ""], 13))
+	for en in e.inimigos.slice(0, 6):
+		var d: Dictionary = en.def
+		var pw := ""
+		if not d.get("poderes", []).is_empty():
+			var p0: Variant = d.poderes[0]
+			pw = str(p0.nome) if typeof(p0) == TYPE_DICTIONARY else str(Forja.registry.get_def(str(p0)).get("nome", ""))
+		v.add_child(Style.label("• %s, %s%s%s" % [d.nome, d.get("titulo", en.get("papel", "")), ("  [" + pw + "]") if not pw.is_empty() else "", "  (sua criação)" if en.get("origem", "") == "biblioteca" else ""], 13, Style.ACCENT_2.lightened(0.3)))
+	if e.modo == "sobrevivencia":
+		v.add_child(Style.label("Ondas geradas na hora, cada uma com a própria sub-seed.", 12, Style.TEXT_DIM))
+	v.add_child(Style.label("✓ validado em %d tentativa(s), %d ms — arena alcançável, poderes compilam, vitória possível" % [e.tentativas, ms], 11, Style.OK))
+	_preview_box.add_child(Style.accent_button("JOGAR", func(): _play()))
+
+
+func _play() -> void:
+	if not _preview.get("ok", false):
+		return
+	Forja.save_session({"jogar_opcoes": _opts})
+	Forja.goto(ARENA, {"encontro": _preview.encontro})
+
+
+# ------------------------------------------------------------------ CRIAR
+
+const CREATE := [
+	["Forja de Personagem", "Identidade, proporções, cores, propriedades e poderes.", "res://scenes/forja_personagem.tscn", ""],
+	["Forja de Poderes", "Verbos, aplicações, parâmetros e cor — testando na hora.", "res://scenes/forja_poderes.tscn", ""],
+	["Regras do universo", "Leis, propriedades padrão e derrota.", "", "Fase 2"],
+	["Editor de grafo avançado", "Nós, portas e trace visual.", "", "Fase 2"],
+	["Efeitos e som", "Camadas de VFX, curvas e áudio.", "", "Fase 3"],
+	["Movimentos e animações", "Poses, golpes e combos.", "", "Fase 3"],
+	["Mundo e construção", "Terreno, vilas e blocos.", "", "Fase 4"],
+	["História e cânone", "Lore, linha do tempo e Diretor.", "", "Fase 6"],
+]
+
+
+func _build_create() -> void:
+	right_box.add_child(Style.title("Criar", 26))
+	right_box.add_child(Style.label("Tudo que você cria aqui fica em user://forja e pode ser jogado no menu Jogar.", 13, Style.TEXT_DIM))
+	for c in CREATE:
+		var b := _big_button(c[0] + ("   — %s" % c[3] if not str(c[3]).is_empty() else ""), c[1], func(): Forja.goto(c[2]))
+		b.disabled = str(c[2]).is_empty()
+		if b.disabled:
+			b.tooltip_text = "Ainda não implementado. Entra na %s do roteiro." % c[3]
+		right_box.add_child(b)
+
+
+# ------------------------------------------------------------------ BIBLIOTECA
+
+func _build_library() -> void:
+	right_box.add_child(Style.title("Biblioteca", 26))
+	var search := LineEdit.new()
+	search.placeholder_text = "buscar por nome, descrição ou tag"
+	right_box.add_child(search)
+	var list := ItemList.new()
+	list.custom_minimum_size = Vector2(0, 330)
+	right_box.add_child(list)
+	var info := Style.label("", 12, Style.TEXT_DIM)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var fill := func(text: String):
+		list.clear()
+		for d in Forja.registry.search(text):
+			if d.tipo == "grafo":
+				continue
+			var origin := "base" if Forja.registry.is_base(d.id) else "seu"
+			list.add_item("[%s] %s  (%s)" % [d.tipo, d.nome, origin])
+			list.set_item_metadata(list.item_count - 1, d.id)
+	fill.call("")
+	search.text_changed.connect(func(t): fill.call(t))
+	list.item_selected.connect(func(i):
+		var d := Forja.registry.get_raw(str(list.get_item_metadata(i)))
+		var refs := Forja.registry.referrers(d.id)
+		info.text = "%s\n%s\nid: %s • revisão %s • usado por %d item(ns)" % [d.nome, d.get("descricao", ""), d.id, d.get("revision", 1), refs.size()])
+	right_box.add_child(info)
+	var h := HFlowContainer.new()
+	right_box.add_child(h)
+	h.add_child(Style.button("Duplicar", func():
+		var s := list.get_selected_items()
+		if s.is_empty():
+			return
+		var copy := Forja.registry.duplicate_def(str(list.get_item_metadata(s[0])))
+		var r := Forja.registry.save_def(copy)
+		info.text = "Cópia criada: %s" % copy.nome if r.ok else "Erro: %s" % r.erro
+		fill.call(search.text)))
+	h.add_child(Style.button("Excluir", func():
+		var s := list.get_selected_items()
+		if s.is_empty():
+			return
+		var r := Forja.registry.delete_def(str(list.get_item_metadata(s[0])))
+		if r.ok:
+			info.text = "Movido para a lixeira (user://forja/lixeira)."
+		elif r.has("referencias"):
+			info.text = "Não excluído: usado por %s. Remova as referências primeiro." % ", ".join(PackedStringArray(Array(r.referencias).map(func(x): return Forja.registry.get_raw(x).get("nome", x))))
+		else:
+			info.text = "Não excluído: %s" % r.erro
+		fill.call(search.text)))
+	h.add_child(Style.button("Exportar pacote", func():
+		var s := list.get_selected_items()
+		if s.is_empty():
+			return
+		var id := str(list.get_item_metadata(s[0]))
+		var path := "user://forja/pacotes/%s.forja.json" % Forja.registry.get_raw(id).nome.to_snake_case().validate_filename()
+		var r := Forja.registry.export_package(id, path)
+		info.text = ("Pacote salvo em %s (%d itens próprios)" % [ProjectSettings.globalize_path(path), r.itens]) if r.ok else "Erro: %s" % r.erro))
+	h.add_child(Style.button("Importar pacote", func(): _import_dialog(info, fill, search)))
+	h.add_child(Style.button("Abrir pasta", func(): OS.shell_open(ProjectSettings.globalize_path("user://forja"))))
+	for e in Forja.registry.load_errors + Forja.registry.load_notes:
+		var l := Style.label("⚠ " + e, 12, Style.WARN)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		right_box.add_child(l)
+
+
+func _import_dialog(info: Label, fill: Callable, search: LineEdit) -> void:
+	var fd := FileDialog.new()
+	fd.access = FileDialog.ACCESS_FILESYSTEM
+	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	fd.filters = PackedStringArray(["*.json ; Pacote FORJA"])
+	fd.size = Vector2i(800, 520)
+	ui.add_child(fd)
+	fd.file_selected.connect(func(path):
+		var r := Forja.registry.import_package(path, "copia")
+		info.text = "Importados %d itens. %s" % [r.get("salvos", 0), "; ".join(r.get("problemas", PackedStringArray()))]
+		fill.call(search.text)
+		fd.queue_free())
+	fd.popup_centered()
+
+
+# ------------------------------------------------------------------ CONFIGURAÇÕES
+
+func _build_config() -> void:
+	right_box.add_child(Style.title("Configurações", 26))
+	var s := Forja.settings
+	_slider("Sensibilidade do mouse", "sensibilidade_mouse", 0.0005, 0.008, 0.0005)
+	_slider("Tremor de câmera", "tremor_camera", 0.0, 1.5, 0.1)
+	_slider("Volume geral", "volume_mestre", 0.0, 1.0, 0.05)
+	_slider("Volume do combate", "volume_combate", 0.0, 1.0, 0.05)
+	_slider("Escala da interface", "escala_ui", 0.8, 1.4, 0.05)
+	_slider("Resolução 3D (desempenho)", "escala_render_3d", 0.5, 1.0, 0.05)
+	for pair in [["inverter_y", "Inverter eixo vertical"], ["reduzir_flashes", "Reduzir flashes"], ["camera_lenta_radial", "Câmera lenta no menu radial"], ["mostrar_fps", "Mostrar FPS"]]:
+		var cb := CheckBox.new()
+		cb.text = pair[1]
+		cb.button_pressed = bool(s.get(pair[0], false))
+		cb.toggled.connect(func(on): Forja.settings[pair[0]] = on; Forja.save_settings())
+		right_box.add_child(cb)
+	right_box.add_child(Style.label("Controles: veja F1 dentro da arena. Remapeamento de teclas: Fase 2.", 12, Style.TEXT_DIM))
+	right_box.add_child(Style.label("Renderizador atual: %s. Para comparar, rode tools/benchmark.sh." % ProjectSettings.get_setting("rendering/renderer/rendering_method"), 12, Style.TEXT_DIM))
+
+
+func _slider(label: String, key: String, lo: float, hi: float, step: float) -> void:
+	var hs := HSlider.new()
+	hs.min_value = lo
+	hs.max_value = hi
+	hs.step = step
+	hs.value = float(Forja.settings.get(key, lo))
+	var val := Style.label("%.2f" % hs.value, 13, Style.TEXT_DIM)
+	hs.value_changed.connect(func(x): Forja.settings[key] = x; val.text = "%.2f" % x; Forja.save_settings())
+	var h := HBoxContainer.new()
+	var l := Style.label(label, 14, Style.TEXT_DIM)
+	l.custom_minimum_size.x = 190
+	h.add_child(l)
+	hs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(hs)
+	h.add_child(val)
+	right_box.add_child(h)
