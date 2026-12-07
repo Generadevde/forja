@@ -1,12 +1,10 @@
 {
-	"versao": "0.2.6",
+	"versao": "0.2.7",
 	"data": "2026-12-07",
 	"notas": [
-		"Inventário (tecla I): mãos, corpo, bolsa e baús/mochilas ao alcance; equipar, guardar, retirar, entregar, usar e soltar. O mundo pausa enquanto a tela está aberta.",
-		"Equipamentos por região do corpo (tronco, costas, braços…): bônus entram uma vez só e saem ao tirar; armadura e mochila aparecem no personagem.",
-		"Espada na mão direita soma dano e alcance aos golpes e se gasta; escudo na mão bloqueia o que vem pela frente até quebrar.",
-		"Recipientes: mochila (+6 espaços nas costas) e baú; nada entra em si mesmo, baú destruído derrama o conteúdo.",
-		"Tamanho da bolsa pela regra do universo ou do personagem: espaços, peso, volume, dimensional, ilimitado ou nenhum.",
-		"A armadura encantada do Vilg agora é um item: no chão, carregada, equipada ou guardada, perto dele ele se levanta; levada para longe ou destruída, não."
+		"Oficina de Objetos (Criar → Oficina de Objetos): monte itens com peças num palco 3D, com pessoa de 1,8 m para escala, colisão, encaixe na grade e desfazer. Abas para propriedades (inclusive inventadas), uso, poderes, gatilhos e regras — sem JSON. ▶ Testar leva ao Laboratório e volta.",
+		"Itens podem conceder poderes que gastam a energia do PRÓPRIO item (Cajado das chamas), ter gatilhos (ao pegar, usar, acertar, bloquear, quando o portador cairia…), vínculo com quem pode carregar, ser indestrutíveis e voltar sozinhos ao dono.",
+		"Novos artefatos no Laboratório: Cajado das chamas, Martelo do trovão, Escudo-espelho, Amuleto da fênix e Lâmina sombria.",
+		"U agora usa o item: aciona o gatilho de uso, consome se for consumível ou aciona o poder do item."
 	]
 }

@@ -81,6 +81,18 @@ static func build(root: Node3D, pecas: Array) -> Array[MeshInstance3D]:
 	return out
 
 
+## Caixa de uma peça já girada (a mesma transformação do desenho).
+static func piece_aabb(p: Dictionary, mirrored: bool = false) -> AABB:
+	var s := v3(p.get("escala"), Vector3.ONE * 0.2).abs()
+	var pos := v3(p.get("pos"), Vector3.ZERO)
+	var r := v3(p.get("rot"), Vector3.ZERO)
+	if mirrored:
+		pos.x = -pos.x
+		r = Vector3(r.x, -r.y, -r.z)
+	var basis := Basis.from_euler(Vector3(deg_to_rad(r.x), deg_to_rad(r.y), deg_to_rad(r.z)))
+	return Transform3D(basis, pos) * AABB(-s * 0.5, s)
+
+
 ## Caixa que envolve as peças (para altura/largura do corpo físico e prévia de colisão).
 static func bounds(pecas: Array) -> AABB:
 	var box := AABB()
@@ -88,15 +100,12 @@ static func bounds(pecas: Array) -> AABB:
 	for p in pecas:
 		if typeof(p) != TYPE_DICTIONARY:
 			continue
-		var s := v3(p.get("escala"), Vector3.ONE * 0.2).abs()
-		var b := AABB(v3(p.get("pos"), Vector3.ZERO) - s * 0.5, s)
-		var mirrored := bool(p.get("espelhar_x", false))
+		var b := piece_aabb(p)
 		if first:
 			box = b
 			first = false
 		else:
 			box = box.merge(b)
-		if mirrored:
-			var pos := v3(p.get("pos"), Vector3.ZERO)
-			box = box.merge(AABB(Vector3(-pos.x, pos.y, pos.z) - s * 0.5, s))
+		if bool(p.get("espelhar_x", false)):
+			box = box.merge(piece_aabb(p, true))
 	return box

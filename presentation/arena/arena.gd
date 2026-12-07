@@ -5,6 +5,7 @@ extends Node3D
 ## Forja.nav aceita:
 ##   {"encontro": {...}}                         — Batalha épica / Sobrevivência (gerados)
 ##   {"modo": "laboratorio", "jogador": id, "oponentes": [ids], "teste_poder": def}
+##   {"modo": "laboratorio", "teste_item": def, "voltar": {"cena": path, "nav": {...}}}  (Oficina de Objetos)
 ##   {"evento": def | id, "assistir": bool}      — Acontecimento (Forja de Eventos)
 ##   {"captura": true, ...}                      — usado pela ferramenta de capturas
 
@@ -24,6 +25,7 @@ var paused := false
 var _ui_layer: CanvasLayer
 var _pause_panel: Control
 var _inv_panel: InventoryPanel
+var enc_nav_cache: Dictionary = {}      # nav do laboratório (item em teste, para onde voltar)
 var _result_panel: Control
 var _prev_rmb := false
 var _prev_app := [false, false, false, false, false]
@@ -110,6 +112,7 @@ func _ready() -> void:
 
 
 func _lab_encounter(nav: Dictionary) -> Dictionary:
+	enc_nav_cache = nav
 	var reg := Forja.registry
 	var arena := ArenaGenerator.new().generate(ProcRng.from_text("laboratorio-forja"), {"bioma": str(nav.get("bioma", "ruinas"))})
 	arena.nome = "Laboratório da Forja"
@@ -142,6 +145,11 @@ func _lab_items(arena: Dictionary) -> Array:
 	var toward := -base.normalized() if base.length() > 0.1 else Vector3.FORWARD
 	var side := toward.cross(Vector3.UP)
 	var out := []
+	var test_item: Variant = enc_nav_cache.get("teste_item")
+	if test_item != null:
+		# O item em teste fica logo à frente de quem começa (E pega).
+		var tp := base + toward * 1.6
+		out.append({"def": test_item, "pos": [tp.x, 0.0, tp.z]})
 	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo", "base:item.mochila_couro", "base:item.bau_madeira", "base:item.cajado_chamas", "base:item.martelo_trovao", "base:item.escudo_espelho", "base:item.amuleto_fenix", "base:item.lamina_sombria"]
 	for i in ids.size():
 		# Duas fileiras: itens comuns na primeira, artefatos na segunda.
@@ -516,6 +524,9 @@ func _make_pause() -> Control:
 	hs.value_changed.connect(_on_shake)
 	v.add_child(Style.label("Tremor de câmera", 13, Style.TEXT_DIM))
 	v.add_child(hs)
+	var back: Dictionary = enc.get("opcoes", {}).get("voltar", {}) if typeof(enc.get("opcoes", {})) == TYPE_DICTIONARY else {}
+	if not back.is_empty():
+		v.add_child(Style.accent_button("Voltar à %s" % str(back.get("rotulo", "oficina")), func(): Forja.goto(str(back.cena), back.get("nav", {}))))
 	v.add_child(Style.button("Voltar ao menu", func(): Forja.goto(MENU_SCENE)))
 	return root
 

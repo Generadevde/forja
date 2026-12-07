@@ -69,6 +69,20 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-071 | baixa | limite | bolsa por volume | Volume do item, sem propriedade "volume", é estimado pela caixa do corpo (altura × largura²) | Universo com bolsa por volume | Propriedade volume nos itens base ou calculada pelo visual |
 | P-072 | baixa | limite | escudo | Escudo bloqueia por ângulo em relação a quem causou o dano; dano de área ou sem autor (queda, estado) passa direto, e projétil vale pela posição do atirador, não pela direção do projétil | Detonar perto de quem segura o escudo | Passar a direção do impacto ao `damage` |
 | P-073 | baixa | ux | inventário | Arrastar e soltar entre grupos ainda não existe (só botões); roubar e "abrir/fechar" recipiente não têm ação própria | Abrir inventário | Arrastar na lista; roubar com regra do universo |
+| P-074 | média | limite | itens especiais | Objetos conscientes (personalidade, objetivos, fala), múltiplas formas e item que vira personagem jogável não existem | Aba Regras da oficina | IA de objetos sobre a IA existente, sem obrigar objetos comuns |
+| P-075 | baixa | limite | oficina | Importar modelo GLB ainda não existe (precisa de carregador que só aceite malhas e materiais, sem scripts) | Oficina de Objetos | GLTFDocument com validação e cópia para user:// |
+| P-076 | baixa | ux | oficina | Sem alça 3D de arrastar no palco (só números e teclado) e sem miniatura do item na biblioteca | Mover uma peça | Gizmo de eixos; miniatura gerada por SubViewport |
+| P-077 | baixa | limite | gatilhos de item | Faltam "ao reparar" (não há reparo), "ao entrar em mundo" (não há mundos), "ao receber energia" e "ao mudar propriedade" | Aba Gatilhos | Entram com reparo, mundos e observadores de propriedade |
+| P-078 | baixa | limite | poderes de item | Energia só do item ou do portador; "ambiente", "fonte vinculada" e "recurso consumível" ainda não | Aba Poderes | Fontes de reserva extras no PowerInstance |
+| P-079 | baixa | limite | vínculo | Vínculo por espécie e linhagem não existe (não há espécies); só personagem, etiqueta ou condição | Aba Regras | Depois da Forja de espécies |
+| P-080 | baixa | limite | itens salvos | Itens salvos na oficina não aparecem sozinhos no Laboratório comum nem nos geradores (só pelo ▶ Testar e por acontecimentos) | Salvar um item e abrir o Laboratório | Escolher itens no Laboratório; recompensas no gerador (P-067) |
+| P-081 | baixa | ux | oficina | Mudar campos de número grava um passo de desfazer por mudança da caixa (desfazer pode exigir vários cliques) | Arrastar o valor de uma caixa | Agrupar mudanças contínuas num passo |
+| P-082 | alta | relato | combate | Relato do proprietário: combate travado; "frequentemente um poder prende o personagem e não há o que fazer" | Partida real (anexo 09) | Reproduzir com cada verbo (segurar/soltar/cancelar/dano/esquiva/troca); instrumentar estados (anexo 09.1–09.2) |
+| P-083 | média | relato | controles | Relato: difícil entender o que usar e a diferença entre os dois botões | Partida real | Documentar o significado atual, rótulos semânticos dinâmicos na HUD (anexo 09.3) |
+| P-084 | média | relato | Energia Vermelha | Relato: "moldar uma lança" sem resultado aparente | Energia Vermelha → Moldar | Reproduzir passo a passo (reserva, forma, verbo, spawn, visual) e mostrar qual etapa falha; não "consertar" só o visual (anexo 09.1.3) |
+| P-085 | média | relato | combate físico | Relato: combate físico não percebido | Golpear com LMB | Reações de impacto, feedback, chutes/agarrões (anexo 09.4) |
+| P-086 | média | relato | IA | Relato: bots parecem nunca errar | Lutar contra a IA | Auditoria de percepção/mira/reação (anexo 09.5) |
+| P-087 | baixa | relato | cenários | Relato: cenários pequenos, parecem arenas | Jogar | São arenas/laboratório de propósito nesta fase; mundo-vitrine é Fase 4 (anexo 10) |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos

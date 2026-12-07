@@ -56,3 +56,9 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 52. **Regras de bolsa são dados** (`inventario` da entidade > `inventario_padrao` do universo > 10 espaços); mãos primeiro, bolsa depois.
 53. **Condição de proximidade conta itens onde quer que estejam** (`ItemSystem.tag_near` + `world_position`): no chão, carregado, equipado, dentro de recipiente. Itens iniciais (`itens_iniciais`) nascem só na criação, nunca ao carregar um instante.
 54. **Tela de inventário pausa o mundo** e só chama o ItemSystem (mesma regra da IA); recusa aparece como texto e nada muda.
+55. **Poder de item é do exemplar**: um PowerInstance por item, guardado no ItemSystem, entra e sai da lista de poderes do portador conforme o estado (mão/equipado/carregado). A reserva pode morar no item (`PowerInstance.reserve_owner`), o resto do motor de poderes não muda.
+56. **Gatilhos de item = ações dos acontecimentos** (mesmo `EventDirector.act/eval`), com papéis portador/alvo/dono/corpo e o item no contexto. Novas ações e condições entraram no vocabulário do diretor e valem também para eventos.
+57. **Corpo por peças** (`corpo.forma = "pecas"`) é dado, desenhado pelo `PieceBuilder` no jogo e na oficina; formas antigas desenhadas em código continuam funcionando e viram uma peça editável ao abrir na oficina.
+58. **Oficina = ObjectModel puro + tela fina**, como o editor de grafo. Exemplos da biblioteca abrem como cópia nova (o exemplo nunca muda).
+59. **Formulários de ação/condição por esquema** (`ActionForms`): cada tipo tem campos; tipos sem formulário caem em dados crus só fora do modo simples. Reutilizável pela Forja de Eventos (P-045).
+60. **Anexo mestre de expansão é referência**, não ordem de reordenar: matriz de rastreabilidade registrada; relato de teste do proprietário anotado como problemas a reproduzir.

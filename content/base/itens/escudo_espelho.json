@@ -37,8 +37,8 @@
 					0.78
 				],
 				"cor": "#c9d6e3",
-				"metal": 1.0,
-				"rugosidade": 0.08
+				"metal": 0.75,
+				"rugosidade": 0.2
 			},
 			{
 				"forma": "cilindro",
