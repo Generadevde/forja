@@ -11,6 +11,7 @@ extends Node3D
 
 const ARENA_SCENE := "res://scenes/arena.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
+const UNIVERSE_SCENE := "res://scenes/universo.tscn"
 const QUICK_PATH := "user://forja/snapshots/rapido.json"
 
 var world: SimWorld
@@ -26,6 +27,8 @@ var _ui_layer: CanvasLayer
 var _pause_panel: Control
 var _inv_panel: InventoryPanel
 var enc_nav_cache: Dictionary = {}      # nav do laboratório (item em teste, para onde voltar)
+var session: UniverseSession            # universo vivo (nav "universo"): a região carregada
+var _universe_nav: Dictionary = {}
 var _result_panel: Control
 var _prev_rmb := false
 var _prev_app := [false, false, false, false, false]
@@ -41,6 +44,9 @@ func _ready() -> void:
 	var nav: Dictionary = Forja.nav.duplicate(true)
 	capture_mode = bool(nav.get("captura", false))
 	enc = nav.get("encontro", {})
+	if enc.is_empty() and nav.has("universo"):
+		_universe_nav = nav.universo
+		enc = _universe_encounter(_universe_nav)
 	if enc.is_empty() and nav.has("evento"):
 		var ev: Variant = nav.evento
 		var def: Dictionary = ev if typeof(ev) == TYPE_DICTIONARY else Forja.registry.get_def(str(ev))
@@ -89,6 +95,8 @@ func _ready() -> void:
 	if str(enc.get("modo", "")) != "evento" and bool(Forja.settings.get("eventos_surpresa", false)):
 		world.events.surprise.ativo = true
 		world.events.surprise.intervalo = float(Forja.settings.get("eventos_surpresa_intervalo", 120.0))
+	if not _universe_nav.is_empty():
+		_enter_universe_region()
 	if runner.player == null:
 		for e in world.entities:
 			if e.is_active() and not "civil" in e.tags:
@@ -136,6 +144,48 @@ func _lab_encounter(nav: Dictionary) -> Dictionary:
 		"aliados": _lab_allies(nav, arena), "inimigos": foes, "objetos": [], "itens": _lab_items(arena), "objetivo": {"tipo": "livre", "texto": "Teste à vontade • F8 reinicia • Tab troca de personagem"},
 		"escala": "super", "fonte": "minhas", "opcoes": nav,
 	}
+
+
+## Universo vivo: a região é um lugar do universo; quem está nela vem das instâncias vivas.
+func _universe_encounter(u: Dictionary) -> Dictionary:
+	var s := UniverseSession.open(Forja.registry, str(u.get("id", "base:universo.exemplos")), "user://forja/universos")
+	var rid := str(u.get("regiao", ""))
+	var r := s.region(rid)
+	var arena := ArenaGenerator.new().generate(ProcRng.from_text("regiao-" + rid), {"bioma": str(r.get("bioma", "ruinas"))})
+	arena.nome = str(r.get("nome", rid))
+	return {"forja_encontro": 1, "seed": 0, "modo": "universo", "titulo": str(r.get("nome", rid)),
+		"premissa": "%s — dia %d. Nada muda no universo até você salvar." % [r.get("nome", rid), s.day()],
+		"arena": arena, "lei": {}, "aliados": [], "inimigos": [], "objetos": [], "itens": [], "objetivo": {"tipo": "livre", "texto": "Universo vivo • Esc: salvar e voltar"},
+		"escala": "super", "opcoes": {}}
+
+
+func _enter_universe_region() -> void:
+	session = UniverseSession.open(Forja.registry, str(_universe_nav.get("id", "base:universo.exemplos")), "user://forja/universos")
+	var by_iid := session.load_region(world, str(_universe_nav.get("regiao", "")))
+	for iid in by_iid:
+		var e: EntityState = by_iid[iid]
+		if e.position.length() > world.arena_radius - 2.0:
+			e.position = e.position.normalized() * (world.arena_radius - 3.0)
+		e.controller = "ia"
+	var want := str(_universe_nav.get("controlar", ""))
+	if by_iid.has(want):
+		runner.player = by_iid[want]
+	elif not by_iid.is_empty():
+		runner.player = by_iid.values()[0]
+	if bool(_universe_nav.get("observar", false)) and runner.player != null:
+		runner.player.controller = "ia"
+
+
+## Grava a região no universo e salva em disco (só quando o jogador escolhe).
+func _save_universe() -> bool:
+	if session == null:
+		return false
+	session.save_region(world)
+	session.add_played_time(runner.elapsed * float(world.rules.get("vida", {}).get("minutos_por_segundo", 1.0)) * 60.0)
+	runner.elapsed = 0.0
+	var err := session.save()
+	hud.toast("Universo salvo (dia %d)" % session.day() if err == OK else "Falha ao salvar o universo: %s" % error_string(err), Style.OK if err == OK else Style.WARN, 2.0)
+	return err == OK
 
 
 ## Companhia do Laboratório: personagens com vida própria (mesma equipe, IA).
@@ -573,6 +623,32 @@ func _make_pause() -> Control:
 		v.add_child(Style.label("Treinar (sessão acelerada)", 13, Style.TEXT_DIM))
 		v.add_child(tr)
 		v.add_child(res)
+	if session != null:
+		v.add_child(Style.accent_button("Salvar e voltar ao Universo", func():
+			if _save_universe():
+				Forja.goto(UNIVERSE_SCENE, {})))
+		v.add_child(Style.button("Salvar o universo agora", func(): _save_universe()))
+		var evs := OptionButton.new()
+		var ev_ids := []
+		for d in Forja.registry.list("evento"):
+			evs.add_item(str(d.nome))
+			ev_ids.append(str(d.id))
+		if not ev_ids.is_empty():
+			var he := HBoxContainer.new()
+			evs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			he.add_child(evs)
+			he.add_child(Style.button("Começar aqui", func():
+				var ed := Forja.registry.get_def(str(ev_ids[evs.selected]))
+				ed = ed.duplicate(true)
+				ed.local = ed.get("local", {}).duplicate()
+				if controlled != null:
+					ed.local.centro = [controlled.position.x, 0.0, controlled.position.z]
+				world.events.start(ed)
+				_toggle_pause(), 32))
+			v.add_child(Style.label("Acontecimento com quem está aqui (as instâncias vivas participam):", 12, Style.TEXT_DIM))
+			v.add_child(he)
+		v.add_child(Style.button("Sair sem salvar", func(): Forja.goto(UNIVERSE_SCENE, {})))
+		return root
 	var back: Dictionary = enc.get("opcoes", {}).get("voltar", {}) if typeof(enc.get("opcoes", {})) == TYPE_DICTIONARY else {}
 	if not back.is_empty():
 		v.add_child(Style.accent_button("Voltar à %s" % str(back.get("rotulo", "oficina")), func(): Forja.goto(str(back.cena), back.get("nav", {}))))

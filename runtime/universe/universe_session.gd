@@ -148,7 +148,23 @@ func load_region(w: SimWorld, rid: String, mark_loaded: bool = true) -> Dictiona
 		uid_map[(e as EntityState).uid] = e
 	w.items.add_from_list(list, uid_map)
 	w.clock.time = 0.0
+	_unstick(w)
 	return by_iid
+
+
+## Ninguém começa dentro de outro corpo (dois corpos no mesmo ponto se empurram para cima).
+static func _unstick(w: SimWorld) -> void:
+	for i in w.entities.size():
+		var a := w.entities[i]
+		for j in range(i + 1, w.entities.size()):
+			var b := w.entities[j]
+			var d := Vector2(b.position.x - a.position.x, b.position.z - a.position.z)
+			var need := a.radius + b.radius + 0.05
+			if d.length() < need:
+				var dir := d.normalized() if d.length() > 0.001 else Vector2(cos(float(j) * 2.4), sin(float(j) * 2.4))
+				b.position.x = a.position.x + dir.x * need
+				b.position.z = a.position.z + dir.y * need
+				b.position.y = maxf(0.0, minf(b.position.y, a.position.y))
 
 
 ## Guarda de volta o que aconteceu na região (instâncias, itens no chão e carregados).

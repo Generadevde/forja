@@ -11,6 +11,7 @@ const DAY := 86400.0
 var s: UniverseSession
 var rng := RandomNumberGenerator.new()
 var report := {"instancias": {}, "achados": [], "disputas": []}
+var _day_now := 1.0                     # dia do universo no bloco que está sendo simulado
 
 
 func _init(session: UniverseSession, seed_value: int) -> void:
@@ -43,6 +44,7 @@ func _region(rid: String, target_time: float) -> void:
 	var done := 0
 	while done < max_days:
 		var n := mini(block, max_days - done)
+		_day_now = float(s.day() + done)
 		for iid in by_iid:
 			var e: EntityState = by_iid[iid]
 			if int(e.memory.dias_pendentes) <= 0 or e.state == "morto":
@@ -108,6 +110,7 @@ func _discover(w: SimWorld, e: EntityState, days: int, important: bool) -> void:
 		if not interesting:
 			continue
 		var p_day := 0.04 * (0.5 + cur) * (1.5 if wants_art and "artefato" in cats else 1.0) * (1.2 if important else 1.0)
+		e.position = Vector3.ZERO if e.position.length() > 1000.0 else e.position
 		var p := 1.0 - pow(1.0 - clampf(p_day, 0.0, 0.9), days)
 		if rng.randf() >= p:
 			continue
@@ -117,9 +120,9 @@ func _discover(w: SimWorld, e: EntityState, days: int, important: bool) -> void:
 				it.mao = "mao_d"
 			var where := str(s.region(str(s.instances().get(str(e.memory.get("inst_id", "")), {}).get("regiao", ""))).get("nome", ""))
 			w.life.chronicle(e, "artefato" if "artefato" in cats else "item", "%s encontrou %s%s" % [e.nome, it.nome(), (" em " + where) if not where.is_empty() else ""])
-			report.achados.append({"quem": e.nome, "item": it.nome(), "dia": s.day()})
+			report.achados.append({"quem": e.nome, "item": it.nome(), "dia": int(_day_now)})
 			if "artefato" in cats:
-				s.state.add_chronicle({"dia": s.day(), "tipo": "artefato", "texto": "%s encontrou %s" % [e.nome, it.nome()]})
+				s.state.add_chronicle({"dia": int(_day_now), "tipo": "artefato", "texto": "%s encontrou %s" % [e.nome, it.nome()]})
 			return
 
 
@@ -162,9 +165,15 @@ func _disputes(w: SimWorld, by_iid: Dictionary, days: int) -> void:
 			var c: EntityState = by_iid[iid]
 			if c == holder or c.state != "ativo" or not w.hostile(c.team, holder.team) or not _wants_artifacts(c):
 				continue
-			var p := 1.0 - pow(0.7, days)
+			# Depois de uma disputa, cada um leva um tempo para tentar de novo (feridas, planos).
+			if _day_now - float(c.memory.get("ultima_disputa", -999.0)) < 20.0:
+				continue
+			var aggr := float(c.def.get("personalidade", {}).get("agressividade", 0.5))
+			var p := 1.0 - pow(1.0 - (0.03 + 0.07 * aggr), days)
 			if rng.randf() >= p:
 				continue
+			c.memory.ultima_disputa = _day_now
+			holder.memory.ultima_disputa = _day_now
 			var a := power_score(w, c) * rng.randf_range(0.7, 1.3)
 			var b := power_score(w, holder) * rng.randf_range(0.7, 1.3)
 			var winner := c if a > b else holder
@@ -175,13 +184,13 @@ func _disputes(w: SimWorld, by_iid: Dictionary, days: int) -> void:
 			w.life.chronicle(winner, "vitoria", "%s venceu %s na disputa por %s" % [winner.nome, loser.nome, it.nome()])
 			w.life.chronicle(loser, "derrota", "%s perdeu para %s na disputa por %s" % [loser.nome, winner.nome, it.nome()])
 			if winner == c:
-				var moved := w.items.drop(holder, it, holder.position)
+				var moved := w.items.drop(holder, it)
 				if moved.is_empty() and w.items.allowed(c, it):
 					c.position = it.entidade.position + Vector3(0.4, 0, 0)
 					w.items.pick_up(c, it)
-				s.state.add_chronicle({"dia": s.day(), "tipo": "disputa", "texto": "%s tomou %s de %s" % [c.nome, it.nome(), holder.nome]})
+				s.state.add_chronicle({"dia": int(_day_now), "tipo": "disputa", "texto": "%s tomou %s de %s" % [c.nome, it.nome(), holder.nome]})
 			else:
-				s.state.add_chronicle({"dia": s.day(), "tipo": "disputa", "texto": "%s defendeu %s de %s" % [holder.nome, it.nome(), c.nome]})
+				s.state.add_chronicle({"dia": int(_day_now), "tipo": "disputa", "texto": "%s defendeu %s de %s" % [holder.nome, it.nome(), c.nome]})
 			report.disputas.append({"vencedor": winner.nome, "perdedor": loser.nome, "item": it.nome()})
 			return
 

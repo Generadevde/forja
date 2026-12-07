@@ -520,6 +520,7 @@ const MODES := [
 	["sobrevivencia", "Sobrevivência", "Ondas crescentes geradas por seed. Quanto você aguenta?", ""],
 	["laboratorio", "Laboratório", "Arena de teste com seus personagens, sem objetivo.", ""],
 	["acontecimentos", "Acontecimentos", "Eventos da biblioteca ou gerados: viva, assista ou troque de personagem. As consequências ficam na cronologia.", ""],
+	["vivo", "Universo vivo", "O universo principal com regiões e personagens que vivem por conta própria: entre controlando alguém, passe anos, reencontre quem você deixou.", ""],
 	["mundo", "Mundo aberto", "Mundos, cidades e masmorras gerados.", "Fase 4"],
 	["campanha", "Campanha procedural", "Conflitos e capítulos encadeados.", "Fase 6"],
 	["universo", "Universo aleatório", "Leis, povos e história gerados do zero.", "Fase 6"],
@@ -563,6 +564,9 @@ func _build_play() -> void:
 	heroes.item_selected.connect(func(i): _opts.heroi_id = heroes.get_item_metadata(i); _refresh_preview())
 	if _mode == "acontecimentos":
 		_build_events()
+		return
+	if _mode == "vivo":
+		right_box.add_child(Style.accent_button("ABRIR O UNIVERSO VIVO", func(): Forja.goto("res://scenes/universo.tscn", {})))
 		return
 	_row("Seu personagem", heroes)
 	if _mode == "laboratorio":

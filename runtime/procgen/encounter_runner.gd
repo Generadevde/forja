@@ -38,6 +38,8 @@ func setup(w: SimWorld, p_enc: Dictionary, player_controller: String = "jogador"
 	if str(enc.get("modo", "")) == "evento":
 		_setup_event(player_controller)
 		return
+	if str(enc.get("modo", "")) == "universo":
+		return                         # quem está na região vem do universo (UniverseSession.load_region)
 	player = _spawn(enc.jogador, 0, player_controller)
 	for a in enc.get("aliados", []):
 		_spawn(a, 0, "ia")
@@ -128,6 +130,8 @@ func tick(dt: float) -> void:
 	if str(enc.get("modo", "")) == "evento":
 		_tick_event()
 		return
+	if str(enc.get("modo", "")) == "universo":
+		return                         # o universo não "termina": salvar e voltar é escolha do jogador
 	_tick_pending()
 	# Derrota: o personagem do jogador está fora de combate e não vai voltar.
 	if player != null and not player.is_active():

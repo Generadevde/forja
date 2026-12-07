@@ -63,6 +63,28 @@ func _process(delta: float) -> bool:
 		elif _scene == "ajuda":
 			forja.nav = {"grafo": "base:grafo.campo"}
 			path = "res://scenes/editor_grafo.tscn"
+		elif _scene in ["universo", "universo_regiao"]:
+			var us := UniverseSession.open(forja.registry, "base:universo.exemplos", "user://forja/universos")
+			if us.instances().is_empty():
+				us.add_instance("base:entidade.aprendiz", "ruinas_kael", Vector3(2, 0, 3))
+				us.add_instance("base:entidade.jhon_black", "ruinas_kael", Vector3(-3, 0, 2))
+				us.add_instance("base:entidade.cacador_rubro", "ruinas_kael", Vector3(-10, 0, -6), 1)
+				us.add_instance("base:entidade.cacadora_cinza", "ruinas_kael", Vector3(10, 0, -6), 2)
+				us.place_item("base:item.coracao_kael", "ruinas_kael", Vector3(0, 0, -14))
+				us.place_item("base:item.lamina_faminta", "ruinas_kael", Vector3(4, 0, 6))
+				us.add_instance("base:entidade.vilg_bronze", "varn", Vector3(0, 0, 0), 1)
+				us.loaded_region = "varn"
+				us.advance(24.0 * 30, 5)
+				us.save()
+			if _scene == "universo":
+				path = "res://scenes/universo.tscn"
+			else:
+				var tid := ""
+				for iid in us.instances():
+					if str(us.instances()[iid].def_id) == "base:entidade.aprendiz":
+						tid = iid
+				forja.nav = {"universo": {"id": "base:universo.exemplos", "regiao": "ruinas_kael", "controlar": tid}}
+				path = "res://scenes/arena.tscn"
 		elif _scene.begins_with("evolucao"):
 			forja.nav = {"entidade": "base:entidade." + (_scene.split(":")[1] if _scene.contains(":") else "aprendiz")}
 			path = "res://scenes/oficina_evolucao.tscn"

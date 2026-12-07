@@ -904,6 +904,10 @@
 		"cronica": {
 			"titulo": "Crônica",
 			"texto": "Cada personagem guarda o que aconteceu de verdade: vitórias, derrotas, treinos, técnicas, poderes ganhos ou perdidos, itens, mestres e evoluções. As versões mostram como ele era antes e como está agora. Personagens com ● têm vida própria (objetivos, rotina)."
+		},
+		"universo_vivo": {
+			"titulo": "Universo vivo",
+			"texto": "A biblioteca guarda modelos; o universo guarda quem existe de verdade (instâncias vivas), cada um com a sua cópia da definição, evolução, objetivos, crônica e itens. Uma região roda de verdade quando você entra; as outras seguem pela simulação distante (importantes dia a dia, os outros por semanas). O tempo só passa quando você manda (botões de horas a anos). Mudou a definição na biblioteca? Aplique só o que quiser à instância. Realidade alternativa copia o universo sem mexer no original."
 		}
 	},
 	"essenciais_grafo": [

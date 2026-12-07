@@ -267,6 +267,17 @@ func _spawn_role(inst: Dictionary, p: Dictionary) -> Array:
 	if state.is_dead(str(d.get("id", ""))) and not bool(p.get("ignorar_morte", false)):
 		w.bus.record("evento", "FORJA", "%s não pode participar: está morto ou desaparecido nesta cronologia" % d.get("nome", "?"), {})
 		return []
+	# Universo vivo: se a instância desse personagem já está aqui, é ELA que participa (com a sua história).
+	if int(p.get("quantidade", 1)) <= 1:
+		for e0 in w.entities:
+			if e0.memory.has("inst_id") and e0.def_id == str(d.get("id", "")) and e0.state != "morto":
+				e0.memory["evento"] = inst.id
+				e0.memory["papel_evento"] = role
+				if not inst.papeis.has(role):
+					inst.papeis[role] = []
+				if not e0 in inst.papeis[role]:
+					(inst.papeis[role] as Array).append(e0)
+				return [e0]
 	var overlay := state.transformation_of(str(d.get("id", "")))
 	if not overlay.is_empty():
 		d = ContentRegistry.deep_merge(d, overlay)

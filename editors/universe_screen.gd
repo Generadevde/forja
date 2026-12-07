@@ -1,0 +1,290 @@
+extends Control
+## Universo vivo (cap. 32, partes IV.30–32 e V). O universo principal com as suas regiões e as
+## instâncias vivas: quem está onde, fazendo o quê; entrar numa região controlando alguém (ou só
+## olhando); pôr personagens e itens no universo; passar o tempo (horas, dias, anos, até o próximo
+## acontecimento) com a simulação distante; crônica de cada um; definições que mudaram; realidade
+## alternativa. Nada avança sozinho: o tempo só passa quando você manda.
+
+const MENU := "res://scenes/main_menu.tscn"
+const ARENA := "res://scenes/arena.tscn"
+const ROOT := "user://forja/universos"
+const STEPS := [["1 hora", 1.0], ["1 dia", 24.0], ["1 mês", 720.0], ["1 ano", 8760.0], ["10 anos", 87600.0]]
+
+var session: UniverseSession
+var universe_id := "base:universo.exemplos"
+var _region := ""
+var _inst := ""
+var _left: VBoxContainer
+var _right: VBoxContainer
+var _status: Label
+var _report := {}
+var _seed := 0
+
+
+func _ready() -> void:
+	theme = Style.theme()
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Color(0.07, 0.06, 0.08)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	universe_id = str(Forja.settings.get("universo_principal", Forja.settings.get("universo_ativo", "base:universo.exemplos")))
+	if Forja.registry.get_def(universe_id).is_empty():
+		universe_id = "base:universo.exemplos"
+	session = UniverseSession.open(Forja.registry, universe_id, ROOT)
+	var root := VBoxContainer.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	var bar := HBoxContainer.new()
+	bar.custom_minimum_size.y = 48
+	bar.add_child(Style.title("  Universo vivo — %s" % str(session.universe_def().get("nome", universe_id)), 18))
+	var pad := Control.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(pad)
+	bar.add_child(Style.accent_button("Salvar", func() -> void:
+		var err := session.save()
+		_say("Universo salvo." if err == OK else "Falha ao salvar: %s" % error_string(err), Style.OK if err == OK else Style.WARN), 34))
+	bar.add_child(Style.button("Ajuda (F1)", func() -> void: HelpCenter.open(self, "universo_vivo"), 34))
+	bar.add_child(Style.button("Voltar", func() -> void: Forja.goto(MENU), 34))
+	root.add_child(bar)
+	var time := HBoxContainer.new()
+	time.add_child(Style.label("  Passar o tempo:", 13, Style.TEXT_DIM))
+	for st in STEPS:
+		var h: float = st[1]
+		time.add_child(Style.button(str(st[0]), func() -> void: _advance(h), 30))
+	time.add_child(Style.button("até o próximo acontecimento", func() -> void:
+		var d := session.advance_until_event()
+		_say("Avançou %d dia(s)." % d, Style.TEXT_DIM)
+		_build(), 30))
+	root.add_child(time)
+	var body := HSplitContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(body)
+	var ls := ScrollContainer.new()
+	ls.custom_minimum_size.x = 430
+	ls.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_left = VBoxContainer.new()
+	_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ls.add_child(_left)
+	body.add_child(ls)
+	var rs := ScrollContainer.new()
+	rs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_right = VBoxContainer.new()
+	_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rs.add_child(_right)
+	body.add_child(rs)
+	_status = Style.label("", 13, Style.TEXT_DIM)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(_status)
+	_region = str(session.regions()[0].get("id", ""))
+	_say("Dia %d. O universo não avança sozinho enquanto o jogo está fechado: passe o tempo quando quiser." % session.day(), Style.TEXT_DIM)
+	_build()
+
+
+func _say(t: String, c: Color) -> void:
+	_status.text = t
+	_status.add_theme_color_override("font_color", c)
+
+
+func _advance(hours: float) -> void:
+	var t0 := Time.get_ticks_msec()
+	_seed += 1
+	_report = session.advance(hours, int(session.now()) + _seed * 7919)
+	var lines := []
+	for a in _report.get("achados", []):
+		lines.append("%s encontrou %s" % [a.quem, a.item])
+	for d in _report.get("disputas", []):
+		lines.append("%s venceu %s pelo %s" % [d.vencedor, d.perdedor, d.item])
+	_say("Dia %d (%d ms). %s" % [session.day(), Time.get_ticks_msec() - t0, "; ".join(lines.slice(0, 6)) if not lines.is_empty() else "Ninguém achou nem disputou nada."], Style.TEXT)
+	_build()
+
+
+func _build() -> void:
+	for c in _left.get_children():
+		c.queue_free()
+	for c in _right.get_children():
+		c.queue_free()
+	_left.add_child(Style.label("Dia %d" % session.day(), 15, Style.TEXT))
+	for r in session.regions():
+		var rid := str(r.get("id", ""))
+		var n_items := 0
+		for uid in session.items():
+			if str(session.items()[uid].get("regiao", "")) == rid and not session.items()[uid].has("portador_inst"):
+				n_items += 1
+		var b := Style.button("%s%s — %d personagem(ns), %d item(ns) no chão" % ["● " if rid == _region else "", r.get("nome", rid), session.instances_in(rid).size(), n_items], func() -> void:
+			_region = rid
+			_inst = ""
+			_build(), 34)
+		_left.add_child(b)
+		if rid != _region:
+			continue
+		_left.add_child(Style.label("   " + str(r.get("descricao", "")), 12, Style.TEXT_DIM))
+		for iid in session.instances_in(rid):
+			var rec: Dictionary = session.instances()[iid]
+			var act := str(rec.get("vida", {}).get("atividade", {}).get("tipo", ""))
+			var line := "      %s%s  •  força %s%s" % [str(rec.def.get("nome", "?")), "" if str(rec.get("estado", "ativo")) == "ativo" else " (%s)" % rec.estado,
+				PropertySet.fmt(_val(rec, "forca")), (" • " + act.replace("_", " ")) if not act.is_empty() else ""]
+			var ib := Style.button(line, func() -> void:
+				_inst = iid
+				_build(), 30)
+			ib.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_left.add_child(ib)
+	_right_panel()
+
+
+func _val(rec: Dictionary, key: String) -> float:
+	var ps := PropertySet.new()
+	ps.from_dict(rec.get("props", {}))
+	return ps.num(key) if ps.has(key) else 0.0
+
+
+func _right_panel() -> void:
+	var r := session.region(_region)
+	_right.add_child(Style.title(str(r.get("nome", _region)), 20))
+	var enter := HBoxContainer.new()
+	var who := OptionButton.new()
+	var ids := session.instances_in(_region)
+	for iid in ids:
+		who.add_item(str(session.instances()[iid].def.get("nome", "?")))
+		if iid == _inst:
+			who.select(who.item_count - 1)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not ids.is_empty():
+		enter.add_child(who)
+		enter.add_child(Style.accent_button("▶ Entrar controlando", func() -> void:
+			session.save()
+			Forja.goto(ARENA, {"universo": {"id": universe_id, "regiao": _region, "controlar": ids[who.selected]}}), 34))
+		enter.add_child(Style.button("Só olhar", func() -> void:
+			session.save()
+			Forja.goto(ARENA, {"universo": {"id": universe_id, "regiao": _region, "observar": true}}), 34))
+		_right.add_child(enter)
+	ForgeCommon.section(_right, "Pôr no universo, aqui")
+	var add := HBoxContainer.new()
+	var ents := OptionButton.new()
+	var ent_ids := []
+	for d in Forja.registry.list("entidade"):
+		if "objeto" in d.get("tags", []):
+			continue
+		ents.add_item(str(d.nome))
+		ent_ids.append(str(d.id))
+	ents.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add.add_child(ents)
+	var team := SpinBox.new()
+	team.min_value = 0
+	team.max_value = 9
+	team.prefix = "equipe"
+	team.custom_minimum_size.x = 110
+	add.add_child(team)
+	add.add_child(Style.button("+ personagem", func() -> void:
+		var a := randf() * TAU
+		var iid := session.add_instance(str(ent_ids[ents.selected]), _region, Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 12.0), int(team.value))
+		_inst = iid
+		_say("Personagem posto no universo (cópia própria da definição). Salve para guardar.", Style.TEXT_DIM)
+		_build(), 30))
+	_right.add_child(add)
+	var addi := HBoxContainer.new()
+	var its := OptionButton.new()
+	var it_ids := []
+	for d in Forja.registry.list("item"):
+		its.add_item(str(d.nome))
+		it_ids.append(str(d.id))
+	its.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	addi.add_child(its)
+	addi.add_child(Style.button("+ item no chão", func() -> void:
+		var a := randf() * TAU
+		session.place_item(str(it_ids[its.selected]), _region, Vector3(cos(a), 0, sin(a)) * randf_range(4.0, 18.0))
+		_say("Item posto na região.", Style.TEXT_DIM)
+		_build(), 30))
+	_right.add_child(addi)
+	var outdated := session.outdated()
+	if not outdated.is_empty():
+		ForgeCommon.section(_right, "Definições que mudaram na biblioteca")
+		for iid in outdated:
+			var h := HBoxContainer.new()
+			h.add_child(Style.label(str(session.instances()[iid].def.get("nome", "?")), 13, Style.WARN))
+			for f in [["corpo", "aparência"], ["poderes", "poderes"], ["evolucao", "evolução"], ["vida", "objetivos"]]:
+				var ff: Array = f
+				h.add_child(Style.button("aplicar %s" % ff[1], func() -> void:
+					session.apply_definition(iid, [str(ff[0])])
+					_build(), 26))
+			_right.add_child(h)
+		_right.add_child(Style.label("Aplicar só o que escolher: anos de evolução da instância continuam.", 12, Style.TEXT_DIM))
+	if not _inst.is_empty() and session.instances().has(_inst):
+		_instance_panel(_inst)
+	ForgeCommon.section(_right, "Cronologia do universo")
+	var chron: Array = session.state.data.get("cronologia", [])
+	for c in chron.slice(maxi(0, chron.size() - 12)):
+		_right.add_child(Style.label("dia %d — %s" % [int(c.get("dia", 0)), c.get("texto", "")], 12, Style.TEXT_DIM))
+	ForgeCommon.section(_right, "Realidade alternativa")
+	var fork := HBoxContainer.new()
+	var name_le := LineEdit.new()
+	name_le.placeholder_text = "nome da nova realidade"
+	name_le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fork.add_child(name_le)
+	fork.add_child(Style.button("Criar cópia", func() -> void:
+		var nm := name_le.text.strip_edges()
+		if nm.is_empty():
+			return
+		var alt := session.fork(universe_id + "_" + nm.to_lower().replace(" ", "_"), ROOT)
+		var err := alt.save()
+		_say("Realidade \"%s\" criada a partir do dia %d (o original não muda)." % [nm, session.day()] if err == OK else "Falha: %s" % error_string(err), Style.OK if err == OK else Style.WARN), 30))
+	_right.add_child(fork)
+
+
+func _instance_panel(iid: String) -> void:
+	var rec: Dictionary = session.instances()[iid]
+	ForgeCommon.section(_right, str(rec.def.get("nome", "?")))
+	var vida: Dictionary = rec.get("vida", {})
+	var goals := []
+	for g in rec.def.get("vida", {}).get("objetivos", []):
+		goals.append(str(g.get("tipo", "")).replace("_", " "))
+	if not goals.is_empty():
+		_right.add_child(Style.label("Objetivos: " + ", ".join(goals), 13, Style.TEXT_DIM))
+	var props := []
+	for k in NpcLife.VERSION_KEYS:
+		props.append("%s %s" % [k, PropertySet.fmt(_val(rec, k))])
+	_right.add_child(Style.label("  ".join(props), 13, Style.TEXT))
+	for pid in rec.get("evolucao", {}).get("maestria", {}):
+		_right.add_child(Style.label("maestria de %s: %.1f" % [str(Forja.registry.get_def(str(pid)).get("nome", pid)), float(rec.evolucao.maestria[pid])], 13, Style.TEXT))
+	var carried := []
+	for uid in session.items():
+		if str(session.items()[uid].get("portador_inst", "")) == iid:
+			carried.append(str(session.items()[uid].get("def", {}).get("nome", uid)))
+	if not carried.is_empty():
+		_right.add_child(Style.label("Leva: " + ", ".join(carried), 13, Style.TEXT))
+	var move := HBoxContainer.new()
+	var dest := OptionButton.new()
+	var rids := []
+	for r in session.regions():
+		rids.append(str(r.id))
+		dest.add_item(str(r.get("nome", r.id)))
+	dest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	move.add_child(dest)
+	move.add_child(Style.button("Viajar para lá", func() -> void:
+		var to := str(rids[dest.selected])
+		rec.regiao = to
+		for uid in session.items():
+			if str(session.items()[uid].get("portador_inst", "")) == iid:
+				session.items()[uid].regiao = to
+		session.state.add_chronicle({"dia": session.day(), "tipo": "viagem", "texto": "%s foi para %s" % [rec.def.get("nome", "?"), session.region(to).get("nome", to)]})
+		_build(), 28))
+	move.add_child(Style.button("Variante na biblioteca", func() -> void:
+		var v := session.make_variant(iid, "%s (variante dia %d)" % [rec.def.get("nome", "?"), session.day()])
+		_say("Variante criada: %s" % v.get("nome", "?") if not v.is_empty() else "Não foi possível criar a variante.", Style.TEXT_DIM), 28))
+	_right.add_child(move)
+	var events: Array = []
+	for c in vida.get("cronica", []):
+		events.append([float(c.get("t", 0.0)), str(c.get("texto", ""))])
+	for h in rec.get("evolucao", {}).get("hist", []):
+		if str(h.get("tipo", "")) in ["aplicacao", "poder", "regra"]:
+			events.append([float(h.get("t", 0.0)), "%s: %s" % [h.tipo, h.get("nome", h.get("para", h.get("chave", "")))]])
+	if not events.is_empty():
+		_right.add_child(Style.label("Crônica:", 13, Style.TEXT_DIM))
+		for ev in events.slice(maxi(0, events.size() - 10)):
+			_right.add_child(Style.label("   " + str(ev[1]), 12, Style.TEXT_DIM))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ajuda"):
+		HelpCenter.open(self, "universo_vivo")
