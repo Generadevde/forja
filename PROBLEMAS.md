@@ -53,7 +53,7 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-052 | baixa | ux | atualizador | "Reiniciar agora" trava a tela enquanto reimporta (pode levar um minuto) | Depois de instalar | Mostrar janela de progresso e reimportar em processo separado |
 | P-053 | baixa | risco | atualizador | O pacote baixado inclui as imagens de referência (~21 MB); cada atualização baixa tudo de novo | Atualizar | Baixar só o que mudou (comparar hashes) ou mover referências para fora do repositório |
 | P-054 | média | risco | atualizador | Se o editor do Godot estiver aberto com o projeto durante a atualização, ele pode regravar arquivos antigos por cima | Atualizar com o editor aberto | Avisar para fechar o editor; ou atualizar só fora do editor |
-| P-055 | baixa | risco | atualizador | Não testado contra o GitHub de verdade daqui (rede da sessão): a parte de download só foi testada no seu computador | — | Primeiro uso: conferir procurar → baixar → instalar → reiniciar |
+| P-055 | baixa | risco | atualizador | Daqui só deu para conferir parte: o pacote real do GitHub (21 MB) instala certinho numa pasta vazia e fica idêntico ao projeto (`tools/teste_pacote_real.gd`), mas o download feito pelo próprio Godot só roda no seu computador | — | Primeiro uso: procurar → baixar → instalar → reiniciar; se falhar, a mensagem aparece na tela |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos
