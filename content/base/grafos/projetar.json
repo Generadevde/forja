@@ -1,0 +1,36 @@
+{
+	"id": "base:grafo.projetar", "tipo": "grafo", "schema_version": 1, "revision": 1,
+	"nome": "Projetar",
+	"descricao": "Lança a massa da mão na direção da mira. Sem massa, condensa um disparo rápido. Ao acertar: dano proporcional à energia e à forma, e empurrão.",
+	"ia": {"papel": "ataque_distancia"},
+	"parametros": {
+		"velocidade": {"padrao": 32, "min": 1, "max": 600, "rotulo": "Velocidade (m/s)"},
+		"potencia": {"padrao": 1.0, "min": 0, "max": 1000, "rotulo": "Dano por energia"},
+		"empurrao": {"padrao": 0.25, "min": 0, "max": 50, "rotulo": "Empurrão por energia"},
+		"disparo_rapido": {"padrao": 14, "min": 0, "max": 1000, "rotulo": "Energia do disparo rápido"}
+	},
+	"nos": [
+		{"id": "ini", "tipo": "evento.pressionar", "proximo": "se_mao"},
+		{"id": "mao", "tipo": "ctx.massa_na_mao"},
+		{"id": "tem", "tipo": "consulta.existe", "entradas": {"valor": "mao.saida"}},
+		{"id": "dir", "tipo": "ctx.mira_direcao"},
+		{"id": "se_mao", "tipo": "fluxo.se", "entradas": {"condicao": "tem.saida"}, "verdadeiro": "lancar", "falso": "rapido"},
+		{"id": "lancar", "tipo": "op.lancar", "entradas": {"massa": "mao.saida", "direcao": "dir.saida", "velocidade": {"param": "velocidade"}}},
+		{"id": "sock", "tipo": "ctx.socket", "params": {"socket": "mao_d"}},
+		{"id": "int", "tipo": "ctx.intensidade"},
+		{"id": "qr", "tipo": "mat.produto", "entradas": {"a": {"param": "disparo_rapido"}, "b": "int.saida"}},
+		{"id": "rapido", "tipo": "op.criar_massa", "entradas": {"posicao": "sock.saida", "quantidade": "qr.saida"},
+			"params": {"segurar": true, "minimo": 2}, "proximo": "lancar_r"},
+		{"id": "lancar_r", "tipo": "op.lancar", "entradas": {"massa": "rapido.massa", "direcao": "dir.saida", "velocidade": {"param": "velocidade"}}},
+		{"id": "hit", "tipo": "evento.acertar", "proximo": "dano"},
+		{"id": "qm", "tipo": "consulta.massa_quantidade", "entradas": {"massa": "hit.massa"}},
+		{"id": "fm", "tipo": "consulta.forma", "entradas": {"massa": "hit.massa"}, "params": {"atributo": "dano_mult"}},
+		{"id": "d1", "tipo": "mat.produto", "entradas": {"a": "qm.saida", "b": "fm.saida"}},
+		{"id": "d2", "tipo": "mat.produto", "entradas": {"a": "d1.saida", "b": {"param": "potencia"}}},
+		{"id": "dano", "tipo": "op.dano", "entradas": {"alvos": "hit.alvo", "quantidade": "d2.saida"}, "params": {"tipo_dano": "energia"}, "proximo": "emp"},
+		{"id": "eu", "tipo": "ctx.conjurador"},
+		{"id": "pos_eu", "tipo": "ctx.posicao", "entradas": {"entidade": "eu.saida"}},
+		{"id": "fe", "tipo": "mat.produto", "entradas": {"a": "qm.saida", "b": {"param": "empurrao"}}},
+		{"id": "emp", "tipo": "op.empurrar", "entradas": {"alvos": "hit.alvo", "origem": "pos_eu.saida", "forca": "fe.saida"}}
+	]
+}

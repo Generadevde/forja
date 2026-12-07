@@ -1,0 +1,26 @@
+{
+	"id": "base:grafo.detonar", "tipo": "grafo", "schema_version": 1, "revision": 1,
+	"nome": "Detonar",
+	"descricao": "Explode todas as suas massas. Se o corpo estiver revestido, o revestimento também explode numa onda ao redor.",
+	"ia": {"papel": "explosao"},
+	"parametros": {
+		"potencia_explosao": {"padrao": 1.1, "min": 0, "max": 1000, "rotulo": "Dano por energia"},
+		"empurrao_explosao": {"padrao": 0.35, "min": 0, "max": 50, "rotulo": "Empurrão por energia"},
+		"minimo_onda": {"padrao": 8, "min": 0, "max": 10000, "rotulo": "Revestimento mínimo para a onda"},
+		"chave_revestimento": {"padrao": "revestimento", "rotulo": "Propriedade do revestimento"}
+	},
+	"nos": [
+		{"id": "ini", "tipo": "evento.pressionar", "proximo": "det"},
+		{"id": "minhas", "tipo": "ctx.massas_proprias", "params": {"estados": "na_mao,projetil,ancorada"}},
+		{"id": "det", "tipo": "op.detonar", "entradas": {"massas": "minhas.saida", "potencia": {"param": "potencia_explosao"}, "empurrao": {"param": "empurrao_explosao"}}, "proximo": "se_rev"},
+		{"id": "eu", "tipo": "ctx.conjurador"},
+		{"id": "rev", "tipo": "consulta.propriedade", "entradas": {"entidade": "eu.saida"}, "params": {"chave": {"param": "chave_revestimento"}}},
+		{"id": "ok", "tipo": "mat.comparar", "entradas": {"a": "rev.saida", "b": {"param": "minimo_onda"}}, "params": {"op": ">"}},
+		{"id": "se_rev", "tipo": "fluxo.se", "entradas": {"condicao": "ok.saida"}, "verdadeiro": "onda"},
+		{"id": "peito", "tipo": "ctx.socket", "params": {"socket": "peito"}},
+		{"id": "onda", "tipo": "op.criar_massa", "entradas": {"posicao": "peito.saida", "quantidade": "rev.saida"},
+			"params": {"fonte_chave": {"param": "chave_revestimento"}, "segurar": false, "minimo": 1}, "proximo": "det2"},
+		{"id": "det2", "tipo": "op.detonar", "entradas": {"massas": "onda.massa", "potencia": {"param": "potencia_explosao"}, "empurrao": {"param": "empurrao_explosao"}},
+			"params": {"raio_base": 2.5, "raio_por_unidade": 0.03}}
+	]
+}

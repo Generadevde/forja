@@ -1,0 +1,32 @@
+{
+	"id": "base:grafo.condensar", "tipo": "grafo", "schema_version": 1, "revision": 1,
+	"nome": "Condensar",
+	"descricao": "Segure para puxar energia da reserva para uma massa na mão. A intensidade controla a velocidade.",
+	"ia": {"papel": "carregar"},
+	"parametros": {
+		"taxa": {"padrao": 100, "min": 1, "max": 5000, "rotulo": "Taxa (energia/s)"},
+		"inicial": {"padrao": 6, "min": 1, "max": 1000, "rotulo": "Energia inicial"},
+		"forma": {"padrao": "esfera", "rotulo": "Forma inicial"}
+	},
+	"nos": [
+		{"id": "ini", "tipo": "evento.pressionar", "proximo": "se_vazio"},
+		{"id": "mao", "tipo": "ctx.massa_na_mao"},
+		{"id": "tem", "tipo": "consulta.existe", "entradas": {"valor": "mao.saida"}},
+		{"id": "vazio", "tipo": "mat.nao", "entradas": {"a": "tem.saida"}},
+		{"id": "se_vazio", "tipo": "fluxo.se", "entradas": {"condicao": "vazio.saida"}, "verdadeiro": "criar"},
+		{"id": "sock", "tipo": "ctx.socket", "params": {"socket": "mao_d"}},
+		{"id": "int", "tipo": "ctx.intensidade"},
+		{"id": "q0", "tipo": "mat.produto", "entradas": {"a": {"param": "inicial"}, "b": "int.saida"}},
+		{"id": "criar", "tipo": "op.criar_massa", "entradas": {"posicao": "sock.saida", "quantidade": "q0.saida"},
+			"params": {"forma": {"param": "forma"}, "segurar": true, "minimo": 1}, "proximo": "fx"},
+		{"id": "fx", "tipo": "apresentacao.efeito", "entradas": {"posicao": "sock.saida", "escala": 1}, "params": {"efeito": "carga_inicio"}},
+		{"id": "seg", "tipo": "evento.segurar", "proximo": "se_tem"},
+		{"id": "mao2", "tipo": "ctx.massa_na_mao"},
+		{"id": "tem2", "tipo": "consulta.existe", "entradas": {"valor": "mao2.saida"}},
+		{"id": "se_tem", "tipo": "fluxo.se", "entradas": {"condicao": "tem2.saida"}, "verdadeiro": "puxar"},
+		{"id": "q1", "tipo": "mat.produto", "entradas": {"a": {"param": "taxa"}, "b": "seg.dt"}},
+		{"id": "q2", "tipo": "mat.produto", "entradas": {"a": "q1.saida", "b": "int.saida"}},
+		{"id": "puxar", "tipo": "op.transferir", "entradas": {"massa_para": "mao2.saida", "quantidade": "q2.saida"},
+			"params": {"de": "propriedade", "para": "massa"}}
+	]
+}

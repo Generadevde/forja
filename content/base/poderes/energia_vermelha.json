@@ -1,0 +1,48 @@
+{
+	"id": "base:poder.energia_vermelha", "tipo": "poder", "schema_version": 1, "revision": 1,
+	"nome": "Energia Vermelha (exemplo)",
+	"descricao": "Energia manipulável: condensar, revestir, moldar, projetar, sustentar, redirecionar, dissipar e detonar. Exemplo editável — não é cânone.",
+	"tags": ["exemplo", "energia"],
+	"cor": "#ff2238",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {"tipo": "float", "base": 300, "min": 1, "teto": "sem_teto", "rotulo": "Energia máxima"},
+		"energia": {"tipo": "float", "base": 300, "min": 0, "max_de": "energia_max", "regen": 24, "rotulo": "Energia", "cor": "#ff3b4e", "barra": true, "ordem": 1},
+		"revestimento": {"tipo": "float", "base": 0, "min": 0, "max": 200, "regen": -7, "rotulo": "Revestimento", "cor": "#ff9a3d", "barra": true, "ordem": 2}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.7,
+	"verbo_padrao": "condensar",
+	"verbo_primario": "projetar",
+	"verbo_impacto": "projetar",
+	"colisao_cenario": {"acao": "detonar", "potencia": 0.45, "empurrao": 0.15, "raio_base": 0.8, "raio_por_unidade": 0.02},
+	"formas": {
+		"esfera": {"rotulo": "Esfera", "raio_base": 0.24, "raio_mult": 1.0, "dano_mult": 1.0, "velocidade_mult": 1.0, "visual": "esfera"},
+		"lanca": {"rotulo": "Lança", "raio_base": 0.24, "raio_mult": 0.55, "dano_mult": 1.35, "velocidade_mult": 1.6, "perfura": 1, "visual": "lanca"},
+		"lamina": {"rotulo": "Lâmina", "raio_base": 0.24, "raio_mult": 1.25, "dano_mult": 1.15, "velocidade_mult": 1.25, "perfura": 1, "visual": "lamina"},
+		"muralha": {"rotulo": "Muralha", "raio_base": 0.24, "raio_mult": 1.0, "dano_mult": 0.5, "velocidade_mult": 0.6, "bloqueia": true, "largura": 3.2, "altura": 2.4, "absorcao": 0.6, "visual": "muralha"}
+	},
+	"parametros": {"potencia": 1.0, "velocidade": 34, "duracao": 7},
+	"verbos": [
+		{"id": "condensar", "nome": "Condensar", "icone": "condensar", "grafo": "base:grafo.condensar", "params": {"taxa": 120, "inicial": 8}},
+		{"id": "projetar", "nome": "Projetar", "icone": "projetar", "grafo": "base:grafo.projetar"},
+		{"id": "revestir", "nome": "Revestir", "icone": "revestir", "grafo": "base:grafo.revestir", "params": {"taxa": 110, "bonus_forca": 0.9, "bonus_resistencia": 0.4}},
+		{"id": "moldar", "nome": "Moldar", "icone": "moldar", "grafo": "base:grafo.moldar"},
+		{"id": "sustentar", "nome": "Sustentar", "icone": "sustentar", "grafo": "base:grafo.sustentar"},
+		{"id": "redirecionar", "nome": "Redirecionar", "icone": "redirecionar", "grafo": "base:grafo.redirecionar"},
+		{"id": "dissipar", "nome": "Dissipar", "icone": "dissipar", "grafo": "base:grafo.dissipar"},
+		{"id": "detonar", "nome": "Detonar", "icone": "detonar", "grafo": "base:grafo.detonar"}
+	],
+	"aplicacoes": [
+		{"id": "esfera", "nome": "Esfera carregada", "passos": [{"verbo": "condensar", "modo": "segurar"}, {"verbo": "projetar"}]},
+		{"id": "lanca", "nome": "Lança", "passos": [{"verbo": "condensar", "modo": "segurar"}, {"verbo": "moldar", "params": {"forma": "lanca"}}, {"verbo": "projetar"}]},
+		{"id": "revestir", "nome": "Revestir o corpo", "passos": [{"verbo": "revestir", "modo": "segurar"}]},
+		{"id": "muralha", "nome": "Muralha", "passos": [{"verbo": "condensar", "modo": "segurar"}, {"verbo": "moldar", "params": {"forma": "muralha"}}, {"verbo": "sustentar", "params": {"alcance": 4}}]},
+		{"id": "detonar", "nome": "Detonar tudo", "passos": [{"verbo": "detonar"}]}
+	]
+}

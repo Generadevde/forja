@@ -1,0 +1,110 @@
+extends Node
+## Raiz de composição (autoload "Forja"): biblioteca, configurações, sessão e navegação.
+## Propositalmente fino — lógica de jogo mora nos módulos, não aqui.
+
+const VERSION := "0.1.0"
+const SETTINGS_PATH := "user://forja/configuracoes.json"
+const SESSION_PATH := "user://forja/sessao.json"
+
+signal library_changed
+
+var registry: ContentRegistry
+var settings: Dictionary = {}
+var session: Dictionary = {}
+var nav: Dictionary = {}            # parâmetros passados entre telas
+var _last_scene := ""
+
+const DEFAULT_SETTINGS := {
+	"sensibilidade_mouse": 0.0025,
+	"inverter_y": false,
+	"camera_lenta_radial": true,
+	"tremor_camera": 1.0,
+	"reduzir_flashes": false,
+	"volume_mestre": 0.8,
+	"volume_combate": 1.0,
+	"volume_interface": 0.8,
+	"escala_ui": 1.0,
+	"escala_render_3d": 1.0,
+	"mostrar_fps": true,
+	"segurar_para_canalizar": true,
+}
+
+const INPUTS := {
+	"mover_frente": [KEY_W], "mover_tras": [KEY_S], "mover_esquerda": [KEY_A], "mover_direita": [KEY_D],
+	"saltar": [KEY_SPACE], "correr": [KEY_SHIFT], "esquivar": [KEY_CTRL, KEY_C],
+	"menu_radial": [KEY_Q], "travar_alvo": [KEY_R], "trocar_personagem": [KEY_TAB],
+	"favorito_1": [KEY_1], "favorito_2": [KEY_2], "favorito_3": [KEY_3], "favorito_4": [KEY_4], "favorito_5": [KEY_5],
+	"cancelar_poder": [KEY_X], "pausar": [KEY_ESCAPE], "ajuda": [KEY_F1], "trace": [KEY_F3],
+	"salvar_rapido": [KEY_F5], "carregar_rapido": [KEY_F9], "reiniciar": [KEY_F8], "modo_espectador": [KEY_F2],
+}
+const MOUSE_INPUTS := {
+	"acao_primaria": MOUSE_BUTTON_LEFT, "canal_poder": MOUSE_BUTTON_RIGHT,
+	"intensidade_mais": MOUSE_BUTTON_WHEEL_UP, "intensidade_menos": MOUSE_BUTTON_WHEEL_DOWN,
+}
+
+
+func _ready() -> void:
+	_setup_inputs()
+	_load_settings()
+	registry = ContentRegistry.new()
+	registry.load_all()
+	registry.changed.connect(func(): library_changed.emit())
+	var r := AtomicFile.read_json(SESSION_PATH)
+	session = r.data if r.ok and typeof(r.data) == TYPE_DICTIONARY else {}
+	for e in registry.load_errors:
+		push_warning("Biblioteca: " + e)
+	_apply_settings()
+
+
+func _setup_inputs() -> void:
+	for action in INPUTS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		for k in INPUTS[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(action, ev)
+	for action in MOUSE_INPUTS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		var mb := InputEventMouseButton.new()
+		mb.button_index = MOUSE_INPUTS[action]
+		InputMap.action_add_event(action, mb)
+
+
+func _load_settings() -> void:
+	settings = DEFAULT_SETTINGS.duplicate(true)
+	var r := AtomicFile.read_json(SETTINGS_PATH)
+	if r.ok and typeof(r.data) == TYPE_DICTIONARY:
+		settings.merge(r.data, true)
+
+
+func save_settings() -> void:
+	AtomicFile.write_json(SETTINGS_PATH, settings)
+	_apply_settings()
+
+
+func _apply_settings() -> void:
+	var master := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_volume_db(master, linear_to_db(maxf(0.0001, float(settings.volume_mestre))))
+	var cb := AudioServer.get_bus_index("Combate")
+	if cb >= 0:
+		AudioServer.set_bus_volume_db(cb, linear_to_db(maxf(0.0001, float(settings.volume_combate))))
+	var ib := AudioServer.get_bus_index("Interface")
+	if ib >= 0:
+		AudioServer.set_bus_volume_db(ib, linear_to_db(maxf(0.0001, float(settings.volume_interface))))
+	if get_tree() and get_tree().root:
+		get_tree().root.content_scale_factor = float(settings.escala_ui)
+		get_tree().root.scaling_3d_scale = float(settings.escala_render_3d)
+
+
+func save_session(data: Dictionary) -> void:
+	session.merge(data, true)
+	AtomicFile.write_json(SESSION_PATH, session)
+
+
+func goto(scene: String, params: Dictionary = {}) -> void:
+	nav = params
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = false
+	get_tree().call_deferred("change_scene_to_file", scene)

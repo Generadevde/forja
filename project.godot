@@ -1,0 +1,37 @@
+; FORJA — projeto Godot 4.7
+; Conteúdo do usuário vive em user:// (JSON versionado). res:// só tem motor e conteúdo base.
+
+config_version=5
+
+[application]
+
+config/name="FORJA"
+config/description="Oficina, jogo, simulador e palco para heróis, poderes e mundos."
+config/version="0.1.0"
+run/main_scene="res://scenes/main_menu.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Forja="*res://core/forja.gd"
+
+[audio]
+
+buses/default_bus_layout="res://default_bus_layout.tres"
+
+[display]
+
+window/size/viewport_width=1366
+window/size/viewport_height=768
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="mobile"
+anti_aliasing/quality/msaa_3d=1

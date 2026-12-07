@@ -1,0 +1,14 @@
+{
+	"id": "base:grafo.moldar", "tipo": "grafo", "schema_version": 1, "revision": 1,
+	"nome": "Moldar",
+	"descricao": "Muda a forma da massa na mão. Sem forma definida, alterna entre as formas que o poder permite.",
+	"ia": {"papel": "moldar"},
+	"parametros": {"forma": {"padrao": "", "rotulo": "Forma (vazio = alternar)"}},
+	"nos": [
+		{"id": "ini", "tipo": "evento.pressionar", "proximo": "se_mao"},
+		{"id": "mao", "tipo": "ctx.massa_na_mao"},
+		{"id": "tem", "tipo": "consulta.existe", "entradas": {"valor": "mao.saida"}},
+		{"id": "se_mao", "tipo": "fluxo.se", "entradas": {"condicao": "tem.saida"}, "verdadeiro": "moldar"},
+		{"id": "moldar", "tipo": "op.moldar", "entradas": {"massa": "mao.saida"}, "params": {"forma": {"param": "forma", "padrao": ""}}}
+	]
+}

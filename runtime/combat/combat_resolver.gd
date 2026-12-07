@@ -1,0 +1,191 @@
+class_name CombatResolver
+extends RefCounted
+## Resolvedor CENTRAL de contato, força, dano, resistência, impulso e derrota.
+## Nenhum outro sistema altera integridade diretamente. As chaves vêm do RuleSet do universo.
+
+const STRIKE_TIME := 0.36
+const STRIKE_ACTIVE := 0.11
+const COMBO_MULT := [1.0, 1.15, 1.6]
+
+var world: SimWorld
+
+
+func _init(w: SimWorld) -> void:
+	world = w
+
+
+func rule(path: String, default: Variant) -> Variant:
+	var cur: Variant = world.rules
+	for part in path.split("."):
+		if typeof(cur) != TYPE_DICTIONARY or not cur.has(part):
+			return default
+		cur = cur[part]
+	return cur
+
+
+func integrity_key() -> String:
+	return str(rule("propriedade_integridade", "integridade"))
+
+
+func resist_key() -> String:
+	return str(rule("propriedade_resistencia", "resistencia"))
+
+
+func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause: String) -> float:
+	if t == null or amount <= 0.0 or t.state == "morto":
+		return 0.0
+	var ik := integrity_key()
+	if not t.props.has(ik):
+		return 0.0
+	var resist := maxf(0.0, t.props.num(resist_key())) if t.props.has(resist_key()) else 0.0
+	var k := float(rule("dano.k_resistencia", 100.0))
+	var dealt := amount * k / (k + resist)
+	var applied := -t.props.add_base(ik, -dealt)
+	t.hurt_timer = 0.22
+	if src != null:
+		t.last_attacker_uid = src.uid
+	world.bus.damaged.emit(t, applied, src, cause)
+	world.bus.fx.emit("numero_dano", t.socket("cabeca") + Vector3.UP * 0.3, applied, Color.WHITE, {"alvo": t.uid, "tipo": tipo})
+	if applied > 0.0:
+		world.bus.record("dano", src.nome if src else "?", "%s causou %s de dano (%s) em %s" % [src.nome if src else "?", PropertySet.fmt(applied), tipo, t.nome],
+			{"alvo": t.nome, "valor": applied, "causa": cause})
+	check_defeat(t, src)
+	return applied
+
+
+## Impulso limitado por segurança física (regra narrativa "sem teto" não lança o corpo para fora do mundo).
+func push(t: EntityState, v: Vector3) -> void:
+	if t == null or t.state == "morto":
+		return
+	var mass := maxf(0.1, t.props.num("massa", 1.0)) if t.props.has("massa") else 1.0
+	var dv := v / mass
+	var cap := float(rule("impulso_max", 45.0))
+	if dv.length() > cap:
+		dv = dv.normalized() * cap
+	t.velocity += dv
+	t.on_ground = false if dv.y > 2.0 else t.on_ground
+	t.stagger = maxf(t.stagger, clampf(dv.length() / 30.0, 0.0, 0.7))
+
+
+func check_defeat(t: EntityState, src: EntityState) -> void:
+	if not t.is_active():
+		return
+	var ik := integrity_key()
+	if t.props.num(ik) > float(rule("derrota.limite", 0.0)):
+		return
+	var pol: Dictionary = t.def.get("derrota", {})
+	var politica := str(pol.get("politica", "incapacitar"))
+	world.bus.defeated.emit(t, src)
+	var by := src.nome if src else "?"
+	match politica:
+		"morrer":
+			t.state = "morto"
+			world.bus.record("derrota", t.nome, "%s foi derrotado por %s" % [t.nome, by], {"alvo": t.nome, "politica": politica})
+		_:
+			t.state = "incapacitado"
+			t.revive_timer = float(pol.get("segundos", 6.0))
+			world.bus.record("derrota", t.nome, "%s foi incapacitado por %s" % [t.nome, by], {"alvo": t.nome, "politica": politica})
+	for p in t.powers:
+		p.cancel_channel()
+		if p.held_mass != null:
+			world.dissipate_mass(p.held_mass, 0.0)
+
+
+## Condição genérica de retorno. Tipos: proximidade_tag, propriedade.
+func condition_ok(t: EntityState, cond: Variant) -> bool:
+	if typeof(cond) != TYPE_DICTIONARY or cond.is_empty():
+		return true
+	match str(cond.get("tipo", "")):
+		"proximidade_tag":
+			var tag := str(cond.get("tag", ""))
+			var r := float(cond.get("raio", 5.0))
+			for e in world.entities:
+				if e != t and e.state != "morto" and tag in e.tags and e.position.distance_to(t.position) <= r:
+					return true
+			return false
+		"propriedade":
+			var v := t.props.num(str(cond.get("chave", "")))
+			var x := float(cond.get("valor", 0.0))
+			match str(cond.get("op", ">")):
+				">": return v > x
+				"<": return v < x
+				">=": return v >= x
+				"<=": return v <= x
+			return false
+	return false
+
+
+func describe_condition(cond: Variant) -> String:
+	if typeof(cond) != TYPE_DICTIONARY or cond.is_empty():
+		return ""
+	match str(cond.get("tipo", "")):
+		"proximidade_tag":
+			return "precisa de '%s' a menos de %s m" % [cond.get("rotulo", cond.get("tag", "?")), cond.get("raio", 5.0)]
+		"propriedade":
+			return "precisa de %s %s %s" % [cond.get("chave"), cond.get("op"), cond.get("valor")]
+	return "condição desconhecida"
+
+
+func begin_strike(e: EntityState) -> void:
+	if not e.is_active():
+		return
+	if e.strike_timer > 0.0:
+		if e.strike_timer > STRIKE_TIME * 0.45:
+			return
+		e.strike_combo = (e.strike_combo + 1) % COMBO_MULT.size()
+	else:
+		e.strike_combo = 0
+	e.strike_timer = STRIKE_TIME
+	e.strike_hit_done = false
+
+
+func tick_entity(e: EntityState, dt: float) -> void:
+	e.hurt_timer = maxf(0.0, e.hurt_timer - dt)
+	e.stagger = maxf(0.0, e.stagger - dt)
+	if e.strike_timer > 0.0:
+		e.strike_timer -= dt
+		if not e.strike_hit_done and STRIKE_TIME - e.strike_timer >= STRIKE_ACTIVE:
+			e.strike_hit_done = true
+			resolve_strike(e)
+		if e.strike_timer <= 0.0:
+			e.strike_timer = 0.0
+	if e.state == "incapacitado":
+		e.revive_timer -= dt
+		if e.revive_timer <= 0.0:
+			var pol: Dictionary = e.def.get("derrota", {})
+			if condition_ok(e, pol.get("condicao", {})):
+				e.state = "ativo"
+				var ik := integrity_key()
+				e.props.set_base(ik, e.props.max_value(ik) * float(pol.get("restaurar", 0.5)))
+				world.bus.revived.emit(e)
+				world.bus.record("retorno", e.nome, "%s se levantou" % e.nome, {})
+				world.bus.fx.emit("retorno", e.center(), 1.5, Color(1, 0.85, 0.6), {"dono": e.uid})
+			else:
+				e.revive_timer = 0.5
+
+
+## Golpe físico: cone à frente; força vem da propriedade "forca" (modificável por revestimentos).
+func resolve_strike(e: EntityState) -> void:
+	var s := e.height / 1.8
+	var reach := 1.7 * s
+	var f := Vector3(e.facing.x, 0, e.facing.z).normalized()
+	var hit_any := false
+	for t in world.select_sphere(e.center() + f * reach * 0.5, reach, "outros", e):
+		var to: Vector3 = t.center() - e.center()
+		to.y = 0.0
+		if to.length() > reach + t.radius or (to.length() > 0.3 and f.dot(to.normalized()) < 0.35):
+			continue
+		var force: float = e.props.num("forca", 10.0) * float(COMBO_MULT[e.strike_combo])
+		var dealt := damage(t, force, e, "impacto", "golpe")
+		push(t, (f + Vector3.UP * 0.25) * force * float(rule("impulso_golpe", 0.35)))
+		world.bus.struck.emit(e, t, force)
+		world.bus.fx.emit("golpe", t.center() - f * t.radius, clampf(force / 60.0, 0.5, 3.0), _strike_color(e), {"dono": e.uid, "dano": dealt})
+		world.clock.hitstop(clampf(0.03 + force / 2500.0, 0.03, 0.11) * float(rule("hitstop_mult", 1.0)))
+		hit_any = true
+	if not hit_any:
+		world.bus.fx.emit("golpe_vazio", e.socket("frente"), 1.0, _strike_color(e), {"dono": e.uid})
+
+
+func _strike_color(e: EntityState) -> Color:
+	var p := e.power()
+	return p.color() if p != null else Color(1, 0.9, 0.75)

@@ -1,0 +1,25 @@
+{
+	"id": "base:entidade.vilg_bronze", "tipo": "entidade", "schema_version": 1, "revision": 1,
+	"nome": "Vilg Bronze",
+	"titulo": "exemplo editável",
+	"descricao": "Exemplo do documento mestre: superforça, armadura encantada e retorno à vida condicionado à proximidade da armadura. Afaste ou destrua a armadura e ele não volta.",
+	"tags": ["exemplo"],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {"especie": "(não definido)", "origem": "(não definido)", "biografia": "Exemplo da FORJA. Edite com o que é cânone nos seus livros."},
+	"corpo": {"altura": 2.02, "largura": 1.28, "musculatura": 0.95, "cabeca": 0.95, "bracos": 1.1, "pernas": 1.0, "capa": false, "cabelo": "raspado", "ombreiras": true,
+		"cores": {"pele": "#9c6b4e", "roupa": "#5a3b1e", "roupa2": "#b07a3a", "detalhe": "#d9a54c", "cabelo": "#2a1c12", "emissao": "#ffb347"}},
+	"poderes": [],
+	"propriedades": {
+		"forca": {"base": 95},
+		"integridade_max": {"base": 650},
+		"integridade": {"base": 650},
+		"resistencia": {"base": 55},
+		"velocidade": {"base": 6.0},
+		"massa": {"base": 1.6}
+	},
+	"personalidade": {"agressividade": 0.85, "cautela": 0.2, "paciencia": 0.3},
+	"derrota": {"politica": "retorno", "segundos": 4, "restaurar": 0.7,
+		"condicao": {"tipo": "proximidade_tag", "tag": "armadura_vilg", "raio": 7, "rotulo": "armadura encantada"}},
+	"acompanhantes": [{"entidade": "base:entidade.armadura_vilg", "deslocamento": [2.6, 0, 1.4]}]
+}

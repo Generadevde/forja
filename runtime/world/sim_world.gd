@@ -1,0 +1,627 @@
+class_name SimWorld
+extends RefCounted
+## Uma simulação: relógio único, barramento, entidades, massas, combate e VM de poderes.
+## Não depende de cena: roda headless nos testes e com corpos físicos na arena.
+
+signal entity_added(e: EntityState)
+signal entity_removed(e: EntityState)
+signal mass_added(m: EnergyMass)
+signal mass_removed(m: EnergyMass, reason: String)
+
+var clock := SimClock.new()
+var bus: EventBus
+var vm := PowerVM.new()
+var combat: CombatResolver
+var motion := MotionController.new()
+var ai := CombatAI.new(1)
+var rng := RandomNumberGenerator.new()
+var spatial := SpatialHash.new(4.0)
+var registry: ContentRegistry
+var universe: Dictionary = {}
+var rules: Dictionary = {}
+var entities: Array[EntityState] = []
+var masses: Array[EnergyMass] = []
+var statics: Array[Dictionary] = []     # {tipo:"caixa", aabb} | {tipo:"cilindro", base, raio, altura}
+var arena_radius := 38.0
+var ground_y := 0.0
+var max_active_masses := 120
+var trace_powers := false
+var _uid := 0
+var _event_depth := 0
+
+
+func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exemplos") -> void:
+	registry = p_registry
+	bus = EventBus.new(clock)
+	combat = CombatResolver.new(self)
+	universe = registry.get_def(universe_id) if registry != null else {}
+	rules = universe.get("regras", {})
+
+
+func next_uid() -> int:
+	_uid += 1
+	return _uid
+
+
+# ------------------------------------------------------------------ entidades
+
+## Instancia uma entidade a partir da definição (por id ou dicionário já resolvido).
+func spawn(def_or_id: Variant, pos: Vector3, team: int, controller: String = "nenhum") -> EntityState:
+	var d: Dictionary = registry.get_def(def_or_id) if typeof(def_or_id) == TYPE_STRING else def_or_id
+	if d.is_empty():
+		push_error("SimWorld.spawn: definição não encontrada: %s" % def_or_id)
+		return null
+	var e := EntityState.new()
+	e.uid = next_uid()
+	e.def_id = str(d.get("id", ""))
+	e.def = d
+	e.nome = str(d.get("nome", "?"))
+	e.team = team
+	e.controller = controller
+	e.tags = PackedStringArray(d.get("tags", []))
+	e.position = pos
+	var corpo: Dictionary = d.get("corpo", {})
+	e.height = clampf(float(corpo.get("altura", 1.8)), 0.4, 12.0)
+	e.radius = clampf(0.42 * float(corpo.get("largura", 1.0)) * e.height / 1.8, 0.15, 4.0)
+	# Propriedades: padrão do universo (se o tipo de corpo pedir) → poderes → overrides da entidade.
+	var preset := str(d.get("preset_propriedades", "humanoide"))
+	var defaults: Dictionary = universe.get("propriedades_padrao", {}).get(preset, {})
+	for k in defaults:
+		e.props.define(k, defaults[k])
+	var power_defs: Array[Dictionary] = []
+	for pid in d.get("poderes", []):
+		var pd := registry.get_def(str(pid)) if typeof(pid) == TYPE_STRING else (pid as Dictionary)
+		if pd.is_empty():
+			bus.record("aviso", e.nome, "poder ausente: %s" % pid)
+			continue
+		power_defs.append(pd)
+		for k in pd.get("propriedades_concedidas", {}):
+			if not e.props.has(k):
+				e.props.define(k, pd.propriedades_concedidas[k])
+	for k in d.get("propriedades", {}):
+		var over: Variant = d.propriedades[k]
+		if typeof(over) == TYPE_DICTIONARY:
+			var merged := e.props.get_def(k).duplicate(true)
+			merged.merge(over, true)
+			e.props.define(k, merged)
+		else:
+			if not e.props.has(k):
+				e.props.define(k, {"tipo": "float", "base": over})
+			else:
+				var dd := e.props.get_def(k).duplicate(true)
+				dd.base = over
+				e.props.define(k, dd)
+	for pd in power_defs:
+		var pi := PowerInstance.build(pd, registry, e)
+		pi.world = self
+		pi.trace_enabled = trace_powers
+		e.powers.append(pi)
+	var f := Vector3(-pos.x, 0, -pos.z)
+	e.facing = f.normalized() if f.length() > 0.1 else Vector3.FORWARD
+	e.aim_dir = e.facing
+	e.aim_point = e.center() + e.facing * 10.0
+	entities.append(e)
+	entity_added.emit(e)
+	bus.record("entrada", e.nome, "%s entrou na arena" % e.nome, {"equipe": team})
+	return e
+
+
+func remove_entity(e: EntityState) -> void:
+	for p in e.powers:
+		for m in masses_of(p, ["na_mao", "projetil", "ancorada"]):
+			remove_mass(m, "dono removido")
+	entities.erase(e)
+	entity_removed.emit(e)
+
+
+func find(uid: int) -> EntityState:
+	for e in entities:
+		if e.uid == uid:
+			return e
+	return null
+
+
+func select_sphere(center: Vector3, r: float, filtro: String, me: EntityState) -> Array:
+	var out := []
+	for e in spatial.query(center, r + 2.0):
+		if e.state == "morto":
+			continue
+		match filtro:
+			"outros":
+				if e == me:
+					continue
+			"inimigos":
+				if me != null and e.team == me.team:
+					continue
+			"aliados":
+				if e == me or (me != null and e.team != me.team):
+					continue
+		if e.center().distance_to(center) <= r + e.radius:
+			out.append(e)
+	return out
+
+
+# ------------------------------------------------------------------ passo
+
+func step(dt: float) -> void:
+	if dt <= 0.0:
+		return
+	spatial.clear()
+	for e in entities:
+		spatial.insert(e)
+	for e in entities:
+		if e.controller == "ia":
+			ai.update(e, self, dt)
+	for e in entities:
+		_apply_intent(e, dt)
+	for e in entities:
+		motion.step(e, dt, self)
+	spatial.clear()
+	for e in entities:
+		spatial.insert(e)
+	for e in entities:
+		e.props.tick(dt)
+		combat.tick_entity(e, dt)
+	_tick_masses(dt)
+	for e in entities:
+		e.intent.clear_edges()
+
+
+func _apply_intent(e: EntityState, dt: float) -> void:
+	var it := e.intent
+	e.aim_dir = it.aim_dir.normalized() if it.aim_dir.length_squared() > 0.0001 else e.facing
+	e.aim_point = it.aim_point if it.aim_point != Vector3.ZERO else e.center() + e.aim_dir * 20.0
+	if not e.is_active():
+		return
+	var p := e.power()
+	if p != null:
+		if not it.select_verb.is_empty():
+			p.select_verb(it.select_verb)
+		p.change_intensity(it.intensity_steps)
+		if it.cancel:
+			p.cancel_channel()
+		if it.channel_pressed:
+			p.press_verb()
+		elif it.app_pressed and it.app_slot >= 0:
+			p.press_app(it.app_slot)
+		if not p.channel.is_empty():
+			var held := it.channel_held if p.channel.tipo == "verbo" else it.app_held
+			var released := it.channel_released if p.channel.tipo == "verbo" else it.app_released
+			if held and not released:
+				p.hold(dt)
+			elif released or not held:
+				p.release()
+	if it.primary_pressed:
+		var prim := str(p.def.get("verbo_primario", "")) if p != null else ""
+		if p != null and not prim.is_empty() and p.held_mass != null and not p.held_mass.removed:
+			p.press_verb(prim)
+			p.release()
+		else:
+			combat.begin_strike(e)
+
+
+# ------------------------------------------------------------------ massas
+
+func create_mass(owner: EntityState, power: PowerInstance, pos: Vector3, amount: float, shape: String, held: bool) -> EnergyMass:
+	var shapes := power.shapes()
+	if not shape in shapes and not shapes.is_empty():
+		shape = str(shapes[0])
+	if held and power.held_mass != null and not power.held_mass.removed:
+		power.held_mass.amount += amount
+		return power.held_mass
+	_enforce_mass_budget()
+	var m := EnergyMass.new()
+	m.uid = next_uid()
+	m.owner = owner
+	m.power = power
+	m.amount = amount
+	m.shape = shape
+	m.position = pos
+	m.color = power.color()
+	m.orient = owner.facing
+	if held:
+		m.state = "na_mao"
+		power.held_mass = m
+	else:
+		m.state = "ancorada"
+		m.life = float(power.def.get("parametros", {}).get("duracao", 6.0))
+	masses.append(m)
+	mass_added.emit(m)
+	return m
+
+
+func _enforce_mass_budget() -> void:
+	if masses.size() < max_active_masses:
+		return
+	for m in masses:
+		if m.state == "ancorada" and not m.removed:
+			dissipate_mass(m, 0.0)
+			return
+
+
+func masses_of(power: PowerInstance, states: Array) -> Array:
+	var out := []
+	for m in masses:
+		if m.power == power and not m.removed and m.state in states:
+			out.append(m)
+	return out
+
+
+func reshape_mass(m: EnergyMass, forma: String) -> bool:
+	var shapes := m.power.shapes()
+	if shapes.is_empty():
+		return false
+	if forma.is_empty():
+		var i := shapes.find(m.shape)
+		m.shape = str(shapes[(i + 1) % shapes.size()])
+	elif forma in shapes:
+		m.shape = forma
+	else:
+		return false
+	bus.fx.emit("moldar", m.position, m.radius(), m.color, {"massa": m.uid, "forma": m.shape})
+	return true
+
+
+func launch_mass(m: EnergyMass, dir: Vector3, speed: float, verb: String) -> void:
+	if m.power.held_mass == m:
+		m.power.held_mass = null
+	var d := dir.normalized() if dir.length_squared() > 0.0001 else m.owner.facing
+	m.state = "projetil"
+	m.velocity = d * speed * float(m.shape_attr("velocidade_mult", 1.0))
+	m.orient = d
+	m.life = float(m.power.def.get("vida_projetil", 4.0))
+	m.handler_verb = verb
+	m.hit_set.clear()
+	m.position = m.owner.socket("mao_d") + d * 0.25
+	bus.fx.emit("lancar", m.position, m.radius(), m.color, {"massa": m.uid, "dono": m.owner.uid})
+	bus.record("poder", m.owner.nome, "%s lançou %s de energia (%s)" % [m.owner.nome, PropertySet.fmt(m.amount), m.shape], {})
+
+
+func anchor_mass(m: EnergyMass, pos: Vector3, duration: float, verb: String) -> void:
+	if m.power.held_mass == m:
+		m.power.held_mass = null
+	m.state = "ancorada"
+	m.velocity = Vector3.ZERO
+	m.life = duration
+	m.handler_verb = verb
+	var f := Vector3(m.owner.facing.x, 0, m.owner.facing.z).normalized()
+	m.orient = f
+	if m.shape_attr("bloqueia", false):
+		var hh := wall_half(m)
+		pos.y = ground_y + hh.y
+	m.position = pos
+	bus.fx.emit("ancorar", m.position, m.radius(), m.color, {"massa": m.uid})
+
+
+func wall_half(m: EnergyMass) -> Vector3:
+	var r := m.radius()
+	return Vector3(r * float(m.shape_attr("largura", 3.0)), r * float(m.shape_attr("altura", 2.2)), maxf(0.18, r * 0.25))
+
+
+func steer_masses(ms: Array, point: Vector3, force: float, speed: float, verb: String) -> int:
+	var n := 0
+	for m in ms:
+		if m.removed:
+			continue
+		if m.state == "projetil":
+			m.steer_target = point
+			m.steer_rate = force
+			n += 1
+		elif m.state == "ancorada" and not m.shape_attr("bloqueia", false):
+			var dir: Vector3 = (point - m.position).normalized()
+			m.state = "projetil"
+			m.velocity = dir * speed
+			m.orient = dir
+			m.life = float(m.power.def.get("vida_projetil", 4.0))
+			m.hit_set.clear()
+			if not _has_entry(m.power, m.handler_verb, "acertar"):
+				m.handler_verb = verb if _has_entry(m.power, verb, "acertar") else str(m.power.def.get("verbo_impacto", ""))
+			bus.fx.emit("lancar", m.position, m.radius(), m.color, {"massa": m.uid})
+			n += 1
+	return n
+
+
+func dissipate_mass(m: EnergyMass, restitution: float) -> float:
+	if m.removed:
+		return 0.0
+	var back := 0.0
+	if restitution > 0.0 and m.owner != null:
+		var key := m.power.reserve_key()
+		back = m.owner.props.add_base(key, m.amount * restitution)
+	bus.fx.emit("dissipar", m.position, m.radius(), m.color, {"massa": m.uid})
+	remove_mass(m, "dissipada")
+	return back
+
+
+func detonate_mass(m: EnergyMass, potencia: float, empurrao: float, raio_base: float, raio_pu: float, include_owner: bool) -> int:
+	if m.removed:
+		return 0
+	var R := clampf(raio_base + m.amount * raio_pu, 0.5, 40.0)
+	var hits := 0
+	var pos := m.position
+	for t in select_sphere(pos, R, "todos", m.owner):
+		if t == m.owner and not include_owner:
+			continue
+		var d: float = t.center().distance_to(pos)
+		var fall := clampf(1.0 - d / R * 0.6, 0.35, 1.0)
+		combat.damage(t, m.amount * potencia * fall, m.owner, "explosao", "poder:%s/detonar" % m.power.def.get("nome", "?"))
+		var dir: Vector3 = t.center() - pos
+		dir.y = absf(dir.y) + dir.length() * 0.45 + 0.4
+		combat.push(t, dir.normalized() * m.amount * empurrao * fall)
+		hits += 1
+	# Choque com outras massas no raio: perdem energia (reação em cadeia limitada).
+	for o in masses:
+		if o != m and not o.removed and o.owner != m.owner and o.position.distance_to(pos) < R:
+			o.amount -= m.amount * 0.5
+			if o.amount <= 1.0:
+				bus.fx.emit("dissipar", o.position, o.radius(), o.color, {"massa": o.uid})
+				remove_mass(o, "anulada")
+	bus.fx.emit("explosao", pos, R, m.color, {"massa": m.uid, "energia": m.amount, "chao": pos.y - ground_y < R * 0.6})
+	clock.hitstop(clampf(0.04 + m.amount / 3000.0, 0.04, 0.12))
+	bus.record("poder", m.owner.nome, "%s detonou %s de energia (%d atingidos)" % [m.owner.nome, PropertySet.fmt(m.amount), hits], {})
+	remove_mass(m, "detonada")
+	return hits
+
+
+func remove_mass(m: EnergyMass, reason: String) -> void:
+	if m.removed:
+		return
+	m.removed = true
+	if m.power != null and m.power.held_mass == m:
+		m.power.held_mass = null
+	mass_removed.emit(m, reason)
+
+
+func _has_entry(p: PowerInstance, verb: String, entry: String) -> bool:
+	return p.verbs.has(verb) and p.verbs[verb].programa.get("entradas", {}).has(entry)
+
+
+func _tick_masses(dt: float) -> void:
+	var list := masses.duplicate()
+	for m in list:
+		if m.removed:
+			continue
+		m.age += dt
+		match m.state:
+			"na_mao":
+				if m.owner == null or not m.owner.is_active():
+					dissipate_mass(m, 0.0)
+					continue
+				m.position = m.owner.socket("mao_d") + m.owner.facing * m.radius() * 0.8
+				m.orient = m.owner.aim_dir
+				var decay := float(m.power.def.get("dissipacao_na_mao", 0.0))
+				if decay > 0.0:
+					m.amount -= m.amount * decay * dt
+			"projetil":
+				_tick_projectile(m, dt)
+			"ancorada":
+				m.life -= dt
+				if m.life <= 0.0:
+					dissipate_mass(m, float(m.power.def.get("restituicao_expirar", 0.0)))
+	var kept: Array[EnergyMass] = []
+	for m in masses:
+		if not m.removed:
+			kept.append(m)
+	masses = kept
+
+
+func _tick_projectile(m: EnergyMass, dt: float) -> void:
+	m.life -= dt
+	if m.life <= 0.0 or m.amount <= 0.5:
+		dissipate_mass(m, 0.0)
+		return
+	if m.steer_target != null:
+		var want: Vector3 = ((m.steer_target as Vector3) - m.position).normalized()
+		var spd := m.velocity.length()
+		var cur := m.velocity.normalized()
+		var nd := cur.slerp(want, clampf(m.steer_rate * dt, 0.0, 1.0)).normalized()
+		m.velocity = nd * spd
+		m.orient = nd
+		if m.position.distance_to(m.steer_target) < 0.8:
+			m.steer_target = null
+	var p0 := m.position
+	var p1 := p0 + m.velocity * dt
+	var r := m.radius()
+	# Contato mais cedo ao longo do segmento (CCD analítico).
+	var best_t := 2.0
+	var best: Dictionary = {}
+	var tg := Sweep.vs_ground(p0, p1, r, ground_y)
+	if tg >= 0.0 and tg < best_t:
+		best_t = tg
+		best = {"tipo": "cenario"}
+	for s in statics:
+		var ts := -1.0
+		if s.tipo == "caixa":
+			ts = Sweep.vs_aabb(p0, p1, r, s.aabb)
+		elif s.tipo == "cilindro":
+			ts = Sweep.vs_cylinder(p0, p1, r, s.base, s.raio, s.altura)
+		if ts >= 0.0 and ts < best_t:
+			best_t = ts
+			best = {"tipo": "cenario"}
+	for o in masses:
+		if o == m or o.removed or not o.blocks() or o.owner == m.owner:
+			continue
+		var basis := Basis.looking_at(o.orient if o.orient.length_squared() > 0.01 else Vector3.FORWARD, Vector3.UP)
+		var tw := Sweep.vs_obb(p0, p1, r, o.position, basis, wall_half(o))
+		if tw >= 0.0 and tw < best_t:
+			best_t = tw
+			best = {"tipo": "muralha", "massa": o}
+	var seg_mid := (p0 + p1) * 0.5
+	for e in spatial.query(seg_mid, p0.distance_to(p1) * 0.5 + r + 3.0):
+		if e == m.owner or e.state == "morto" or m.hit_set.has(e.uid):
+			continue
+		var cap: Array = e.capsule()
+		var te := Sweep.vs_capsule(p0, p1, r, cap[0], cap[1], cap[2])
+		if te >= 0.0 and te < best_t:
+			best_t = te
+			best = {"tipo": "entidade", "alvo": e}
+	if best.is_empty():
+		m.position = p1
+		return
+	var hit_pos := p0.lerp(p1, best_t)
+	m.position = hit_pos
+	match best.tipo:
+		"entidade":
+			var t: EntityState = best.alvo
+			m.hit_set[t.uid] = true
+			bus.mass_hit.emit(m, t, hit_pos)
+			var handler := m.handler_verb if _has_entry(m.power, m.handler_verb, "acertar") else str(m.power.def.get("verbo_impacto", ""))
+			if _event_depth < vm.max_depth and _has_entry(m.power, handler, "acertar"):
+				_event_depth += 1
+				m.power.run(handler, "acertar", {}, {"massa": m, "alvo": t, "ponto": hit_pos})
+				_event_depth -= 1
+			if not m.removed and not bool(m.shape_attr("perfura", false)):
+				bus.fx.emit("impacto", hit_pos, m.radius() * 2.0, m.color, {"massa": m.uid})
+				remove_mass(m, "impacto")
+		"muralha":
+			var w: EnergyMass = best.massa
+			var clash := minf(m.amount, w.amount)
+			m.amount -= clash
+			w.amount -= clash * float(w.shape_attr("absorcao", 0.6))
+			bus.fx.emit("choque", hit_pos, maxf(m.radius(), 0.6) * 2.0, m.color, {"massa": m.uid})
+			if w.amount <= 1.0:
+				dissipate_mass(w, 0.0)
+				if m.amount <= 1.0:
+					remove_mass(m, "bloqueada")
+				# muralha rompida: o que sobrou do projétil segue enfraquecido
+			else:
+				remove_mass(m, "bloqueada")
+		"cenario":
+			var col: Dictionary = m.power.def.get("colisao_cenario", {})
+			if str(col.get("acao", "dissipar")) == "detonar":
+				detonate_mass(m, float(col.get("potencia", 0.5)), float(col.get("empurrao", 0.2)), float(col.get("raio_base", 1.2)), float(col.get("raio_por_unidade", 0.03)), false)
+			else:
+				bus.fx.emit("impacto", hit_pos, m.radius() * 1.5, m.color, {"massa": m.uid, "chao": true})
+				remove_mass(m, "cenario")
+
+
+# ------------------------------------------------------------------ cenário estático
+
+func add_static_box(aabb: AABB) -> void:
+	statics.append({"tipo": "caixa", "aabb": aabb})
+
+
+func add_static_cylinder(base: Vector3, raio: float, altura: float) -> void:
+	statics.append({"tipo": "cilindro", "base": base, "raio": raio, "altura": altura})
+
+
+## Sem corpo físico (headless): empurra a entidade para fora de pilares e caixas.
+func resolve_static_overlap(e: EntityState) -> void:
+	for s in statics:
+		if s.tipo == "cilindro":
+			var d := Vector2(e.position.x - s.base.x, e.position.z - s.base.z)
+			var min_d: float = s.raio + e.radius
+			if d.length() < min_d and e.position.y < s.base.y + s.altura:
+				var n := d.normalized() if d.length() > 0.001 else Vector2(1, 0)
+				e.position.x = s.base.x + n.x * min_d
+				e.position.z = s.base.z + n.y * min_d
+		elif s.tipo == "caixa":
+			var b: AABB = s.aabb.grow(e.radius)
+			if b.has_point(e.position + Vector3.UP * 0.1):
+				var c := b.get_center()
+				var dx := (b.size.x * 0.5) - absf(e.position.x - c.x)
+				var dz := (b.size.z * 0.5) - absf(e.position.z - c.z)
+				if dx < dz:
+					e.position.x = c.x + signf(e.position.x - c.x) * b.size.x * 0.5
+				else:
+					e.position.z = c.z + signf(e.position.z - c.z) * b.size.z * 0.5
+
+
+## Raio contra cenário + entidades (mira). Retorna {pos, entidade}.
+func raycast(from: Vector3, dir: Vector3, max_dist: float, ignore: EntityState) -> Dictionary:
+	var to := from + dir.normalized() * max_dist
+	var best_t := 2.0
+	var hit_e: EntityState = null
+	var tg := Sweep.vs_ground(from, to, 0.0, ground_y)
+	if tg >= 0.0:
+		best_t = tg
+	for s in statics:
+		var ts := Sweep.vs_aabb(from, to, 0.0, s.aabb) if s.tipo == "caixa" else Sweep.vs_cylinder(from, to, 0.0, s.base, s.raio, s.altura)
+		if ts >= 0.0 and ts < best_t:
+			best_t = ts
+	for e in entities:
+		if e == ignore or e.state == "morto":
+			continue
+		var cap := e.capsule()
+		var te := Sweep.vs_capsule(from, to, 0.05, cap[0], cap[1], cap[2])
+		if te >= 0.0 and te < best_t:
+			best_t = te
+			hit_e = e
+	if best_t > 1.0:
+		return {"pos": to, "entidade": null}
+	return {"pos": from.lerp(to, best_t), "entidade": hit_e}
+
+
+# ------------------------------------------------------------------ snapshot
+
+func to_snapshot() -> Dictionary:
+	var ents := []
+	for e in entities:
+		var pw := []
+		for p in e.powers:
+			pw.append({"def_id": p.def.get("id", ""), "verbo": p.active_verb, "intensidade": p.intensity, "vars": p.vars.duplicate(true)})
+		ents.append({
+			"uid": e.uid, "def_id": e.def_id, "def": e.def if e.def_id.is_empty() or not registry.has(e.def_id) else {},
+			"equipe": e.team, "controle": e.controller,
+			"pos": [e.position.x, e.position.y, e.position.z], "vel": [e.velocity.x, e.velocity.y, e.velocity.z],
+			"frente": [e.facing.x, e.facing.y, e.facing.z], "estado": e.state, "retorno": e.revive_timer,
+			"props": e.props.to_dict(), "poderes": pw,
+		})
+	var ms := []
+	for m in masses:
+		if m.removed:
+			continue
+		ms.append({
+			"dono": m.owner.uid, "poder": m.owner.powers.find(m.power), "energia": m.amount, "forma": m.shape,
+			"estado": m.state, "pos": [m.position.x, m.position.y, m.position.z], "vel": [m.velocity.x, m.velocity.y, m.velocity.z],
+			"ori": [m.orient.x, m.orient.y, m.orient.z], "vida": m.life, "idade": m.age, "verbo": m.handler_verb,
+		})
+	return {
+		"tipo_snapshot": "arena", "schema_version": DefTypes.SCHEMA_VERSION, "universo": universe.get("id", ""),
+		"relogio": clock.to_dict(), "entidades": ents, "massas": ms,
+	}
+
+
+func from_snapshot(s: Dictionary) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for e in entities.duplicate():
+		remove_entity(e)
+	masses.clear()
+	clock.from_dict(s.get("relogio", {}))
+	var by_uid := {}
+	for ed in s.get("entidades", []):
+		var src: Variant = ed.def_id if registry.has(str(ed.def_id)) else ed.get("def", {})
+		if typeof(src) == TYPE_DICTIONARY and src.is_empty():
+			problems.append("entidade ausente: %s" % ed.def_id)
+			continue
+		var e := spawn(src, _v(ed.pos), int(ed.equipe), str(ed.controle))
+		if e == null:
+			continue
+		e.velocity = _v(ed.vel)
+		e.facing = _v(ed.frente)
+		e.state = str(ed.estado)
+		e.revive_timer = float(ed.retorno)
+		e.props.from_dict(ed.props)
+		for i in mini(e.powers.size(), ed.poderes.size()):
+			e.powers[i].active_verb = str(ed.poderes[i].verbo)
+			e.powers[i].intensity = float(ed.poderes[i].intensidade)
+			e.powers[i].vars = ed.poderes[i].vars.duplicate(true)
+		by_uid[int(ed.uid)] = e
+	for md in s.get("massas", []):
+		var owner: EntityState = by_uid.get(int(md.dono))
+		if owner == null or int(md.poder) < 0 or int(md.poder) >= owner.powers.size():
+			problems.append("massa sem dono")
+			continue
+		var p := owner.powers[int(md.poder)]
+		var m := create_mass(owner, p, _v(md.pos), float(md.energia), str(md.forma), str(md.estado) == "na_mao")
+		m.state = str(md.estado)
+		m.velocity = _v(md.vel)
+		m.orient = _v(md.ori)
+		m.life = float(md.vida)
+		m.age = float(md.idade)
+		m.handler_verb = str(md.verbo)
+	return problems
+
+
+static func _v(a: Variant) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2])) if typeof(a) == TYPE_ARRAY and a.size() >= 3 else Vector3.ZERO

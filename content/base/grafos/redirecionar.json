@@ -1,0 +1,18 @@
+{
+	"id": "base:grafo.redirecionar", "tipo": "grafo", "schema_version": 1, "revision": 1,
+	"nome": "Redirecionar",
+	"descricao": "Curva seus projéteis e lança suas massas sustentadas em direção ao ponto mirado. Segurar mantém o controle.",
+	"ia": {"papel": "controle"},
+	"parametros": {
+		"curva": {"padrao": 6, "min": 0, "max": 100, "rotulo": "Força de curva"},
+		"velocidade": {"padrao": 30, "min": 1, "max": 600, "rotulo": "Velocidade ao lançar (m/s)"}
+	},
+	"nos": [
+		{"id": "ini", "tipo": "evento.pressionar", "proximo": "guiar1"},
+		{"id": "minhas", "tipo": "ctx.massas_proprias", "params": {"estados": "projetil,ancorada"}},
+		{"id": "alvo", "tipo": "ctx.mira_ponto", "params": {"alcance_max": 80}},
+		{"id": "guiar1", "tipo": "op.guiar", "entradas": {"massas": "minhas.saida", "ponto": "alvo.saida", "forca": {"param": "curva"}, "velocidade": {"param": "velocidade"}}},
+		{"id": "seg", "tipo": "evento.segurar", "proximo": "guiar2"},
+		{"id": "guiar2", "tipo": "op.guiar", "entradas": {"massas": "minhas.saida", "ponto": "alvo.saida", "forca": {"param": "curva"}, "velocidade": {"param": "velocidade"}}}
+	]
+}

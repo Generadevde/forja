@@ -1,0 +1,83 @@
+class_name EntityState
+extends RefCounted
+## Estado de UMA instância de entidade. A definição (JSON) é compartilhada e imutável;
+## dois clones do mesmo herói têm PropertySet, memória e poderes próprios.
+
+var uid: int = 0
+var def_id: String = ""
+var def: Dictionary = {}
+var nome: String = ""
+var team: int = 0
+var tags: PackedStringArray = PackedStringArray()
+var props: PropertySet = PropertySet.new()
+var powers: Array[PowerInstance] = []
+var active_power: int = 0
+
+# Corpo e movimento (simulação; a apresentação só lê).
+var position: Vector3 = Vector3.ZERO
+var velocity: Vector3 = Vector3.ZERO
+var facing: Vector3 = Vector3.FORWARD
+var aim_dir: Vector3 = Vector3.FORWARD
+var aim_point: Vector3 = Vector3.ZERO
+var radius: float = 0.42
+var height: float = 1.8
+var on_ground: bool = true
+var body: Node = null              # CharacterBody3D quando houver física; null em testes
+
+# Estados de ação (janelas de animação, não cooldowns de RPG).
+var state: String = "ativo"        # ativo | incapacitado | morto
+var revive_timer: float = 0.0
+var strike_timer: float = 0.0      # duração do golpe em andamento
+var strike_hit_done: bool = false
+var strike_combo: int = 0
+var dash_timer: float = 0.0
+var dash_dir: Vector3 = Vector3.ZERO
+var hurt_timer: float = 0.0
+var stagger: float = 0.0
+var jump_held_time: float = 0.0
+var last_attacker_uid: int = 0
+
+var intent: ControlIntent = ControlIntent.new()
+var controller: String = "nenhum"   # jogador | ia | nenhum
+var ai_state: Dictionary = {}
+var memory: Dictionary = {}         # memória local (IA, poderes)
+
+
+func is_active() -> bool:
+	return state == "ativo"
+
+
+func power() -> PowerInstance:
+	if powers.is_empty():
+		return null
+	return powers[clampi(active_power, 0, powers.size() - 1)]
+
+
+func center() -> Vector3:
+	return position + Vector3.UP * height * 0.55
+
+
+func right() -> Vector3:
+	return facing.cross(Vector3.UP).normalized()
+
+
+## Sockets calculados na simulação (determinísticos); a apresentação alinha o corpo a eles.
+func socket(name: String) -> Vector3:
+	var f := Vector3(facing.x, 0.0, facing.z).normalized()
+	if f.length_squared() < 0.001:
+		f = Vector3.FORWARD
+	var r := f.cross(Vector3.UP).normalized()
+	var s := height / 1.8
+	match name:
+		"mao_d": return position + Vector3.UP * 1.28 * s + r * 0.30 * s + f * 0.55 * s
+		"mao_e": return position + Vector3.UP * 1.28 * s - r * 0.30 * s + f * 0.55 * s
+		"peito": return position + Vector3.UP * 1.30 * s
+		"cabeca": return position + Vector3.UP * 1.68 * s
+		"pes": return position + Vector3.UP * 0.05
+		"frente": return position + Vector3.UP * 1.1 * s + f * 1.2 * s
+	return center()
+
+
+## Segmento da cápsula de colisão (para varreduras analíticas).
+func capsule() -> Array:
+	return [position + Vector3.UP * radius, position + Vector3.UP * maxf(radius, height - radius), radius]

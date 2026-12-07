@@ -1,0 +1,44 @@
+{
+	"id": "base:universo.exemplos",
+	"tipo": "universo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Universo de Exemplos",
+	"descricao": "Universo de teste da FORJA. Regras simples e editáveis: integridade, resistência e força. Nada aqui é regra universal.",
+	"tags": ["exemplo"],
+	"regras": {
+		"propriedade_integridade": "integridade",
+		"propriedade_resistencia": "resistencia",
+		"dano": {"k_resistencia": 100},
+		"derrota": {"limite": 0},
+		"gravidade": 22,
+		"impulso_max": 45,
+		"impulso_golpe": 0.35,
+		"hitstop_mult": 1.0
+	},
+	"propriedades_padrao": {
+		"humanoide": {
+			"integridade_max": {"tipo": "float", "base": 500, "min": 1, "teto": "sem_teto", "rotulo": "Integridade máxima"},
+			"integridade": {"tipo": "float", "base": 500, "min": 0, "max_de": "integridade_max", "regen": 2, "rotulo": "Integridade", "cor": "#e8394d", "barra": true, "ordem": 0},
+			"resistencia": {"tipo": "float", "base": 20, "min": 0, "teto": "sem_teto", "rotulo": "Resistência"},
+			"forca": {"tipo": "float", "base": 30, "min": 0, "teto": "sem_teto", "rotulo": "Força aplicada"},
+			"velocidade": {"tipo": "float", "base": 6.5, "min": 0, "max": 80, "rotulo": "Velocidade", "unidade": "m/s"},
+			"corrida_mult": {"tipo": "float", "base": 1.55, "min": 1, "max": 6},
+			"salto": {"tipo": "float", "base": 8, "min": 0, "max": 60, "rotulo": "Impulso de salto"},
+			"saltos_extras": {"tipo": "int", "base": 1, "min": 0, "max": 10, "rotulo": "Saltos no ar"},
+			"dash_velocidade": {"tipo": "float", "base": 19, "min": 0, "max": 200},
+			"aceleracao": {"tipo": "float", "base": 60, "min": 1, "max": 1000},
+			"aceleracao_ar": {"tipo": "float", "base": 16, "min": 0, "max": 1000},
+			"frenagem": {"tipo": "float", "base": 45, "min": 1, "max": 1000},
+			"massa": {"tipo": "float", "base": 1.0, "min": 0.05, "max": 1000, "rotulo": "Massa física (relativa)"}
+		},
+		"objeto": {
+			"integridade_max": {"tipo": "float", "base": 300, "min": 1, "teto": "sem_teto"},
+			"integridade": {"tipo": "float", "base": 300, "min": 0, "max_de": "integridade_max", "rotulo": "Integridade", "cor": "#c9a36a", "barra": true, "ordem": 0},
+			"resistencia": {"tipo": "float", "base": 40, "min": 0, "teto": "sem_teto", "rotulo": "Resistência"},
+			"velocidade": {"tipo": "float", "base": 0, "min": 0, "max": 0},
+			"salto": {"tipo": "float", "base": 0, "min": 0, "max": 0},
+			"massa": {"tipo": "float", "base": 3.0, "min": 0.05, "max": 1000}
+		}
+	}
+}

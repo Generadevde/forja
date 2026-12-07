@@ -1,0 +1,12 @@
+{
+	"id": "base:entidade.boneco", "tipo": "entidade", "schema_version": 1, "revision": 1,
+	"nome": "Boneco de treino",
+	"descricao": "Alvo do Laboratório: não ataca e se recupera rápido.",
+	"tags": ["objeto", "alvo"],
+	"universo": "base:universo.exemplos",
+	"preset_propriedades": "humanoide",
+	"corpo": {"forma": "boneco", "altura": 1.8, "largura": 1.0, "cores": {"roupa": "#d8cbb0", "roupa2": "#a33", "detalhe": "#ffffff", "pele": "#d8cbb0"}},
+	"poderes": [],
+	"propriedades": {"integridade_max": {"base": 2000}, "integridade": {"base": 2000, "regen": 60}, "velocidade": {"base": 0}, "salto": {"base": 0}, "massa": {"base": 2.5}},
+	"derrota": {"politica": "incapacitar", "segundos": 2, "restaurar": 1.0}
+}

@@ -1,0 +1,44 @@
+class_name EnergyMass
+extends RefCounted
+## Uma manifestação física de energia no mundo (esfera na mão, lança em voo, muralha ancorada).
+## A forma vem dos dados do poder; o motor só conhece atributos genéricos da forma.
+
+var uid: int = 0
+var owner: EntityState = null
+var power: PowerInstance = null
+var amount: float = 0.0
+var shape: String = "esfera"
+var state: String = "na_mao"          # na_mao | projetil | ancorada | dissipando
+var position: Vector3 = Vector3.ZERO
+var velocity: Vector3 = Vector3.ZERO
+var orient: Vector3 = Vector3.FORWARD  # frente da forma (lanças, muralhas)
+var life: float = 8.0
+var age: float = 0.0
+var handler_verb: String = ""          # verbo cujo evento "acertar" trata contatos
+var hit_set: Dictionary = {}           # deduplicação: uid -> true
+var steer_target: Variant = null       # Vector3 ou null
+var steer_rate: float = 0.0
+var color: Color = Color(1, 0.1, 0.2)
+var removed: bool = false
+
+
+func shape_attr(attr: String, default: Variant = 0.0) -> Variant:
+	if power == null:
+		return default
+	var formas: Dictionary = power.def.get("formas", {})
+	var f: Dictionary = formas.get(shape, {})
+	return f.get(attr, default)
+
+
+## Raio de colisão cresce com a raiz cúbica da energia (volume ~ energia).
+func radius() -> float:
+	var base := float(shape_attr("raio_base", 0.22))
+	var k := float(shape_attr("raio_mult", 1.0))
+	var ref := 20.0
+	if power != null:
+		ref = float(power.def.get("energia_referencia", 20.0))
+	return clampf(base * k * pow(maxf(amount, 0.0) / ref, 1.0 / 3.0), 0.06, 6.0)
+
+
+func blocks() -> bool:
+	return bool(shape_attr("bloqueia", false)) and state == "ancorada"

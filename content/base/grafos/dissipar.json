@@ -1,0 +1,12 @@
+{
+	"id": "base:grafo.dissipar", "tipo": "grafo", "schema_version": 1, "revision": 1,
+	"nome": "Dissipar",
+	"descricao": "Desfaz todas as suas massas e devolve parte da energia à reserva.",
+	"ia": {"papel": "recuperar"},
+	"parametros": {"restituicao": {"padrao": 0.7, "min": 0, "max": 1, "rotulo": "Energia devolvida (0–1)"}},
+	"nos": [
+		{"id": "ini", "tipo": "evento.pressionar", "proximo": "dis"},
+		{"id": "minhas", "tipo": "ctx.massas_proprias", "params": {"estados": "na_mao,projetil,ancorada"}},
+		{"id": "dis", "tipo": "op.dissipar", "entradas": {"massas": "minhas.saida", "restituicao": {"param": "restituicao"}}}
+	]
+}

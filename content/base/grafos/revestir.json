@@ -1,0 +1,37 @@
+{
+	"id": "base:grafo.revestir", "tipo": "grafo", "schema_version": 1, "revision": 1,
+	"nome": "Revestir",
+	"descricao": "Transfere energia para o corpo. O revestimento soma força e resistência proporcionais e se esvai com o tempo. Se houver massa na mão, ela é absorvida.",
+	"ia": {"papel": "fortalecer"},
+	"parametros": {
+		"taxa": {"padrao": 100, "min": 1, "max": 5000, "rotulo": "Taxa (energia/s)"},
+		"bonus_forca": {"padrao": 0.8, "min": 0, "max": 1000, "rotulo": "Força por ponto de revestimento"},
+		"bonus_resistencia": {"padrao": 0.4, "min": 0, "max": 1000, "rotulo": "Resistência por ponto"},
+		"chave_revestimento": {"padrao": "revestimento", "rotulo": "Propriedade do revestimento"}
+	},
+	"nos": [
+		{"id": "ini", "tipo": "evento.pressionar", "proximo": "mf"},
+		{"id": "eu", "tipo": "ctx.conjurador"},
+		{"id": "mf", "tipo": "op.modificador", "entradas": {"entidade": "eu.saida", "valor": 0, "duracao": -1},
+			"params": {"chave": "forca", "operacao": "somar", "vinculo_chave": {"param": "chave_revestimento"}, "vinculo_escala": {"param": "bonus_forca"}, "fonte": "revestimento_forca", "empilhamento": "substituir"},
+			"proximo": "mr"},
+		{"id": "mr", "tipo": "op.modificador", "entradas": {"entidade": "eu.saida", "valor": 0, "duracao": -1},
+			"params": {"chave": "resistencia", "operacao": "somar", "vinculo_chave": {"param": "chave_revestimento"}, "vinculo_escala": {"param": "bonus_resistencia"}, "fonte": "revestimento_resistencia", "empilhamento": "substituir"},
+			"proximo": "se_mao"},
+		{"id": "mao", "tipo": "ctx.massa_na_mao"},
+		{"id": "tem", "tipo": "consulta.existe", "entradas": {"valor": "mao.saida"}},
+		{"id": "se_mao", "tipo": "fluxo.se", "entradas": {"condicao": "tem.saida"}, "verdadeiro": "absorver", "falso": "fx"},
+		{"id": "qm", "tipo": "consulta.massa_quantidade", "entradas": {"massa": "mao.saida"}},
+		{"id": "absorver", "tipo": "op.transferir", "entradas": {"massa_de": "mao.saida", "quantidade": "qm.saida"},
+			"params": {"de": "massa", "para": "propriedade", "chave_para": {"param": "chave_revestimento"}}, "proximo": "fx2"},
+		{"id": "peito", "tipo": "ctx.socket", "params": {"socket": "peito"}},
+		{"id": "fx", "tipo": "apresentacao.efeito", "entradas": {"posicao": "peito.saida", "escala": 1}, "params": {"efeito": "revestir"}},
+		{"id": "fx2", "tipo": "apresentacao.efeito", "entradas": {"posicao": "peito.saida", "escala": 1.6}, "params": {"efeito": "revestir"}},
+		{"id": "seg", "tipo": "evento.segurar", "proximo": "puxar"},
+		{"id": "int", "tipo": "ctx.intensidade"},
+		{"id": "q1", "tipo": "mat.produto", "entradas": {"a": {"param": "taxa"}, "b": "seg.dt"}},
+		{"id": "q2", "tipo": "mat.produto", "entradas": {"a": "q1.saida", "b": "int.saida"}},
+		{"id": "puxar", "tipo": "op.transferir", "entradas": {"quantidade": "q2.saida"},
+			"params": {"de": "propriedade", "para": "propriedade", "chave_para": {"param": "chave_revestimento"}}}
+	]
+}

@@ -1,0 +1,18 @@
+{
+	"id": "base:grafo.sustentar", "tipo": "grafo", "schema_version": 1, "revision": 1,
+	"nome": "Sustentar",
+	"descricao": "Fixa a massa da mão no ponto mirado. Muralhas bloqueiam projéteis; esferas ficam como minas para redirecionar ou detonar.",
+	"ia": {"papel": "defesa_area"},
+	"parametros": {
+		"alcance": {"padrao": 14, "min": 1, "max": 500, "rotulo": "Alcance (m)"},
+		"duracao": {"padrao": 7, "min": 0.1, "max": 600, "rotulo": "Duração (s)"}
+	},
+	"nos": [
+		{"id": "ini", "tipo": "evento.pressionar", "proximo": "se_mao"},
+		{"id": "mao", "tipo": "ctx.massa_na_mao"},
+		{"id": "tem", "tipo": "consulta.existe", "entradas": {"valor": "mao.saida"}},
+		{"id": "se_mao", "tipo": "fluxo.se", "entradas": {"condicao": "tem.saida"}, "verdadeiro": "ancorar"},
+		{"id": "alvo", "tipo": "ctx.mira_ponto", "params": {"alcance_max": {"param": "alcance"}}},
+		{"id": "ancorar", "tipo": "op.ancorar", "entradas": {"massa": "mao.saida", "posicao": "alvo.saida", "duracao": {"param": "duracao"}}}
+	]
+}

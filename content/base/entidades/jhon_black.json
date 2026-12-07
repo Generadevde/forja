@@ -1,0 +1,21 @@
+{
+	"id": "base:entidade.jhon_black", "tipo": "entidade", "schema_version": 1, "revision": 1,
+	"nome": "Jhon Black",
+	"titulo": "exemplo editável",
+	"descricao": "Exemplo montado só com o que o documento mestre diz: força sem teto narrativo, imortalidade e energia vermelha manipulável. Todo o resto é marcado como exemplo, não cânone.",
+	"tags": ["exemplo", "heroi"],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {"especie": "(não definido)", "origem": "(não definido)", "biografia": "Exemplo da FORJA. Edite com o que é cânone nos seus livros.", "personalidade": "", "objetivos": ""},
+	"corpo": {"altura": 1.86, "largura": 1.05, "musculatura": 0.75, "cabeca": 1.0, "bracos": 1.0, "pernas": 1.0, "capa": true, "cabelo": "espetado",
+		"cores": {"pele": "#c4906c", "roupa": "#1b1820", "roupa2": "#34303b", "detalhe": "#d0152d", "cabelo": "#121015", "emissao": "#ff2238"}},
+	"poderes": ["base:poder.energia_vermelha"],
+	"propriedades": {
+		"forca": {"base": 60, "teto": "sem_teto"},
+		"integridade_max": {"base": 700},
+		"integridade": {"base": 700},
+		"resistencia": {"base": 35}
+	},
+	"personalidade": {"agressividade": 0.7, "cautela": 0.35, "paciencia": 0.6},
+	"derrota": {"politica": "incapacitar", "segundos": 5, "restaurar": 0.6, "nota": "Imortal: pode ser derrotado e incapacitado, não morre."}
+}
