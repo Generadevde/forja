@@ -83,6 +83,12 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-085 | média | relato | combate físico | Relato: combate físico não percebido | Golpear com LMB | Reações de impacto, feedback, chutes/agarrões (anexo 09.4) |
 | P-086 | média | relato | IA | Relato: bots parecem nunca errar | Lutar contra a IA | Auditoria de percepção/mira/reação (anexo 09.5) |
 | P-087 | baixa | relato | cenários | Relato: cenários pequenos, parecem arenas | Jogar | São arenas/laboratório de propósito nesta fase; mundo-vitrine é Fase 4 (anexo 10) |
+| P-088 | média | equilíbrio | maestria em luta | Maestria cresce com cada verbo usado, também durante lutas da IA: lutas longas mudam o equilíbrio (o teste da IA × arquétipos desliga a evolução para isolar) | Batalha longa contra o Jhon | Calibrar "por_uso"; opção do universo para crescer só em treino |
+| P-089 | baixa | limite | maestria | Aspectos "precisão", "estabilidade" e "resistência à interrupção" ainda não existem (a mira da IA é perfeita: P-086) | Oficina de Evolução → Maestria | Entram com mira falível e estados de canal (anexo 09) |
+| P-090 | baixa | limite | evolução | Gatilhos "ao entrar em dimensão" e "ao estabelecer relação" não existem (não há dimensões nem relações individuais) | — | Com mundos (Fase 4) e relações (Etapa E) |
+| P-091 | baixa | limite | evolução | Descoberta de técnicas só por aplicações bloqueadas na definição do poder (não há exploração de parâmetros nem observação) | Lança dupla do Jhon | Etapa F: descoberta por combinação de verbos e observação |
+| P-092 | baixa | ux | oficina de evolução | A lista de propriedades mostra todas as numéricas do preset (aceleração, frenagem…), pouco úteis para a maioria | Abrir a oficina | Mostrar as comuns primeiro e "mais…" |
+| P-093 | baixa | limite | evolução | Transformações que evoluem independentemente da forma original e escolha do que se preserva na transição ainda são as regras atuais do transformar | — | Etapa F com formas persistentes |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos

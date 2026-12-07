@@ -524,6 +524,29 @@ func _make_pause() -> Control:
 	hs.value_changed.connect(_on_shake)
 	v.add_child(Style.label("Tremor de câmera", 13, Style.TEXT_DIM))
 	v.add_child(hs)
+	# Treino (cap. 32, seção 19): sessão acelerada para o personagem controlado, neste mundo.
+	var acts: Dictionary = world.evolution.activities()
+	if controlled != null and not acts.is_empty():
+		var tr := HBoxContainer.new()
+		var ob := OptionButton.new()
+		var ids := acts.keys()
+		for a in ids:
+			ob.add_item(str(acts[a].get("nome", a)))
+		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tr.add_child(ob)
+		var res := Style.label("", 12, Style.TEXT_DIM)
+		res.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tr.add_child(Style.button("Treinar 1 h", func() -> void:
+			var r := world.evolution.train(controlled, str(ids[ob.selected]), 1.0)
+			var parts := []
+			for k in r.ganhos:
+				parts.append("%s %+.2f" % [k, float(r.ganhos[k])])
+			for pid in r.maestria:
+				parts.append("maestria %+.2f" % float(r.maestria[pid]))
+			res.text = (", ".join(parts) if not parts.is_empty() else str(r.motivo if not str(r.motivo).is_empty() else "nada mudou")) + "  • fadiga %.0f" % float(r.fadiga), 32))
+		v.add_child(Style.label("Treinar (sessão acelerada)", 13, Style.TEXT_DIM))
+		v.add_child(tr)
+		v.add_child(res)
 	var back: Dictionary = enc.get("opcoes", {}).get("voltar", {}) if typeof(enc.get("opcoes", {})) == TYPE_DICTIONARY else {}
 	if not back.is_empty():
 		v.add_child(Style.accent_button("Voltar à %s" % str(back.get("rotulo", "oficina")), func(): Forja.goto(str(back.cena), back.get("nav", {}))))

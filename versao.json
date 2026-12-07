@@ -1,10 +1,11 @@
 {
-	"versao": "0.2.7",
+	"versao": "0.2.8",
 	"data": "2026-12-07",
 	"notas": [
-		"Oficina de Objetos (Criar → Oficina de Objetos): monte itens com peças num palco 3D, com pessoa de 1,8 m para escala, colisão, encaixe na grade e desfazer. Abas para propriedades (inclusive inventadas), uso, poderes, gatilhos e regras — sem JSON. ▶ Testar leva ao Laboratório e volta.",
-		"Itens podem conceder poderes que gastam a energia do PRÓPRIO item (Cajado das chamas), ter gatilhos (ao pegar, usar, acertar, bloquear, quando o portador cairia…), vínculo com quem pode carregar, ser indestrutíveis e voltar sozinhos ao dono.",
-		"Novos artefatos no Laboratório: Cajado das chamas, Martelo do trovão, Escudo-espelho, Amuleto da fênix e Lâmina sombria.",
-		"U agora usa o item: aciona o gatilho de uso, consome se for consumível ou aciona o poder do item."
+		"Evolução individual (nada imposto): cada personagem escolhe o que muda, com curvas (linear, exponencial, logarítmica, estágios, retornos decrescentes, marco, estabilização, decadência, pontos) até um potencial.",
+		"Oficina de Evolução (Criar): gráfico da curva ao vivo, maestria por poder (custo, potência, alcance, velocidade, duração, intensidade), regras sem JSON e bancada que simula dias, anos ou séculos de treino numa cópia.",
+		"Treino acelerado com fadiga, afinidade e lugares (saco de pancadas, pedra de meditação). Na pausa da arena: Treinar 1 h.",
+		"Jhon Black: força sem teto continua identidade; só a maestria da Energia Vermelha evolui — com maestria 50 descobre a Lança dupla.",
+		"Novos exemplos: Tavi (aprendiz que move pedrinhas), Casca adaptativa (resiste mais ao que já sofreu) e a Lâmina faminta (espada que cresce e desperta)."
 	]
 }

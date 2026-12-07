@@ -427,9 +427,11 @@ func train(e: EntityState, activity_id: String, hours: float, intensity: float =
 	if not e.evo.is_empty():
 		var summary := []
 		for key in out.ganhos:
-			summary.append("%s %+.1f" % [key, float(out.ganhos[key])])
+			if absf(float(out.ganhos[key])) >= 0.05:
+				summary.append("%s %+.1f" % [key, float(out.ganhos[key])])
 		for pid in out.maestria:
-			summary.append("maestria %+.1f" % float(out.maestria[pid]))
+			if float(out.maestria[pid]) >= 0.05:
+				summary.append("maestria %+.1f" % float(out.maestria[pid]))
 		_hist(e, {"tipo": "treino", "chave": activity_id, "horas": hours, "resumo": ", ".join(summary)})
 		notify(e, "ao_treinar", {"atividade": activity_id, "quantidade": hours})
 		var extra := str(act.get("gatilho", ""))

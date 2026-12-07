@@ -764,6 +764,7 @@ const CREATE := [
 	["Forja de Poderes", "Verbos, aplicações, parâmetros e cor — testando na hora.", "res://scenes/forja_poderes.tscn", ""],
 	["Regras do universo", "Leis, propriedades padrão e estados (queimando, congelado…).", "res://scenes/regras_universo.tscn", ""],
 	["Editor de grafo avançado", "Nós, portas, erros no nó e bancada com trace passo a passo.", "res://scenes/editor_grafo.tscn", ""],
+	["Oficina de Evolução", "Como cada personagem muda: curvas com gráfico, potencial, maestria, regras e bancada que simula anos de treino.", "res://scenes/oficina_evolucao.tscn", ""],
 	["Oficina de Objetos", "Itens e artefatos: montar com peças, propriedades, uso, poderes, gatilhos e regras — testando no Laboratório.", "res://scenes/oficina_objetos.tscn", ""],
 	["Efeitos e som", "Camadas de VFX, curvas e áudio.", "", "Fase 3"],
 	["Movimentos e animações", "Poses, golpes e combos.", "", "Fase 3"],

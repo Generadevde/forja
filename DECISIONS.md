@@ -62,3 +62,8 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 58. **Oficina = ObjectModel puro + tela fina**, como o editor de grafo. Exemplos da biblioteca abrem como cópia nova (o exemplo nunca muda).
 59. **Formulários de ação/condição por esquema** (`ActionForms`): cada tipo tem campos; tipos sem formulário caem em dados crus só fora do modo simples. Reutilizável pela Forja de Eventos (P-045).
 60. **Anexo mestre de expansão é referência**, não ordem de reordenar: matriz de rastreabilidade registrada; relato de teste do proprietário anotado como problemas a reproduzir.
+61. **Evolução = progresso + curva + um modificador** por propriedade (fonte `evolucao:<chave>`), refeito a partir do progresso ao carregar: nunca acumula bônus. Valor inicial é a base da definição; potencial é o teto do valor total.
+62. **Maestria multiplica parâmetros expostos** dos grafos por aspecto (custo, potência, alcance, velocidade, duração, quantidade) e o teto de intensidade. O grafo e o poder não mudam; aspectos não escolhidos não mudam.
+63. **Regras de evolução usam as ações dos acontecimentos** com papéis eu/fonte/alvo; as ações de evolução entraram no vocabulário do diretor (evolução narrativa por acontecimentos sai de graça). Deduplicação por id de evento + intervalo mínimo.
+64. **Treino acelerado** calcula horas de uma vez (não exige repetir ações). Atividades são dados do universo; lugares são entidades/itens com "treino".
+65. **Resistência por tipo** = propriedade `resistencia_<tipo>` somada à geral só contra aquele tipo (genérico; serve à adaptação).

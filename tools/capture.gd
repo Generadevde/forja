@@ -61,6 +61,9 @@ func _process(delta: float) -> bool:
 		elif _scene == "ajuda":
 			forja.nav = {"grafo": "base:grafo.campo"}
 			path = "res://scenes/editor_grafo.tscn"
+		elif _scene.begins_with("evolucao"):
+			forja.nav = {"entidade": "base:entidade." + (_scene.split(":")[1] if _scene.contains(":") else "aprendiz")}
+			path = "res://scenes/oficina_evolucao.tscn"
 		elif _scene.begins_with("oficina"):
 			forja.nav = {"item": "base:item." + (_scene.split(":")[1] if _scene.contains(":") else "cajado_chamas")}
 			path = "res://scenes/oficina_objetos.tscn"
@@ -117,6 +120,13 @@ func _process(delta: float) -> bool:
 			if not inv._rows[i].cab and str(inv._rows[i].item.def_id).ends_with("armadura_vilg"):
 				inv._list.select(i)
 				inv._on_select(i)
+	if _scene.begins_with("evolucao") and _t > 0.6 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		var aba := int(OS.get_environment("FORJA_ABA")) if not OS.get_environment("FORJA_ABA").is_empty() else 0
+		(current_scene.get("tabs") as TabContainer).current_tab = aba
+		if aba == 3:
+			current_scene.set("_horizon", "10 anos")
+			current_scene.call("_simulate")
 	if _scene.begins_with("oficina") and _t > 0.6 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		var tab := int(OS.get_environment("FORJA_ABA")) if not OS.get_environment("FORJA_ABA").is_empty() else 0
