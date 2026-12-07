@@ -1,0 +1,56 @@
+{
+	"id": "base:item.cristal_vermelho",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Cristal vermelho",
+	"descricao": "Fragmento de energia condensada. Use com U: força 30% maior por 20 segundos.",
+	"categorias": [
+		"material",
+		"energetico",
+		"consumivel"
+	],
+	"tags": [
+		"exemplo"
+	],
+	"universo": "base:universo.exemplos",
+	"corpo": {
+		"forma": "cristal",
+		"altura": 0.4,
+		"largura": 0.22,
+		"cores": {
+			"emissao": "#ff2238"
+		}
+	},
+	"propriedades": {
+		"massa": {
+			"base": 0.8
+		},
+		"integridade_max": {
+			"base": 60
+		},
+		"integridade": {
+			"base": 60
+		},
+		"resistencia": {
+			"base": 20
+		},
+		"energia_armazenada": {
+			"tipo": "float",
+			"base": 120,
+			"min": 0,
+			"max": 120,
+			"rotulo": "Energia armazenada"
+		}
+	},
+	"ao_consumir": [
+		{
+			"acao": "modificar",
+			"papel": "portador",
+			"chave": "forca",
+			"op": "multiplicar",
+			"valor": 1.3,
+			"duracao": 20
+		}
+	]
+}

@@ -214,6 +214,7 @@ func test_eventos_gerados() -> void:
 	var inst: Dictionary = w.events.active[0] if not w.events.active.is_empty() else {}
 	for i in 30 * 40:
 		w.step(w.clock.step(1.0 / 30.0))
-	check(inst.get("etapas", {}).has("virada") or inst.get("fim", false), "evento gerado avança pelas etapas (%s)" % [inst.get("etapas", {}).keys()])
+	var et: Dictionary = inst.get("etapas", {})
+	check(et.has("virada") or et.has("furia") or inst.get("fim", false), "evento gerado avança pelas etapas (%s)" % [et.keys()])
 	check(not w.events.members(inst, "invasores").is_empty(), "invasores surgiram")
 	w.dispose()

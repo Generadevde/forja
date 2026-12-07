@@ -59,6 +59,12 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-058 | baixa | limite | ajuda | 21 de 79 nós não aparecem em nenhum grafo da biblioteca, então ficam sem exemplo de uso (cap. 31.7) | Ajuda → um nó de matemática | Mini-grafos de exemplo por nó |
 | P-059 | baixa | limite | Forjas de Personagem e Poderes | Ainda sem F1 da central de ajuda e sem seletor de modo | Abrir as Forjas | Mesma integração dos outros editores |
 | P-060 | baixa | ux | arena | F1 na arena mostra o painel antigo de controles, não a central de ajuda | F1 numa partida | Abrir a central com a tela "arena" (pausando) |
+| P-062 | baixa | ux | HUD | Itens no chão mostram nome e barra de vida como personagens (poluem a tela com muitos itens) | Laboratório: poção, cristal e escudo | Rótulo só ao mirar/aproximar; barra só se danificado |
+| P-063 | média | limite | itens × combate | A espada na mão ainda não muda os golpes; escudo ainda não bloqueia (Etapa B) | Pegar a espada e golpear | Etapa B: arma passa dano/alcance ao CombatResolver |
+| P-064 | baixa | ux | visual de item na mão | O item na mão é uma cópia reduzida presa ao ponto da mão, não ao osso; a animação de prévia pode balançá-lo | Pegar a espada e andar | Esqueleto da Fase 3 com ponto de encaixe real |
+| P-065 | média | limite | IA × itens | NPCs usam as mesmas intenções, mas a IA ainda não decide pegar, usar ou disputar itens (Etapa E) | — | Opções de utilidade para itens ao alcance |
+| P-066 | baixa | limite | inventário | Com as duas mãos ocupadas o item vai para uma "bolsa" sem limite e sem tela (regras e interface na Etapa B) | Pegar três itens | Etapa B: inventário configurável com interface |
+| P-067 | baixa | limite | itens no jogo | Itens de exemplo só aparecem no Laboratório; batalhas e acontecimentos ainda não colocam itens nem dão recompensas | Batalha épica | Recompensas e itens no gerador (Etapas C/F) |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos
@@ -74,4 +80,5 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-027 | 07/12/2026 | Editor de grafo avançado não existia | `scenes/editor_grafo.tscn`: GraphEdit sobre o mesmo JSON, paleta, inspetor, erros no nó, desfazer/refazer, salvar cópia, bancada com trace passo a passo; Forja de Poderes abre o verbo no editor e troca o grafo de um verbo |
 | P-030 | 07/12/2026 | Entrada de massa/conjunto sem ligação compilava calada (o nó simplesmente não fazia nada) | Compilador avisa no próprio nó |
 | P-014 | 07/12/2026 | Dano contínuo de estados sumia contra resistência alta (queimando 9/s → 0,5 no Devorador) | Estados têm "ignora resistência" (penetração 0–1) no dano por segundo; queimando 0,6, esmagado 0,5; editável em Regras do universo |
+| P-061 | 07/12/2026 | Rocha, caixote e torre não tinham visual próprio e eram desenhados como humanoides | Formas de objeto em tamanho real (rocha, caixote, torre, espada, poção, cristal, escudo, baú) |
 | P-028 | 07/12/2026 | Aviso "ciclo de herança" na saída dos testes parecia erro | É esperado: o teste cria um ciclo de propósito. Documentado aqui |

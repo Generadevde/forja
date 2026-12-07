@@ -49,6 +49,9 @@ func setup(w: SimWorld, p_enc: Dictionary, player_controller: String = "jogador"
 		if st != null:
 			if not st in enemies:
 				enemies.append(st)
+	for itd in enc.get("itens", []):
+		var p: Array = itd.get("pos", [0, 0, 0])
+		world.items.create(itd.get("def", ""), Vector3(float(p[0]), float(p[1]), float(p[2])))
 	pending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("ordem", 0)) < int(b.get("ordem", 0)))
 	# Acontecimentos embutidos no encontro (ex.: fases do chefe) usam o mesmo motor de eventos.
 	for ev in enc.get("eventos", []):

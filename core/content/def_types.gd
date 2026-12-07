@@ -9,10 +9,10 @@ extends RefCounted
 ##   snapshot = SaveSnapshot
 
 const SCHEMA_VERSION := 1
-const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "snapshot", "pacote"]
+const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote"]
 const TIPO_PASTA := {
 	"universo": "universos", "entidade": "entidades", "poder": "poderes",
-	"grafo": "grafos", "evento": "eventos", "snapshot": "snapshots", "pacote": "pacotes",
+	"grafo": "grafos", "evento": "eventos", "item": "itens", "snapshot": "snapshots", "pacote": "pacotes",
 }
 
 

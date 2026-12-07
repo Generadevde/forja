@@ -40,12 +40,17 @@ func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
 	_body_root = Node3D.new()
 	_body_root.name = "pose"
 	add_child(_body_root)
+	var real_size := _form in OBJECT_FORMS
 	match _form:
 		"armadura": _build_armor_stand(cores)
 		"boneco": _build_dummy(cores)
 		"artefato": _build_artifact(cores)
-		_: _build_humanoid(cores)
-	var s := float(corpo.get("altura", 1.8)) / 1.8
+		_:
+			if real_size:
+				_build_object(_form, corpo, cores)
+			else:
+				_build_humanoid(cores)
+	var s := 1.0 if real_size else float(corpo.get("altura", 1.8)) / 1.8
 	_body_root.scale = Vector3.ONE * s
 	if entity != null:
 		_prev = entity.position
@@ -224,6 +229,59 @@ func _build_dummy(cores: Dictionary) -> void:
 	var head := _jn("cabeca", _body_root, Vector3(0, 1.6, 0))
 	head.add_child(Style.mesh_node(Style.low_sphere(0.15, 6, 4), straw))
 	_build_aura()
+
+
+const OBJECT_FORMS := ["rocha", "caixote", "torre", "espada", "pocao", "cristal", "escudo", "bau", "item"]
+
+
+## Objetos e itens (provisório, cap. 29): formas simples em METROS reais (altura/largura do corpo).
+func _build_object(form: String, corpo: Dictionary, cores: Dictionary) -> void:
+	var h := float(corpo.get("altura", 0.5))
+	var wd := float(corpo.get("largura", 0.5))
+	var main := Style.mat(Color.html(str(cores.get("roupa", "#8a8a8a"))), 0.8)
+	var metal := Style.mat(Color.html(str(cores.get("roupa", "#b8bcc4"))), 0.35, 0.8)
+	var detail := Style.mat(Color.html(str(cores.get("detalhe", "#5a3a22"))), 0.7)
+	var glow_c := Color.html(str(cores.get("emissao", cores.get("detalhe", "#ffffff"))))
+	match form:
+		"rocha":
+			_body_root.add_child(Style.mesh_node(Style.low_sphere(0.5, 6, 4), main, Vector3(0, h * 0.45, 0), Vector3(0.3, 0.7, 0.1), Vector3(wd, h * 0.9, wd * 0.9)))
+		"caixote":
+			_body_root.add_child(Style.mesh_node(Style.low_box(Vector3(wd, h, wd)), main, Vector3(0, h * 0.5, 0)))
+			for y in [0.08, h - 0.08]:
+				_body_root.add_child(Style.mesh_node(Style.low_box(Vector3(wd * 1.02, 0.08, wd * 1.02)), detail, Vector3(0, y, 0)))
+		"torre":
+			_body_root.add_child(Style.mesh_node(Style.low_cyl(wd * 0.35, wd * 0.5, h * 0.8, 6), main, Vector3(0, h * 0.4, 0)))
+			_body_root.add_child(Style.mesh_node(Style.low_sphere(wd * 0.3, 5, 3), _glow(glow_c, 3.0), Vector3(0, h * 0.9, 0)))
+		"espada":
+			var g := Node3D.new()
+			g.position = Vector3(0, 0.05, 0)
+			g.rotation = Vector3(0, 0.6, 0)
+			g.add_child(Style.mesh_node(Style.low_box(Vector3(0.07, 0.015, wd * 0.72)), metal, Vector3(0, 0, -wd * 0.12)))
+			g.add_child(Style.mesh_node(Style.low_box(Vector3(0.26, 0.04, 0.05)), detail, Vector3(0, 0, wd * 0.25)))
+			g.add_child(Style.mesh_node(Style.low_cyl(0.022, 0.022, wd * 0.2, 6), detail, Vector3(0, 0, wd * 0.36), Vector3(PI / 2, 0, 0)))
+			if cores.has("emissao"):
+				g.add_child(Style.mesh_node(Style.low_box(Vector3(0.02, 0.02, wd * 0.6)), _glow(glow_c, 2.5), Vector3(0, 0.012, -wd * 0.12)))
+			_body_root.add_child(g)
+		"pocao":
+			_body_root.add_child(Style.mesh_node(Style.low_cyl(wd * 0.45, wd * 0.5, h * 0.65, 8), Style.glow_mat(glow_c, 1.8, 0.85), Vector3(0, h * 0.33, 0)))
+			_body_root.add_child(Style.mesh_node(Style.low_cyl(wd * 0.18, wd * 0.2, h * 0.25, 6), main, Vector3(0, h * 0.78, 0)))
+			_body_root.add_child(Style.mesh_node(Style.low_cyl(wd * 0.2, wd * 0.2, h * 0.08, 6), detail, Vector3(0, h * 0.94, 0)))
+		"cristal":
+			_body_root.add_child(Style.mesh_node(Style.low_sphere(0.5, 4, 3), _glow(glow_c, 3.0), Vector3(0, h * 0.5, 0), Vector3(0, 0.4, 0), Vector3(wd, h, wd)))
+			var l := OmniLight3D.new()
+			l.light_color = glow_c
+			l.light_energy = 0.8
+			l.omni_range = 3.0
+			l.position = Vector3(0, h * 0.5, 0)
+			_body_root.add_child(l)
+		"escudo":
+			_body_root.add_child(Style.mesh_node(Style.low_cyl(wd * 0.5, wd * 0.5, 0.06, 10), main, Vector3(0, wd * 0.5, 0), Vector3(PI / 2, 0, 0)))
+			_body_root.add_child(Style.mesh_node(Style.low_cyl(wd * 0.14, wd * 0.14, 0.09, 8), metal, Vector3(0, wd * 0.5, 0.02), Vector3(PI / 2, 0, 0)))
+		"bau":
+			_body_root.add_child(Style.mesh_node(Style.low_box(Vector3(wd, h * 0.7, wd * 0.6)), main, Vector3(0, h * 0.35, 0)))
+			_body_root.add_child(Style.mesh_node(Style.low_box(Vector3(wd * 1.02, h * 0.3, wd * 0.62)), detail, Vector3(0, h * 0.85, 0)))
+		_:
+			_body_root.add_child(Style.mesh_node(Style.low_box(Vector3(wd, h, wd)), main, Vector3(0, h * 0.5, 0)))
 
 
 func _build_artifact(cores: Dictionary) -> void:

@@ -129,9 +129,23 @@ func _lab_encounter(nav: Dictionary) -> Dictionary:
 		"forja_encontro": 1, "seed": 0, "modo": "laboratorio", "titulo": "Laboratório — teste livre",
 		"premissa": "Teste em cópia descartável: nada aqui altera o mundo canônico.",
 		"arena": arena, "lei": {}, "jogador": {"def": hero, "pos": arena.spawns[0], "equipe": 0},
-		"aliados": [], "inimigos": foes, "objetos": [], "objetivo": {"tipo": "livre", "texto": "Teste à vontade • F8 reinicia • Tab troca de personagem"},
+		"aliados": [], "inimigos": foes, "objetos": [], "itens": _lab_items(arena), "objetivo": {"tipo": "livre", "texto": "Teste à vontade • F8 reinicia • Tab troca de personagem"},
 		"escala": "super", "fonte": "minhas", "opcoes": nav,
 	}
+
+
+## Itens de exemplo perto de onde o jogador começa (pegar com E).
+func _lab_items(arena: Dictionary) -> Array:
+	var sp: Array = arena.get("spawns", [[0, 0, 0]])[0]
+	var base := Vector3(float(sp[0]), 0.0, float(sp[2]))
+	var toward := -base.normalized() if base.length() > 0.1 else Vector3.FORWARD
+	var side := toward.cross(Vector3.UP)
+	var out := []
+	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo"]
+	for i in ids.size():
+		var p := base + toward * 3.0 + side * (float(i) - 1.5) * 1.3
+		out.append({"def": ids[i], "pos": [p.x, 0.0, p.z]})
+	return out
 
 
 func _nav_for_restart() -> Dictionary:
@@ -274,6 +288,14 @@ func _gather_input() -> void:
 		it.dash_pressed = true
 	if Input.is_action_just_pressed("cancelar_poder"):
 		it.cancel = true
+	if Input.is_action_just_pressed("pegar"):
+		it.pick_pressed = true
+	if Input.is_action_just_pressed("soltar"):
+		it.drop_pressed = true
+	if Input.is_action_just_pressed("arremessar_item"):
+		it.throw_item_pressed = true
+	if Input.is_action_just_pressed("usar_item"):
+		it.use_item_pressed = true
 	if Input.is_action_just_pressed("proximo_poder") and e.powers.size() > 1:
 		it.next_power = true
 		var nxt := e.powers[(e.active_power + 1) % e.powers.size()]
@@ -332,6 +354,32 @@ func _physics_process(delta: float) -> void:
 	if runner.status != "em_andamento" and not _result_shown and not capture_mode:
 		_show_result()
 	hud.lock_target = rig.lock_target
+	_update_item_line()
+
+
+## Linha de itens da HUD: o que está nas mãos, o item ao alcance e a última resposta.
+func _update_item_line() -> void:
+	var e := controlled
+	if e == null or capture_mode:
+		hud.item_line = ""
+		return
+	var parts := PackedStringArray()
+	for h in ["mao_d", "mao_e"]:
+		var it := world.items.in_hand(e, h)
+		if it != null:
+			parts.append("%s: %s" % ["mão direita" if h == "mao_d" else "mão esquerda", it.nome()])
+	var bag := world.items.carried_by(e).filter(func(x: ItemInstance) -> bool: return x.estado == "inventario").size()
+	if bag > 0:
+		parts.append("bolsa: %d" % bag)
+	var near := world.items.nearest_reachable(e)
+	if near != null:
+		parts.append("[E] pegar %s" % near.nome())
+	if not parts.is_empty() and world.items.in_hand(e) != null:
+		parts.append("[Z] soltar [T] arremessar [U] usar")
+	var msg := str(e.memory.get("item_msg", ""))
+	if not msg.is_empty():
+		parts.append("— " + msg)
+	hud.item_line = "   ".join(parts)
 
 
 func _cycle_character() -> void:

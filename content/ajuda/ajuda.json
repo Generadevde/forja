@@ -743,7 +743,7 @@
 		},
 		"arena": {
 			"titulo": "Arena",
-			"texto": "WASD anda, botão esquerdo golpeia ou lança, direito usa o verbo ativo, Q abre a roda de verbos, 1–5 aplicações favoritas, G troca de poder, Tab troca de personagem, F2 só assiste, F3 mostra o trace do poder, F6 dispara um acontecimento surpresa."
+			"texto": "WASD anda, botão esquerdo golpeia ou lança, direito usa o verbo ativo, Q abre a roda de verbos, 1–5 aplicações favoritas, G troca de poder, Tab troca de personagem, F2 só assiste, F3 mostra o trace do poder, F6 dispara um acontecimento surpresa. Itens: E pega o que estiver ao alcance, Z solta, T arremessa, U usa ou consome."
 		},
 		"forja_poderes": {
 			"titulo": "Forja de Poderes",

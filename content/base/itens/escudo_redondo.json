@@ -1,0 +1,40 @@
+{
+	"id": "base:item.escudo_redondo",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Escudo redondo",
+	"descricao": "Madeira com aro de ferro. Bloqueio chega na Etapa B; hoje é um objeto físico pesado.",
+	"categorias": [
+		"defesa",
+		"escudo"
+	],
+	"tags": [
+		"exemplo"
+	],
+	"universo": "base:universo.exemplos",
+	"corpo": {
+		"forma": "escudo",
+		"altura": 0.8,
+		"largura": 0.8,
+		"cores": {
+			"roupa": "#7a5a3a",
+			"detalhe": "#9aa0a8"
+		}
+	},
+	"propriedades": {
+		"massa": {
+			"base": 4.5
+		},
+		"integridade_max": {
+			"base": 260
+		},
+		"integridade": {
+			"base": 260
+		},
+		"resistencia": {
+			"base": 60
+		}
+	},
+	"dano_arremesso": 0.9
+}

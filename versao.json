@@ -1,12 +1,12 @@
 {
-	"versao": "0.2.4",
+	"versao": "0.2.5",
 	"data": "2026-12-07",
 	"notas": [
+		"Itens (Etapa A): espada, poção, cristal e escudo no Laboratório — E pega, Z solta, T arremessa, U usa.",
+		"Cada item é um exemplar único com propriedades e história próprias; dano no chão continua quando você pega.",
+		"Rochas, caixotes e torres agora têm visual próprio (antes apareciam como bonecos).",
 		"Ajuda integrada (F1 ou botão Ajuda): busca por nome e finalidade, explicações e exemplos de tudo, \"como corrigir\" nas mensagens de erro.",
 		"Modos de edição simples, avançado e especialista (Configurações ou no topo dos editores).",
-		"Busca na paleta do editor de grafo; dicas ao passar o mouse nas ações e condições da Forja de Eventos.",
-		"Documento mestre v1.4: itens, inventário, evolução e progressão autônoma no roteiro.",
-		"Botão Atualizar (⟳ no topo do menu): procura, baixa e instala direto do GitHub, com cópia de segurança e desfazer.",
-		"Criar → Regras do universo: leis, propriedades padrão e estados editáveis."
+		"Busca na paleta do editor de grafo; dicas ao passar o mouse nas ações e condições da Forja de Eventos."
 	]
 }

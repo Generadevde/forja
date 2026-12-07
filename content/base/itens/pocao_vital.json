@@ -1,0 +1,53 @@
+{
+	"id": "base:item.pocao_vital",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Poção vital",
+	"descricao": "Frasco que fecha feridas. Use com U: recupera 35% da integridade.",
+	"categorias": [
+		"consumivel",
+		"pocao"
+	],
+	"tags": [
+		"exemplo"
+	],
+	"universo": "base:universo.exemplos",
+	"corpo": {
+		"forma": "pocao",
+		"altura": 0.3,
+		"largura": 0.22,
+		"cores": {
+			"roupa": "#3a3440",
+			"detalhe": "#8a6238",
+			"emissao": "#5fd38a"
+		}
+	},
+	"propriedades": {
+		"massa": {
+			"base": 0.4
+		},
+		"integridade_max": {
+			"base": 20
+		},
+		"integridade": {
+			"base": 20
+		},
+		"resistencia": {
+			"base": 0
+		}
+	},
+	"ao_consumir": [
+		{
+			"acao": "curar",
+			"papel": "portador",
+			"fracao": 0.35
+		},
+		{
+			"acao": "anunciar",
+			"texto": "Feridas fechando.",
+			"estilo": "legenda",
+			"duracao": 2
+		}
+	]
+}

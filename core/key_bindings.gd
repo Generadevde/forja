@@ -11,6 +11,7 @@ const LABELS := {
 	"favorito_5": "Aplicação 5", "cancelar_poder": "Cancelar canal", "pausar": "Pausar", "ajuda": "Ajuda",
 	"trace": "Trace do poder", "salvar_rapido": "Salvar instante", "carregar_rapido": "Carregar instante",
 	"reiniciar": "Reiniciar", "modo_espectador": "Espectador", "proximo_poder": "Próximo poder", "evento_surpresa": "Acontecimento surpresa",
+	"pegar": "Pegar item", "soltar": "Soltar item", "arremessar_item": "Arremessar item", "usar_item": "Usar/consumir item",
 }
 
 

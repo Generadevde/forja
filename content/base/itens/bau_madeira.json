@@ -1,0 +1,38 @@
+{
+	"id": "base:item.bau_madeira",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Baú de madeira",
+	"descricao": "Pesado. Recipientes (guardar e retirar) chegam na Etapa B.",
+	"categorias": [
+		"recipiente"
+	],
+	"tags": [
+		"exemplo"
+	],
+	"universo": "base:universo.exemplos",
+	"corpo": {
+		"forma": "bau",
+		"altura": 0.7,
+		"largura": 1.0,
+		"cores": {
+			"roupa": "#6a4a2a",
+			"detalhe": "#3a2a1a"
+		}
+	},
+	"propriedades": {
+		"massa": {
+			"base": 18
+		},
+		"integridade_max": {
+			"base": 300
+		},
+		"integridade": {
+			"base": 300
+		},
+		"resistencia": {
+			"base": 35
+		}
+	}
+}

@@ -18,6 +18,7 @@ var ai := CombatAI.new(1)
 var effects: WorldEffects
 var status: StatusSystem
 var events: EventDirector
+var items: ItemSystem
 var team_rel: Dictionary = {}           # "a|b" -> hostil | aliado | neutro (padrão: equipes diferentes são hostis)
 var shelters: Array[Vector3] = []       # pontos de abrigo do cenário (civis em perigo correm para cá)
 var rng := RandomNumberGenerator.new()
@@ -45,6 +46,7 @@ func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exe
 	universe = registry.get_def(universe_id) if registry != null else {}
 	rules = universe.get("regras", {})
 	events = EventDirector.new(self)
+	items = ItemSystem.new(self)
 
 
 func set_relation(a: int, b: int, kind: String) -> void:
@@ -374,6 +376,7 @@ func _apply_intent(e: EntityState, dt: float) -> void:
 				p.hold(dt)
 			elif released or not held:
 				p.release()
+	_item_intents(e, it)
 	if it.primary_pressed:
 		var prim := str(p.def.get("verbo_primario", "")) if p != null else ""
 		if p != null and not power_blocked and not prim.is_empty() and p.held_mass != null and not p.held_mass.removed:
@@ -381,6 +384,26 @@ func _apply_intent(e: EntityState, dt: float) -> void:
 			p.release()
 		elif not status.blocks(e, "golpe"):
 			combat.begin_strike(e)
+
+
+## Pegar, soltar, arremessar, usar: mesmas intenções para jogador e IA. A resposta (ou o motivo
+## da recusa) fica em e.memory["item_msg"] para a interface mostrar.
+func _item_intents(e: EntityState, it: ControlIntent) -> void:
+	var msg := ""
+	if it.pick_pressed:
+		var target := items.nearest_reachable(e)
+		msg = items.pick_up(e, target) if target != null else "nada ao alcance para pegar"
+	var held := items.in_hand(e, "mao_d")
+	if held == null:
+		held = items.in_hand(e, "mao_e")
+	if it.drop_pressed:
+		msg = items.drop(e, held) if held != null else "mãos vazias"
+	elif it.throw_item_pressed:
+		msg = items.throw(e, held, e.aim_dir) if held != null else "mãos vazias"
+	elif it.use_item_pressed:
+		msg = items.consume(e, held) if held != null else "mãos vazias"
+	if it.pick_pressed or it.drop_pressed or it.throw_item_pressed or it.use_item_pressed:
+		e.memory["item_msg"] = msg
 
 
 # ------------------------------------------------------------------ massas
@@ -747,6 +770,12 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, ignore: EntityState) 
 ## Quebra referências cíclicas (entidade ↔ poder ↔ mundo) ao fechar a simulação.
 func dispose() -> void:
 	effects.clear()
+	if items != null:
+		items._disposing = true
+		for uid in items.items:
+			items.items[uid].portador = null
+			items.items[uid].entidade = null
+		items.items.clear()
 	if events != null:
 		events.active.clear()
 		events.library.clear()
@@ -771,6 +800,8 @@ func dispose() -> void:
 func to_snapshot() -> Dictionary:
 	var ents := []
 	for e in entities:
+		if e.memory.has("item_uid"):
+			continue                      # corpos de itens são recriados pelo ItemSystem
 		var pw := []
 		for p in e.powers:
 			pw.append({"def_id": p.def.get("id", ""), "verbo": p.active_verb, "intensidade": p.intensity, "vars": p.vars.duplicate(true)})
@@ -792,12 +823,13 @@ func to_snapshot() -> Dictionary:
 		})
 	return {
 		"tipo_snapshot": "arena", "schema_version": DefTypes.SCHEMA_VERSION, "universo": universe.get("id", ""),
-		"relogio": clock.to_dict(), "entidades": ents, "massas": ms,
+		"relogio": clock.to_dict(), "entidades": ents, "massas": ms, "itens": items.to_dict(),
 	}
 
 
 func from_snapshot(s: Dictionary) -> PackedStringArray:
 	var problems := PackedStringArray()
+	items.clear()
 	for e in entities.duplicate():
 		remove_entity(e)
 	masses.clear()
@@ -822,6 +854,7 @@ func from_snapshot(s: Dictionary) -> PackedStringArray:
 			e.powers[i].intensity = float(ed.poderes[i].intensidade)
 			e.powers[i].vars = ed.poderes[i].vars.duplicate(true)
 		by_uid[int(ed.uid)] = e
+	problems.append_array(items.from_dict(s.get("itens", []), by_uid))
 	for md in s.get("massas", []):
 		var owner: EntityState = by_uid.get(int(md.dono))
 		if owner == null or int(md.poder) < 0 or int(md.poder) >= owner.powers.size():

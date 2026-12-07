@@ -10,6 +10,7 @@ var _fields: Dictionary = {}      # uid -> Node3D
 var _portals: Dictionary = {}     # chave -> Node3D
 var _status: Dictionary = {}      # "uid:estado" -> Node3D
 var _holds: Dictionary = {}       # uid alvo -> MeshInstance3D
+var _held_items: Dictionary = {}  # uid do item -> Node3D (item na mão)
 var _t := 0.0
 
 
@@ -26,6 +27,7 @@ func _process(delta: float) -> void:
 	_sync_portals()
 	_sync_status()
 	_sync_holds()
+	_sync_held_items()
 
 
 func _mat(c: Color, a: float, emit: float = 1.2) -> StandardMaterial3D:
@@ -188,6 +190,34 @@ func _sync_holds() -> void:
 		if not seen.has(uid):
 			(_holds[uid] as Node3D).queue_free()
 			_holds.erase(uid)
+
+
+## Item na mão: a mesma forma do item, menor, presa ao ponto da mão (provisório até o esqueleto).
+func _sync_held_items() -> void:
+	var seen := {}
+	for uid in w.items.items:
+		var it: ItemInstance = w.items.items[uid]
+		if it.estado != "mao" or it.portador == null:
+			continue
+		seen[uid] = true
+		var node: Node3D = _held_items.get(uid)
+		if node == null:
+			var corpo: Dictionary = it.def.get("corpo", {})
+			var vis := ActorVisual.new()
+			vis.build(null, corpo)
+			node = Node3D.new()
+			node.add_child(vis)
+			vis.rotation = Vector3(-PI * 0.5, 0, 0) if str(corpo.get("forma", "")) == "espada" else Vector3.ZERO
+			node.scale = Vector3.ONE * 0.8
+			add_child(node)
+			_held_items[uid] = node
+		var p := it.portador
+		node.global_position = p.socket(it.mao if not it.mao.is_empty() else "mao_d") + Vector3(0, -0.15, 0)
+		node.rotation.y = atan2(-p.facing.x, -p.facing.z)
+	for uid in _held_items.keys():
+		if not seen.has(uid):
+			(_held_items[uid] as Node).queue_free()
+			_held_items.erase(uid)
 
 
 # ------------------------------------------------------------------ efeitos pontuais

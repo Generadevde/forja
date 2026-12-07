@@ -55,6 +55,9 @@ func _process(delta: float) -> bool:
 		elif _scene == "editor_grafo":
 			forja.nav = {"grafo": "base:grafo.estado_projetil"}
 			path = "res://scenes/editor_grafo.tscn"
+		elif _scene == "itens":
+			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.boneco"]}
+			path = "res://scenes/arena.tscn"
 		elif _scene == "ajuda":
 			forja.nav = {"grafo": "base:grafo.campo"}
 			path = "res://scenes/editor_grafo.tscn"
@@ -77,6 +80,17 @@ func _process(delta: float) -> bool:
 	if _scene == "forja_eventos" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		(current_scene.get("tabs") as TabContainer).current_tab = 2
+	if _scene == "itens" and _t > 1.0 and current_scene != null and not current_scene.has_meta("pegou"):
+		current_scene.set_meta("pegou", true)
+		var w: SimWorld = current_scene.get("world")
+		var me: EntityState = current_scene.get("controlled")
+		var best: ItemInstance = null
+		for uid in w.items.items:
+			if str(w.items.items[uid].def_id).ends_with("espada_simples"):
+				best = w.items.items[uid]
+		if best != null:
+			me.position = best.entidade.position + Vector3(0.8, 0, 0.8)
+			w.items.pick_up(me, best)
 	if _scene == "ajuda" and _t > 0.8 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		var h: HelpCenter = HelpCenter.open(current_scene, "editor_grafo")

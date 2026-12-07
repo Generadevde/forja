@@ -1,0 +1,54 @@
+{
+	"id": "base:item.espada_simples",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Espada simples",
+	"descricao": "Lâmina de aço comum. Na Etapa B ela entra nos golpes; hoje dá para pegar, carregar, soltar e arremessar.",
+	"categorias": [
+		"arma",
+		"lamina"
+	],
+	"tags": [
+		"exemplo"
+	],
+	"universo": "base:universo.exemplos",
+	"corpo": {
+		"forma": "espada",
+		"altura": 0.12,
+		"largura": 0.95,
+		"cores": {
+			"roupa": "#c9ced6",
+			"detalhe": "#5a3a22"
+		}
+	},
+	"propriedades": {
+		"massa": {
+			"base": 1.6
+		},
+		"integridade_max": {
+			"base": 160
+		},
+		"integridade": {
+			"base": 160
+		},
+		"resistencia": {
+			"base": 45
+		},
+		"dano": {
+			"tipo": "float",
+			"base": 28,
+			"min": 0,
+			"teto": "sem_teto",
+			"rotulo": "Dano"
+		},
+		"alcance": {
+			"tipo": "float",
+			"base": 1.1,
+			"min": 0,
+			"rotulo": "Alcance",
+			"unidade": "m"
+		}
+	},
+	"dano_arremesso": 1.4
+}

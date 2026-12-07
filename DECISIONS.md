@@ -48,3 +48,6 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 44. **Atualização só por botão**, a partir do repositório público do projeto (pedido do usuário). Confere que o pacote é a FORJA, escreve só dentro da pasta do projeto, guarda cópia de segurança e permite desfazer. `versao.json` acompanha `Forja.VERSION` (teste).
 45. **Usabilidade = lentes sobre os mesmos modelos** (cap. 31): modo simples, assistentes e tutoriais só chamam os modelos existentes e geram o mesmo JSON; dicas, exemplos e ajuda vêm dos dados; nada de motor paralelo.
 46. **Ajuda em dados** (`content/ajuda/ajuda.json` + catálogo + universo): explicações, exemplos, sinônimos de finalidade, dicas de correção e tópicos por tela. Testes garantem cobertura e que os exemplos são válidos.
+47. **Item = definição + exemplar**; o corpo físico no mundo é uma entidade objeto comum que compartilha o `PropertySet` do exemplar (sem cópia, sem física paralela). O `ItemSystem` é o único que muda onde um item está, sempre validando tudo antes de mudar.
+48. **Consumo usa as ações dos acontecimentos** (papel "portador"), não um sistema de efeitos próprio; poderes de itens (Etapa C) usarão o motor de poderes.
+49. **Carga pela força** quando não houver propriedade `carga_max`: superforça carrega muito sem regra especial.

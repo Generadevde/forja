@@ -18,6 +18,7 @@ var show_help := false
 var show_trace := false
 var spectator := false
 var fps := 0.0
+var item_line := ""
 var font: Font
 var _toasts: Array = []
 var _t := 0.0
@@ -76,6 +77,8 @@ func _draw() -> void:
 		_draw_actions()
 		_draw_crosshair()
 		_draw_hotbar()
+		if not item_line.is_empty():
+			_txt(Vector2(size.x * 0.5 - 420, size.y - 232), item_line, 14, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 840)
 		if controlled.power() != null:
 			if radial_open:
 				_draw_wheel(size * 0.5, 1.45, true)
