@@ -80,6 +80,7 @@ func _ready() -> void:
 	presenter.setup(world, hud, rig, _env, self)
 	var evgen := EventGenerator.new(Forja.registry)
 	world.events.generator = func(s: int) -> Dictionary: return evgen.generate(s)
+	world.events.auto_scheduled = str(enc.get("modo", "")) != "evento" and bool(Forja.settings.get("eventos_surpresa", false))
 	if str(enc.get("modo", "")) != "evento" and bool(Forja.settings.get("eventos_surpresa", false)):
 		world.events.surprise.ativo = true
 		world.events.surprise.intervalo = float(Forja.settings.get("eventos_surpresa_intervalo", 120.0))

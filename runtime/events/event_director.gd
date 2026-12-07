@@ -25,6 +25,7 @@ var defeated_defs: Dictionary = {}        # def_id/tag -> tempo (gatilhos de mor
 var arrived: Dictionary = {}              # def_id -> tempo (gatilhos de chegada)
 var surprise := {"ativo": false, "intervalo": 90.0, "chance": 0.5, "t": 0.0}
 var generator: Callable = Callable()      # gera um evento surpresa: func(seed) -> Dictionary
+var auto_scheduled := true                # agendados por dia começam sozinhos (a arena só liga com surpresas permitidas)
 var _check_t := 0.0
 var _uid := 0
 
@@ -67,6 +68,11 @@ func tick(dt: float) -> void:
 			start(def)
 			if bool(def.get("gatilho", {}).get("uma_vez", true)):
 				library.erase(def)
+	# Agendados por dia do universo (ex.: "volta em 30 dias") começam quando o dia chega.
+	for s in (state.due(int(state.data.dia)) if auto_scheduled else []):
+		var dd := w.registry.get_def(str(s.evento)) if w.registry != null else {}
+		if not dd.is_empty():
+			start(dd)
 	for s in state.data.agendados.duplicate():
 		if float(s.get("segundos", 0.0)) > 0.0:
 			s.segundos = float(s.segundos) - CHECK_EVERY
@@ -265,6 +271,12 @@ func _spawn_role(inst: Dictionary, p: Dictionary) -> Array:
 		e.memory["evento"] = inst.id
 		e.memory["papel_evento"] = role
 		out.append(e)
+		# Acompanhantes da definição (ex.: a armadura que permite o retorno de Vilg) vêm junto.
+		for c in d.get("acompanhantes", []):
+			var cd := w.registry.get_def(str(c.get("entidade", ""))) if w.registry != null else {}
+			var off: Array = c.get("deslocamento", [2, 0, 0])
+			if not cd.is_empty():
+				w.spawn(cd, e.position + Vector3(float(off[0]), float(off[1]), float(off[2])), -1, "nenhum")
 	if not inst.papeis.has(role):
 		inst.papeis[role] = []
 	(inst.papeis[role] as Array).append_array(out)

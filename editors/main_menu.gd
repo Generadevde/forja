@@ -567,8 +567,18 @@ func _build_events() -> void:
 		places.append("%s %d%% destruída" % [p, int(float(st.data.locais[p].get("destruicao", 0.0)) * 100.0)])
 	if not places.is_empty():
 		right_box.add_child(Style.label("Lugares: " + "  •  ".join(places), 13, Style.TEXT_DIM))
-	if not (st.data.agendados as Array).is_empty():
-		right_box.add_child(Style.label("Agendado: %d acontecimento(s) a caminho." % (st.data.agendados as Array).size(), 13, Style.ACCENT_2))
+	for s in st.data.agendados:
+		var sd := Forja.registry.get_def(str(s.get("evento", "")))
+		var due: bool = int(s.get("dia", 0)) <= int(st.data.dia)
+		var line := HBoxContainer.new()
+		line.add_child(Style.label("%s %s (dia %d)" % ["Chegou o dia:" if due else "A caminho:", sd.get("nome", s.get("evento", "?")), int(s.get("dia", 0))], 13, Style.ACCENT_2))
+		if due and not sd.is_empty():
+			var sid: String = sd.id
+			line.add_child(Style.accent_button("Viver", func():
+				st.data.agendados.erase(s)
+				st.save()
+				Forja.goto(ARENA, {"evento": sid})))
+		right_box.add_child(line)
 	var adv := Style.button("Passar 7 dias", func():
 		st.advance_days(7)
 		st.save()

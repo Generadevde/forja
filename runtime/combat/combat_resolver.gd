@@ -10,6 +10,8 @@ const COMBO_MULT := [1.0, 1.15, 1.6]
 var world: SimWorld
 
 
+var _agg: Dictionary = {}
+
 func _init(w: SimWorld) -> void:
 	world = w
 
@@ -46,10 +48,11 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 	if src != null:
 		t.last_attacker_uid = src.uid
 	world.bus.damaged.emit(t, applied, src, cause)
-	world.bus.fx.emit("numero_dano", t.socket("cabeca") + Vector3.UP * 0.3, applied, Color.WHITE, {"alvo": t.uid, "tipo": tipo})
+	var tick := cause.begins_with("estado:")
+	if not tick or applied >= 5.0:
+		world.bus.fx.emit("numero_dano", t.socket("cabeca") + Vector3.UP * 0.3, applied, Color.WHITE, {"alvo": t.uid, "tipo": tipo})
 	if applied > 0.0:
-		world.bus.record("dano", src.nome if src else "?", "%s causou %s de dano (%s) em %s" % [src.nome if src else "?", PropertySet.fmt(applied), tipo, t.nome],
-			{"alvo": t.nome, "valor": applied, "causa": cause})
+		_log_amount("dano", src, t, applied, tipo, cause, tick)
 	# Reações (evento "receber_dano" dos poderes); profundidade limitada evita laços dano→reação→dano.
 	if applied > 0.0 and world._event_depth < world.vm.max_depth:
 		world._event_depth += 1
@@ -68,9 +71,34 @@ func heal(t: EntityState, amount: float, src: EntityState, cause: String) -> flo
 		return 0.0
 	var applied := t.props.add_base(ik, amount)
 	if applied > 0.0:
-		world.bus.fx.emit("cura", t.center(), applied, Color(0.4, 1.0, 0.55), {"alvo": t.uid})
-		world.bus.record("cura", src.nome if src else t.nome, "%s recuperou %s (%s)" % [t.nome, PropertySet.fmt(applied), cause], {"alvo": t.nome, "valor": applied})
+		var small := applied < 10.0
+		if not small:
+			world.bus.fx.emit("cura", t.center(), applied, Color(0.4, 1.0, 0.55), {"alvo": t.uid})
+		_log_amount("cura", src if src != null else t, t, applied, "", cause, small)
 	return applied
+
+
+## Registro de dano/cura. Ticks pequenos (estados, regeneração contínua) viram UMA linha
+## a cada 2 s por alvo e causa — o registro (limitado a 400 linhas) não se enche de migalhas.
+func _log_amount(kind: String, src: EntityState, t: EntityState, applied: float, tipo: String, cause: String, quiet: bool) -> void:
+	var who := src.nome if src != null else "?"
+	if not quiet:
+		_write_log(kind, who, t.nome, applied, tipo, cause, "")
+		return
+	var key := "%s|%d|%s|%s" % [kind, t.uid, who, cause]
+	var a: Dictionary = _agg.get(key, {"valor": 0.0, "t0": world.clock.time})
+	a.valor = float(a.valor) + applied
+	_agg[key] = a
+	if world.clock.time - float(a.t0) >= 2.0:
+		_agg.erase(key)
+		_write_log(kind, who, t.nome, float(a.valor), tipo, cause, " (contínuo)")
+
+
+func _write_log(kind: String, who: String, target: String, value: float, tipo: String, cause: String, suffix: String) -> void:
+	if kind == "dano":
+		world.bus.record("dano", who, "%s causou %s de dano (%s) em %s%s" % [who, PropertySet.fmt(value), tipo, target, suffix], {"alvo": target, "valor": value, "causa": cause})
+	else:
+		world.bus.record("cura", who, "%s recuperou %s (%s)%s" % [target, PropertySet.fmt(value), cause, suffix], {"alvo": target, "valor": value})
 
 
 ## Impulso limitado por segurança física (regra narrativa "sem teto" não lança o corpo para fora do mundo).

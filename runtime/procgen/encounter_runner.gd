@@ -19,6 +19,8 @@ var enemies: Array[EntityState] = []
 var objects: Array[EntityState] = []
 var pending: Array[Dictionary] = []        # inimigos que chegam depois (emboscada) ou em sequência (torneio)
 var event_inst: Dictionary = {}            # modo "evento": a instância conduzida pelo EventDirector
+var dealt := 0.0                           # dano do personagem do jogador (pelo sinal: o log tem limite)
+var taken := 0.0
 
 
 func setup(w: SimWorld, p_enc: Dictionary, player_controller: String = "jogador") -> void:
@@ -32,6 +34,7 @@ func setup(w: SimWorld, p_enc: Dictionary, player_controller: String = "jogador"
 	if not law.is_empty():
 		world.rules = ContentRegistry.deep_merge(world.rules, law.get("regras", {}))
 	world.shelters = EncounterGenerator.shelters_for(arena)
+	world.bus.damaged.connect(_on_damaged)
 	if str(enc.get("modo", "")) == "evento":
 		_setup_event(player_controller)
 		return
@@ -99,6 +102,15 @@ func _spawn_wave() -> void:
 func _on_added(e: EntityState) -> void:
 	if e.team == 1 and e.controller == "ia" and e.summoner_uid == 0 and not e in enemies and not "objeto" in e.tags:
 		enemies.append(e)
+
+
+func _on_damaged(t: EntityState, amount: float, src: EntityState, _cause: String) -> void:
+	if player == null:
+		return
+	if src == player:
+		dealt += amount
+	elif t == player:
+		taken += amount
 
 
 func _on_defeated(t: EntityState, _src: EntityState) -> void:
@@ -203,6 +215,12 @@ func _setup_event(player_controller: String) -> void:
 	var opts: Dictionary = enc.get("opcoes", {})
 	var path := str(opts.get("estado_path", UniverseState.dir_for(str(def.get("universo", "base:universo.exemplos"))).path_join("estado.json")))
 	world.events.state = UniverseState.new(path).load_or_new()
+	# A realidade que um acontecimento anterior mudou neste lugar continua mudada.
+	var place := str(def.get("local", {}).get("nome", ""))
+	var laws: Dictionary = world.events.state.data.leis.get(place, {})
+	if not laws.is_empty():
+		world.rules = ContentRegistry.deep_merge(world.rules, laws)
+		world.bus.record("lei", "FORJA", "%s ainda vive sob leis alteradas: %s" % [place, laws], {})
 	event_inst = world.events.start(def)
 	var role := str(opts.get("papel_jogador", "herois"))
 	var cands: Array = world.events.members(event_inst, role) if not event_inst.is_empty() else []
@@ -226,16 +244,9 @@ func _tick_event() -> void:
 
 
 func summary() -> Dictionary:
-	var dealt := 0.0
-	var taken := 0.0
 	var defeats := []
 	for entry in world.bus.log:
-		if entry.tipo == "dano" and player != null:
-			if entry.quem == player.nome:
-				dealt += float(entry.get("valor", 0.0))
-			elif entry.get("alvo", "") == player.nome:
-				taken += float(entry.get("valor", 0.0))
-		elif entry.tipo == "derrota":
+		if entry.tipo == "derrota":
 			defeats.append(entry.texto)
 	var ev: Dictionary = world.events.finished.back() if world.events != null and not world.events.finished.is_empty() else {}
 	return {"resultado": status, "tempo": elapsed, "onda": wave_index, "dano_causado": dealt, "dano_recebido": taken, "derrotas": defeats, "evento": ev}
