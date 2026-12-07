@@ -367,5 +367,31 @@
 			"alvos": {},
 			"fadiga_por_hora": -30
 		}
-	}
+	},
+	"regioes": [
+		{
+			"id": "varn",
+			"nome": "Varn",
+			"bioma": "cidade",
+			"descricao": "Cidade portuária. Base de heróis."
+		},
+		{
+			"id": "ruinas_kael",
+			"nome": "Ruínas de Kael",
+			"bioma": "ruinas",
+			"descricao": "Ruínas antigas; dizem que algo pulsa sob as pedras."
+		},
+		{
+			"id": "geleira_ossa",
+			"nome": "Geleira de Ossa",
+			"bioma": "geleira",
+			"descricao": "Frio que congela até a energia."
+		},
+		{
+			"id": "bosque_antigo",
+			"nome": "Bosque Antigo",
+			"bioma": "bosque",
+			"descricao": "Árvores mais velhas que a cidade."
+		}
+	]
 }

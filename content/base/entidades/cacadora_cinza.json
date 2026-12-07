@@ -1,0 +1,102 @@
+{
+	"id": "base:entidade.cacadora_cinza",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Seren, da Guilda Cinza",
+	"tags": [
+		"exemplo",
+		"cacador"
+	],
+	"universo": "base:universo.exemplos",
+	"descricao": "Exemplo (Caso G): exploradora da Guilda Cinza, rival da Ordem Rubra.",
+	"corpo": {
+		"forma": "humanoide",
+		"altura": 1.8,
+		"cores": {
+			"pele": "#8a6a52",
+			"roupa": "#4a4f58",
+			"detalhe": "#9ad1b5"
+		}
+	},
+	"propriedades": {
+		"forca": {
+			"base": 34
+		},
+		"integridade_max": {
+			"base": 380
+		},
+		"integridade": {
+			"base": 380
+		},
+		"resistencia": {
+			"base": 18
+		},
+		"tecnica": {
+			"base": 30
+		}
+	},
+	"poderes": [],
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 8,
+		"restaurar": 0.4
+	},
+	"personalidade": {
+		"agressividade": 0.7,
+		"cautela": 0.3
+	},
+	"evolucao": {
+		"modalidade": "organica",
+		"propriedades": {
+			"forca": {
+				"curva": {
+					"tipo": "retornos_decrescentes",
+					"maximo": 60,
+					"escala": 400
+				},
+				"potencial": 100
+			},
+			"tecnica": {
+				"curva": {
+					"tipo": "linear",
+					"taxa": 0.5
+				},
+				"potencial": 80
+			}
+		},
+		"regras": [
+			{
+				"id": "vencer",
+				"nome": "Endurecer vencendo",
+				"gatilho": "ao_vencer",
+				"resultados": [
+					{
+						"acao": "evoluir",
+						"papel": "eu",
+						"chave": "tecnica",
+						"quantidade": 4
+					}
+				],
+				"retorno_decrescente": true
+			}
+		]
+	},
+	"vida": {
+		"objetivos": [
+			{
+				"tipo": "encontrar_artefato",
+				"prioridade": 1.0
+			},
+			{
+				"tipo": "ficar_mais_forte",
+				"prioridade": 0.6
+			}
+		],
+		"personalidade": {
+			"disciplina": 0.5,
+			"curiosidade": 0.8
+		},
+		"percepcao": 32
+	}
+}

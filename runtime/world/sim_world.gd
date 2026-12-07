@@ -837,24 +837,59 @@ func dispose() -> void:
 
 # ------------------------------------------------------------------ snapshot
 
+## Registro completo de uma entidade (o mesmo do instante salvo e das instâncias vivas do universo).
+## embed_def: guarda a definição junto (instâncias vivas têm a própria cópia da definição).
+func entity_record(e: EntityState, embed_def: bool = false) -> Dictionary:
+	var pw := []
+	for p in e.powers:
+		if not p.item_uid.is_empty():
+			continue                  # poder de item: volta com o item (ItemSystem)
+		pw.append({"def_id": p.def.get("id", ""), "verbo": p.active_verb, "intensidade": p.intensity, "vars": p.vars.duplicate(true)})
+	var src_def: Dictionary = e.base_def if not e.base_def.is_empty() else e.def
+	return {
+		"uid": e.uid, "def_id": e.def_id, "def": src_def if embed_def or e.def_id.is_empty() or not registry.has(e.def_id) else {},
+		"equipe": e.team, "controle": e.controller,
+		"pos": [e.position.x, e.position.y, e.position.z], "vel": [e.velocity.x, e.velocity.y, e.velocity.z],
+		"frente": [e.facing.x, e.facing.y, e.facing.z], "estado": e.state, "retorno": e.revive_timer,
+		"props": e.props.to_dict(), "poderes": pw, "estados": e.statuses.duplicate(true), "forma": e.form,
+		"evolucao": evolution.to_dict(e), "vida": life.to_dict(e),
+	}
+
+
+## Recria uma entidade a partir do registro. prefer_embedded: usa a definição guardada no registro.
+func restore_entity(ed: Dictionary, prefer_embedded: bool = false) -> EntityState:
+	var embedded: Dictionary = ed.get("def", {})
+	var src: Variant = embedded if prefer_embedded and not embedded.is_empty() else (ed.def_id if registry.has(str(ed.get("def_id", ""))) else embedded)
+	if typeof(src) == TYPE_DICTIONARY and (src as Dictionary).is_empty():
+		return null
+	var was := _restoring
+	_restoring = true
+	var e := spawn(src, _v(ed.get("pos", [0, 0, 0])), int(ed.get("equipe", 0)), str(ed.get("controle", "nenhum")))
+	_restoring = was
+	if e == null:
+		return null
+	e.velocity = _v(ed.get("vel", [0, 0, 0]))
+	e.facing = _v(ed.get("frente", [0, 0, -1]))
+	e.state = str(ed.get("estado", "ativo"))
+	e.revive_timer = float(ed.get("retorno", 0.0))
+	e.props.from_dict(ed.get("props", {}))
+	e.statuses = ed.get("estados", {}).duplicate(true)
+	evolution.restore(e, ed.get("evolucao", {}))
+	life.restore(e, ed.get("vida", {}))
+	var pws: Array = ed.get("poderes", [])
+	for i in mini(e.powers.size(), pws.size()):
+		e.powers[i].active_verb = str(pws[i].get("verbo", e.powers[i].active_verb))
+		e.powers[i].intensity = float(pws[i].get("intensidade", e.powers[i].intensity))
+		e.powers[i].vars = pws[i].get("vars", {}).duplicate(true)
+	return e
+
+
 func to_snapshot() -> Dictionary:
 	var ents := []
 	for e in entities:
 		if e.memory.has("item_uid"):
 			continue                      # corpos de itens são recriados pelo ItemSystem
-		var pw := []
-		for p in e.powers:
-			if not p.item_uid.is_empty():
-				continue                  # poder de item: volta com o item (ItemSystem)
-			pw.append({"def_id": p.def.get("id", ""), "verbo": p.active_verb, "intensidade": p.intensity, "vars": p.vars.duplicate(true)})
-		ents.append({
-			"uid": e.uid, "def_id": e.def_id, "def": e.def if e.def_id.is_empty() or not registry.has(e.def_id) else {},
-			"equipe": e.team, "controle": e.controller,
-			"pos": [e.position.x, e.position.y, e.position.z], "vel": [e.velocity.x, e.velocity.y, e.velocity.z],
-			"frente": [e.facing.x, e.facing.y, e.facing.z], "estado": e.state, "retorno": e.revive_timer,
-			"props": e.props.to_dict(), "poderes": pw, "estados": e.statuses.duplicate(true), "forma": e.form,
-			"evolucao": evolution.to_dict(e), "vida": life.to_dict(e),
-		})
+		ents.append(entity_record(e))
 	var ms := []
 	for m in masses:
 		if m.removed:
@@ -881,25 +916,10 @@ func from_snapshot(s: Dictionary) -> PackedStringArray:
 	clock.from_dict(s.get("relogio", {}))
 	var by_uid := {}
 	for ed in s.get("entidades", []):
-		var src: Variant = ed.def_id if registry.has(str(ed.def_id)) else ed.get("def", {})
-		if typeof(src) == TYPE_DICTIONARY and src.is_empty():
-			problems.append("entidade ausente: %s" % ed.def_id)
-			continue
-		var e := spawn(src, _v(ed.pos), int(ed.equipe), str(ed.controle))
+		var e := restore_entity(ed)
 		if e == null:
+			problems.append("entidade ausente: %s" % ed.get("def_id", "?"))
 			continue
-		e.velocity = _v(ed.vel)
-		e.facing = _v(ed.frente)
-		e.state = str(ed.estado)
-		e.revive_timer = float(ed.retorno)
-		e.props.from_dict(ed.props)
-		e.statuses = ed.get("estados", {}).duplicate(true)
-		evolution.restore(e, ed.get("evolucao", {}))
-		life.restore(e, ed.get("vida", {}))
-		for i in mini(e.powers.size(), ed.poderes.size()):
-			e.powers[i].active_verb = str(ed.poderes[i].verbo)
-			e.powers[i].intensity = float(ed.poderes[i].intensidade)
-			e.powers[i].vars = ed.poderes[i].vars.duplicate(true)
 		by_uid[int(ed.uid)] = e
 	problems.append_array(items.from_dict(s.get("itens", []), by_uid))
 	_restoring = false

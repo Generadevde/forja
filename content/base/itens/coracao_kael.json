@@ -1,0 +1,87 @@
+{
+	"id": "base:item.coracao_kael",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"tags": [
+		"exemplo",
+		"artefato",
+		"unico"
+	],
+	"universo": "base:universo.exemplos",
+	"nome": "Coração de Kael",
+	"descricao": "Artefato único (Caso G). Quem o carrega ganha +40 de resistência. Duas facções o querem.",
+	"categorias": [
+		"artefato",
+		"reliquia"
+	],
+	"corpo": {
+		"forma": "pecas",
+		"altura": 0.4,
+		"largura": 0.32,
+		"pecas": [
+			{
+				"forma": "esfera",
+				"pos": [
+					0,
+					0.2,
+					0
+				],
+				"escala": [
+					0.3,
+					0.36,
+					0.3
+				],
+				"cor": "#c0283a",
+				"emissao": 2.2
+			},
+			{
+				"forma": "cilindro",
+				"pos": [
+					0,
+					0.2,
+					0
+				],
+				"rot": [
+					90,
+					0,
+					0
+				],
+				"escala": [
+					0.36,
+					0.03,
+					0.36
+				],
+				"cor": "#d9a441",
+				"metal": 0.9,
+				"rugosidade": 0.3
+			}
+		]
+	},
+	"propriedades": {
+		"massa": {
+			"base": 1.5
+		},
+		"integridade_max": {
+			"base": 5000
+		},
+		"integridade": {
+			"base": 5000
+		}
+	},
+	"regras": {
+		"indestrutivel": true
+	},
+	"equipavel": {
+		"regioes": [
+			"pescoco"
+		],
+		"modificadores": [
+			{
+				"chave": "resistencia",
+				"op": "somar",
+				"valor": 40
+			}
+		]
+	}
+}

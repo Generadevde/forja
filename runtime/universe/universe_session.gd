@@ -1,0 +1,292 @@
+class_name UniverseSession
+extends RefCounted
+## Universo principal persistente (cap. 32, partes V e IV.30–32). A biblioteca guarda modelos; o
+## universo guarda INSTÂNCIAS VIVAS: cada personagem com a sua cópia da definição, propriedades,
+## evolução, vida (objetivos, conhecimento, crônica), poderes e itens; cada item com o seu estado.
+## Uma região por vez roda em simulação completa (um SimWorld); as outras seguem pela simulação
+## distante. Uma instância nunca está nos dois lugares: não conta treino em dobro.
+## Gravação atômica (AtomicFile) no mesmo estado do universo usado pelos acontecimentos.
+
+const DAY := 86400.0
+
+var registry: ContentRegistry
+var universe_id := ""
+var state: UniverseState
+var loaded_region := ""
+
+
+static func open(reg: ContentRegistry, p_universe_id: String, root: String = "user://forja/universos") -> UniverseSession:
+	var s := UniverseSession.new()
+	s.registry = reg
+	s.universe_id = p_universe_id
+	s.state = UniverseState.new(UniverseState.dir_for(p_universe_id, root).path_join("estado.json")).load_or_new()
+	for k in ["instancias", "itens_vivos"]:
+		if not s.state.data.has(k):
+			s.state.data[k] = {}
+	return s
+
+
+func save() -> Error:
+	return state.save()
+
+
+func universe_def() -> Dictionary:
+	return registry.get_def(universe_id)
+
+
+func regions() -> Array:
+	var r: Array = universe_def().get("regioes", [])
+	return r if not r.is_empty() else [{"id": "principal", "nome": "Região principal", "bioma": "ruinas"}]
+
+
+func region(rid: String) -> Dictionary:
+	for r in regions():
+		if str(r.get("id", "")) == rid:
+			return r
+	return {}
+
+
+func now() -> float:
+	return float(state.data.get("relogio", 0.0))
+
+
+func day() -> int:
+	return int(state.data.get("dia", 1))
+
+
+func instances() -> Dictionary:
+	return state.data.instancias
+
+
+func items() -> Dictionary:
+	return state.data.itens_vivos
+
+
+func instances_in(rid: String) -> Array:
+	var out := []
+	for iid in instances():
+		if str(instances()[iid].get("regiao", "")) == rid:
+			out.append(str(iid))
+	return out
+
+
+func instance_of_def(def_id: String) -> String:
+	for iid in instances():
+		if str(instances()[iid].get("def_id", "")) == def_id:
+			return str(iid)
+	return ""
+
+
+# ------------------------------------------------------------------ criar
+
+## Coloca um personagem no universo: a instância ganha a SUA cópia da definição.
+func add_instance(def_or_id: Variant, rid: String, pos: Vector3 = Vector3.ZERO, team: int = 0) -> String:
+	var d: Dictionary = registry.get_def(str(def_or_id)) if typeof(def_or_id) == TYPE_STRING else def_or_id
+	if d.is_empty() or region(rid).is_empty():
+		return ""
+	var w := SimWorld.new(registry, universe_id)
+	var e := w.spawn(d, pos, team, "ia")
+	var rec := w.entity_record(e, true)
+	w.dispose()
+	var iid := "inst_" + ForjaUUID.v4()
+	rec.inst_id = iid
+	rec.regiao = rid
+	rec.sim_ate = now()
+	rec.def_rev = int(d.get("revision", 1))
+	rec.importante = "heroi" in d.get("tags", []) or "vilao" in d.get("tags", []) or not d.get("vida", {}).is_empty()
+	instances()[iid] = rec
+	state.add_chronicle({"dia": day(), "tipo": "chegada", "texto": "%s passou a existir em %s" % [d.get("nome", "?"), region(rid).get("nome", rid)]})
+	return iid
+
+
+## Coloca um item numa região (no chão): um exemplar novo, com o estado próprio.
+func place_item(def_or_id: Variant, rid: String, pos: Vector3) -> String:
+	var d: Dictionary = registry.get_def(str(def_or_id)) if typeof(def_or_id) == TYPE_STRING else def_or_id
+	if d.is_empty() or region(rid).is_empty():
+		return ""
+	var w := SimWorld.new(registry, universe_id)
+	var it := w.items.create(d, pos)
+	var rec: Dictionary = w.items.to_dict()[0]
+	w.dispose()
+	rec.regiao = rid
+	if registry.has(str(d.get("id", ""))) and not rec.has("def"):
+		rec.def = d
+	items()[str(rec.uid)] = rec
+	return str(rec.uid)
+
+
+# ------------------------------------------------------------------ região em simulação completa
+
+## Monta a região num mundo: instâncias e itens dela, com tudo o que tinham.
+func load_region(w: SimWorld, rid: String, mark_loaded: bool = true) -> Dictionary:
+	if mark_loaded:
+		loaded_region = rid
+	var by_iid := {}
+	var by_old_uid := {}
+	for iid in instances_in(rid):
+		var rec: Dictionary = instances()[iid]
+		var e := w.restore_entity(rec, true)
+		if e == null:
+			continue
+		e.memory.inst_id = iid
+		by_iid[iid] = e
+		by_old_uid[int(rec.get("uid", 0))] = e
+	var list := []
+	for uid in items():
+		var r: Dictionary = items()[uid]
+		if str(r.get("regiao", "")) != rid:
+			continue
+		var d := r.duplicate(true)
+		if r.has("portador_inst"):
+			var who: EntityState = by_iid.get(str(r.portador_inst))
+			d.portador = who.uid if who != null else 0
+			if who != null:
+				by_old_uid[who.uid] = who
+		list.append(d)
+	var uid_map := {}
+	for e in by_iid.values():
+		uid_map[(e as EntityState).uid] = e
+	w.items.add_from_list(list, uid_map)
+	w.clock.time = 0.0
+	return by_iid
+
+
+## Guarda de volta o que aconteceu na região (instâncias, itens no chão e carregados).
+func save_region(w: SimWorld, region_id: String = "") -> void:
+	var rid := region_id if not region_id.is_empty() else loaded_region
+	var present := {}
+	for e in w.entities:
+		if not e.memory.has("inst_id"):
+			continue
+		var iid := str(e.memory.inst_id)
+		var old: Dictionary = instances().get(iid, {})
+		var rec := w.entity_record(e, true)
+		rec.def = old.get("def", rec.def)       # a cópia da definição é da instância; a forma atual não a troca
+		rec.inst_id = iid
+		rec.regiao = str(e.memory.get("regiao_destino", rid))
+		rec.sim_ate = float(e.memory.get("sim_ate", now()))
+		rec.def_rev = old.get("def_rev", 1)
+		rec.importante = old.get("importante", false)
+		instances()[iid] = rec
+		present[e.uid] = iid
+	# Itens: apaga os desta região e grava o que existe agora no mundo.
+	for uid in items().keys():
+		if str(items()[uid].get("regiao", "")) == rid:
+			items().erase(uid)
+	for d in w.items.to_dict():
+		var rec2: Dictionary = d
+		if rec2.has("def_id") and registry.has(str(rec2.def_id)) and not rec2.has("def"):
+			rec2.def = registry.get_def(str(rec2.def_id))
+		var holder := int(rec2.get("portador", 0))
+		if holder != 0:
+			if not present.has(holder):
+				continue                      # carregado por alguém de fora do universo (teste): não vira cânone
+			rec2.portador_inst = present[holder]
+			rec2.regiao = str(instances()[present[holder]].regiao)
+		else:
+			rec2.regiao = rid
+		items()[str(rec2.uid)] = rec2
+
+
+## O tempo da região carregada também conta no relógio do universo.
+func add_played_time(seconds: float) -> void:
+	_advance_clock(seconds)
+	for iid in instances_in(loaded_region):
+		instances()[iid].sim_ate = now()
+
+
+func _advance_clock(seconds: float) -> void:
+	var before := floori(now() / DAY)
+	state.data.relogio = now() + seconds
+	var after := floori(now() / DAY)
+	if after > before:
+		state.advance_days(after - before)
+
+
+# ------------------------------------------------------------------ passagem do tempo
+
+## Avança o universo: relógio, reconstruções, agendados e a vida de quem não está na região
+## carregada (simulação distante). Devolve o relatório da simulação distante.
+func advance(hours: float, seed_value: int = 0) -> Dictionary:
+	var seconds := maxf(0.0, hours) * 3600.0
+	var target := now() + seconds
+	var sim := DistantSim.new(self, seed_value if seed_value != 0 else int(now()) + 17)
+	var report := sim.run(target)
+	_advance_clock(seconds)
+	return report
+
+
+## Avança até um acontecimento agendado (ou no máximo "max_days"). Devolve os dias avançados.
+func advance_until_event(max_days: int = 3650) -> int:
+	var next_day := -1
+	for s in state.data.get("agendados", []):
+		var dd := int(s.get("dia", 0))
+		if next_day < 0 or dd < next_day:
+			next_day = dd
+	var days := clampi((next_day - day()) if next_day >= 0 else max_days, 0, max_days)
+	if days > 0:
+		advance(days * 24.0)
+	return days
+
+
+# ------------------------------------------------------------------ definição × instância (seção 34)
+
+## Instâncias cuja definição na biblioteca mudou depois que elas nasceram.
+func outdated() -> Array:
+	var out := []
+	for iid in instances():
+		var rec: Dictionary = instances()[iid]
+		var lib := registry.get_def(str(rec.get("def_id", "")))
+		if not lib.is_empty() and int(lib.get("revision", 1)) > int(rec.get("def_rev", 1)):
+			out.append(str(iid))
+	return out
+
+
+## Aplica à instância só os campos escolhidos da definição nova (corpo, poderes, evolucao, vida,
+## propriedades). Nada mais muda: anos de evolução continuam.
+func apply_definition(iid: String, fields: Array) -> bool:
+	var rec: Dictionary = instances().get(iid, {})
+	var lib := registry.get_def(str(rec.get("def_id", "")))
+	if rec.is_empty() or lib.is_empty():
+		return false
+	var d: Dictionary = rec.def
+	for f in fields:
+		if lib.has(f):
+			var v: Variant = lib[f]
+			d[f] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	rec.def = d
+	rec.def_rev = int(lib.get("revision", 1))
+	return true
+
+
+## Variante: a instância vira uma definição nova na biblioteca (com o estado atual como base).
+func make_variant(iid: String, nome: String) -> Dictionary:
+	var rec: Dictionary = instances().get(iid, {})
+	if rec.is_empty():
+		return {}
+	var d: Dictionary = (rec.def as Dictionary).duplicate(true)
+	d.id = ForjaUUID.v4()
+	d.nome = nome
+	d.variante_de = str(rec.get("def_id", ""))
+	var props: Dictionary = d.get("propriedades", {})
+	var ps: Dictionary = rec.get("props", {}).get("base", {})
+	for k in ps:
+		var cur: Variant = props.get(k, {})
+		if typeof(cur) == TYPE_DICTIONARY:
+			(cur as Dictionary).base = ps[k]
+			props[k] = cur
+	d.propriedades = props
+	var r := registry.save_def(d)
+	return d if r.ok else {}
+
+
+## Realidade alternativa: cópia completa do universo com ancestralidade. O original não muda.
+func fork(new_universe_id: String, root: String = "user://forja/universos") -> UniverseSession:
+	var s := UniverseSession.new()
+	s.registry = registry
+	s.universe_id = universe_id
+	s.state = UniverseState.new(UniverseState.dir_for(new_universe_id, root).path_join("estado.json"))
+	s.state.data = state.data.duplicate(true)
+	s.state.data.ancestral = {"universo": universe_id, "dia": day(), "relogio": now()}
+	s.state.add_chronicle({"dia": day(), "tipo": "realidade", "texto": "Esta realidade se separou de %s no dia %d" % [universe_id, day()]})
+	return s

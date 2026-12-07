@@ -1,0 +1,102 @@
+{
+	"id": "base:entidade.cacador_rubro",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Dravo, da Ordem Rubra",
+	"tags": [
+		"exemplo",
+		"cacador"
+	],
+	"universo": "base:universo.exemplos",
+	"descricao": "Exemplo (Caso G): caçador de relíquias da Ordem Rubra. Quer o artefato e luta por ele.",
+	"corpo": {
+		"forma": "humanoide",
+		"altura": 1.8,
+		"cores": {
+			"pele": "#b08868",
+			"roupa": "#7a1a22",
+			"detalhe": "#d9a441"
+		}
+	},
+	"propriedades": {
+		"forca": {
+			"base": 34
+		},
+		"integridade_max": {
+			"base": 380
+		},
+		"integridade": {
+			"base": 380
+		},
+		"resistencia": {
+			"base": 18
+		},
+		"tecnica": {
+			"base": 30
+		}
+	},
+	"poderes": [],
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 8,
+		"restaurar": 0.4
+	},
+	"personalidade": {
+		"agressividade": 0.7,
+		"cautela": 0.3
+	},
+	"evolucao": {
+		"modalidade": "organica",
+		"propriedades": {
+			"forca": {
+				"curva": {
+					"tipo": "retornos_decrescentes",
+					"maximo": 60,
+					"escala": 400
+				},
+				"potencial": 100
+			},
+			"tecnica": {
+				"curva": {
+					"tipo": "linear",
+					"taxa": 0.5
+				},
+				"potencial": 80
+			}
+		},
+		"regras": [
+			{
+				"id": "vencer",
+				"nome": "Endurecer vencendo",
+				"gatilho": "ao_vencer",
+				"resultados": [
+					{
+						"acao": "evoluir",
+						"papel": "eu",
+						"chave": "tecnica",
+						"quantidade": 4
+					}
+				],
+				"retorno_decrescente": true
+			}
+		]
+	},
+	"vida": {
+		"objetivos": [
+			{
+				"tipo": "encontrar_artefato",
+				"prioridade": 1.0
+			},
+			{
+				"tipo": "ficar_mais_forte",
+				"prioridade": 0.6
+			}
+		],
+		"personalidade": {
+			"disciplina": 0.7,
+			"curiosidade": 0.6
+		},
+		"percepcao": 32
+	}
+}

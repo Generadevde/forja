@@ -1092,9 +1092,17 @@ func to_dict() -> Array:
 
 ## uid_map: uid de entidade no save -> EntityState recriada (portadores).
 func from_dict(list: Array, uid_map: Dictionary) -> PackedStringArray:
-	var problems := PackedStringArray()
 	clear()
+	return add_from_list(list, uid_map)
+
+
+## Acrescenta exemplares sem apagar os que já existem (carregar uma região do universo).
+func add_from_list(list: Array, uid_map: Dictionary) -> PackedStringArray:
+	var problems := PackedStringArray()
 	for d in list:
+		if items.has(str(d.get("uid", ""))):
+			problems.append("item repetido ignorado: %s" % d.get("uid", ""))
+			continue
 		var def: Dictionary = d.get("def", {})
 		if def.is_empty() and w.registry != null:
 			def = w.registry.get_def(str(d.get("def_id", "")))
@@ -1149,6 +1157,8 @@ func from_dict(list: Array, uid_map: Dictionary) -> PackedStringArray:
 								who.props.add_modifier({"chave": str(m.chave), "op": str(m.get("op", "somar")), "valor": float(m.get("valor", 0.0)), "fonte": "item:" + it.uid})
 	# Poderes concedidos voltam do estado do exemplar (verbo, intensidade, memória), sem duplicar.
 	for uid in items:
+		if not _saved_powers.has(uid) and not (items[uid] as ItemInstance).def.has("poderes"):
+			continue
 		_sync_powers(items[uid])
 		var saved: Array = _saved_powers.get(uid, [])
 		var pis: Array = _powers.get(uid, [])
