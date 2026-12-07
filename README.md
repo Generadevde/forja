@@ -43,7 +43,7 @@ Exemplo com a Energia Vermelha: segure o botão direito para condensar, clique o
 `~/.local/share/godot/app_userdata/FORJA/forja/` — biblioteca, lixeira, pacotes, sessões, benchmarks. Nada é enviado para a internet.
 
 ## Documentos
-- `docs/FORJA_documento_mestre_v1.2.md` — visão completa (v1.0 intacta + capítulos 28, 29 e 30 — Forja de Eventos)
+- `docs/FORJA_documento_mestre_v1.3.md` — visão completa (v1.0 intacta + capítulos 28, 29, 30 — Forja de Eventos — e 31 — usabilidade e aprendizagem)
 - `docs/LACUNAS.md` — o que cada um dos dez arquétipos ainda não faz
 - `PROBLEMAS.md` — registro numerado de todos os erros, limites e riscos (abertos e resolvidos)
 - `docs/REVISAO_TECNICA.md` — revisão independente antes do código

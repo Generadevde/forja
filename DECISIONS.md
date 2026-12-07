@@ -46,3 +46,4 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 42. **Universo ativo** é uma escolha do jogador (`settings.universo_ativo`); conteúdo base continua somente leitura.
 43. **Dano de estados pode ignorar parte da resistência** (`penetracao`), em vez de mudar a fórmula geral.
 44. **Atualização só por botão**, a partir do repositório público do projeto (pedido do usuário). Confere que o pacote é a FORJA, escreve só dentro da pasta do projeto, guarda cópia de segurança e permite desfazer. `versao.json` acompanha `Forja.VERSION` (teste).
+45. **Usabilidade = lentes sobre os mesmos modelos** (cap. 31): modo simples, assistentes e tutoriais só chamam os modelos existentes e geram o mesmo JSON; dicas, exemplos e ajuda vêm dos dados; nada de motor paralelo.
