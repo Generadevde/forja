@@ -1,11 +1,12 @@
 {
-	"versao": "0.2.8",
+	"versao": "0.2.9",
 	"data": "2026-12-07",
 	"notas": [
-		"Evolução individual (nada imposto): cada personagem escolhe o que muda, com curvas (linear, exponencial, logarítmica, estágios, retornos decrescentes, marco, estabilização, decadência, pontos) até um potencial.",
-		"Oficina de Evolução (Criar): gráfico da curva ao vivo, maestria por poder (custo, potência, alcance, velocidade, duração, intensidade), regras sem JSON e bancada que simula dias, anos ou séculos de treino numa cópia.",
-		"Treino acelerado com fadiga, afinidade e lugares (saco de pancadas, pedra de meditação). Na pausa da arena: Treinar 1 h.",
-		"Jhon Black: força sem teto continua identidade; só a maestria da Energia Vermelha evolui — com maestria 50 descobre a Lança dupla.",
-		"Novos exemplos: Tavi (aprendiz que move pedrinhas), Casca adaptativa (resiste mais ao que já sofreu) e a Lâmina faminta (espada que cresce e desperta)."
+		"NPCs com vida própria: quem tem objetivos escolhe sozinho o que fazer — treinar no saco de pancadas (golpes de verdade), descansar quando cansado, buscar uma arma que viu, usar poção ferido, procurar um mestre.",
+		"Sem onisciência: o NPC só sabe dos itens e lugares que viu.",
+		"Mestre e aprendiz: Tavi aprende técnica marcial treinando com Jhon Black ou só observando-o lutar — e nunca ganha a Energia Vermelha por isso. Mestres podem recusar.",
+		"Crônica (tecla K): a cronologia de cada personagem (vitórias, treinos, técnicas, mestres, itens) e a comparação com versões anteriores.",
+		"Laboratório: escolha uma companhia com vida própria; saco de pancadas, pedra de meditação e a Lâmina faminta entre os itens.",
+		"Técnica marcial (0–100) soma até 50% ao golpe."
 	]
 }

@@ -133,9 +133,20 @@ func _lab_encounter(nav: Dictionary) -> Dictionary:
 		"forja_encontro": 1, "seed": 0, "modo": "laboratorio", "titulo": "Laboratório — teste livre",
 		"premissa": "Teste em cópia descartável: nada aqui altera o mundo canônico.",
 		"arena": arena, "lei": {}, "jogador": {"def": hero, "pos": arena.spawns[0], "equipe": 0},
-		"aliados": [], "inimigos": foes, "objetos": [], "itens": _lab_items(arena), "objetivo": {"tipo": "livre", "texto": "Teste à vontade • F8 reinicia • Tab troca de personagem"},
+		"aliados": _lab_allies(nav, arena), "inimigos": foes, "objetos": [], "itens": _lab_items(arena), "objetivo": {"tipo": "livre", "texto": "Teste à vontade • F8 reinicia • Tab troca de personagem"},
 		"escala": "super", "fonte": "minhas", "opcoes": nav,
 	}
+
+
+## Companhia do Laboratório: personagens com vida própria (mesma equipe, IA).
+func _lab_allies(nav: Dictionary, arena: Dictionary) -> Array:
+	var out := []
+	var sp: Array = arena.get("spawns", [[0, 0, 0]])[0]
+	for i in (nav.get("aliados", []) as Array).size():
+		var d := Forja.registry.get_def(str(nav.aliados[i]))
+		if not d.is_empty():
+			out.append({"def": d, "pos": [float(sp[0]) + 3.0 + i * 1.5, 0.0, float(sp[2]) + 2.0], "equipe": 0})
+	return out
 
 
 ## Itens de exemplo perto de onde o jogador começa (pegar com E).
@@ -150,7 +161,7 @@ func _lab_items(arena: Dictionary) -> Array:
 		# O item em teste fica logo à frente de quem começa (E pega).
 		var tp := base + toward * 1.6
 		out.append({"def": test_item, "pos": [tp.x, 0.0, tp.z]})
-	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo", "base:item.mochila_couro", "base:item.bau_madeira", "base:item.cajado_chamas", "base:item.martelo_trovao", "base:item.escudo_espelho", "base:item.amuleto_fenix", "base:item.lamina_sombria"]
+	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo", "base:item.mochila_couro", "base:item.bau_madeira", "base:item.cajado_chamas", "base:item.martelo_trovao", "base:item.escudo_espelho", "base:item.amuleto_fenix", "base:item.lamina_sombria", "base:item.saco_pancadas", "base:item.pedra_meditacao", "base:item.lamina_faminta"]
 	for i in ids.size():
 		# Duas fileiras: itens comuns na primeira, artefatos na segunda.
 		var row := 0 if i < 6 else 1
@@ -254,6 +265,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.show_trace = not hud.show_trace
 	elif event.is_action_pressed("inventario"):
 		_open_inventory()
+	elif event.is_action_pressed("cronica"):
+		_open_chronicle()
 	elif event.is_action_pressed("trocar_personagem"):
 		_cycle_character()
 	elif event.is_action_pressed("travar_alvo"):
@@ -465,6 +478,19 @@ func _open_inventory() -> void:
 	_inv_panel = InventoryPanel.open(_ui_layer, world, controlled)
 	_inv_panel.closed.connect(func() -> void:
 		_inv_panel = null
+		paused = false
+		if not capture_mode:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
+
+
+## Crônica (K): o mundo para; só leitura.
+func _open_chronicle() -> void:
+	if _inv_panel != null:
+		return
+	paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var cp := ChroniclePanel.open(_ui_layer, world, controlled)
+	cp.closed.connect(func() -> void:
 		paused = false
 		if not capture_mode:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)

@@ -574,9 +574,21 @@ func _build_play() -> void:
 			if d.id == "base:entidade.vilg_bronze":
 				foes.select(foes.item_count - 1)
 		right_box.add_child(foes)
+		right_box.add_child(Style.label("Companhia com vida própria (treina, descansa, pega itens, procura mestre):", 13, Style.TEXT_DIM))
+		var mates := OptionButton.new()
+		mates.add_item("ninguém")
+		mates.set_item_metadata(0, "")
+		for d in Forja.registry.list("entidade"):
+			if not d.get("vida", {}).is_empty():
+				mates.add_item(d.nome)
+				mates.set_item_metadata(mates.item_count - 1, d.id)
+		right_box.add_child(mates)
 		right_box.add_child(Style.accent_button("ENTRAR NO LABORATÓRIO", func():
 			var hid: String = _opts.heroi_id if not str(_opts.heroi_id).is_empty() else "base:entidade.jhon_black"
-			Forja.goto(ARENA, {"modo": "laboratorio", "jogador": hid, "oponentes": [foes.get_item_metadata(foes.selected)]})))
+			var nav := {"modo": "laboratorio", "jogador": hid, "oponentes": [foes.get_item_metadata(foes.selected)]}
+			if not str(mates.get_item_metadata(mates.selected)).is_empty():
+				nav.aliados = [mates.get_item_metadata(mates.selected)]
+			Forja.goto(ARENA, nav)))
 		return
 	_row("Fonte dos personagens", _option([["minhas", "Minhas criações"], ["gerado", "Gerado"], ["mistura", "Mistura"]], "fonte"))
 	_row("Escala de poder", _option([["humano", "Humano"], ["super", "Super-humano"], ["lendario", "Lendário"], ["cosmico", "Cósmico"]], "escala"))

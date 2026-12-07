@@ -55,8 +55,10 @@ func _process(delta: float) -> bool:
 		elif _scene == "editor_grafo":
 			forja.nav = {"grafo": "base:grafo.estado_projetil"}
 			path = "res://scenes/editor_grafo.tscn"
-		elif _scene in ["itens", "inventario", "equipado"]:
+		elif _scene in ["itens", "inventario", "equipado", "vida", "cronica"]:
 			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.boneco"]}
+			if _scene in ["vida", "cronica"]:
+				forja.nav.aliados = ["base:entidade.aprendiz"]
 			path = "res://scenes/arena.tscn"
 		elif _scene == "ajuda":
 			forja.nav = {"grafo": "base:grafo.campo"}
@@ -120,6 +122,28 @@ func _process(delta: float) -> bool:
 			if not inv._rows[i].cab and str(inv._rows[i].item.def_id).ends_with("armadura_vilg"):
 				inv._list.select(i)
 				inv._on_select(i)
+	if _scene == "vida" and _t > 0.3 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		var wv: SimWorld = current_scene.get("world")
+		wv.rules = ContentRegistry.deep_merge(wv.rules, {"vida": {"minutos_por_segundo": 30.0}})
+	if _scene == "cronica" and _t > 0.3 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		var wc: SimWorld = current_scene.get("world")
+		wc.rules = ContentRegistry.deep_merge(wc.rules, {"vida": {"minutos_por_segundo": 60.0}})
+		for e in wc.entities:
+			if e.def_id == "base:entidade.aprendiz":
+				wc.evolution.advance_days(e, 40, [{"atividade": "musculacao", "horas": 2.0}, {"atividade": "descanso", "horas": 8.0}])
+				wc.life.snapshot_version(e, "40 dias de treino")
+				wc.life.chronicle(e, "treino", "Tavi treinou por 40 dias seguidos")
+	if _scene == "cronica" and _t > 6.0 and current_scene != null and not current_scene.has_meta("cron"):
+		current_scene.set_meta("cron", true)
+		var wk: SimWorld = current_scene.get("world")
+		var tavi: EntityState = null
+		for e in wk.entities:
+			if e.def_id == "base:entidade.aprendiz":
+				tavi = e
+		current_scene.set("paused", true)
+		ChroniclePanel.open(current_scene.get("_ui_layer"), wk, tavi)
 	if _scene.begins_with("evolucao") and _t > 0.6 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		var aba := int(OS.get_environment("FORJA_ABA")) if not OS.get_environment("FORJA_ABA").is_empty() else 0

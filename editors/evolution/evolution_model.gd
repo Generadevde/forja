@@ -279,7 +279,7 @@ func simulate(reg: ContentRegistry, days: int, routine: Array, seed_value: int =
 	_sample(w, e, out, keys, 0)
 	while day < days:
 		var n := mini(step, days - day)
-		w.evolution.advance_days(e, n, routine)
+		w.evolution.advance_days(e, n, routine, maxi(1, days / 2000))
 		day += n
 		_sample(w, e, out, keys, day)
 	out.hist = w.evolution.history(e).slice(maxi(0, w.evolution.history(e).size() - 20))

@@ -67,3 +67,8 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 63. **Regras de evolução usam as ações dos acontecimentos** com papéis eu/fonte/alvo; as ações de evolução entraram no vocabulário do diretor (evolução narrativa por acontecimentos sai de graça). Deduplicação por id de evento + intervalo mínimo.
 64. **Treino acelerado** calcula horas de uma vez (não exige repetir ações). Atividades são dados do universo; lugares são entidades/itens com "treino".
 65. **Resistência por tipo** = propriedade `resistencia_<tipo>` somada à geral só contra aquele tipo (genérico; serve à adaptação).
+66. **Vida própria é uma camada acima da IA de combate** (`NpcLife`): decide a atividade e traduz em `ControlIntent`; com ameaça ou reação de acontecimento, quem decide é a `CombatAI`. Nenhum sistema paralelo de itens, treino ou combate.
+67. **Conhecimento do NPC = o que ele viu** (`life.conhecido`): itens e lugares percebidos no alcance; sumiram se alguém pegou à vista. Sem onisciência.
+68. **Tempo de vida em minutos por segundo** (regra do universo `vida.minutos_por_segundo`): sessões de treino na simulação completa calculadas em blocos de 10 min, silenciosas, resumidas na crônica quando a atividade termina.
+69. **Técnica marcial** é uma propriedade comum (`tecnica`, 0–100) aprendida com mestre ou observando; nunca transfere poderes.
+70. **Simulações longas agrupam dias** (`advance_days(…, chunk)`): fadiga de um dia, ganhos × dias; para prévias de séculos.

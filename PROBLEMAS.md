@@ -89,6 +89,10 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-091 | baixa | limite | evolução | Descoberta de técnicas só por aplicações bloqueadas na definição do poder (não há exploração de parâmetros nem observação) | Lança dupla do Jhon | Etapa F: descoberta por combinação de verbos e observação |
 | P-092 | baixa | ux | oficina de evolução | A lista de propriedades mostra todas as numéricas do preset (aceleração, frenagem…), pouco úteis para a maioria | Abrir a oficina | Mostrar as comuns primeiro e "mais…" |
 | P-093 | baixa | limite | evolução | Transformações que evoluem independentemente da forma original e escolha do que se preserva na transição ainda são as regras atuais do transformar | — | Etapa F com formas persistentes |
+| P-094 | média | limite | vida própria | NPCs ainda não formam alianças, recrutam companheiros, viajam entre regiões nem mudam de objetivo sozinhos (seção 28) | Laboratório com companhia | Etapa F (regiões, simulação distante) e organizações (anexo 12) |
+| P-095 | baixa | limite | vida própria | Sem malha de navegação: o NPC anda em linha reta com desvio local; em cenários fechados pode prender em paredes | Mapa com obstáculos grandes | Navegação regional (anexo 03) |
+| P-096 | baixa | ux | crônica | Crônica só no mundo aberto agora (Laboratório/partida); não há crônica do universo inteiro por personagem nem restauração de versão em cópia | Tecla K | Etapa F com instâncias vivas |
+| P-097 | baixa | limite | percepção | Percepção é por distância (sem linha de visão) | NPC "vê" através de pilares | Raio de visão com oclusão simples |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos
@@ -107,4 +111,5 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-061 | 07/12/2026 | Rocha, caixote e torre não tinham visual próprio e eram desenhados como humanoides | Formas de objeto em tamanho real (rocha, caixote, torre, espada, poção, cristal, escudo, baú) |
 | P-063 | 07/12/2026 | Espada na mão não mudava os golpes e escudo não bloqueava | Arma soma dano/alcance/tipo ao golpe no `CombatResolver` e se desgasta; escudo absorve dano frontal e quebra |
 | P-066 | 07/12/2026 | Com as mãos ocupadas o item ia para uma bolsa sem limite e sem tela | Bolsa com regra (espaços/peso/volume/dimensional/ilimitado/nenhum), mochila soma, tela de inventário (I) |
+| P-098 | 07/12/2026 | Poder condicional de item (espada que desperta) só era concedido no passo seguinte ao gatilho; podia "perder" a concessão se o teste olhasse logo depois | Sincronizar poderes condicionais DEPOIS dos gatilhos no mesmo passo |
 | P-028 | 07/12/2026 | Aviso "ciclo de herança" na saída dos testes parecia erro | É esperado: o teste cria um ciclo de propósito. Documentado aqui |

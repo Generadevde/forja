@@ -871,7 +871,7 @@
 		},
 		"arena": {
 			"titulo": "Arena",
-			"texto": "WASD anda, botão esquerdo golpeia ou lança, direito usa o verbo ativo, Q abre a roda de verbos, 1–5 aplicações favoritas, G troca de poder, Tab troca de personagem, F2 só assiste, F3 mostra o trace do poder, F6 dispara um acontecimento surpresa. Itens: E pega o que estiver ao alcance, Z solta, T arremessa, U usa ou consome, I abre o inventário (o mundo para enquanto ele está aberto): equipar no corpo, pôr na bolsa, guardar em baús e mochilas, entregar a quem está perto. Uma espada na mão direita soma dano e alcance aos golpes e se gasta; um escudo na mão bloqueia o que vem pela frente até quebrar."
+			"texto": "WASD anda, botão esquerdo golpeia ou lança, direito usa o verbo ativo, Q abre a roda de verbos, 1–5 aplicações favoritas, G troca de poder, Tab troca de personagem, F2 só assiste, F3 mostra o trace do poder, F6 dispara um acontecimento surpresa. Itens: E pega o que estiver ao alcance, Z solta, T arremessa, U usa ou consome, I abre o inventário (o mundo para enquanto ele está aberto): equipar no corpo, pôr na bolsa, guardar em baús e mochilas, entregar a quem está perto. Uma espada na mão direita soma dano e alcance aos golpes e se gasta; um escudo na mão bloqueia o que vem pela frente até quebrar. K abre a Crônica: a cronologia e as versões de cada personagem deste mundo (o que treinou, venceu, aprendeu, pegou)."
 		},
 		"forja_poderes": {
 			"titulo": "Forja de Poderes",
@@ -900,6 +900,10 @@
 		"oficina_evolucao": {
 			"titulo": "Oficina de Evolução",
 			"texto": "Escolha um personagem. Cada propriedade pode ser fixa ou evoluir por uma curva (linear, exponencial, logarítmica, estágios, retornos decrescentes, marco, estabilização, decadência, pontos) até um potencial. O gráfico mostra o valor ao longo do progresso; a bancada simula uma rotina de treino por dias ou anos numa cópia, sem mudar nada. Regras: gatilho → filtro → condição → resultados (as mesmas ações dos acontecimentos). Maestria: quais aspectos do poder melhoram com o domínio."
+		},
+		"cronica": {
+			"titulo": "Crônica",
+			"texto": "Cada personagem guarda o que aconteceu de verdade: vitórias, derrotas, treinos, técnicas, poderes ganhos ou perdidos, itens, mestres e evoluções. As versões mostram como ele era antes e como está agora. Personagens com ● têm vida própria (objetivos, rotina)."
 		}
 	},
 	"essenciais_grafo": [

@@ -449,7 +449,17 @@ func _session(e: EntityState, act: Dictionary, activity: String, dt: float) -> v
 	if float(act.pendente) >= 10.0:          # acumula 10 min de vida antes de calcular
 		var h := float(act.pendente) / 60.0
 		act.pendente = 0.0
-		w.evolution.train(e, activity, h)
+		_add_gains(act, w.evolution.train(e, activity, h, 1.0, true))
+
+
+## Soma o que a sessão rendeu (para a crônica resumir quando a atividade termina).
+func _add_gains(act: Dictionary, r: Dictionary) -> void:
+	var g: Dictionary = act.get("ganhos", {})
+	for k in r.get("ganhos", {}):
+		g[k] = float(g.get(k, 0.0)) + float(r.ganhos[k])
+	for pid in r.get("maestria", {}):
+		g["maestria"] = float(g.get("maestria", 0.0)) + float(r.maestria[pid])
+	act.ganhos = g
 
 
 func _with_mentor(e: EntityState, m: EntityState, act: Dictionary, dt: float) -> void:
@@ -469,13 +479,14 @@ func _with_mentor(e: EntityState, m: EntityState, act: Dictionary, dt: float) ->
 			e.life.mestre = m.def_id
 			chronicle(e, "mestre", "%s passou a treinar com %s" % [e.nome, m.nome])
 	var minutes := dt * minutes_per_second()
+	act.minutos = float(act.get("minutos", 0.0)) + minutes
 	act.pendente = float(act.get("pendente", 0.0)) + minutes
 	if float(act.pendente) < 10.0:
 		return
 	var h := float(act.pendente) / 60.0
 	act.pendente = 0.0
 	# Com mestre rende mais; maestria só nos poderes que o aprendiz JÁ tem.
-	w.evolution.train(e, "combate_alvos", h * 1.5)
+	_add_gains(act, w.evolution.train(e, "combate_alvos", h * 1.5, 1.0, true))
 	if m.props.has("tecnica") and e.props.has("tecnica") and m.props.num("tecnica") > e.props.num("tecnica"):
 		w.evolution.grow(e, "tecnica", h * 2.0 * (1.0 - e.props.num("tecnica") / maxf(1.0, m.props.num("tecnica"))), "treino com " + m.nome, false)
 	for p in e.powers:
@@ -498,6 +509,12 @@ func _end_activity(e: EntityState) -> void:
 		return
 	var mins := float(act.get("minutos", 0.0))
 	if mins >= 30.0 and str(act.get("tipo", "")) in ["treinar", "treinar_com_mestre"]:
-		chronicle(e, "treino", "%s treinou %s por %.1f h" % [e.nome, act.get("atividade", "com o mestre"), mins / 60.0])
-		snapshot_version(e, "treino")
+		var parts := []
+		var g: Dictionary = act.get("ganhos", {})
+		for k in g:
+			if absf(float(g[k])) >= 0.05:
+				parts.append("%s %+.1f" % [k, float(g[k])])
+		var what := str(act.get("atividade", "")) if act.has("atividade") else "com o mestre"
+		chronicle(e, "treino", "%s treinou %s por %.1f h%s" % [e.nome, what, mins / 60.0, (": " + ", ".join(parts)) if not parts.is_empty() else ""])
+		snapshot_version(e, "treino " + what)
 

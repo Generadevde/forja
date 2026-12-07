@@ -380,7 +380,10 @@ func place_mult(e: EntityState, activity: String) -> float:
 
 ## Sessão de treino acelerada: horas simuladas de uma vez (não precisa repetir a ação na mão).
 ## Devolve {ok, motivo, ganhos: {chave: delta}, maestria: {poder: delta}, fadiga, ferido}.
-func train(e: EntityState, activity_id: String, hours: float, intensity: float = 1.0) -> Dictionary:
+## quiet: sessões curtas e contínuas (vida própria) não poluem histórico nem registro; quem chama resume.
+## days > 1: a mesma sessão repetida em vários dias de uma vez (simulações longas); a fadiga
+## é a de um dia só (o descanso do dia a recupera).
+func train(e: EntityState, activity_id: String, hours: float, intensity: float = 1.0, quiet: bool = false, days: float = 1.0) -> Dictionary:
 	var act: Dictionary = activities().get(activity_id, {})
 	var out := {"ok": false, "motivo": "", "ganhos": {}, "maestria": {}, "fadiga": 0.0, "ferido": false, "atividade": activity_id}
 	if act.is_empty():
@@ -403,7 +406,7 @@ func train(e: EntityState, activity_id: String, hours: float, intensity: float =
 	var aff := float(spec_of(e).get("afinidades", {}).get(activity_id, 1.0))
 	var place := place_mult(e, activity_id)
 	var diff := maxf(0.1, float(act.get("dificuldade", 1.0)))
-	var k := hours * intensity * eff * aff * place / diff
+	var k := hours * intensity * eff * aff * place / diff * maxf(1.0, days)
 	out.ok = true
 	if e.evo.is_empty():
 		out.motivo = "%s não evolui por treino (sem regras de evolução)" % e.nome
@@ -420,11 +423,11 @@ func train(e: EntityState, activity_id: String, hours: float, intensity: float =
 	var df := float(act.get("fadiga_por_hora", 10.0)) * hours * intensity
 	e.props.set_base("fadiga", clampf(fatigue + df, 0.0, 100.0))
 	out.fadiga = e.props.num("fadiga")
-	var risk := float(act.get("risco", 0.0)) * hours * intensity
+	var risk := minf(0.95, float(act.get("risco", 0.0)) * hours * intensity * maxf(1.0, days))
 	if risk > 0.0 and rng.randf() < risk:
 		out.ferido = true
 		w.combat.damage(e, e.props.max_value(w.combat.integrity_key()) * 0.15, null, "treino", "treino:" + activity_id)
-	if not e.evo.is_empty():
+	if not e.evo.is_empty() and not quiet:
 		var summary := []
 		for key in out.ganhos:
 			if absf(float(out.ganhos[key])) >= 0.05:
@@ -433,35 +436,45 @@ func train(e: EntityState, activity_id: String, hours: float, intensity: float =
 			if float(out.maestria[pid]) >= 0.05:
 				summary.append("maestria %+.1f" % float(out.maestria[pid]))
 		_hist(e, {"tipo": "treino", "chave": activity_id, "horas": hours, "resumo": ", ".join(summary)})
+	if not e.evo.is_empty():
 		notify(e, "ao_treinar", {"atividade": activity_id, "quantidade": hours})
 		var extra := str(act.get("gatilho", ""))
 		if not extra.is_empty() and extra != "ao_treinar":
 			notify(e, extra, {"atividade": activity_id, "quantidade": hours})
-	w.bus.record("treino", e.nome, "%s treinou %s por %.1f h" % [e.nome, act.get("nome", activity_id), hours], {})
+	if not quiet:
+		w.bus.record("treino", e.nome, "%s treinou %s por %.1f h" % [e.nome, act.get("nome", activity_id), hours], {})
 	return out
 
 
 ## Passagem de dias (base da simulação distante): regressão do que não foi usado + rotina.
 ## rotina: [{"atividade", "horas", "intensidade"}] por dia.
-func advance_days(e: EntityState, days: int, routine: Array = []) -> void:
-	for d in days:
-		for step in routine:
-			train(e, str(step.get("atividade", "")), float(step.get("horas", 1.0)), float(step.get("intensidade", 1.0)))
-		if e.evo.is_empty():
-			continue
-		var trained := {}
-		for step in routine:
-			for key in activities().get(str(step.get("atividade", "")), {}).get("alvos", {}):
-				trained[key] = true
-		for key in spec_of(e).get("propriedades", {}):
-			var reg := float(_prop_spec(e, str(key)).get("regressao_dia", 0.0))
-			if reg > 0.0 and not trained.has(key):
-				grow(e, str(key), -reg, "sem treino", false)
-		if e.props.has("idade"):
-			var before_age := floori(e.props.num("idade"))
-			e.props.add_base("idade", 1.0 / 365.0)
-			if floori(e.props.num("idade")) > before_age:
-				notify(e, "ao_envelhecer", {"quantidade": e.props.num("idade")})
+## chunk > 1: agrupa dias iguais (prévia de séculos sem calcular dia a dia).
+func advance_days(e: EntityState, days: int, routine: Array = [], chunk: int = 1) -> void:
+	var left := days
+	while left > 0:
+		var n := mini(maxi(1, chunk), left)
+		left -= n
+		_advance_block(e, n, routine)
+
+
+func _advance_block(e: EntityState, n: int, routine: Array) -> void:
+	for step in routine:
+		train(e, str(step.get("atividade", "")), float(step.get("horas", 1.0)), float(step.get("intensidade", 1.0)), n > 1, float(n))
+	if e.evo.is_empty():
+		return
+	var trained := {}
+	for step in routine:
+		for key in activities().get(str(step.get("atividade", "")), {}).get("alvos", {}):
+			trained[key] = true
+	for key in spec_of(e).get("propriedades", {}):
+		var reg := float(_prop_spec(e, str(key)).get("regressao_dia", 0.0))
+		if reg > 0.0 and not trained.has(key):
+			grow(e, str(key), -reg * n, "sem treino", false)
+	if e.props.has("idade"):
+		var before_age := floori(e.props.num("idade"))
+		e.props.add_base("idade", float(n) / 365.0)
+		if floori(e.props.num("idade")) > before_age:
+			notify(e, "ao_envelhecer", {"quantidade": e.props.num("idade")})
 
 
 # ------------------------------------------------------------------ poderes ganhos, perdidos, aplicações
