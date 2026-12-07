@@ -15,6 +15,16 @@ extends RefCounted
 const SCALES := ["individual", "local", "urbano", "regional", "continental", "planetario", "interplanetario", "dimensional", "universal"]
 const DETAILED_MAX_SCALE := "planetario"   # acima disso o padrão é o nível resumido
 const CHECK_EVERY := 0.2
+## Vocabulário do motor (o formulário de acontecimentos valida contra estas listas;
+## tests/test_eventos.gd confere que cada ação e condição está implementada).
+const ACTIONS := ["surgir", "anunciar", "fala", "clima", "fenomeno", "camera", "musica", "tremor", "dano_area", "modificar",
+	"estado", "transformar", "curar", "variavel", "reacao", "relacao", "mudar_equipe", "etapa", "encerrar", "disparar_evento",
+	"remover", "partir", "lei"]
+const CONDITIONS := ["sempre", "nunca", "e", "ou", "nao", "tempo", "etapa_tempo", "etapa_ativa", "papel_derrotado",
+	"papel_fracao_ativa", "propriedade", "chegou", "no_chao", "entidade_derrotada", "variavel", "evento_concluido", "objetivo"]
+const TRIGGERS := ["manual", "tempo", "data", "chegada", "morte", "destruicao", "evento", "propriedade", "condicao"]
+const BEHAVIORS := ["", "observar", "civil", "fugir", "abrigar", "pedir_ajuda", "intervir", "combater", "proteger", "explorar"]
+const POSITIONS := ["aleatorio", "ponto", "anel", "perto", "ceu"]
 
 var w: SimWorld
 var state: UniverseState
