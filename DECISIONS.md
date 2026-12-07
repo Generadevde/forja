@@ -38,3 +38,7 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 34. **Dois níveis de simulação de eventos agora** (detalhado e resumido); intermediários com a simulação distante da Fase 5.
 35. **Fases do chefe são um evento** embutido no encontro (mesmo motor), não lógica especial no gerador.
 36. **Oficina completa de eventos nas Fases 5–6**; agora só a fundação jogável e testada (cap. 30.12).
+37. **Editor de grafo = modelo puro + tela fina.** `GraphModel` edita o JSON e é testado sem interface; a tela GraphEdit só desenha e repassa ações. Posições ficam em `editor.pos` (o compilador ignora).
+38. **Bancada usa o jogo de verdade**: poder descartável com o grafo embutido, num SimWorld de teste; nada é salvo.
+39. **Registro único de problemas** (`PROBLEMAS.md`): todo erro, limite e risco encontrado é anotado com número fixo, mesmo pequeno; resolvidos ficam com data e solução.
+40. **Teclas configuráveis por ação física** (`physical_keycode`), mouse fixo por enquanto.

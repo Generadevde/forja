@@ -30,11 +30,20 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-021 | baixa | ux | menu Acontecimentos | "Salvar um gerado na biblioteca" salva um evento aleatório sem mostrar qual | Clicar o botão | Prévia do evento gerado antes de salvar |
 | P-024 | média | limite | mundos | Destruição gravada (Varn 35–85%) não aparece no cenário | Viver o evento de novo | Fase 4: prédios destrutíveis e ruínas a partir de `locais` |
 | P-025 | baixa | limite | persistência | Transformações permanentes do universo só valem para participantes de eventos, não no Laboratório/Batalha | — | Aplicar `transformados` em todo `spawn` com estado do universo carregado |
-| P-027 | média | limite | Forja de Poderes | Editor de grafo avançado (GraphEdit) ainda não existe | Criar → Editor de grafo avançado (desabilitado) | **Em andamento** |
-| P-026 | média | limite | configurações | Troca de teclas só no código | Configurações | **Em andamento** |
 | P-029 | média | bug | snapshot (F5/F9) | Salvar instante não guarda campos, portais, telecinese, invocações vinculadas nem o andamento de um acontecimento: carregar no meio de um evento perde o evento | F5 durante a Chegada do Devorador, F9 | Snapshot de `effects` e do `EventDirector` (instâncias, etapas, papéis por uid) |
 | P-031 | baixa | ux | F6 no Laboratório | Acontecimento surpresa no Laboratório não tem abrigos (cenário sem casas): civis só pedem ajuda | F6 no Laboratório | Abrigos por obstáculos grandes de qualquer bioma |
 | P-032 | baixa | risco | IA genérica | Verbos sem campo `ia` no grafo nunca são usados pela IA (ex.: fechar portais) | — | Aviso na Forja de Poderes: "a IA não sabe quando usar este verbo" |
+| P-034 | baixa | ux | editor de grafo | "Organizar" deixa ligações longas cruzando a tela (grafos base não tinham posições) | Abrir Projétil com estado | Layout por camadas com redução de cruzamentos; salvar posições dos exemplos |
+| P-035 | baixa | ux | editor de grafo | Ligar numa entrada que já tem ligação troca a antiga sem avisar | Arrastar duas saídas para a mesma entrada | Aviso no status ou destacar a ligação removida |
+| P-036 | média | limite | editor de grafo | Grafos embutidos em poderes gerados (`grafo_embutido`) não abrem no editor | Poder gerado salvo na biblioteca | Abrir verbo embutido e salvar de volta no poder |
+| P-037 | baixa | limite | editor de grafo | Parâmetros do grafo: não dá para renomear nem remover pela interface (só criar e mudar o padrão) | Inspetor do grafo | Botão remover/renomear que atualiza as referências @nome |
+| P-038 | baixa | limite | editor de grafo | Sem copiar/colar entre grafos, comentários ou grupos de nós | — | Área de transferência em JSON; nós de comentário |
+| P-039 | baixa | ux | bancada de teste | Bancada usa sempre Jhon Black como conjurador e um alvo a 6 m; não dá para escolher alvo, objetos ou cenário | Testar telecinese sem rocha por perto | Opções de cenário da bancada (alvo, distância, objetos, equipe) |
+| P-040 | baixa | ux | Configurações | Valores dos controles deslizantes ficam cortados na borda direita do painel | Configurações | Limitar largura do slider |
+| P-041 | baixa | limite | controles | Botões do mouse não são remapeáveis; não há suporte a controle (gamepad) | Configurações → Teclas | Estender `KeyBindings` para mouse e joypad |
+| P-042 | baixa | ux | Configurações → Teclas | Cada ação aceita só uma tecla ao trocar (Esquivar tinha Ctrl e C; trocar perde a segunda) | Trocar Esquivar | Botão "+ tecla alternativa" |
+| P-043 | baixa | risco | editor de grafo | A tela refaz todos os nós a cada mudança: bem até ~100 nós, pode ficar lenta perto do limite de 256 | Grafo grande | Atualizar só o nó alterado |
+| P-044 | baixa | limite | editor de grafo | "Papel na IA" edita só o papel; alcance, alvo, quando, segurar e peso só pelo JSON | Inspetor do grafo | Formulário completo das dicas de IA |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos
@@ -46,4 +55,7 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-020 | 07/12/2026 | Resumo da luta contava dano pelo registro limitado a 400 linhas: lutas longas subcontavam | `EncounterRunner` soma pelo sinal `damaged` |
 | P-022 | 07/12/2026 | Acontecimentos agendados "daqui a N dias" nunca começavam | Diretor processa agendados vencidos (só com surpresas permitidas); menu mostra "Chegou o dia: … Viver" |
 | P-023 | 07/12/2026 | Leis da realidade alteradas por um evento (ex.: gravidade de Varn) eram gravadas mas não aplicadas ao voltar | Modo evento aplica `leis[lugar]` do estado do universo |
+| P-026 | 07/12/2026 | Troca de teclas só no código | Configurações → Teclas: trocar por clique, conflitos em vermelho, restaurar padrão (`core/key_bindings.gd`) |
+| P-027 | 07/12/2026 | Editor de grafo avançado não existia | `scenes/editor_grafo.tscn`: GraphEdit sobre o mesmo JSON, paleta, inspetor, erros no nó, desfazer/refazer, salvar cópia, bancada com trace passo a passo; Forja de Poderes abre o verbo no editor e troca o grafo de um verbo |
+| P-030 | 07/12/2026 | Entrada de massa/conjunto sem ligação compilava calada (o nó simplesmente não fazia nada) | Compilador avisa no próprio nó |
 | P-028 | 07/12/2026 | Aviso "ciclo de herança" na saída dos testes parecia erro | É esperado: o teste cria um ciclo de propósito. Documentado aqui |

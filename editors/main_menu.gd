@@ -666,7 +666,7 @@ const CREATE := [
 	["Forja de Personagem", "Identidade, proporções, cores, propriedades e poderes.", "res://scenes/forja_personagem.tscn", ""],
 	["Forja de Poderes", "Verbos, aplicações, parâmetros e cor — testando na hora.", "res://scenes/forja_poderes.tscn", ""],
 	["Regras do universo", "Leis, propriedades padrão e derrota.", "", "Fase 2"],
-	["Editor de grafo avançado", "Nós, portas e trace visual.", "", "Fase 2"],
+	["Editor de grafo avançado", "Nós, portas, erros no nó e bancada com trace passo a passo.", "res://scenes/editor_grafo.tscn", ""],
 	["Efeitos e som", "Camadas de VFX, curvas e áudio.", "", "Fase 3"],
 	["Movimentos e animações", "Poses, golpes e combos.", "", "Fase 3"],
 	["Mundo e construção", "Terreno, vilas e blocos.", "", "Fase 4"],
@@ -783,8 +783,62 @@ func _build_config() -> void:
 		cb.button_pressed = bool(s.get(pair[0], false))
 		cb.toggled.connect(func(on): Forja.settings[pair[0]] = on; Forja.save_settings())
 		right_box.add_child(cb)
-	right_box.add_child(Style.label("Controles: veja F1 dentro da arena (G troca de poder, F6 acontecimento surpresa). Remapeamento de teclas: próxima entrega.", 12, Style.TEXT_DIM))
+	_build_keys()
 	right_box.add_child(Style.label("Renderizador atual: %s. Para comparar, rode tools/benchmark.sh." % ProjectSettings.get_setting("rendering/renderer/rendering_method"), 12, Style.TEXT_DIM))
+
+
+## Teclas: clique em "Trocar" e aperte a nova tecla (Esc cancela). Conflitos aparecem em vermelho.
+func _build_keys() -> void:
+	right_box.add_child(Style.title("Teclas", 18))
+	var map := Forja.bindings()
+	var conf := KeyBindings.conflicts(map)
+	var bad := {}
+	for k in conf:
+		for a in conf[k]:
+			bad[a] = true
+	for a in Forja.INPUTS:
+		var h := HBoxContainer.new()
+		var l := Style.label(str(KeyBindings.LABELS.get(a, a)), 13, Color(1, 0.45, 0.4) if bad.has(a) else Style.TEXT_DIM)
+		l.custom_minimum_size.x = 190
+		h.add_child(l)
+		var kb := KeyButton.new()
+		kb.action = a
+		kb.text = KeyBindings.describe(map, a)
+		kb.custom_minimum_size.x = 120
+		kb.captured.connect(_on_key_captured)
+		h.add_child(kb)
+		if bad.has(a):
+			h.add_child(Style.label("conflito", 12, Color(1, 0.45, 0.4)))
+		right_box.add_child(h)
+	right_box.add_child(Style.label("Mouse: esquerdo golpe/lançar, direito verbo ativo, roda intensidade (fixos por enquanto).", 12, Style.TEXT_DIM))
+	right_box.add_child(Style.button("Restaurar teclas padrão", func() -> void: Forja.reset_bindings(); _show_section("config"), 34))
+
+
+func _on_key_captured(action: String, code: int) -> void:
+	Forja.set_binding(action, [code])
+	_show_section("config")
+
+
+## Botão que espera a próxima tecla.
+class KeyButton extends Button:
+	signal captured(action: String, code: int)
+	var action := ""
+	var waiting := false
+
+	func _pressed() -> void:
+		waiting = true
+		text = "aperte…"
+
+	func _input(event: InputEvent) -> void:
+		if not waiting or not (event is InputEventKey) or not event.pressed or event.echo:
+			return
+		get_viewport().set_input_as_handled()
+		waiting = false
+		var code: int = (event as InputEventKey).physical_keycode
+		if code == KEY_ESCAPE:
+			text = KeyBindings.describe(Forja.bindings(), action)
+			return
+		captured.emit(action, code)
 
 
 func _slider(label: String, key: String, lo: float, hi: float, step: float) -> void:
