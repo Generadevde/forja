@@ -9,6 +9,8 @@ Sandbox 3D pessoal e offline para materializar heróis, poderes, mundos e histó
 
 Para começar em menos de um minuto: *Início → Batalha épica agora* ou *Acesso Rápido → Arena de Testes*.
 
+Novidades da 0.2: **Jogar → Acontecimentos** (viva ou assista "A Chegada do Devorador", ou peça *Surpreenda-me*), dez arquétipos jogáveis no Laboratório (Gravitar, Brasa-Geada, Rajada, Mente de Ferro, Chamador, Muda, Espelho, Limiar, Raiz Viva, Ampulheta) e batalhas com emboscada, torneio e chefe em fases.
+
 ## Controles (arena)
 | Ação | Tecla |
 |---|---|
@@ -22,6 +24,8 @@ Para começar em menos de um minuto: *Início → Batalha épica agora* ou *Aces
 | Trocar de personagem / espectador | Tab / F2 |
 | Ajuda / trace do poder | F1 / F3 |
 | Salvar instante / carregar / reiniciar | F5 / F9 / F8 |
+| Próximo poder (cópias, vários poderes) | G |
+| Acontecimento surpresa aqui e agora | F6 |
 
 Exemplo com a Energia Vermelha: segure o botão direito para condensar, clique o esquerdo para lançar; segure Q e escolha **Revestir**, segure o direito e seus golpes ficam vermelhos e muito mais fortes; tecla 4 levanta uma muralha; tecla 5 detona tudo que estiver no campo.
 
@@ -29,7 +33,8 @@ Exemplo com a Energia Vermelha: segure o botão direito para condensar, clique o
 `~/.local/share/godot/app_userdata/FORJA/forja/` — biblioteca, lixeira, pacotes, sessões, benchmarks. Nada é enviado para a internet.
 
 ## Documentos
-- `docs/FORJA_documento_mestre_v1.1.md` — visão completa (v1.0 intacta + capítulos 28 e 29)
+- `docs/FORJA_documento_mestre_v1.2.md` — visão completa (v1.0 intacta + capítulos 28, 29 e 30 — Forja de Eventos)
+- `docs/LACUNAS.md` — o que cada um dos dez arquétipos ainda não faz
 - `docs/REVISAO_TECNICA.md` — revisão independente antes do código
 - `ARCHITECTURE.md`, `DECISIONS.md`, `PROJECT_STATE.md`, `TESTS.md`
 - `docs/referencias/` — as 11 imagens de referência visual

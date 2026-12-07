@@ -1,49 +1,42 @@
 # FORJA — Estado do projeto
 
-Atualizado em 07/12/2026 • versão 0.1.0 • Godot 4.7.2
+Atualizado em 07/12/2026 • versão 0.2.0 • Godot 4.7.2
 
 ## Onde estamos
-**Fase 0 concluída. Fase 1 entregue (fatia vertical jogável) + geração de confrontos da Fase 1 (cap. 28).**
+**Fase 1 entregue. Fase 2 entregue em boa parte** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos e arquétipos gerados) **+ fundações da Forja de Eventos (cap. 30)**. Ficam para a próxima entrega da Fase 2: editor de grafo avançado (GraphEdit) e remapeamento de teclas pela interface.
 
-### Funciona (com teste automatizado)
-- Biblioteca JSON versionada: salvar, duplicar, herança, dependências, ciclos, exclusão segura (lixeira), pacotes com hash, importação com conflito.
-- Escrita atômica com checksum, backups e recuperação de arquivo truncado/corrompido.
-- Propriedades tipadas, modificadores (somar/multiplicar/sobrescrever/mínimo/máximo), empilhamento, duração, regen, vínculos, "sem teto" finito.
-- Linguagem de fenômenos: 48 tipos de nó, compilador com validação e IR, VM com orçamento e trace.
-- Energia Vermelha (exemplo) com 8 verbos e 5 aplicações — tudo em JSON.
-- Combate central: golpes com combo, projéteis com CCD, explosões, muralhas, empurrão, hitstop, derrota/retorno por dados (Jhon imortal, Vilg e a armadura).
-- IA de combate usando os mesmos verbos.
-- Snapshot da arena (salvar/carregar instante).
-- Geração procedural: poderes (só verbos existentes), personagens, arenas por bioma com validação de alcance, encontros (duelo, chefe, bando, chefe com artefato, sobrevivência), fonte minhas/gerado/mistura, leis alternativas opcionais, validação por simulação IA×IA, salvar gerado na biblioteca.
-- Critério de aceitação 1 (criar personagem + poder novo → salvar → reabrir → jogar) testado pela API das Forjas.
+### Funciona (com teste automatizado — 59 testes, 1073 verificações)
+- Tudo da Fase 1 (biblioteca, escrita atômica, propriedades, linguagem de fenômenos, combate, snapshot, procedural de confrontos, critérios de aceitação 1–4).
+- **24 operações novas** no catálogo (72 tipos de nó): estados do universo, campos (atrair, repelir, direcional, tempo, estado), portais com transformação de coordenadas, telecinese (agarrar/arremessar ao ponto mirado), investida com varredura contínua, teleporte, invocações vinculadas, sacrifício, transformação com preservação de frações, cópia de poder sem recursão, troca de poder, voltar no tempo (escopo restrito), cura, dreno, passivos por intervalo, reações a dano e derrota, memória local do poder.
+- **Dez arquétipos do cap. 11 só em dados**, cada um com ≥3 aplicações e efeito real testado; lacunas em `docs/LACUNAS.md`.
+- **IA genérica**: lê `papel/alcance/alvo/quando/segurar/peso` dos grafos e joga qualquer arquétipo (cada um usa ≥2 verbos e causa dano em IA×IA). Revide, rivalidades, comportamento civil/protetor/oportunista.
+- **Procedural Fase 2**: moldes de arquétipo (variações + enxertos entre arquétipos), estruturas emboscada / torneio / chefe em fases (fases do chefe rodam no motor de eventos), aliados com papel (protetor, apoio, atacante); 10 seeds consecutivas válidas com engajamento simulado.
+- **Forja de Eventos — fundações**: tipo `evento` na biblioteca; diretor com gatilhos (manual, tempo, data, chegada, morte, destruição, propriedade/condição, evento consequente), etapas com ramos e paralelas, objetivos, desfechos emergentes ou por tempo, ações (surgir, anunciar, fala, clima, fenômeno, câmera, música, tremor, dano de área, modificar, estado, transformar, curar, variável, reação, relação, equipe, encerrar, disparar evento, partir, lei); estado persistente do universo (cronologia, memórias, mortes, desaparecimentos, transformações, locais com reconstrução, relações, variáveis, leis, agendados); nível resumido para escalas grandes; gerador de eventos (chegada, invasão) e surpresas.
+- **Cenário de validação** (cap. 30.11): "A Chegada do Devorador" em Varn — roda do presságio ao desfecho, civis reagem, heróis decidem, Vilg se aproveita, e o resultado fica gravado.
 
 ### Funciona (verificado por captura de tela, sem teste automatizado)
-- Menu inicial (Início / Jogar / Criar / Testes / Biblioteca / Configurações) no layout das referências.
-- Arena com HUD das referências: retrato hexagonal, barras por propriedade, bússola, minimapa, atalhos, favoritos, roda de verbos, trace (F3), pausa, resultado, salvar gerado.
-- Modos: Batalha épica, Sobrevivência, Laboratório, Simulação automática (assistir e assumir com Tab).
-- Forja de Personagem (abas, proporções, cores, energia, identidade, atributos, poder, derrota, desfazer/refazer).
-- Forja de Poderes (grafo núcleo→verbos, parâmetros, formas, aplicações, validação ao vivo, testar em cópia descartável).
+- Menu Jogar → **Acontecimentos** (Viver / Assistir / Surpreenda-me / cronologia do universo / passar dias).
+- Arena: campos, portais, estados, telecinese e efeitos das operações novas visíveis; letreiros, falas, fenômeno no céu, câmera olhando a chegada; visual refeito ao transformar; G troca de poder; F6 dispara acontecimento surpresa onde você está.
+- Bioma **cidade** (prédios e casas com abrigos).
 
 ### NÃO verificado aqui (precisa da sua máquina)
-- Desempenho na Radeon 680M e escolha final do renderizador → `tools/benchmark.sh`.
-- Sensação de controle com mouse/teclado reais.
-- Exportação para executável (`export_presets.cfg` incluído; templates não baixados).
-- Medições feitas aqui: simulação headless com 40 combatentes IA → passo p50 ≈ 3,4 ms, p99 ≈ 7 ms (CPU deste ambiente). Render por software (llvmpipe) não serve como referência de FPS.
+- Desempenho na Radeon 680M (renderizador Mobile) → `tools/benchmark.sh`.
+- Clima dos eventos usa ajustes de ambiente; no renderizador de compatibilidade (o das capturas daqui) o escurecimento quase não aparece — conferir no Mobile.
+- Sensação de controle real, exportação para executável.
+- Medição daqui: simulação headless com 40 combatentes IA → passo p50 ≈ 5,8 ms, p99 ≈ 9,4 ms (subiu de 3,4 ms com a camada genérica da IA e os eventos; ainda dentro de 16 ms). Cenário do Devorador: 240 s simulados em ≈ 11 s de CPU.
 
 ## Provisório de propósito (cap. 29)
-Corpo procedural por peças, animação procedural, VFX simples, ícones vetoriais, cenário de arena. Tudo atrás da camada de apresentação; troca futura não mexe em simulação nem dados. Observação técnica: ~570 draw calls com 10 combatentes (cada parte do corpo é uma malha). A Fase 3 resolve com malha única + esqueleto por personagem.
+Corpo por peças, animação procedural, VFX de formas simples (anéis, esferas, pilares), letreiros. Tudo atrás da apresentação; trocar não mexe na simulação nem nos dados.
 
 ## Bugs e limites conhecidos
-- Câmera pode entrar na copa de árvores (copa sem colisor).
-- Arcos: o lintel não bloqueia projéteis (só os pilares).
-- Caixas giradas usam AABB conservadora na simulação de projéteis.
-- Choque projétil×projétil não existe ainda (só com muralhas e explosões).
-- Remapeamento de teclas: só no código (`core/forja.gd`), interface na Fase 2.
-- Áudio: barramentos prontos, sons ainda não (Fase 3).
+- A IA não usa portais de propósito (abre pares perto do alvo, só).
+- Projétil×projétil não colidem; câmera pode entrar em copas; lintel do arco não bloqueia; caixas giradas usam AABB conservadora.
+- Música dos eventos aparece só como indicação "♪ tema" (áudio na Fase 3).
+- Ataque de esmagamento sem limite de pilhas visuais (anéis empilham).
+- Editor de eventos ainda é por dados (JSON / biblioteca); a oficina visual entra nas Fases 5–6 (cap. 30.12).
 
-## Próximo passo (Fase 2)
-1. Editor de grafo avançado (GraphEdit) sobre o mesmo JSON, com trace visual nos nós.
-2. Operações novas para os arquétipos do cap. 11: atrair/repelir em campo, selecionar/controlar objetos (telecinese), invocar entidade vinculada, portal com transformação de coordenadas, tempo local, troca de forma, cópia de poder com proteção contra recursão.
-3. Os 10 arquétipos como exemplos editáveis, cada um com ≥3 aplicações e lacunas registradas.
-4. Geração de confrontos ricos (emboscada, torneio, chefe em fases) e arquétipos gerados.
-5. Remapeamento de controles, gamepad opcional, regras do universo editáveis na interface.
+## Próximo passo
+1. Editor de grafo avançado (GraphEdit) sobre o mesmo JSON, com erros nos nós e trace visual — fecha a Fase 2.
+2. Remapeamento de teclas pela interface; regras do universo e estados editáveis na interface.
+3. Primeiro formulário de eventos (participantes, etapas, desfechos) sobre os mesmos dados.
+4. Fase 3: corpo modular com esqueleto (resolve draw calls), animações compartilhadas, VFX/áudio.

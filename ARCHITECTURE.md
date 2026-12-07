@@ -78,3 +78,18 @@ Crie um JSON `tipo: "grafo"` com nós do catálogo e referencie no poder (`verbo
 - `ActorVisual` usa juntas com nomes do futuro esqueleto e expõe `get_socket()`.
 - `VfxRuntime` reage a `mass_added/mass_removed` e a eventos `fx` (impacto, explosao, revestir…); a forma escolhe o visual por `formas.<x>.visual`.
 - Interface em código (`Style`), sem arquivos binários; layout segue `docs/referencias/`.
+
+## Fase 2 — operações do mundo
+`runtime/world/world_effects.gd` guarda o que vive além de um tick: campos (atrair, repelir, direcional, tempo, estado), portais (pares com transformação de posição e velocidade), telecinese (presos e arremessados), investidas (varredura contínua), invocações e histórico para retorno. `runtime/combat/status_system.gd` aplica os **estados definidos no universo** (modificadores, dano por segundo, pilhas, cancelamentos, imunidades, bloqueio de ações). A escala de tempo é por entidade e por massa, num relógio só.
+
+## Forja de Eventos (cap. 30)
+```
+content/.../eventos/*.json ──► EventDirector (runtime/events/event_director.gd)
+                                 ├─ gatilhos (biblioteca observada, agendados, surpresa)
+                                 ├─ instâncias: papéis → entidades, etapas ativas, objetivos, variáveis
+                                 ├─ ações → SimWorld / CombatResolver / StatusSystem / transform_entity
+                                 ├─ bus.narrative ──► EventPresenter (letreiros, falas, clima, câmera, fenômenos)
+                                 └─ desfecho ──► UniverseState (runtime/events/universe_state.gd, escrita atômica)
+EventGenerator (runtime/procgen/event_generator.gd) gera eventos comuns a partir de textos da biblioteca.
+```
+Reações vêm da IA: `ai_state.comportamento` = civil | fugir | abrigar | pedir_ajuda | observar | intervir → combater | proteger | explorar; relações entre equipes em `SimWorld.team_rel`; rivalidades do universo puxam o alvo.

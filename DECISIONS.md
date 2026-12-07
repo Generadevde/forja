@@ -27,3 +27,14 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 23. **"Testar agora" da Forja de Poderes usa cópia descartável** (o poder vai embutido no herói de teste, nada é salvo).
 24. **Visuais provisórios atrás de `VisualRegistry`** (cap. 29): troca futura por GLB+esqueleto, receitas de VFX e shaders sem mexer na simulação.
 25. **Lua/scripts de usuário adiados** (Fase 7, após auditoria). Primeiro uma linguagem de expressões própria compilada para a mesma IR.
+26. **Arquétipos só em dados** (Fase 2): cada operação nova entra no catálogo com implementação real na VM e teste de efeito; os dez arquétipos são JSON. Lacunas ficam registradas, não escondidas.
+27. **IA lê dicas dos grafos** (`ia.papel/alcance/alvo/quando/segurar/peso`, sobrescritas pelo verbo). Personagem novo feito na Forja é jogável pela IA sem código.
+28. **Transformação preserva frações apenas de recursos** (`max_de`), não de atributos com teto; modificadores ativos sobrevivem.
+29. **Cópia de poder sem recursão**: verbos com `op.copiar_poder` são removidos da cópia, cópias não são copiáveis, `copiavel: false` respeitado.
+30. **Voltar no tempo com escopo restrito** ao próprio corpo e histórico limitado (`historico_s`), para não exigir replay do mundo.
+31. **Equipes com relações** (hostil/aliado/neutro) definidas por eventos; filtros "inimigos/aliados" usam relações, não igualdade de equipe.
+32. **Eventos são conteúdo** (`tipo: evento`), interpretados por um diretor; apresentação só por `bus.narrative`. Mesmos motores do jogo (sem regras paralelas).
+33. **Figurantes não viram mortes individuais**; personagens únicos mortos não voltam na mesma cronologia (estado do universo, escrita atômica).
+34. **Dois níveis de simulação de eventos agora** (detalhado e resumido); intermediários com a simulação distante da Fase 5.
+35. **Fases do chefe são um evento** embutido no encontro (mesmo motor), não lógica especial no gerador.
+36. **Oficina completa de eventos nas Fases 5–6**; agora só a fundação jogável e testada (cap. 30.12).
