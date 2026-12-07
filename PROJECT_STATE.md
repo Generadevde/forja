@@ -1,11 +1,14 @@
 # FORJA — Estado do projeto
 
-Atualizado em 07/12/2026 • versão 0.2.2 • Godot 4.7.2
+Atualizado em 07/12/2026 • versão 0.2.3 • Godot 4.7.2
+
+## Repositório e atualização
+Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
 
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 68 testes, 1483 verificações, 0 falhas)
+### Funciona (com teste automatizado — 70 testes, 1505 verificações, 0 falhas)
 - Tudo da Fase 1 (biblioteca, escrita atômica, propriedades, linguagem de fenômenos, combate, snapshot, procedural de confrontos, critérios de aceitação 1–4).
 - **24 operações novas** no catálogo (72 tipos de nó): estados do universo, campos (atrair, repelir, direcional, tempo, estado), portais com transformação de coordenadas, telecinese (agarrar/arremessar ao ponto mirado), investida com varredura contínua, teleporte, invocações vinculadas, sacrifício, transformação com preservação de frações, cópia de poder sem recursão, troca de poder, voltar no tempo (escopo restrito), cura, dreno, passivos por intervalo, reações a dano e derrota, memória local do poder.
 - **Dez arquétipos do cap. 11 só em dados**, cada um com ≥3 aplicações e efeito real testado; lacunas em `docs/LACUNAS.md`.
@@ -15,6 +18,7 @@ Atualizado em 07/12/2026 • versão 0.2.2 • Godot 4.7.2
 - **Editor de grafo avançado**: modelo que edita o mesmo JSON (ida e volta de todos os grafos base sem mudar a IR), ligações com checagem de tipo, desfazer/refazer, erros e avisos por nó, salvar cópia; bancada de teste roda o grafo num mundo descartável e devolve o trace e o efeito (dano, estados, campos, energia).
 - **Teclas configuráveis**: padrão + trocas, conflitos, aplicação no InputMap.
 - **Regras do universo editáveis**: leis gerais, propriedades padrão e estados (modificadores, dano por segundo com penetração, impedimentos, cancelamentos, pilhas que viram outro estado), com validação; o universo salvo vale no mundo.
+- **Atualizador** (partes que decidem o que é escrito): versões, caminhos seguros (nada fora da pasta, nada em .git/.godot), instalação com cópia de segurança, desfazer, recusa de pacote que não seja a FORJA.
 - **Formulário de acontecimentos**: modelo que valida referências (papéis, etapas, desfechos, vocabulário do motor, participantes na biblioteca); evento feito no formulário roda no diretor.
 - **Cenário de validação** (cap. 30.11): "A Chegada do Devorador" em Varn — roda do presságio ao desfecho, civis reagem, heróis decidem, Vilg se aproveita, e o resultado fica gravado.
 

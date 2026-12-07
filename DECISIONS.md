@@ -45,3 +45,4 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 41. **Formulário de eventos com JSON validado onde ainda não há campos** (ações, saídas, condições, consequências). A validação usa o vocabulário declarado no próprio diretor (`ACTIONS`, `CONDITIONS`, `TRIGGERS`…), conferido por teste.
 42. **Universo ativo** é uma escolha do jogador (`settings.universo_ativo`); conteúdo base continua somente leitura.
 43. **Dano de estados pode ignorar parte da resistência** (`penetracao`), em vez de mudar a fórmula geral.
+44. **Atualização só por botão**, a partir do repositório público do projeto (pedido do usuário). Confere que o pacote é a FORJA, escreve só dentro da pasta do projeto, guarda cópia de segurança e permite desfazer. `versao.json` acompanha `Forja.VERSION` (teste).

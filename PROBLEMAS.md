@@ -49,6 +49,11 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-048 | média | risco | Regras do universo | Remover um estado limpa as referências dentro do universo, mas não avisa se poderes ou eventos usam esse estado (eles param de aplicá-lo sem erro) | Remover "queimando" e usar Brasa-Geada | Consultar `referrers` no registro antes de remover |
 | P-049 | baixa | limite | universo ativo | O universo escolhido em "Usar nas partidas" vale para arenas e acontecimentos, mas não para a bancada do editor de grafo nem para a validação por simulação do gerador | — | Passar o universo ativo também a esses mundos |
 | P-050 | baixa | limite | Regras do universo | Não dá para criar uma propriedade padrão nova pela interface (só editar as que existem) | Propriedades padrão | Linha "+ propriedade" com tipo e rótulo |
+| P-051 | média | limite | atualizador | Arquivos apagados no repositório continuam na sua pasta depois de atualizar (o atualizador só escreve e troca) | Remover um script no GitHub e atualizar | Manifesto de arquivos do projeto em `versao.json` para apagar os que saíram |
+| P-052 | baixa | ux | atualizador | "Reiniciar agora" trava a tela enquanto reimporta (pode levar um minuto) | Depois de instalar | Mostrar janela de progresso e reimportar em processo separado |
+| P-053 | baixa | risco | atualizador | O pacote baixado inclui as imagens de referência (~21 MB); cada atualização baixa tudo de novo | Atualizar | Baixar só o que mudou (comparar hashes) ou mover referências para fora do repositório |
+| P-054 | média | risco | atualizador | Se o editor do Godot estiver aberto com o projeto durante a atualização, ele pode regravar arquivos antigos por cima | Atualizar com o editor aberto | Avisar para fechar o editor; ou atualizar só fora do editor |
+| P-055 | baixa | risco | atualizador | Não testado contra o GitHub de verdade daqui (rede da sessão): a parte de download só foi testada no seu computador | — | Primeiro uso: conferir procurar → baixar → instalar → reiniciar |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos

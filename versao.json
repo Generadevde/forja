@@ -1,0 +1,11 @@
+{
+	"versao": "0.2.3",
+	"data": "2026-12-07",
+	"notas": [
+		"Botão Atualizar (⟳ no topo do menu): procura, baixa e instala direto do GitHub, com cópia de segurança e desfazer.",
+		"Criar → Regras do universo: leis, propriedades padrão e estados editáveis.",
+		"Criar → Forja de Eventos: formulário com validação; Viver/Assistir sem salvar.",
+		"Criar → Editor de grafo avançado com bancada e trace passo a passo; Configurações → Teclas.",
+		"Devorador reequilibrado (a Fúria agora acontece); dano de estados pode ignorar parte da resistência."
+	]
+}

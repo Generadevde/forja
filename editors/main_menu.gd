@@ -171,6 +171,10 @@ func _build_ui() -> void:
 	help.custom_minimum_size.x = 42
 	help.tooltip_text = "Como jogar"
 	bar.add_child(help)
+	var upd := Style.button("⟳", _show_updates, 40)
+	upd.custom_minimum_size.x = 42
+	upd.tooltip_text = "Atualizar a FORJA pelo GitHub"
+	bar.add_child(upd)
 	var cfg := Style.button("⚙", _show_section.bind("config"), 40)
 	cfg.custom_minimum_size.x = 42
 	cfg.tooltip_text = "Configurações"
@@ -322,6 +326,99 @@ func _show_section(s: String) -> void:
 		"criar": _build_create()
 		"biblioteca": _build_library()
 		"config": _build_config()
+		"atualizar": _build_updates()
+
+
+# ------------------------------------------------------------------ ATUALIZAR
+
+var _updater: ForjaUpdater
+var _upd_label: Label
+var _upd_box: VBoxContainer
+var _upd_info: Dictionary = {}
+
+
+func _show_updates() -> void:
+	_show_section("atualizar")
+	_check_updates()
+
+
+func _build_updates() -> void:
+	if _updater == null:
+		_updater = ForjaUpdater.new()
+		add_child(_updater)
+		_updater.progress.connect(func(t: String, _f: float) -> void:
+			if is_instance_valid(_upd_label):
+				_upd_label.text = t)
+		_updater.checked.connect(_on_checked)
+		_updater.installed.connect(_on_installed)
+	right_box.add_child(Style.title("Atualizar", 26))
+	var info := Style.label("Versão instalada: %s\nFonte: github.com/%s (branch %s). A FORJA só acessa a internet quando você aperta um botão aqui. Antes de instalar, os arquivos trocados vão para uma cópia de segurança; suas criações (biblioteca, saves, cronologia) não são tocadas." % [Forja.VERSION, ForjaUpdater.REPO, ForjaUpdater.BRANCH], 13, Style.TEXT_DIM)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_box.add_child(info)
+	right_box.add_child(Style.accent_button("Procurar atualização", _check_updates))
+	_upd_label = Style.label("", 14)
+	_upd_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_box.add_child(_upd_label)
+	_upd_box = VBoxContainer.new()
+	right_box.add_child(_upd_box)
+	var last := str(Forja.settings.get("ultima_copia_atualizacao", ""))
+	if not last.is_empty() and FileAccess.file_exists(last):
+		right_box.add_child(Style.button("Desfazer a última atualização", func() -> void:
+			var r := ForjaUpdater.restore_backup(ProjectSettings.globalize_path(last), ProjectSettings.globalize_path("res://"))
+			_upd_label.text = ("Voltei %d arquivo(s) e removi %d. Reinicie para valer." % [r.restaurados, r.removidos]) if r.ok else str(r.erro)
+			if r.ok:
+				Forja.settings.erase("ultima_copia_atualizacao")
+				Forja.save_settings()
+				_restart_button(), 34))
+	if not ForjaUpdater.can_self_update():
+		_upd_label.text = "Esta cópia é um executável exportado: atualize baixando de novo. O botão funciona rodando a partir da pasta do projeto."
+
+
+func _check_updates() -> void:
+	if _updater == null or not is_instance_valid(_upd_label):
+		return
+	for c in _upd_box.get_children():
+		c.queue_free()
+	_updater.check()
+
+
+func _on_checked(info: Dictionary) -> void:
+	_upd_info = info
+	if not is_instance_valid(_upd_box):
+		return
+	for c in _upd_box.get_children():
+		c.queue_free()
+	if not info.ok:
+		_upd_label.text = "Não deu: %s" % info.erro
+		return
+	var notes: Array = info.get("notas", [])
+	_upd_label.text = ("Nova versão disponível: %s (você tem %s)." if info.nova else "Você já está na versão mais nova (%s). Pode reinstalar se quiser (%s instalada).") % [info.remota, info.local]
+	for n in notes.slice(0, 8):
+		var l := Style.label("• " + str(n), 13, Style.TEXT_DIM)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_upd_box.add_child(l)
+	if ForjaUpdater.can_self_update():
+		_upd_box.add_child(Style.accent_button(("Baixar e instalar %s" if info.nova else "Reinstalar %s") % info.remota, func() -> void: _updater.download_and_install(str(info.remota))))
+
+
+func _on_installed(r: Dictionary) -> void:
+	if not is_instance_valid(_upd_label):
+		return
+	for c in _upd_box.get_children():
+		c.queue_free()
+	if not r.ok:
+		_upd_label.text = "Não instalou: %s" % r.erro
+		return
+	_upd_label.text = "Instalada a versão %s: %d arquivo(s), %d novo(s). Cópia de segurança guardada. Reinicie para usar a versão nova (a FORJA reimporta os arquivos e abre de novo — pode levar um minuto)." % [r.versao, r.escritos, r.novos]
+	_restart_button()
+
+
+func _restart_button() -> void:
+	_upd_box.add_child(Style.accent_button("Reiniciar agora", func() -> void:
+		_upd_label.text = "Reimportando e reiniciando…"
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_updater.restart()))
 
 
 # ------------------------------------------------------------------ INÍCIO

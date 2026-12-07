@@ -2,12 +2,18 @@
 
 Sandbox 3D pessoal e offline para materializar heróis, poderes, mundos e histórias — e para simplesmente apertar **Jogar** e encontrar algo novo, gerado por seed.
 
+## Baixar e atualizar
+- Primeira vez: `git clone https://github.com/Generadevde/forja` (ou "Download ZIP" no GitHub) e abra a pasta no Godot 4.7.2.
+- Depois: no menu, botão **⟳ Atualizar** → "Procurar atualização" → "Baixar e instalar" → "Reiniciar agora". Feche o editor do Godot antes, se estiver aberto. Dá para desfazer a última atualização na mesma tela.
+
 ## Abrir
 1. Godot **4.7.2** (Linux). Abra a pasta pelo Project Manager (`Importar` → `project.godot`) ou rode `godot --path .`
 2. Primeira vez: o editor importa os ícones; não há assets binários.
 3. Tela inicial: **Início**, **Jogar**, **Criar**, **Testes**, **Biblioteca**.
 
 Para começar em menos de um minuto: *Início → Batalha épica agora* ou *Acesso Rápido → Arena de Testes*.
+
+Novidades da 0.2.3: botão **⟳ Atualizar** direto do GitHub.
 
 Novidades da 0.2.2: **Criar → Regras do universo** (leis, propriedades padrão, estados) e **Criar → Forja de Eventos** (formulário com validação e teste na hora).
 
