@@ -193,8 +193,10 @@ func duplicate_node(id: String, offset: Vector2 = Vector2(40, 40)) -> String:
 func link(from_id: String, from_port: String, to_id: String, to_port: String) -> String:
 	var fp := _find_port(from_id, "out", from_port)
 	var tp := _find_port(to_id, "in", to_port)
-	if fp.is_empty() or tp.is_empty():
-		return "porta inexistente"
+	if fp.is_empty():
+		return "o nó '%s' não tem a porta de saída '%s'" % [from_id, from_port]
+	if tp.is_empty():
+		return "o nó '%s' não tem a porta de entrada '%s'" % [to_id, to_port]
 	if from_id == to_id:
 		return "um nó não pode ligar em si mesmo"
 	if (str(fp.tipo) == FLOW) != (str(tp.tipo) == FLOW):

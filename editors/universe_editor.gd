@@ -43,6 +43,7 @@ func _ready() -> void:
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status.clip_text = true
 	bar.add_child(status)
+	bar.add_child(Style.button("Ajuda (F1)", func() -> void: HelpCenter.open(self, "regras_universo", ("estado:" + sel_state) if section == "estados" and not sel_state.is_empty() else "")))
 	bar.add_child(Style.button("Voltar", func() -> void: Forja.goto(MENU)))
 	root.add_child(bar)
 	var split := HBoxContainer.new()
@@ -117,7 +118,7 @@ func _status(t: String, c: Color) -> void:
 
 func _touch() -> void:
 	var probs := model.validate()
-	problems.text = "✓ regras consistentes" if probs.is_empty() else "\n".join(probs.slice(0, 8))
+	problems.text = "✓ regras consistentes" if probs.is_empty() else "\n".join((probs.slice(0, 6) as Array).map(func(p: String) -> String: return HelpIndex.explain(p)))
 	problems.add_theme_color_override("font_color", Color(0.55, 0.9, 0.6) if probs.is_empty() else Color(1, 0.5, 0.4))
 
 
@@ -280,3 +281,8 @@ func _build_states() -> void:
 		content.add_child(h)
 	content.add_child(Style.button("+ modificador", func() -> void: model.add_modifier(id, "velocidade", "multiplicar", 0.8); _build(), 32))
 	content.add_child(Style.button("Remover este estado", func() -> void: model.remove_state(id); sel_state = ""; _build(), 32))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
+		HelpCenter.open(self, "regras_universo", ("estado:" + sel_state) if section == "estados" and not sel_state.is_empty() else "")

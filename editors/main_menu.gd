@@ -167,7 +167,7 @@ func _build_ui() -> void:
 	var fill := Control.new()
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(fill)
-	var help := Style.button("?", _show_help, 40)
+	var help := Style.button("?", func() -> void: HelpCenter.open(self, "menu"), 40)
 	help.custom_minimum_size.x = 42
 	help.tooltip_text = "Como jogar"
 	bar.add_child(help)
@@ -868,6 +868,7 @@ func _import_dialog(info: Label, fill: Callable, search: LineEdit) -> void:
 func _build_config() -> void:
 	right_box.add_child(Style.title("Configurações", 26))
 	var s := Forja.settings
+	ForgeCommon.row(right_box, "Modo de edição", ForgeCommon.mode_selector(func() -> void: pass), 190)
 	_slider("Sensibilidade do mouse", "sensibilidade_mouse", 0.0005, 0.008, 0.0005)
 	_slider("Tremor de câmera", "tremor_camera", 0.0, 1.5, 0.1)
 	_slider("Volume geral", "volume_mestre", 0.0, 1.0, 0.05)
@@ -914,6 +915,11 @@ func _build_keys() -> void:
 func _on_key_captured(action: String, code: int) -> void:
 	Forja.set_binding(action, [code])
 	_show_section("config")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
+		HelpCenter.open(self, "menu")
 
 
 ## Botão que espera a próxima tecla.

@@ -141,3 +141,24 @@ static func status_label() -> Label:
 	var l := Style.label("", 13, Style.TEXT_DIM)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
+
+
+const MODES := [["simples", "Modo simples"], ["avancado", "Modo avançado"], ["especialista", "Modo especialista"]]
+
+
+## Seletor de modo de edição (cap. 31.2). Todos os modos editam os mesmos dados.
+static func mode_selector(on_change: Callable) -> OptionButton:
+	var ob := OptionButton.new()
+	var cur := HelpIndex.mode()
+	for i in MODES.size():
+		ob.add_item(MODES[i][1])
+		if MODES[i][0] == cur:
+			ob.select(i)
+	ob.tooltip_text = "Simples: só o essencial, com explicações. Avançado: todos os campos. Especialista: também os dados crus (JSON).\nTrocar de modo nunca muda a sua criação."
+	ob.item_selected.connect(func(i: int) -> void:
+		var f: Node = ob.get_tree().root.get_node_or_null("Forja")
+		if f != null:
+			f.settings["modo_edicao"] = MODES[i][0]
+			f.save_settings()
+		on_change.call())
+	return ob

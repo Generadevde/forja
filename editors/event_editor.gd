@@ -38,6 +38,8 @@ func _ready() -> void:
 	bar.add_child(Style.accent_button("Salvar", _save))
 	bar.add_child(Style.button("▶ Viver", func() -> void: Forja.goto(ARENA, {"evento": model.to_def()})))
 	bar.add_child(Style.button("Assistir", func() -> void: Forja.goto(ARENA, {"evento": model.to_def(), "assistir": true})))
+	bar.add_child(ForgeCommon.mode_selector(_build))
+	bar.add_child(Style.button("Ajuda (F1)", func() -> void: HelpCenter.open(self, "forja_eventos")))
 	status = Style.label("", 14, Style.TEXT_DIM)
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status.clip_text = true
@@ -98,7 +100,7 @@ func _status(t: String, c: Color) -> void:
 
 func _touch() -> void:
 	var probs := model.validate(Forja.registry)
-	problems.text = "✓ pronto para jogar" if probs.is_empty() else "%d problema(s): %s" % [probs.size(), " • ".join(probs.slice(0, 6))]
+	problems.text = "✓ pronto para jogar" if probs.is_empty() else "%d problema(s). %s%s" % [probs.size(), HelpIndex.explain(probs[0]), ("\nOutros: " + " • ".join(probs.slice(1, 5))) if probs.size() > 1 else ""]
 	problems.add_theme_color_override("font_color", Color(0.55, 0.9, 0.6) if probs.is_empty() else Color(1, 0.5, 0.4))
 
 
@@ -113,7 +115,9 @@ func _build() -> void:
 	tabs.add_child(_page("Participantes", _participants))
 	tabs.add_child(_page("Etapas", _stages))
 	tabs.add_child(_page("Desfechos", _outcomes))
-	tabs.current_tab = clampi(cur, 0, 3)
+	if HelpIndex.mode() == "especialista":
+		tabs.add_child(_page("JSON", _raw_json))
+	tabs.current_tab = clampi(cur, 0, tabs.get_tab_count() - 1)
 	_touch()
 
 
@@ -245,9 +249,17 @@ func _participants(v: VBoxContainer) -> void:
 
 
 func _stages(v: VBoxContainer) -> void:
-	var ref := Style.label("Ações: %s\nCondições: %s" % [", ".join(PackedStringArray(EventDirector.ACTIONS)), ", ".join(PackedStringArray(EventDirector.CONDITIONS))], 12, Style.TEXT_DIM)
-	ref.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(ref)
+	v.add_child(_vocab_row("Ações (passe o mouse; clique copia um exemplo):", "acoes"))
+	v.add_child(_vocab_row("Condições:", "condicoes"))
+	if HelpIndex.mode() == "simples":
+		var note := Style.label("Modo simples: as etapas aparecem resumidas. Para mudar ações e saídas, use o modo avançado (os dados são os mesmos).", 13, Style.TEXT_DIM)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(note)
+		for s0 in model.def.etapas:
+			var acts := (s0.get("acoes", []) as Array).map(func(a: Dictionary) -> String: return str(a.get("acao", "?")))
+			var exits := (s0.get("saidas", []) as Array).map(func(x: Dictionary) -> String: return str(x.get("para", x.get("desfecho", "?"))))
+			v.add_child(Style.label("• %s — faz: %s%s" % [s0.get("nome", s0.get("id", "?")), ", ".join(PackedStringArray(acts)) if not acts.is_empty() else "nada", ("; depois vai para: " + ", ".join(PackedStringArray(exits))) if not exits.is_empty() else ""], 14))
+		return
 	for i in (model.def.etapas as Array).size():
 		var s: Dictionary = model.def.etapas[i]
 		var idx := i
@@ -287,10 +299,11 @@ func _outcomes(v: VBoxContainer) -> void:
 		h.add_child(Style.button("×", func() -> void: model.remove_at("desfechos", idx); _build(), 30))
 		col.add_child(h)
 		col.add_child(_line(str(o.get("texto", "")), func(t: String) -> void: model.set_item("desfechos", idx, "texto", t)))
-		col.add_child(Style.label("Acontece quando (condição JSON; vazio = só por tempo ou por ação 'encerrar')", 12, Style.TEXT_DIM))
-		col.add_child(_json_box("desfechos", idx, "quando", o.get("quando", null), 60))
-		col.add_child(Style.label("Consequências permanentes (JSON): destruir_local, variavel, relacao, transformacao, desaparecimento, lei, evento_seguinte, avancar_dias", 12, Style.TEXT_DIM))
-		col.add_child(_json_box("desfechos", idx, "consequencias", o.get("consequencias", []), 70))
+		if HelpIndex.mode() != "simples":
+			col.add_child(Style.label("Acontece quando (condição JSON; vazio = só por tempo ou por ação 'encerrar')", 12, Style.TEXT_DIM))
+			col.add_child(_json_box("desfechos", idx, "quando", o.get("quando", null), 60))
+			col.add_child(Style.label("Consequências permanentes (JSON): destruir_local, variavel, relacao, transformacao, desaparecimento, lei, evento_seguinte, avancar_dias", 12, Style.TEXT_DIM))
+			col.add_child(_json_box("desfechos", idx, "consequencias", o.get("consequencias", []), 70))
 		v.add_child(box)
 	var add := LineEdit.new()
 	add.placeholder_text = "novo desfecho (nome) + Enter"
@@ -298,3 +311,44 @@ func _outcomes(v: VBoxContainer) -> void:
 		if model.add_outcome(t):
 			_build())
 	v.add_child(add)
+
+
+## Vocabulário com explicação ao passar o mouse; clicar copia um exemplo pronto.
+func _vocab_row(title: String, kind: String) -> Control:
+	var box := VBoxContainer.new()
+	box.add_child(Style.label(title, 12, Style.TEXT_DIM))
+	var flow := HFlowContainer.new()
+	var docs: Dictionary = HelpIndex.data().get(kind, {})
+	for k in docs:
+		var b := Button.new()
+		b.text = str(k)
+		b.flat = true
+		b.add_theme_font_size_override("font_size", 12)
+		b.tooltip_text = "%s\n\nExemplo:\n%s" % [docs[k].texto, JSON.stringify(docs[k].exemplo)]
+		var ex: Variant = docs[k].exemplo
+		b.pressed.connect(func() -> void:
+			DisplayServer.clipboard_set(JSON.stringify(ex))
+			_status("Exemplo de '%s' copiado — cole dentro da lista de ações/saídas." % k, Color(0.55, 0.9, 0.6)))
+		flow.add_child(b)
+	box.add_child(flow)
+	return box
+
+
+func _raw_json(v: VBoxContainer) -> void:
+	var te := TextEdit.new()
+	te.text = JSON.stringify(model.to_def(), "  ")
+	te.custom_minimum_size.y = 460
+	te.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(te)
+	v.add_child(Style.button("Aplicar este JSON", func() -> void:
+		var j := JSON.new()
+		if j.parse(te.text) != OK or typeof(j.data) != TYPE_DICTIONARY:
+			_status("JSON inválido na linha %d: %s" % [j.get_error_line(), j.get_error_message()], Color(1, 0.45, 0.4))
+			return
+		model = EventModel.from_def(j.data)
+		_build(), 34))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
+		HelpCenter.open(self, "forja_eventos")

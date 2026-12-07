@@ -137,7 +137,7 @@ func set_json(list_key: String, idx: int, field: String, text: String) -> String
 		return ""
 	var j := JSON.new()
 	if j.parse(t) != OK:
-		return "linha %d: %s" % [j.get_error_line(), j.get_error_message()]
+		return "JSON inválido na linha %d: %s" % [j.get_error_line(), j.get_error_message()]
 	set_item(list_key, idx, field, j.data)
 	return ""
 

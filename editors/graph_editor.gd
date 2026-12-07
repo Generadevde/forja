@@ -19,6 +19,7 @@ var graph_id := ""
 var dirty := false
 var ge: GraphEdit
 var palette: Tree
+var palette_search: LineEdit
 var inspector: VBoxContainer
 var picker: OptionButton
 var status: Label
@@ -100,6 +101,8 @@ func _top_bar() -> Control:
 	bar.add_child(Style.button("Refazer", func() -> void: if model.redo(): _changed()))
 	bar.add_child(Style.button("Organizar", func() -> void: model.auto_layout(true); _rebuild()))
 	bar.add_child(Style.accent_button("Salvar", _save))
+	bar.add_child(ForgeCommon.mode_selector(func() -> void: _fill_palette(); _rebuild()))
+	bar.add_child(Style.button("Ajuda (F1)", func() -> void: HelpCenter.open(self, "editor_grafo", str(model.node(selected).get("tipo", "")) if not selected.is_empty() else "")))
 	status = Style.label("", 14, Style.TEXT_DIM)
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status.clip_text = true
@@ -113,29 +116,54 @@ func _palette_panel() -> Control:
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = 230
 	v.add_child(Style.label("Nós (duplo clique adiciona)", 13, Style.TEXT_DIM))
+	palette_search = LineEdit.new()
+	palette_search.placeholder_text = "buscar: empurrar, curar, portal…"
+	palette_search.tooltip_text = "Busca por nome e por finalidade (sinônimos)."
+	palette_search.text_changed.connect(func(_t: String) -> void: _fill_palette())
+	v.add_child(palette_search)
 	palette = Tree.new()
 	palette.hide_root = true
 	palette.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	palette.item_activated.connect(_on_palette_add)
+	v.add_child(palette)
+	_fill_palette()
+	return v
+
+
+## Paleta: busca por finalidade; no modo simples, só os nós essenciais (a busca acha todos).
+func _fill_palette() -> void:
+	palette.clear()
 	var root_item := palette.create_item()
-	var fams := NodeCatalog.by_family()
-	var names: Array = fams.keys()
+	var groups := {}
+	var q := palette_search.text.strip_edges() if palette_search != null else ""
+	if not q.is_empty():
+		var found: Array = []
+		for e in HelpIndex.search(q, Forja.registry, 30):
+			if e.tipo == "no":
+				found.append(str(e.id))
+		groups["Resultados"] = found
+	elif HelpIndex.mode() == "simples":
+		groups["Essenciais"] = HelpIndex.essentials()
+	else:
+		groups = NodeCatalog.by_family()
+	var names: Array = groups.keys()
 	names.sort()
 	for f in names:
 		var fi := palette.create_item(root_item)
 		fi.set_text(0, str(f))
 		fi.set_selectable(0, false)
 		fi.collapsed = f in ["Matemática", "Apresentação"]
-		var list: Array = fams[f]
-		list.sort()
+		var list: Array = groups[f]
+		if f != "Resultados":
+			list.sort()
 		for t in list:
 			var nt := NodeCatalog.get_node_type(str(t))
+			if nt.is_empty():
+				continue
 			var it := palette.create_item(fi)
 			it.set_text(0, str(nt.rotulo))
 			it.set_tooltip_text(0, "%s\n%s" % [t, nt.doc])
 			it.set_metadata(0, str(t))
-	v.add_child(palette)
-	return v
 
 
 func _bench_panel() -> Control:
@@ -252,7 +280,7 @@ func _rebuild() -> void:
 	if errs.is_empty():
 		_set_status(head + "✓ compila (%d nós%s)" % [model.nodes().size(), ", %d avisos" % warns.size() if not warns.is_empty() else ""], Color(0.55, 0.9, 0.6))
 	else:
-		_set_status(head + "%d erro(s): %s" % [errs.size(), errs[0].msg], Color(1, 0.45, 0.4))
+		_set_status(head + "%d erro(s): %s — selecione o nó vermelho para ver como corrigir" % [errs.size(), errs[0].msg], Color(1, 0.45, 0.4))
 	_inspect()
 
 
@@ -381,7 +409,7 @@ func _inspect() -> void:
 	doc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inspector.add_child(doc)
 	for pr in model.problems_by_node().get(selected, []):
-		var pl := Style.label(str(pr), 13, Color(1, 0.5, 0.4))
+		var pl := Style.label(HelpIndex.explain(str(pr)), 13, Color(1, 0.5, 0.4))
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		inspector.add_child(pl)
 	var linked := {}
@@ -429,7 +457,15 @@ func _inspect() -> void:
 			le2.placeholder_text = "padrão: %s" % str(spec.get("padrao", ""))
 			le2.text = GraphModel.value_text(cur)
 			le2.text_submitted.connect(func(txt: String) -> void: model.set_param(selected, str(pk), txt); _changed())
+			le2.tooltip_text = "%s\nTipo %s, padrão %s. Escreva @nome para usar um parâmetro do grafo." % [pk, spec.get("tipo", "?"), spec.get("padrao", "")]
 			ForgeCommon.row(inspector, str(pk), le2, 110)
+	if HelpIndex.mode() == "especialista":
+		inspector.add_child(Style.label("Dados do nó (JSON)", 13, Style.TEXT_DIM))
+		var raw := TextEdit.new()
+		raw.text = JSON.stringify(n, "  ")
+		raw.editable = false
+		raw.custom_minimum_size.y = 140
+		inspector.add_child(raw)
 	var h := HBoxContainer.new()
 	h.add_child(Style.button("Duplicar nó", func() -> void: selected = model.duplicate_node(selected); _changed(), 32))
 	h.add_child(Style.button("Remover", func() -> void: model.remove_node(selected); selected = ""; _changed(), 32))
@@ -533,6 +569,9 @@ func _set_status(t: String, c: Color) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
+		HelpCenter.open(self, "editor_grafo", str(model.node(selected).get("tipo", "")) if not selected.is_empty() else "")
+		return
 	if event is InputEventKey and event.pressed and event.ctrl_pressed:
 		if event.keycode == KEY_Z:
 			if model.undo():

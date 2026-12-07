@@ -1,0 +1,793 @@
+{
+	"versao": 1,
+	"descricao": "Ajuda da FORJA em dados: vocabulário dos acontecimentos com exemplos, sinônimos de finalidade, dicas de correção, tópicos por tela e nós essenciais do modo simples.",
+	"acoes": {
+		"surgir": {
+			"texto": "Faz surgir os participantes de um papel que estavam marcados para surgir depois.",
+			"exemplo": {
+				"acao": "surgir",
+				"papel": "ameaca"
+			}
+		},
+		"anunciar": {
+			"texto": "Mostra um letreiro na tela (estilo titulo ou legenda).",
+			"exemplo": {
+				"acao": "anunciar",
+				"texto": "O céu escurece.",
+				"estilo": "titulo",
+				"duracao": 4
+			}
+		},
+		"fala": {
+			"texto": "Um participante fala; aparece na tela com o nome dele.",
+			"exemplo": {
+				"acao": "fala",
+				"quem": "ameaca",
+				"texto": "Vim buscar o que é meu."
+			}
+		},
+		"clima": {
+			"texto": "Muda o tom do ambiente: limpo, ceu_escuro, tempestade, cinzas.",
+			"exemplo": {
+				"acao": "clima",
+				"clima": "ceu_escuro",
+				"transicao": 4
+			}
+		},
+		"fenomeno": {
+			"texto": "Fenômeno visual: rasgo_ceu, portal ou aura (em um papel ou ponto).",
+			"exemplo": {
+				"acao": "fenomeno",
+				"fenomeno": "rasgo_ceu",
+				"ponto": [
+					0,
+					24,
+					-8
+				],
+				"raio": 9,
+				"cor": "#b04dff"
+			}
+		},
+		"camera": {
+			"texto": "Leva a câmera a olhar um ponto por alguns segundos.",
+			"exemplo": {
+				"acao": "camera",
+				"modo": "olhar",
+				"ponto": [
+					0,
+					10,
+					-8
+				],
+				"duracao": 4
+			}
+		},
+		"musica": {
+			"texto": "Indica o tema musical (o áudio chega na Fase 3).",
+			"exemplo": {
+				"acao": "musica",
+				"tema": "confronto"
+			}
+		},
+		"tremor": {
+			"texto": "Treme a câmera.",
+			"exemplo": {
+				"acao": "tremor",
+				"intensidade": 0.8,
+				"duracao": 1.5
+			}
+		},
+		"dano_area": {
+			"texto": "Dano e empurrão em área, centrado num papel ou ponto (pelo resolvedor de combate).",
+			"exemplo": {
+				"acao": "dano_area",
+				"papel": "ameaca",
+				"raio": 8,
+				"dano": 110,
+				"empurrao": 20,
+				"poupar_papel": "ameaca"
+			}
+		},
+		"modificar": {
+			"texto": "Modificador numa propriedade dos participantes de um papel (duração -1 = até o fim).",
+			"exemplo": {
+				"acao": "modificar",
+				"papel": "ameaca",
+				"chave": "forca",
+				"op": "multiplicar",
+				"valor": 1.4,
+				"duracao": -1
+			}
+		},
+		"estado": {
+			"texto": "Aplica um estado do universo (queimando, lento…) num papel.",
+			"exemplo": {
+				"acao": "estado",
+				"papel": "herois",
+				"estado": "lento",
+				"duracao": 5
+			}
+		},
+		"transformar": {
+			"texto": "Transforma um papel numa forma do poder dele ou numa sobreposição dada.",
+			"exemplo": {
+				"acao": "transformar",
+				"papel": "chefe",
+				"forma": "desperto",
+				"sobrepor": {
+					"corpo": {
+						"altura": 2.6
+					}
+				}
+			}
+		},
+		"curar": {
+			"texto": "Recupera uma fração da integridade de um papel.",
+			"exemplo": {
+				"acao": "curar",
+				"papel": "herois",
+				"fracao": 0.3
+			}
+		},
+		"variavel": {
+			"texto": "Guarda um valor no acontecimento (para ramificações).",
+			"exemplo": {
+				"acao": "variavel",
+				"nome": "rota",
+				"valor": "norte"
+			}
+		},
+		"reacao": {
+			"texto": "Muda o comportamento de um grupo (tag ou papel): civil, fugir, abrigar, pedir_ajuda, intervir, proteger, explorar.",
+			"exemplo": {
+				"acao": "reacao",
+				"tag": "civil",
+				"comportamento": "civil"
+			}
+		},
+		"relacao": {
+			"texto": "Muda a relação entre equipes: hostil, aliado ou neutro.",
+			"exemplo": {
+				"acao": "relacao",
+				"a": "vilao",
+				"b": "herois",
+				"tipo": "aliado"
+			}
+		},
+		"mudar_equipe": {
+			"texto": "Troca a equipe dos participantes de um papel.",
+			"exemplo": {
+				"acao": "mudar_equipe",
+				"papel": "vilao",
+				"equipe": 0
+			}
+		},
+		"etapa": {
+			"texto": "Entra noutra etapa agora.",
+			"exemplo": {
+				"acao": "etapa",
+				"ir": "furia"
+			}
+		},
+		"encerrar": {
+			"texto": "Termina o acontecimento com um desfecho.",
+			"exemplo": {
+				"acao": "encerrar",
+				"desfecho": "vitoria"
+			}
+		},
+		"disparar_evento": {
+			"texto": "Agenda outro acontecimento da biblioteca (atraso em segundos).",
+			"exemplo": {
+				"acao": "disparar_evento",
+				"evento": "base:evento.chegada_do_devorador",
+				"atraso": 30
+			}
+		},
+		"remover": {
+			"texto": "Tira os participantes de um papel de cena.",
+			"exemplo": {
+				"acao": "remover",
+				"papel": "ameaca"
+			}
+		},
+		"partir": {
+			"texto": "Como remover, com efeito visual de partida.",
+			"exemplo": {
+				"acao": "partir",
+				"papel": "ameaca"
+			}
+		},
+		"lei": {
+			"texto": "Muda regras do mundo enquanto durar a partida.",
+			"exemplo": {
+				"acao": "lei",
+				"regras": {
+					"gravidade": 9
+				},
+				"texto": "A gravidade enfraquece."
+			}
+		}
+	},
+	"condicoes": {
+		"sempre": {
+			"texto": "Sempre verdadeira.",
+			"exemplo": {
+				"tipo": "sempre"
+			}
+		},
+		"nunca": {
+			"texto": "Nunca verdadeira.",
+			"exemplo": {
+				"tipo": "nunca"
+			}
+		},
+		"e": {
+			"texto": "Todas as condições da lista.",
+			"exemplo": {
+				"tipo": "e",
+				"condicoes": [
+					{
+						"tipo": "tempo",
+						"apos": 10
+					},
+					{
+						"tipo": "papel_derrotado",
+						"papel": "ameaca"
+					}
+				]
+			}
+		},
+		"ou": {
+			"texto": "Qualquer condição da lista.",
+			"exemplo": {
+				"tipo": "ou",
+				"condicoes": [
+					{
+						"tipo": "no_chao",
+						"papel": "chegante"
+					},
+					{
+						"tipo": "etapa_tempo",
+						"etapa": "chegada",
+						"apos": 4
+					}
+				]
+			}
+		},
+		"nao": {
+			"texto": "Inverte a condição.",
+			"exemplo": {
+				"tipo": "nao",
+				"condicao": {
+					"tipo": "papel_derrotado",
+					"papel": "herois"
+				}
+			}
+		},
+		"tempo": {
+			"texto": "Segundos desde o início do acontecimento.",
+			"exemplo": {
+				"tipo": "tempo",
+				"apos": 30
+			}
+		},
+		"etapa_tempo": {
+			"texto": "Segundos desde que uma etapa começou.",
+			"exemplo": {
+				"tipo": "etapa_tempo",
+				"etapa": "presagio",
+				"apos": 5
+			}
+		},
+		"etapa_ativa": {
+			"texto": "Uma etapa está em andamento.",
+			"exemplo": {
+				"tipo": "etapa_ativa",
+				"etapa": "furia"
+			}
+		},
+		"papel_derrotado": {
+			"texto": "Todos (ou algum, com todos=false) os participantes de um papel caíram.",
+			"exemplo": {
+				"tipo": "papel_derrotado",
+				"papel": "ameaca",
+				"todos": true
+			}
+		},
+		"papel_fracao_ativa": {
+			"texto": "Fração de um papel ainda de pé (abaixo ou acima de um valor).",
+			"exemplo": {
+				"tipo": "papel_fracao_ativa",
+				"papel": "civis",
+				"abaixo": 0.5
+			}
+		},
+		"propriedade": {
+			"texto": "Propriedade de alguém do papel (fração, abaixo, acima).",
+			"exemplo": {
+				"tipo": "propriedade",
+				"papel": "chefe",
+				"chave": "integridade",
+				"fracao_abaixo": 0.6
+			}
+		},
+		"chegou": {
+			"texto": "Alguém do papel chegou perto de um ponto ou de outro papel.",
+			"exemplo": {
+				"tipo": "chegou",
+				"papel": "herois",
+				"perto_de": "civis",
+				"raio": 4
+			}
+		},
+		"no_chao": {
+			"texto": "Alguém do papel está no chão (ex.: terminou de cair do céu).",
+			"exemplo": {
+				"tipo": "no_chao",
+				"papel": "chegante"
+			}
+		},
+		"entidade_derrotada": {
+			"texto": "Uma entidade (id) ou etiqueta foi derrotada nesta sessão.",
+			"exemplo": {
+				"tipo": "entidade_derrotada",
+				"entidade": "base:entidade.vilg_bronze"
+			}
+		},
+		"variavel": {
+			"texto": "Compara uma variável do acontecimento ou do universo.",
+			"exemplo": {
+				"tipo": "variavel",
+				"nome": "medo",
+				"acima": 0.5
+			}
+		},
+		"evento_concluido": {
+			"texto": "Outro acontecimento terminou (com tal desfecho, opcional).",
+			"exemplo": {
+				"tipo": "evento_concluido",
+				"evento": "base:evento.chegada_do_devorador",
+				"desfecho": "devorador_derrotado"
+			}
+		},
+		"objetivo": {
+			"texto": "Um objetivo do acontecimento foi cumprido.",
+			"exemplo": {
+				"tipo": "objetivo",
+				"id": "civis_salvos"
+			}
+		}
+	},
+	"gatilhos": {
+		"manual": {
+			"texto": "Só começa por Jogar → Acontecimentos, pelo formulário ou F6.",
+			"exemplo": {
+				"tipo": "manual"
+			}
+		},
+		"tempo": {
+			"texto": "Começa depois de N segundos de partida.",
+			"exemplo": {
+				"tipo": "tempo",
+				"apos": 120
+			}
+		},
+		"data": {
+			"texto": "Começa quando o universo chega a um dia.",
+			"exemplo": {
+				"tipo": "data",
+				"dia": 30
+			}
+		},
+		"chegada": {
+			"texto": "Começa quando uma entidade entra em cena.",
+			"exemplo": {
+				"tipo": "chegada",
+				"entidade": "base:entidade.vilg_bronze"
+			}
+		},
+		"morte": {
+			"texto": "Começa quando uma entidade ou etiqueta é derrotada.",
+			"exemplo": {
+				"tipo": "morte",
+				"entidade": "base:entidade.vilg_bronze"
+			}
+		},
+		"destruicao": {
+			"texto": "Começa quando um objeto com etiqueta é destruído.",
+			"exemplo": {
+				"tipo": "destruicao",
+				"tag": "artefato"
+			}
+		},
+		"evento": {
+			"texto": "Começa quando outro acontecimento termina.",
+			"exemplo": {
+				"tipo": "evento",
+				"evento": "base:evento.chegada_do_devorador",
+				"desfecho": "cidade_devastada"
+			}
+		},
+		"propriedade": {
+			"texto": "Começa quando uma condição de propriedade vale.",
+			"exemplo": {
+				"tipo": "propriedade",
+				"condicao": {
+					"tipo": "variavel",
+					"nome": "medo",
+					"acima": 0.8
+				}
+			}
+		},
+		"condicao": {
+			"texto": "Começa quando qualquer condição vale.",
+			"exemplo": {
+				"tipo": "condicao",
+				"condicao": {
+					"tipo": "variavel",
+					"nome": "guerra",
+					"igual": "perdida"
+				}
+			}
+		}
+	},
+	"sinonimos": {
+		"empurrar": [
+			"op.empurrar",
+			"op.criar_campo",
+			"repelir",
+			"onda"
+		],
+		"puxar": [
+			"op.agarrar",
+			"op.criar_campo",
+			"atrair"
+		],
+		"atrair": [
+			"op.criar_campo",
+			"atrair"
+		],
+		"arremessar": [
+			"op.arremessar",
+			"op.lancar"
+		],
+		"lançar": [
+			"op.lancar",
+			"op.arremessar"
+		],
+		"atirar": [
+			"op.lancar",
+			"op.criar_massa"
+		],
+		"explodir": [
+			"op.detonar",
+			"dano_area"
+		],
+		"dano": [
+			"op.dano",
+			"op.detonar",
+			"dano_area"
+		],
+		"curar": [
+			"op.curar",
+			"op.drenar",
+			"curar"
+		],
+		"regenerar": [
+			"op.curar",
+			"evento.intervalo"
+		],
+		"roubar vida": [
+			"op.drenar"
+		],
+		"queimar": [
+			"op.aplicar_estado",
+			"queimando"
+		],
+		"fogo": [
+			"queimando",
+			"op.aplicar_estado"
+		],
+		"congelar": [
+			"congelado",
+			"resfriado",
+			"op.aplicar_estado"
+		],
+		"gelo": [
+			"resfriado",
+			"congelado"
+		],
+		"lento": [
+			"lento",
+			"op.criar_campo",
+			"tempo"
+		],
+		"parar o tempo": [
+			"op.criar_campo",
+			"tempo"
+		],
+		"voltar no tempo": [
+			"op.voltar_no_tempo"
+		],
+		"tempo": [
+			"op.criar_campo",
+			"op.voltar_no_tempo",
+			"escala_tempo"
+		],
+		"teleportar": [
+			"op.teleportar",
+			"op.abrir_portal"
+		],
+		"portal": [
+			"op.abrir_portal",
+			"op.fechar_portais"
+		],
+		"invocar": [
+			"op.invocar",
+			"op.dispensar",
+			"surgir"
+		],
+		"transformar": [
+			"op.transformar",
+			"op.reverter_forma",
+			"transformar"
+		],
+		"copiar": [
+			"op.copiar_poder"
+		],
+		"trocar poder": [
+			"op.trocar_poder"
+		],
+		"voar": [
+			"op.modificador",
+			"gravidade_mult"
+		],
+		"levitar": [
+			"op.modificador",
+			"gravidade_mult"
+		],
+		"gravidade": [
+			"op.criar_campo",
+			"gravidade",
+			"gravidade_mult"
+		],
+		"escudo": [
+			"op.ancorar",
+			"op.criar_campo",
+			"muralha"
+		],
+		"defender": [
+			"op.ancorar",
+			"op.criar_campo"
+		],
+		"parede": [
+			"op.ancorar",
+			"muralha"
+		],
+		"correr": [
+			"op.modificador",
+			"op.investida",
+			"velocidade"
+		],
+		"investida": [
+			"op.investida"
+		],
+		"agarrar": [
+			"op.agarrar"
+		],
+		"telecinese": [
+			"op.agarrar",
+			"op.arremessar"
+		],
+		"energia": [
+			"op.criar_massa",
+			"op.transferir",
+			"op.dissipar"
+		],
+		"carregar": [
+			"op.criar_massa",
+			"evento.segurar"
+		],
+		"condição": [
+			"fluxo.se",
+			"mat.comparar"
+		],
+		"se": [
+			"fluxo.se"
+		],
+		"comparar": [
+			"mat.comparar"
+		],
+		"mirar": [
+			"ctx.mira_ponto",
+			"ctx.mira_direcao",
+			"ctx.alvo_mirado"
+		],
+		"área": [
+			"selecao.esfera",
+			"selecao.cone",
+			"dano_area"
+		],
+		"memória": [
+			"estado.definir",
+			"estado.ler"
+		],
+		"passivo": [
+			"evento.intervalo"
+		],
+		"reação": [
+			"evento.receber_dano",
+			"evento.derrotado"
+		],
+		"morrer": [
+			"evento.derrotado",
+			"papel_derrotado",
+			"morte"
+		],
+		"chefe": [
+			"transformar",
+			"modificar",
+			"propriedade"
+		],
+		"civis": [
+			"reacao",
+			"papel_fracao_ativa"
+		],
+		"clima": [
+			"clima",
+			"fenomeno"
+		],
+		"falar": [
+			"fala",
+			"anunciar"
+		]
+	},
+	"como_corrigir": [
+		{
+			"contem": "não tem a porta",
+			"dica": "Nós sem ▶ (fontes de dados, matemática, consultas) não entram na ordem de execução: ligue as portas de dados deles nas entradas de quem usa o valor."
+		},
+		{
+			"contem": "que não existe",
+			"dica": "Crie o item citado com esse mesmo id, ou troque a referência por um que exista (as listas mostram os disponíveis)."
+		},
+		{
+			"contem": "que não tem participante",
+			"dica": "Adicione um participante com esse papel na aba Participantes, ou troque o papel citado por um que já existe."
+		},
+		{
+			"contem": "ação desconhecida",
+			"dica": "Use uma das ações da lista (passe o mouse para ver o que cada uma faz e clique para copiar um exemplo)."
+		},
+		{
+			"contem": "condição desconhecida",
+			"dica": "Use uma das condições da lista; para combinar, use \"e\", \"ou\" e \"nao\"."
+		},
+		{
+			"contem": "não está na biblioteca",
+			"dica": "Escolha a entidade na lista do participante, ou crie o personagem na Forja de Personagem antes."
+		},
+		{
+			"contem": "sem ligação",
+			"dica": "Ligue a entrada a um nó que forneça esse tipo (ex.: Massa na mão, Minhas massas ou uma Seleção)."
+		},
+		{
+			"contem": "tipos incompatíveis",
+			"dica": "Ligue portas da mesma cor; para transformar números em condições use Comparar."
+		},
+		{
+			"contem": "fluxo só liga em fluxo",
+			"dica": "As portas ▶ só se ligam entre si (ordem de execução); dados vão nas portas com nome."
+		},
+		{
+			"contem": "antes de ele executar",
+			"dica": "Faça o nó de origem executar antes neste caminho (ligue o fluxo passando por ele) ou use um nó de fonte."
+		},
+		{
+			"contem": "ciclo de fluxo",
+			"dica": "Uma sequência volta para trás e nunca termina; quebre o laço ou use 'A cada intervalo'."
+		},
+		{
+			"contem": "não é permitida",
+			"dica": "Este poder não autoriza essa operação; libere em operações permitidas do poder ou use outra."
+		},
+		{
+			"contem": "JSON",
+			"dica": "Confira vírgulas, aspas e colchetes; o número da linha indica onde está o erro."
+		},
+		{
+			"contem": "propriedade desconhecida",
+			"dica": "Use uma propriedade que exista no universo (veja Propriedades padrão) ou crie-a lá antes."
+		},
+		{
+			"contem": "pilhas mas o máximo",
+			"dica": "Aumente 'Pilhas máximas' do estado ou reduza o número de pilhas da transformação."
+		},
+		{
+			"contem": "fora do intervalo",
+			"dica": "Use um valor dentro do intervalo mostrado ao lado do campo."
+		},
+		{
+			"contem": "base abaixo do mínimo",
+			"dica": "Aumente o valor inicial ou diminua o mínimo."
+		},
+		{
+			"contem": "base acima do máximo",
+			"dica": "Diminua o valor inicial ou aumente o máximo."
+		},
+		{
+			"contem": "nenhum participante",
+			"dica": "Adicione pelo menos um participante na aba Participantes."
+		},
+		{
+			"contem": "nenhum desfecho",
+			"dica": "Crie pelo menos um desfecho (por exemplo, para quando o tempo acabar)."
+		},
+		{
+			"contem": "nenhuma etapa",
+			"dica": "Crie uma etapa e escolha-a em 'Começa pela etapa'."
+		},
+		{
+			"contem": "etapa repetida",
+			"dica": "Cada etapa precisa de um id próprio; renomeie uma delas."
+		},
+		{
+			"contem": "entrada '",
+			"dica": "Ligue essa entrada ou dê um valor fixo no inspetor (ou @parâmetro)."
+		}
+	],
+	"telas": {
+		"menu": {
+			"titulo": "Menu da FORJA",
+			"texto": "Jogar abre modos de partida (Batalha, Sobrevivência, Laboratório, Acontecimentos). Criar abre as Forjas e editores. Biblioteca guarda tudo que você salvou. ⟳ atualiza pelo GitHub. F1 abre esta ajuda em qualquer tela."
+		},
+		"arena": {
+			"titulo": "Arena",
+			"texto": "WASD anda, botão esquerdo golpeia ou lança, direito usa o verbo ativo, Q abre a roda de verbos, 1–5 aplicações favoritas, G troca de poder, Tab troca de personagem, F2 só assiste, F3 mostra o trace do poder, F6 dispara um acontecimento surpresa."
+		},
+		"forja_poderes": {
+			"titulo": "Forja de Poderes",
+			"texto": "Um poder tem verbos (cada verbo é um grafo) e aplicações (sequências de verbos nas teclas 1–5). Ajuste números à direita, teste na hora e abra um verbo no editor de grafo para mudar a lógica."
+		},
+		"editor_grafo": {
+			"titulo": "Editor de grafo",
+			"texto": "Nós são operações; portas ▶ definem a ordem, portas com nome levam dados. Arraste para ligar, clique com o direito numa ligação para desfazer, Delete apaga. Erros aparecem no nó. A bancada roda o verbo e mostra cada passo."
+		},
+		"forja_eventos": {
+			"titulo": "Forja de Eventos",
+			"texto": "Um acontecimento tem participantes (papéis), etapas com ações e saídas, e desfechos com consequências. A validação aponta referências quebradas. Viver e Assistir testam sem salvar."
+		},
+		"regras_universo": {
+			"titulo": "Regras do universo",
+			"texto": "Leis gerais (gravidade, peso da resistência…), valores padrão de propriedades e estados como queimando ou congelado. Salve uma cópia e marque 'Usar nas partidas'."
+		}
+	},
+	"essenciais_grafo": [
+		"evento.pressionar",
+		"evento.segurar",
+		"evento.soltar",
+		"evento.acertar",
+		"evento.intervalo",
+		"ctx.conjurador",
+		"ctx.mira_ponto",
+		"ctx.mira_direcao",
+		"ctx.socket",
+		"ctx.massa_na_mao",
+		"op.criar_massa",
+		"op.lancar",
+		"op.dano",
+		"op.empurrar",
+		"op.aplicar_estado",
+		"op.curar",
+		"op.criar_campo",
+		"op.teleportar",
+		"op.invocar",
+		"op.transformar",
+		"op.modificador",
+		"fluxo.se",
+		"mat.comparar",
+		"consulta.propriedade",
+		"selecao.esfera",
+		"apresentacao.efeito"
+	]
+}

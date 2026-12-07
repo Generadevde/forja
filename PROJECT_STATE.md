@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 07/12/2026 • versão 0.2.3 • Godot 4.7.2
+Atualizado em 07/12/2026 • versão 0.2.4 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,7 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 70 testes, 1505 verificações, 0 falhas)
+### Funciona (com teste automatizado — 74 testes, 1678 verificações, 0 falhas)
 - Tudo da Fase 1 (biblioteca, escrita atômica, propriedades, linguagem de fenômenos, combate, snapshot, procedural de confrontos, critérios de aceitação 1–4).
 - **24 operações novas** no catálogo (72 tipos de nó): estados do universo, campos (atrair, repelir, direcional, tempo, estado), portais com transformação de coordenadas, telecinese (agarrar/arremessar ao ponto mirado), investida com varredura contínua, teleporte, invocações vinculadas, sacrifício, transformação com preservação de frações, cópia de poder sem recursão, troca de poder, voltar no tempo (escopo restrito), cura, dreno, passivos por intervalo, reações a dano e derrota, memória local do poder.
 - **Dez arquétipos do cap. 11 só em dados**, cada um com ≥3 aplicações e efeito real testado; lacunas em `docs/LACUNAS.md`.
@@ -19,6 +19,7 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 - **Teclas configuráveis**: padrão + trocas, conflitos, aplicação no InputMap.
 - **Regras do universo editáveis**: leis gerais, propriedades padrão e estados (modificadores, dano por segundo com penetração, impedimentos, cancelamentos, pilhas que viram outro estado), com validação; o universo salvo vale no mundo.
 - **Atualizador** (partes que decidem o que é escrito): versões, caminhos seguros (nada fora da pasta, nada em .git/.godot), instalação com cópia de segurança, desfazer, recusa de pacote que não seja a FORJA.
+- **Fundação da usabilidade** (cap. 31): ajuda gerada dos dados (todo nó, ação, condição, gatilho, estado, propriedade, lei e tela), exemplos de ações/condições que passam na validação, busca por nome e finalidade com sinônimos, "como corrigir" para as mensagens dos validadores.
 - **Formulário de acontecimentos**: modelo que valida referências (papéis, etapas, desfechos, vocabulário do motor, participantes na biblioteca); evento feito no formulário roda no diretor.
 - **Cenário de validação** (cap. 30.11): "A Chegada do Devorador" em Varn — roda do presságio ao desfecho, civis reagem, heróis decidem, Vilg se aproveita, e o resultado fica gravado.
 
@@ -27,7 +28,8 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 - Arena: campos, portais, estados, telecinese e efeitos das operações novas visíveis; letreiros, falas, fenômeno no céu, câmera olhando a chegada; visual refeito ao transformar; G troca de poder; F6 dispara acontecimento surpresa onde você está.
 - Bioma **cidade** (prédios e casas com abrigos).
 - Criar → **Editor de grafo avançado** (paleta, nós coloridos por tipo, inspetor, bancada com passo a passo que destaca e centraliza o nó executado); Forja de Poderes → verbo → "Abrir no editor de grafo" e "Grafo do verbo".
-- Configurações → **Teclas**.
+- Configurações → **Teclas** e **Modo de edição** (simples/avançado/especialista).
+- **F1 / Ajuda** no menu, no editor de grafo, na Forja de Eventos e nas Regras do universo: central com busca por finalidade, exemplos copiáveis e "abrir exemplo"; busca na paleta de nós; modo simples mostra só nós essenciais e etapas resumidas; especialista mostra o JSON.
 - Criar → **Regras do universo** (com "Usar nas partidas") e Criar → **Forja de Eventos** (Geral, Participantes, Etapas, Desfechos; Viver/Assistir sem salvar).
 
 ### NÃO verificado aqui (precisa da sua máquina)
@@ -43,7 +45,6 @@ Corpo por peças, animação procedural, VFX de formas simples (anéis, esferas,
 Todos em **`PROBLEMAS.md`** (numerados, com gravidade, como reproduzir e ideia de solução).
 
 ## Próximo passo
-0. **Camada de usabilidade — fundação** (cap. 31.14, pedido do criador): dicas ao passar o mouse vindas dos dados, mensagens de erro com "como corrigir", busca de operações, F1 contextual, modos simples/avançado/especialista e formulários por tipo de ação/condição. Sem motores paralelos: as mesmas estruturas de dados.
 1. **Etapa A de itens** (cap. 32): objetos físicos com id único, pegar/soltar/arremessar/consumir, persistência.
 2. Atacar os itens médios de `PROBLEMAS.md` (snapshot com efeitos e eventos, desempenho da IA, vazamentos, equilíbrio do Devorador).
 3. Formulários por tipo de ação e condição na Forja de Eventos (tira o JSON do caminho).

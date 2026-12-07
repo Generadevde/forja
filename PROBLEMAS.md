@@ -54,6 +54,11 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-053 | baixa | risco | atualizador | O pacote baixado inclui as imagens de referência (~21 MB); cada atualização baixa tudo de novo | Atualizar | Baixar só o que mudou (comparar hashes) ou mover referências para fora do repositório |
 | P-054 | média | risco | atualizador | Se o editor do Godot estiver aberto com o projeto durante a atualização, ele pode regravar arquivos antigos por cima | Atualizar com o editor aberto | Avisar para fechar o editor; ou atualizar só fora do editor |
 | P-055 | baixa | risco | atualizador | Daqui só deu para conferir parte: o pacote real do GitHub (21 MB) instala certinho numa pasta vazia e fica idêntico ao projeto (`tools/teste_pacote_real.gd`), mas o download feito pelo próprio Godot só roda no seu computador | — | Primeiro uso: procurar → baixar → instalar → reiniciar; se falhar, a mensagem aparece na tela |
+| P-056 | baixa | ux | central de ajuda | "Abrir exemplo no editor de grafo" abre o primeiro grafo que usa o nó, mas não seleciona nem centraliza o nó nele | Ajuda → Empurrar → Abrir exemplo | Passar o id do nó e focar ao abrir |
+| P-057 | média | limite | modo simples | O modo simples por enquanto esconde campos e resume etapas; ainda não tem assistentes nem formulários próprios (cap. 31.4, Fase 3) | Forja de Eventos no modo simples | Assistentes passo a passo sobre os mesmos modelos |
+| P-058 | baixa | limite | ajuda | 21 de 79 nós não aparecem em nenhum grafo da biblioteca, então ficam sem exemplo de uso (cap. 31.7) | Ajuda → um nó de matemática | Mini-grafos de exemplo por nó |
+| P-059 | baixa | limite | Forjas de Personagem e Poderes | Ainda sem F1 da central de ajuda e sem seletor de modo | Abrir as Forjas | Mesma integração dos outros editores |
+| P-060 | baixa | ux | arena | F1 na arena mostra o painel antigo de controles, não a central de ajuda | F1 numa partida | Abrir a central com a tela "arena" (pausando) |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos

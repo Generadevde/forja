@@ -55,6 +55,9 @@ func _process(delta: float) -> bool:
 		elif _scene == "editor_grafo":
 			forja.nav = {"grafo": "base:grafo.estado_projetil"}
 			path = "res://scenes/editor_grafo.tscn"
+		elif _scene == "ajuda":
+			forja.nav = {"grafo": "base:grafo.campo"}
+			path = "res://scenes/editor_grafo.tscn"
 		elif _scene == "regras_universo":
 			path = "res://scenes/regras_universo.tscn"
 		elif _scene == "forja_eventos":
@@ -74,6 +77,12 @@ func _process(delta: float) -> bool:
 	if _scene == "forja_eventos" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		(current_scene.get("tabs") as TabContainer).current_tab = 2
+	if _scene == "ajuda" and _t > 0.8 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		var h: HelpCenter = HelpCenter.open(current_scene, "editor_grafo")
+		h._search.text = "empurrar"
+		h._run()
+		h._show(h._results[0])
 	if _scene == "menu_config" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		current_scene.call("_show_section", "config")
