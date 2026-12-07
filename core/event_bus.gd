@@ -4,6 +4,8 @@ extends RefCounted
 ## Também mantém o registro estruturado que alimentará História/Cânone (cap. 18).
 
 signal damaged(target: EntityState, amount: float, source: EntityState, cause: String)
+## Depois de resolver um dano: tipo e se o alvo continua de pé (evolução adaptativa, sobreviver).
+signal hit_resolved(target: EntityState, amount: float, source: EntityState, tipo: String, cause: String, survived: bool)
 signal defeated(target: EntityState, source: EntityState)
 signal revived(target: EntityState)
 signal struck(attacker: EntityState, target: EntityState, force: float)

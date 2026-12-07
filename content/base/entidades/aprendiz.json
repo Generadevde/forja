@@ -1,0 +1,156 @@
+{
+	"id": "base:entidade.aprendiz",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Tavi, aprendiz",
+	"tags": [
+		"exemplo",
+		"heroi",
+		"aprendiz"
+	],
+	"universo": "base:universo.exemplos",
+	"descricao": "Exemplo NÃO canônico (Caso D): jovem de vila que só consegue mover pedrinhas. Fraco no começo, com muito potencial. O que vem depois depende do treino e da simulação.",
+	"corpo": {
+		"forma": "humanoide",
+		"altura": 1.68,
+		"cores": {
+			"pele": "#c99a74",
+			"roupa": "#5a6b3a",
+			"detalhe": "#3a2a1a",
+			"cabelo": "#2a1a10"
+		}
+	},
+	"propriedades": {
+		"forca": {
+			"base": 12
+		},
+		"integridade_max": {
+			"base": 220
+		},
+		"integridade": {
+			"base": 220
+		},
+		"resistencia": {
+			"base": 5
+		},
+		"velocidade": {
+			"base": 6.2
+		},
+		"idade": {
+			"tipo": "float",
+			"base": 16,
+			"min": 0,
+			"rotulo": "Idade",
+			"unidade": "anos"
+		}
+	},
+	"poderes": [
+		"base:poder.telecinese"
+	],
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 8,
+		"restaurar": 0.4
+	},
+	"evolucao": {
+		"modalidade": "organica",
+		"nota": "Cresce por treino e por lutas reais, com retornos decrescentes; esquece um pouco do que não pratica.",
+		"propriedades": {
+			"forca": {
+				"curva": {
+					"tipo": "retornos_decrescentes",
+					"maximo": 190,
+					"escala": 900
+				},
+				"potencial": 220,
+				"regressao_dia": 0.05
+			},
+			"integridade_max": {
+				"curva": {
+					"tipo": "retornos_decrescentes",
+					"maximo": 700,
+					"escala": 1800
+				},
+				"potencial": 950
+			},
+			"resistencia": {
+				"curva": {
+					"tipo": "logaritmica",
+					"taxa": 12,
+					"escala": 40
+				},
+				"potencial": 60
+			},
+			"velocidade": {
+				"curva": {
+					"tipo": "retornos_decrescentes",
+					"maximo": 5,
+					"escala": 120
+				},
+				"potencial": 11.5
+			},
+			"energia_max": {
+				"curva": {
+					"tipo": "marco_acelerado",
+					"taxa": 0.4,
+					"marco": 300,
+					"taxa_depois": 1.2
+				},
+				"potencial": 900
+			}
+		},
+		"maestria": {
+			"base:poder.telecinese": {
+				"aspectos": {
+					"custo": -0.5,
+					"potencia": 1.2,
+					"alcance": 0.6,
+					"quantidade": 1.0,
+					"intensidade": 0.5
+				},
+				"max": 100,
+				"por_uso": 0.4
+			}
+		},
+		"afinidades": {
+			"controle_energetico": 1.4,
+			"meditacao": 1.2
+		},
+		"regras": [
+			{
+				"id": "vitoria",
+				"nome": "Aprender vencendo",
+				"gatilho": "ao_vencer",
+				"resultados": [
+					{
+						"acao": "evoluir",
+						"papel": "eu",
+						"chave": "forca",
+						"quantidade": 6
+					}
+				],
+				"retorno_decrescente": true,
+				"registrar": true
+			},
+			{
+				"id": "sobreviver",
+				"nome": "Aguentar o tranco",
+				"gatilho": "ao_sobreviver",
+				"filtro": {
+					"minimo": 20
+				},
+				"intervalo_min": 5,
+				"resultados": [
+					{
+						"acao": "evoluir",
+						"papel": "eu",
+						"chave": "integridade_max",
+						"quantidade": 8
+					}
+				],
+				"retorno_decrescente": true
+			}
+		]
+	}
+}

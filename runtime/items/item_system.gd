@@ -47,7 +47,7 @@ static func body_def(d: Dictionary) -> Dictionary:
 		tags.append("cat:" + str(t))
 	for t in d.get("tags", []):
 		tags.append(str(t))
-	return {"id": "", "tipo": "entidade", "nome": str(d.get("nome", "Item")), "tags": tags, "preset_propriedades": "objeto",
+	return {"id": "", "tipo": "entidade", "nome": str(d.get("nome", "Item")), "tags": tags, "preset_propriedades": "objeto", "treino": d.get("treino", {}),
 		"universo": str(d.get("universo", "base:universo.exemplos")), "corpo": d.get("corpo", {"forma": "item", "altura": 0.3, "largura": 0.3}),
 		"propriedades": d.get("propriedades", {}), "poderes": [], "derrota": {"politica": "morrer"}}
 
@@ -278,6 +278,9 @@ func consume(actor: EntityState, it: ItemInstance) -> String:
 	var inst := {"id": "item:" + it.uid, "nome": it.nome(), "papeis": {"portador": [actor]}, "def": {}, "vars": {}, "centro": actor.center(), "t": 0.0}
 	for a in effects:
 		w.events.act(inst, a)
+	if w.evolution != null:
+		var cats: Array = it.def.get("categorias", [])
+		w.evolution.notify(actor, "ao_consumir_item", {"categoria": str(cats[0]) if not cats.is_empty() else "", "item": it.def_id})
 	_release(it)
 	it.estado = "consumido"
 	it.log_event(w.clock.time, "consumido", actor.nome)
@@ -740,6 +743,8 @@ func _sync_powers(it: ItemInstance) -> void:
 			or (when == "carregado" and it.estado in ["mao", "inventario", "equipado"]))
 		if want and holder != null and not allowed(holder, it):
 			want = false
+		if want and spec.has("condicao") and not w.events.eval(spec.condicao, instance_for(it)):
+			want = false
 		var pi: PowerInstance = pis[i]
 		if pi != null and pi.owner != null and pi in pi.owner.powers and (not want or pi.owner != holder):
 			var old := pi.owner
@@ -781,6 +786,13 @@ func _sync_powers(it: ItemInstance) -> void:
 	_powers[it.uid] = pis
 
 
+func _has_conditional_power(it: ItemInstance) -> bool:
+	for spec in it.def.get("poderes", []):
+		if spec.has("condicao"):
+			return true
+	return false
+
+
 func _on_changed(it: ItemInstance, from: String, to: String) -> void:
 	if _disposing:
 		return
@@ -790,6 +802,8 @@ func _on_changed(it: ItemInstance, from: String, to: String) -> void:
 	var carried := ["mao", "inventario", "equipado"]
 	if from == "mundo" and to in carried:
 		fire(it, "ao_pegar")
+		if "artefato" in it.def.get("categorias", []) and w.evolution != null:
+			w.evolution.notify(it.portador, "ao_adquirir_artefato", {"categoria": "artefato", "item": it.def_id})
 	if from in carried and to == "mundo":
 		fire(it, "ao_soltar")
 	if to == "equipado" and from != "equipado":
@@ -817,6 +831,8 @@ func tick(dt: float) -> void:
 			continue
 		if it.entidade == null and it.props != null:
 			it.props.tick(dt)
+		if it.portador != null and _has_conditional_power(it):
+			_sync_powers(it)
 		if it.def.has("gatilhos"):
 			_tick_triggers(it, dt)
 		var rules: Dictionary = it.def.get("regras", {})

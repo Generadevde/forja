@@ -25,6 +25,7 @@ var uses: Dictionary = {}             # verbo -> vezes acionado com sucesso (dep
 var _interval_t: Dictionary = {}
 var item_uid := ""                    # poder concedido por um item (Etapa C): não vai no snapshot da entidade
 var reserve_owner: PropertySet = null # reserva fora do portador (a do próprio item); null = a do portador
+var mastery_mult: Dictionary = {}     # aspecto da maestria -> multiplicador (EvolutionSystem)
 
 
 static func build(p_def: Dictionary, registry: ContentRegistry, p_owner: EntityState) -> PowerInstance:
@@ -83,7 +84,12 @@ func change_intensity(steps: int) -> void:
 	if steps == 0:
 		return
 	var f := pow(1.2, steps)
-	intensity = clampf(intensity * f, intensity_min(def), intensity_max(def))
+	intensity = clampf(intensity * f, intensity_min(def), max_intensity())
+
+
+## Teto de intensidade desta instância: a maestria (aspecto "intensidade") pode subir o teto.
+func max_intensity() -> float:
+	return intensity_max(def) * float(mastery_mult.get("intensidade", 1.0))
 
 
 func color() -> Color:
@@ -182,6 +188,8 @@ func _continue_app(slot: int, from: int) -> void:
 
 func _count(v: String) -> void:
 	uses[v] = int(uses.get(v, 0)) + 1
+	if world != null and world.evolution != null and owner != null:
+		world.evolution.power_used(owner, self, v)
 
 
 ## Executa um evento de um verbo. extra: dt, tempo, massa, alvo, ponto.
@@ -236,6 +244,10 @@ func tick_passive(dt: float) -> void:
 
 ## Ordem de busca: passo da aplicação → verbo → poder → padrão do grafo → padrão do nó.
 func param(verb_id: String, step_params: Dictionary, name: String, default: Variant) -> Variant:
+	return _mastered(name, _param_raw(verb_id, step_params, name, default))
+
+
+func _param_raw(verb_id: String, step_params: Dictionary, name: String, default: Variant) -> Variant:
 	if step_params.has(name):
 		return step_params[name]
 	var v: Dictionary = verbs.get(verb_id, {})
@@ -247,6 +259,16 @@ func param(verb_id: String, step_params: Dictionary, name: String, default: Vari
 	if v.get("grafo_params", {}).has(name):
 		return v.grafo_params[name]
 	return default
+
+
+## Maestria (cap. 32, seção 20): multiplica só os parâmetros numéricos dos aspectos escolhidos.
+func _mastered(name: String, value: Variant) -> Variant:
+	if mastery_mult.is_empty() or not (typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT):
+		return value
+	for aspect in mastery_mult:
+		if name in EvolutionSystem.ASPECT_PARAMS.get(aspect, []):
+			return float(value) * float(mastery_mult[aspect])
+	return value
 
 
 func shapes() -> Array:

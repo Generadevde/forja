@@ -431,6 +431,7 @@ func test_ia_usa_os_arquetipos() -> void:
 	for id in ARQUETIPOS:
 		var w := SimWorld.new(reg)
 		w.ai = CombatAI.new(7)
+		w.rules = ContentRegistry.deep_merge(w.rules, {"evolucao": {"ativa": false}})  # isola a IA da maestria do oponente
 		var a := w.spawn("base:entidade." + id, Vector3(-7, 0, 0), 0, "ia")
 		var b := w.spawn("base:entidade.jhon_black", Vector3(7, 0, 0), 1, "ia")
 		w.spawn("base:entidade.rocha", Vector3(-3, 0, 3), 2)

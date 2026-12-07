@@ -1,21 +1,118 @@
 {
-	"id": "base:entidade.jhon_black", "tipo": "entidade", "schema_version": 1, "revision": 1,
+	"id": "base:entidade.jhon_black",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
 	"nome": "Jhon Black",
 	"titulo": "exemplo editável",
 	"descricao": "Exemplo montado só com o que o documento mestre diz: força sem teto narrativo, imortalidade e energia vermelha manipulável. Todo o resto é marcado como exemplo, não cânone.",
-	"tags": ["exemplo", "heroi"],
+	"tags": [
+		"exemplo",
+		"heroi"
+	],
 	"universo": "base:universo.exemplos",
 	"canon": "exemplo",
-	"identidade": {"especie": "(não definido)", "origem": "(não definido)", "biografia": "Exemplo da FORJA. Edite com o que é cânone nos seus livros.", "personalidade": "", "objetivos": ""},
-	"corpo": {"altura": 1.86, "largura": 1.05, "musculatura": 0.75, "cabeca": 1.0, "bracos": 1.0, "pernas": 1.0, "capa": true, "cabelo": "espetado",
-		"cores": {"pele": "#c4906c", "roupa": "#1b1820", "roupa2": "#34303b", "detalhe": "#d0152d", "cabelo": "#121015", "emissao": "#ff2238"}},
-	"poderes": ["base:poder.energia_vermelha"],
-	"propriedades": {
-		"forca": {"base": 60, "teto": "sem_teto"},
-		"integridade_max": {"base": 700},
-		"integridade": {"base": 700},
-		"resistencia": {"base": 35}
+	"identidade": {
+		"especie": "(não definido)",
+		"origem": "(não definido)",
+		"biografia": "Exemplo da FORJA. Edite com o que é cânone nos seus livros.",
+		"personalidade": "",
+		"objetivos": ""
 	},
-	"personalidade": {"agressividade": 0.7, "cautela": 0.35, "paciencia": 0.6},
-	"derrota": {"politica": "incapacitar", "segundos": 5, "restaurar": 0.6, "nota": "Imortal: pode ser derrotado e incapacitado, não morre."}
+	"corpo": {
+		"altura": 1.86,
+		"largura": 1.05,
+		"musculatura": 0.75,
+		"cabeca": 1.0,
+		"bracos": 1.0,
+		"pernas": 1.0,
+		"capa": true,
+		"cabelo": "espetado",
+		"cores": {
+			"pele": "#c4906c",
+			"roupa": "#1b1820",
+			"roupa2": "#34303b",
+			"detalhe": "#d0152d",
+			"cabelo": "#121015",
+			"emissao": "#ff2238"
+		}
+	},
+	"poderes": [
+		"base:poder.energia_vermelha"
+	],
+	"propriedades": {
+		"forca": {
+			"base": 60,
+			"teto": "sem_teto"
+		},
+		"integridade_max": {
+			"base": 700
+		},
+		"integridade": {
+			"base": 700
+		},
+		"resistencia": {
+			"base": 35
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.7,
+		"cautela": 0.35,
+		"paciencia": 0.6
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 5,
+		"restaurar": 0.6,
+		"nota": "Imortal: pode ser derrotado e incapacitado, não morre."
+	},
+	"evolucao": {
+		"modalidade": "hibrida",
+		"nota": "Força sem teto narrativo e imortalidade são da identidade, não de nível. Só a maestria da Energia Vermelha evolui.",
+		"propriedades": {
+			"forca": {
+				"fixa": true
+			}
+		},
+		"maestria": {
+			"base:poder.energia_vermelha": {
+				"aspectos": {
+					"custo": -0.35,
+					"potencia": 0.4,
+					"intensidade": 0.3
+				},
+				"max": 100,
+				"por_uso": 0.08
+			}
+		},
+		"regras": [
+			{
+				"id": "lanca_dupla",
+				"nome": "Descobrir a lança dupla",
+				"gatilho": "ao_usar_poder",
+				"vezes": 1,
+				"condicao": {
+					"tipo": "maestria",
+					"papel": "eu",
+					"poder": "base:poder.energia_vermelha",
+					"acima": 50
+				},
+				"resultados": [
+					{
+						"acao": "desbloquear_aplicacao",
+						"papel": "eu",
+						"poder": "base:poder.energia_vermelha",
+						"aplicacao": "lanca_dupla"
+					},
+					{
+						"acao": "anunciar",
+						"texto": "Jhon Black descobriu a Lança dupla.",
+						"estilo": "legenda",
+						"duracao": 3
+					}
+				],
+				"registrar": true
+			}
+		]
+	}
 }

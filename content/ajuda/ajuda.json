@@ -239,6 +239,57 @@
 				"acao": "quebrar_item",
 				"motivo": "usado"
 			}
+		},
+		"evoluir": {
+			"texto": "Crescimento permanente de uma propriedade (vira progresso → curva → bônus rastreável). Só vale para quem tem evolução configurada e não marcou a propriedade como fixa. \"percentual\" usa % do valor inicial; \"limite\" impede passar de um valor; \"{tipo_dano}\" na chave adapta a cada tipo de dano.",
+			"exemplo": {
+				"acao": "evoluir",
+				"papel": "herois",
+				"chave": "forca",
+				"quantidade": 2
+			}
+		},
+		"maestria": {
+			"texto": "Aumenta o domínio sobre um poder (ou todos). A maestria só muda os aspectos configurados (custo, potência, alcance, velocidade, duração, intensidade…).",
+			"exemplo": {
+				"acao": "maestria",
+				"papel": "herois",
+				"quantidade": 5
+			}
+		},
+		"ganhar_poder": {
+			"texto": "O papel passa a ter um poder da biblioteca, permanentemente (vai no instante salvo).",
+			"exemplo": {
+				"acao": "ganhar_poder",
+				"papel": "herois",
+				"poder": "base:poder.regeneracao"
+			}
+		},
+		"perder_poder": {
+			"texto": "O papel perde um poder (selamento, perda definitiva). Pode ser recuperado com ganhar_poder.",
+			"exemplo": {
+				"acao": "perder_poder",
+				"papel": "herois",
+				"poder": "base:poder.regeneracao"
+			}
+		},
+		"mudar_potencial": {
+			"texto": "Muda o teto de crescimento de uma propriedade (\"valor\" ou \"somar\").",
+			"exemplo": {
+				"acao": "mudar_potencial",
+				"papel": "herois",
+				"chave": "forca",
+				"somar": 50
+			}
+		},
+		"desbloquear_aplicacao": {
+			"texto": "Libera uma aplicação que o poder traz bloqueada (\"aplicacoes_bloqueadas\" na definição do poder): técnica descoberta, sempre feita de verbos que o poder já tem.",
+			"exemplo": {
+				"acao": "desbloquear_aplicacao",
+				"papel": "herois",
+				"poder": "base:poder.energia_vermelha",
+				"aplicacao": "lanca_dupla"
+			}
 		}
 	},
 	"condicoes": {
@@ -423,6 +474,15 @@
 				"tipo": "papel_tem",
 				"papel": "herois",
 				"tag": "heroi"
+			}
+		},
+		"maestria": {
+			"texto": "Domínio de alguém do papel sobre um poder (0–100): acima, abaixo. Sem \"poder\", vale o maior domínio que ele tem.",
+			"exemplo": {
+				"tipo": "maestria",
+				"papel": "herois",
+				"poder": "base:poder.energia_vermelha",
+				"acima": 50
 			}
 		}
 	},
@@ -836,6 +896,10 @@
 		"oficina_objetos": {
 			"titulo": "Oficina de Objetos",
 			"texto": "Monte o visual com peças (cubo, esfera, cilindro, cone, cápsula, plano, prisma): mova, gire, mude o tamanho, duplique, espelhe. Cor, brilho, metal e rugosidade são só aparência — o que o item faz vem das propriedades, poderes, gatilhos e regras nas outras abas. Testar coloca o item no Laboratório sem salvar."
+		},
+		"oficina_evolucao": {
+			"titulo": "Oficina de Evolução",
+			"texto": "Escolha um personagem. Cada propriedade pode ser fixa ou evoluir por uma curva (linear, exponencial, logarítmica, estágios, retornos decrescentes, marco, estabilização, decadência, pontos) até um potencial. O gráfico mostra o valor ao longo do progresso; a bancada simula uma rotina de treino por dias ou anos numa cópia, sem mudar nada. Regras: gatilho → filtro → condição → resultados (as mesmas ações dos acontecimentos). Maestria: quais aspectos do poder melhoram com o domínio."
 		}
 	},
 	"essenciais_grafo": [
@@ -884,5 +948,26 @@
 		"ao_aproximar": "quando alguém com a etiqueta/definição chega a menos de \"raio\"",
 		"ao_condicao": "quando a condição passa a ser verdadeira",
 		"intervalo": "a cada \"segundos\""
+	},
+	"gatilhos_evolucao": {
+		"ao_treinar": "ao terminar uma sessão de treino",
+		"ao_usar_poder": "a cada uso de um verbo (filtro: poder, verbo)",
+		"ao_vencer": "quando derruba alguém",
+		"ao_perder": "quando cai",
+		"ao_sobreviver": "quando leva dano e continua de pé (filtro: tipo_dano, minimo)",
+		"ao_receber_dano": "quando leva dano",
+		"ao_causar_dano": "quando causa dano",
+		"ao_golpear": "quando um golpe físico acerta (filtro: alvo_tag)",
+		"ao_bloquear": "quando o escudo bloqueia",
+		"ao_descansar": "sessão de descanso",
+		"ao_meditar": "sessão de meditação",
+		"ao_estudar": "sessão de estudo",
+		"ao_envelhecer": "a cada aniversário (passagem de dias)",
+		"ao_consumir_item": "ao consumir um item (filtro: categoria)",
+		"ao_adquirir_artefato": "ao pegar um artefato",
+		"ao_mudar_forma": "ao se transformar (filtro: forma)",
+		"ao_atingir_propriedade": "quando uma propriedade passa de um valor",
+		"ao_concluir_objetivo": "quando um objetivo de acontecimento é cumprido",
+		"ao_participar_acontecimento": "quando um acontecimento de que participou termina"
 	}
 }

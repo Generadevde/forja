@@ -19,10 +19,11 @@ const CHECK_EVERY := 0.2
 ## tests/test_eventos.gd confere que cada ação e condição está implementada).
 const ACTIONS := ["surgir", "anunciar", "fala", "clima", "fenomeno", "camera", "musica", "tremor", "dano_area", "modificar",
 	"estado", "transformar", "curar", "variavel", "reacao", "relacao", "mudar_equipe", "etapa", "encerrar", "disparar_evento",
-	"remover", "partir", "lei", "acionar_poder", "ajustar", "reviver", "quebrar_item"]
+	"remover", "partir", "lei", "acionar_poder", "ajustar", "reviver", "quebrar_item",
+	"evoluir", "maestria", "ganhar_poder", "perder_poder", "mudar_potencial", "desbloquear_aplicacao"]
 const CONDITIONS := ["sempre", "nunca", "e", "ou", "nao", "tempo", "etapa_tempo", "etapa_ativa", "papel_derrotado",
 	"papel_fracao_ativa", "propriedade", "chegou", "no_chao", "entidade_derrotada", "variavel", "evento_concluido", "objetivo",
-	"item_estado", "item_propriedade", "perto", "papel_tem"]
+	"item_estado", "item_propriedade", "perto", "papel_tem", "maestria"]
 const TRIGGERS := ["manual", "tempo", "data", "chegada", "morte", "destruicao", "evento", "propriedade", "condicao"]
 const BEHAVIORS := ["", "observar", "civil", "fugir", "abrigar", "pedir_ajuda", "intervir", "combater", "proteger", "explorar"]
 const POSITIONS := ["aleatorio", "ponto", "anel", "perto", "ceu"]
@@ -194,6 +195,10 @@ func _tick_instance(inst: Dictionary, dt: float) -> void:
 		if not inst.objetivos.has(oid) and eval(obj.get("cumprido", {"tipo": "nunca"}), inst):
 			inst.objetivos[oid] = inst.t
 			_say(inst, "objetivo", {"texto": obj.get("texto", oid), "para": obj.get("para", "todos")})
+			for role in inst.papeis:
+				if str(obj.get("para", "todos")) in ["todos", str(role)]:
+					for e in members(inst, str(role)):
+						w.evolution.notify(e, "ao_concluir_objetivo", {"evento": str(inst.id), "objetivo": oid})
 	# Desfechos emergentes: o primeiro cuja condição vale encerra o evento.
 	for o in def.get("desfechos", []):
 		if o.has("quando") and eval(o.quando, inst):
@@ -471,6 +476,16 @@ func eval(c: Variant, inst: Dictionary) -> bool:
 					if e.position.distance_to(origin as Vector3) <= r2:
 						return true
 			return d.has("tag") and w.items != null and w.items.tag_near(str(d.tag), origin as Vector3, r2)
+		"maestria":
+			for e in members(inst, str(d.get("papel", ""))):
+				var es5 := e as EntityState
+				var best := 0.0
+				for pid in es5.evo.get("maestria", {}):
+					if not d.has("poder") or str(pid) == str(d.poder):
+						best = maxf(best, float(es5.evo.maestria[pid]))
+				if _compare(best, 100.0, d):
+					return true
+			return false
 		"papel_tem":
 			for e in members(inst, str(d.get("papel", ""))):
 				var es4 := e as EntityState
@@ -622,6 +637,9 @@ func act(inst: Dictionary, a: Dictionary) -> void:
 				w.bus.revived.emit(es6)
 				w.bus.record("retorno", es6.nome, "%s foi trazido de volta" % es6.nome, {})
 				w.bus.fx.emit("retorno", es6.center(), 1.8, Color(1, 0.85, 0.5), {"dono": es6.uid})
+		"evoluir", "maestria", "ganhar_poder", "perder_poder", "mudar_potencial", "desbloquear_aplicacao":
+			# Evolução narrativa: acontecimentos, gatilhos de item e regras de evolução usam as mesmas ações.
+			w.evolution.act(inst, a, members(inst, str(a.get("papel", "eu"))))
 		"quebrar_item":
 			if inst.get("item") != null:
 				w.items.break_item(inst.item, str(a.get("motivo", "gatilho")))
@@ -671,6 +689,9 @@ func finish(inst: Dictionary, outcome_id: String) -> void:
 	w.bus.record("evento", "FORJA", "%s terminou: %s" % [inst.nome, outcome.get("nome", outcome_id)], {"evento": inst.id, "desfecho": outcome_id})
 	active.erase(inst)
 	finished.append(summary)
+	for role in inst.papeis:
+		for e in members(inst, str(role)):
+			w.evolution.notify(e, "ao_participar_acontecimento", {"evento": str(inst.id), "desfecho": outcome_id})
 
 
 func _summary(inst: Dictionary, outcome: Dictionary) -> Dictionary:

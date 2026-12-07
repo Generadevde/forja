@@ -1,0 +1,69 @@
+{
+	"id": "base:entidade.adaptavel",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Casca adaptativa",
+	"tags": [
+		"exemplo",
+		"criatura",
+		"adaptativa"
+	],
+	"universo": "base:universo.exemplos",
+	"descricao": "Exemplo (Caso E): cada vez que sobrevive a um ataque, fica mais resistente ÀQUELE tipo de dano. Um impacto conta uma vez só; limite configurável (300 por tipo).",
+	"corpo": {
+		"forma": "humanoide",
+		"altura": 2.3,
+		"cores": {
+			"pele": "#5a6e64",
+			"roupa": "#2f3a35",
+			"detalhe": "#9ad1b5",
+			"emissao": "#9ad1b5"
+		}
+	},
+	"propriedades": {
+		"forca": {
+			"base": 45
+		},
+		"integridade_max": {
+			"base": 1400
+		},
+		"integridade": {
+			"base": 1400
+		},
+		"resistencia": {
+			"base": 10
+		}
+	},
+	"poderes": [],
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 10,
+		"restaurar": 0.5
+	},
+	"evolucao": {
+		"modalidade": "adaptativa",
+		"regras": [
+			{
+				"id": "adaptar",
+				"nome": "Adaptar-se ao que feriu",
+				"gatilho": "ao_sobreviver",
+				"filtro": {
+					"minimo": 5
+				},
+				"resultados": [
+					{
+						"acao": "evoluir",
+						"papel": "eu",
+						"chave": "resistencia_{tipo_dano}",
+						"quantidade": 6,
+						"limite": 300
+					}
+				],
+				"retorno_decrescente": true,
+				"fator_decrescente": 0.05,
+				"registrar": true
+			}
+		]
+	}
+}

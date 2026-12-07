@@ -1,0 +1,194 @@
+{
+	"id": "base:item.lamina_faminta",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"tags": [
+		"exemplo",
+		"artefato"
+	],
+	"universo": "base:universo.exemplos",
+	"nome": "Lâmina faminta",
+	"descricao": "Espada evolutiva (Caso C). Guarda energia própria; cada derrota que causa soma 10% da energia máxima de quem caiu à capacidade dela. Ao passar de 300, desperta e dá a Metamorfose a quem a empunha. Só heróis a seguram (nas outras mãos, escorrega). A evolução é da espada: vai junto quando troca de dono.",
+	"categorias": [
+		"arma",
+		"artefato",
+		"evolutivo"
+	],
+	"corpo": {
+		"forma": "pecas",
+		"altura": 1.0,
+		"largura": 1.0,
+		"pecas": [
+			{
+				"forma": "cubo",
+				"pos": [
+					0,
+					0.05,
+					-0.14
+				],
+				"escala": [
+					0.08,
+					0.016,
+					0.8
+				],
+				"cor": "#c8ccd4",
+				"metal": 0.8,
+				"rugosidade": 0.3
+			},
+			{
+				"forma": "cubo",
+				"pos": [
+					0,
+					0.064,
+					-0.14
+				],
+				"escala": [
+					0.02,
+					0.01,
+					0.7
+				],
+				"cor": "#ff2238",
+				"emissao": 1.5
+			},
+			{
+				"forma": "cubo",
+				"pos": [
+					0,
+					0.05,
+					0.28
+				],
+				"escala": [
+					0.28,
+					0.05,
+					0.05
+				],
+				"cor": "#5a1a22"
+			},
+			{
+				"forma": "cilindro",
+				"pos": [
+					0,
+					0.05,
+					0.4
+				],
+				"rot": [
+					90,
+					0,
+					0
+				],
+				"escala": [
+					0.045,
+					0.2,
+					0.045
+				],
+				"cor": "#2a1416"
+			}
+		]
+	},
+	"propriedades": {
+		"massa": {
+			"base": 1.8
+		},
+		"integridade_max": {
+			"base": 400
+		},
+		"integridade": {
+			"base": 400
+		},
+		"dano": {
+			"tipo": "float",
+			"base": 30
+		},
+		"alcance": {
+			"tipo": "float",
+			"base": 0.4
+		},
+		"energia_max": {
+			"tipo": "float",
+			"base": 100,
+			"min": 1,
+			"rotulo": "Capacidade da lâmina"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 100,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 3,
+			"rotulo": "Energia da lâmina",
+			"barra": true
+		},
+		"desperta": {
+			"tipo": "float",
+			"base": 0,
+			"min": 0,
+			"max": 1,
+			"rotulo": "Desperta"
+		}
+	},
+	"tipo_dano": "corte",
+	"desgaste_por_golpe": 0.3,
+	"regras": {
+		"vinculo": {
+			"tag": "heroi"
+		},
+		"rejeicao": "soltar"
+	},
+	"poderes": [
+		{
+			"poder": "base:poder.metamorfose",
+			"quando": "mao",
+			"energia": "item",
+			"condicao": {
+				"tipo": "item_propriedade",
+				"chave": "desperta",
+				"acima": 0.5
+			}
+		}
+	],
+	"gatilhos": [
+		{
+			"quando": "ao_matar",
+			"acoes": [
+				{
+					"acao": "ajustar",
+					"alvo": "item",
+					"chave": "energia_max",
+					"somar": 0.1,
+					"usar_quantidade": true
+				},
+				{
+					"acao": "ajustar",
+					"alvo": "item",
+					"chave": "energia",
+					"somar": 0.1,
+					"usar_quantidade": true
+				}
+			]
+		},
+		{
+			"quando": "ao_condicao",
+			"vezes": 1,
+			"condicao": {
+				"tipo": "item_propriedade",
+				"chave": "energia_max",
+				"acima": 299
+			},
+			"acoes": [
+				{
+					"acao": "ajustar",
+					"alvo": "item",
+					"chave": "desperta",
+					"valor": 1
+				},
+				{
+					"acao": "anunciar",
+					"texto": "A Lâmina faminta desperta.",
+					"estilo": "titulo",
+					"duracao": 3
+				}
+			]
+		}
+	]
+}

@@ -49,6 +49,7 @@ var thrown: Dictionary = {}
 var charge: Dictionary = {}
 var base_def: Dictionary = {}       # definição original (antes de transformações)
 var form: String = ""
+var evo: Dictionary = {}              # estado da evolução (progresso, maestria, regras, histórico) — EvolutionSystem
 var form_timer: float = -1.0
 var history: Array = []
 

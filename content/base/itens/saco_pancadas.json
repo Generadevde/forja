@@ -1,0 +1,82 @@
+{
+	"id": "base:item.saco_pancadas",
+	"tipo": "item",
+	"schema_version": 1,
+	"revision": 1,
+	"tags": [
+		"exemplo"
+	],
+	"universo": "base:universo.exemplos",
+	"nome": "Saco de pancadas",
+	"descricao": "Lugar de treino: exercícios físicos perto dele rendem 50% mais.",
+	"categorias": [
+		"treino",
+		"mobilia"
+	],
+	"corpo": {
+		"forma": "pecas",
+		"altura": 1.6,
+		"largura": 0.5,
+		"pecas": [
+			{
+				"forma": "cilindro",
+				"pos": [
+					0,
+					0.95,
+					0
+				],
+				"escala": [
+					0.42,
+					1.0,
+					0.42
+				],
+				"cor": "#7a3a22"
+			},
+			{
+				"forma": "cilindro",
+				"pos": [
+					0,
+					1.5,
+					0
+				],
+				"escala": [
+					0.08,
+					0.2,
+					0.08
+				],
+				"cor": "#3a3a40",
+				"metal": 0.7
+			},
+			{
+				"forma": "cilindro",
+				"pos": [
+					0,
+					0.05,
+					0
+				],
+				"escala": [
+					0.5,
+					0.1,
+					0.5
+				],
+				"cor": "#2a2a2e"
+			}
+		]
+	},
+	"propriedades": {
+		"massa": {
+			"base": 40
+		},
+		"integridade_max": {
+			"base": 600
+		},
+		"integridade": {
+			"base": 600
+		}
+	},
+	"treino": {
+		"atividade": "musculacao",
+		"mult": 1.5,
+		"raio": 3
+	}
+}

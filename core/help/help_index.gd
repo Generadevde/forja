@@ -66,6 +66,9 @@ static func entries(registry: ContentRegistry = null) -> Array[Dictionary]:
 	for k in d.get("gatilhos", {}):
 		_entries.append({"id": "gatilho:" + k, "tipo": "gatilho", "titulo": "Gatilho: " + k, "grupo": "Acontecimentos • gatilho",
 			"texto": str(d.gatilhos[k].texto), "exemplo": d.gatilhos[k].exemplo})
+	for k in d.get("gatilhos_evolucao", {}):
+		_entries.append({"id": "gatilho_evolucao:" + k, "tipo": "gatilho", "titulo": "Gatilho de evolução: " + k, "grupo": "Evolução • gatilho",
+			"texto": str(d.gatilhos_evolucao[k]), "exemplo": {"gatilho": k, "resultados": [{"acao": "evoluir", "papel": "eu", "chave": "forca", "quantidade": 1}]}})
 	for k in d.get("gatilhos_item", {}):
 		_entries.append({"id": "gatilho_item:" + k, "tipo": "gatilho", "titulo": "Gatilho de item: " + k, "grupo": "Itens • gatilho",
 			"texto": str(d.gatilhos_item[k]), "exemplo": {"quando": k, "acoes": [{"acao": "anunciar", "texto": "…"}]}})

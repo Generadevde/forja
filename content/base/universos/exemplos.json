@@ -20,7 +20,10 @@
 		"gravidade": 22,
 		"impulso_max": 45,
 		"impulso_golpe": 0.35,
-		"hitstop_mult": 1.0
+		"hitstop_mult": 1.0,
+		"evolucao": {
+			"ativa": true
+		}
 	},
 	"propriedades_padrao": {
 		"humanoide": {
@@ -292,6 +295,67 @@
 				"valor": 14,
 				"penetracao": 0.5
 			}
+		}
+	},
+	"atividades_treino": {
+		"musculacao": {
+			"nome": "Exercícios físicos",
+			"alvos": {
+				"forca": 1.0,
+				"resistencia": 0.3,
+				"integridade_max": 2.0
+			},
+			"fadiga_por_hora": 12,
+			"dificuldade": 1.0,
+			"risco": 0.0
+		},
+		"combate_alvos": {
+			"nome": "Combate contra alvos",
+			"alvos": {
+				"forca": 0.5,
+				"velocidade": 0.02
+			},
+			"maestria": 0.8,
+			"fadiga_por_hora": 15,
+			"risco": 0.01
+		},
+		"controle_energetico": {
+			"nome": "Controle energético",
+			"alvos": {
+				"energia_max": 3.0
+			},
+			"maestria": 1.2,
+			"fadiga_por_hora": 9
+		},
+		"meditacao": {
+			"nome": "Meditação",
+			"gatilho": "ao_meditar",
+			"alvos": {
+				"energia_max": 1.0
+			},
+			"maestria": 0.5,
+			"fadiga_por_hora": -12
+		},
+		"estudo": {
+			"nome": "Estudo",
+			"gatilho": "ao_estudar",
+			"alvos": {},
+			"maestria": 0.4,
+			"fadiga_por_hora": 4
+		},
+		"corrida": {
+			"nome": "Corrida e movimentação",
+			"alvos": {
+				"velocidade": 0.03,
+				"salto": 0.01
+			},
+			"fadiga_por_hora": 14
+		},
+		"descanso": {
+			"nome": "Descanso",
+			"gatilho": "ao_descansar",
+			"alvos": {},
+			"fadiga_por_hora": -30
 		}
 	}
 }

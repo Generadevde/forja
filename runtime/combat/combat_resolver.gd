@@ -46,6 +46,10 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 		if world.items.indestructible(body_item):
 			return 0.0
 	var resist := maxf(0.0, t.props.num(resist_key())) if t.props.has(resist_key()) else 0.0
+	# Resistência por tipo ("resistencia_fogo"…): soma à geral só contra aquele tipo de dano.
+	var typed := resist_key() + "_" + tipo
+	if t.props.has(typed):
+		resist += maxf(0.0, t.props.num(typed))
 	resist *= 1.0 - clampf(penetration, 0.0, 1.0)
 	var k := float(rule("dano.k_resistencia", 100.0))
 	var dealt := amount * k / (k + resist)
@@ -68,6 +72,7 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 			p.fire_event("receber_dano", {"quantidade": applied, "fonte": src})
 		world._event_depth -= 1
 	check_defeat(t, src)
+	world.bus.hit_resolved.emit(t, applied, src, tipo, cause, t.is_active())
 	return applied
 
 
@@ -93,6 +98,8 @@ func _shield_block(t: EntityState, dealt: float, src: EntityState) -> float:
 			sh.props.add_base("integridade", -absorbed * float(spec.get("desgaste", 0.5)))
 		world.bus.fx.emit("choque", t.socket(hand), 1.0, Color(0.85, 0.9, 1.0), {"dono": t.uid})
 		world.items.fire(sh, "ao_bloquear", {"alvo": src, "quantidade": absorbed})
+		if world.evolution != null:
+			world.evolution.notify(t, "ao_bloquear", {"fonte": src, "quantidade": absorbed})
 		if sh.props.num("integridade") <= 0.0:
 			world.items.break_item(sh, "bloqueio")
 		return dealt - absorbed
@@ -289,7 +296,8 @@ func resolve_strike(e: EntityState) -> void:
 		if weapon != null:
 			world.items.fire(weapon, "ao_acertar", {"alvo": t, "quantidade": dealt})
 			if was_active and not t.is_active():
-				world.items.fire(weapon, "ao_matar", {"alvo": t})
+				# quantidade = energia máxima de quem caiu (espadas que absorvem energia dos derrotados)
+				world.items.fire(weapon, "ao_matar", {"alvo": t, "quantidade": t.props.num("energia_max") if t.props.has("energia_max") else 0.0})
 			if weapon.props.has("dano") and not world.items.indestructible(weapon):
 				weapon.props.add_base("integridade", -float(weapon.def.get("desgaste_por_golpe", 1.0)))
 				if weapon.props.has("integridade") and weapon.props.num("integridade") <= 0.0:

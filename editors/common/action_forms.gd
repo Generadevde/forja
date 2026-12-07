@@ -26,6 +26,11 @@ const ACTION_FIELDS := {
 	"variavel": [["nome", "texto", "contador", "Variável"], ["somar", "numero", 1.0, "Somar"]],
 	"disparar_evento": [["evento", "evento", "", "Acontecimento"], ["atraso", "numero", 0.0, "Atraso (s)"]],
 	"remover": [["papel", "papel", "alvo", "Quem sai de cena"]],
+	"evoluir": [["papel", "papel", "eu", "Quem"], ["chave", "chave", "forca", "Propriedade"], ["quantidade", "numero", 1.0, "Progresso"]],
+	"maestria": [["papel", "papel", "eu", "Quem"], ["quantidade", "numero", 2.0, "Maestria"]],
+	"ganhar_poder": [["papel", "papel", "eu", "Quem"], ["poder", "poder", "base:poder.regeneracao", "Poder"]],
+	"perder_poder": [["papel", "papel", "eu", "Quem"], ["poder", "poder", "base:poder.regeneracao", "Poder"]],
+	"mudar_potencial": [["papel", "papel", "eu", "Quem"], ["chave", "chave", "forca", "Propriedade"], ["somar", "numero", 50.0, "Somar ao potencial"]],
 }
 
 const CONDITION_FIELDS := {
@@ -36,6 +41,7 @@ const CONDITION_FIELDS := {
 	"perto": [["papel", "papel", "portador", "Perto de quem (vazio = do item)"], ["tag", "texto", "vilao", "Etiqueta"], ["raio", "numero", 5.0, "Raio (m)"]],
 	"papel_tem": [["papel", "papel", "portador", "Quem"], ["tag", "texto", "heroi", "Etiqueta"]],
 	"variavel": [["nome", "texto", "contador", "Variável"], ["acima", "numero", 0.0, "Acima de"]],
+	"maestria": [["papel", "papel", "eu", "De quem"], ["poder", "poder", "", "Poder (vazio = qualquer)"], ["acima", "numero", 50.0, "Acima de"]],
 	"e": [], "ou": [], "nao": [],
 }
 

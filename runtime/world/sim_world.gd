@@ -19,6 +19,7 @@ var effects: WorldEffects
 var status: StatusSystem
 var events: EventDirector
 var items: ItemSystem
+var evolution: EvolutionSystem
 var team_rel: Dictionary = {}           # "a|b" -> hostil | aliado | neutro (padrão: equipes diferentes são hostis)
 var shelters: Array[Vector3] = []       # pontos de abrigo do cenário (civis em perigo correm para cá)
 var rng := RandomNumberGenerator.new()
@@ -48,6 +49,7 @@ func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exe
 	rules = universe.get("regras", {})
 	events = EventDirector.new(self)
 	items = ItemSystem.new(self)
+	evolution = EvolutionSystem.new(self)
 
 
 ## "itens_iniciais": [{"item": id, "local": "chao"|"equipado"|"mao"|"bolsa", "deslocamento": [x,y,z]}]
@@ -180,6 +182,7 @@ func transform_entity(e: EntityState, form_id: String, overlay: Dictionary, dura
 	e.form_timer = duration
 	bus.fx.emit("transformar", e.center(), e.height, e.power().color() if e.power() else Color.WHITE, {"dono": e.uid})
 	bus.record("transformacao", e.nome, "%s assumiu a forma %s" % [e.nome, overlay.get("rotulo", form_id)], {})
+	evolution.notify(e, "ao_mudar_forma", {"forma": form_id})
 	return true
 
 
@@ -368,6 +371,7 @@ func step(dt: float) -> void:
 	effects.tick_after_motion(dt)
 	_tick_masses(dt)
 	items.tick(dt)
+	evolution.tick(dt)
 	events.tick(dt)
 	for e in entities:
 		e.intent.clear_edges()
@@ -796,6 +800,8 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, ignore: EntityState) 
 ## Quebra referências cíclicas (entidade ↔ poder ↔ mundo) ao fechar a simulação.
 func dispose() -> void:
 	effects.clear()
+	if evolution != null:
+		evolution._tracked.clear()
 	if items != null:
 		items._disposing = true
 		for uid in items.items:
@@ -839,6 +845,7 @@ func to_snapshot() -> Dictionary:
 			"pos": [e.position.x, e.position.y, e.position.z], "vel": [e.velocity.x, e.velocity.y, e.velocity.z],
 			"frente": [e.facing.x, e.facing.y, e.facing.z], "estado": e.state, "retorno": e.revive_timer,
 			"props": e.props.to_dict(), "poderes": pw, "estados": e.statuses.duplicate(true), "forma": e.form,
+			"evolucao": evolution.to_dict(e),
 		})
 	var ms := []
 	for m in masses:
@@ -879,6 +886,7 @@ func from_snapshot(s: Dictionary) -> PackedStringArray:
 		e.revive_timer = float(ed.retorno)
 		e.props.from_dict(ed.props)
 		e.statuses = ed.get("estados", {}).duplicate(true)
+		evolution.restore(e, ed.get("evolucao", {}))
 		for i in mini(e.powers.size(), ed.poderes.size()):
 			e.powers[i].active_verb = str(ed.poderes[i].verbo)
 			e.powers[i].intensity = float(ed.poderes[i].intensidade)
