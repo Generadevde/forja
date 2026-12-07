@@ -44,6 +44,7 @@ Todos em **`PROBLEMAS.md`** (numerados, com gravidade, como reproduzir e ideia d
 
 ## Próximo passo
 0. **Camada de usabilidade — fundação** (cap. 31.14, pedido do criador): dicas ao passar o mouse vindas dos dados, mensagens de erro com "como corrigir", busca de operações, F1 contextual, modos simples/avançado/especialista e formulários por tipo de ação/condição. Sem motores paralelos: as mesmas estruturas de dados.
-1. Atacar os itens médios de `PROBLEMAS.md` (snapshot com efeitos e eventos, desempenho da IA, vazamentos, equilíbrio do Devorador).
-2. Formulários por tipo de ação e condição na Forja de Eventos (tira o JSON do caminho).
-3. Fase 3: corpo modular com esqueleto (resolve draw calls), animações compartilhadas, VFX/áudio.
+1. **Etapa A de itens** (cap. 32): objetos físicos com id único, pegar/soltar/arremessar/consumir, persistência.
+2. Atacar os itens médios de `PROBLEMAS.md` (snapshot com efeitos e eventos, desempenho da IA, vazamentos, equilíbrio do Devorador).
+3. Formulários por tipo de ação e condição na Forja de Eventos (tira o JSON do caminho).
+4. Fase 3: corpo modular com esqueleto (resolve draw calls), animações compartilhadas, VFX/áudio.
