@@ -55,6 +55,36 @@ func update(e: EntityState, w: SimWorld, dt: float) -> void:
 	_execute(e, w, target, dist, plan, dt)
 
 
+## Desvio local de pilares e blocos (sem malha de navegação na arena).
+func _avoid_statics(e: EntityState, w: SimWorld, want: Vector3) -> Vector3:
+	if want.length_squared() < 0.0001:
+		return want
+	var dir := want.normalized()
+	var out := want
+	for c in w.statics:
+		var center: Vector3
+		var r := 0.0
+		if c.tipo == "cilindro":
+			center = c.base
+			r = float(c.raio)
+		else:
+			center = c.aabb.get_center()
+			r = maxf(c.aabb.size.x, c.aabb.size.z) * 0.5
+		var d := Vector3(e.position.x - center.x, 0.0, e.position.z - center.z)
+		var gap := d.length() - r - e.radius
+		if gap > 2.2 or d.length() < 0.001:
+			continue
+		var toward := -d.normalized()
+		if dir.dot(toward) <= 0.1:
+			continue
+		var tangent := Vector3(-toward.z, 0.0, toward.x)
+		if tangent.dot(dir) < 0.0:
+			tangent = -tangent
+		var k := clampf(1.0 - gap / 2.2, 0.0, 1.0)
+		out += tangent * 1.4 * k - toward * 0.6 * k
+	return out
+
+
 func _pick_target(e: EntityState, w: SimWorld, perception: float) -> EntityState:
 	var best: EntityState = null
 	var bd := INF
@@ -114,7 +144,8 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 			var want := lerpf(15.0, 90.0, pac) * p.intensity
 			var ready := p.held_mass.amount >= want or reserve < 0.08
 			options.append({"acao": "disparar", "u": (0.95 if ready else 0.25) + aggr * 0.2})
-		if not held and not carregar.is_empty() and reserve > 0.2 and dist > 3.5:
+		var ranged_cap := not p.verbs_with_role("ataque_distancia").is_empty() and has_primary
+		if not held and not carregar.is_empty() and reserve > 0.2 and ((ranged_cap and dist > 3.5) or (not explosao.is_empty() and dist < 7.0)):
 			options.append({"acao": "carregar", "verbo": carregar[0], "t": lerpf(0.35, 1.3, pac) * rng.randf_range(0.7, 1.2), "u": 0.55 + aggr * 0.25 + reserve * 0.2})
 		if not fortalecer.is_empty() and dist < 7.0 and e.props.num("revestimento") < 25.0 and reserve > 0.35:
 			options.append({"acao": "revestir", "verbo": fortalecer[0], "t": rng.randf_range(0.4, 0.8), "u": 0.45 + aggr * 0.35})
@@ -123,7 +154,7 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 			options.append({"acao": "defender", "slot": def_app, "t": rng.randf_range(0.2, 0.4), "u": 0.62 + caut * 0.4})
 		if not explosao.is_empty():
 			var near := 0
-			for m in w.masses_of(p, ["ancorada", "projetil"]):
+			for m in w.masses_of(p, ["ancorada", "projetil", "na_mao"]):
 				if m.position.distance_to(target.center()) < 3.5:
 					near += 1
 			if near > 0 or (e.props.num("revestimento") > 40.0 and dist < 3.5):
@@ -142,7 +173,7 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 	if not best.has("t"):
 		best.t = 0.25
 	# Distância preferida: corpo a corpo sem poder de distância (ou revestido), média com ele.
-	var ranged := p != null and not p.verbs_with_role("carregar").is_empty()
+	var ranged := p != null and not p.verbs_with_role("ataque_distancia").is_empty() and not str(p.def.get("verbo_primario", "")).is_empty()
 	best.dist_pref = 1.6 if (not ranged or e.props.num("revestimento") > 30.0) else lerpf(6.0, 13.0, caut)
 	best.lado = -1.0 if rng.randf() < 0.5 else 1.0
 	return best
@@ -202,6 +233,7 @@ func _execute(e: EntityState, w: SimWorld, target: EntityState, dist: float, pla
 			it.sprint = true
 		_:
 			pass
+	want = _avoid_statics(e, w, want)
 	if e.strike_timer > 0.0:
 		want *= 0.3
 	it.move = Vector2(want.x, -want.z).limit_length(1.0)

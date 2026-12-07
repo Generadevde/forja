@@ -1,0 +1,821 @@
+{
+	"versao": 1,
+	"descricao": "Biblioteca de regras do gerador procedural. Edite ou acrescente arquivos .json em user://forja/procgen/ para ampliar temas, culturas, biomas e histórias.",
+	"escalas": {
+		"humano": {
+			"rotulo": "Humano",
+			"mult": 0.35,
+			"intensidade_max": 0.8,
+			"altura": [
+				1.55,
+				1.95
+			]
+		},
+		"super": {
+			"rotulo": "Super-humano",
+			"mult": 1.0,
+			"intensidade_max": 1.0,
+			"altura": [
+				1.65,
+				2.05
+			]
+		},
+		"lendario": {
+			"rotulo": "Lendário",
+			"mult": 2.6,
+			"intensidade_max": 1.6,
+			"altura": [
+				1.75,
+				2.4
+			]
+		},
+		"cosmico": {
+			"rotulo": "Cósmico",
+			"mult": 30.0,
+			"intensidade_max": 3.0,
+			"altura": [
+				1.9,
+				3.0
+			]
+		}
+	},
+	"dificuldades": {
+		"tranquila": {
+			"rotulo": "Tranquila",
+			"orcamento": 0.6
+		},
+		"justa": {
+			"rotulo": "Justa",
+			"orcamento": 1.0
+		},
+		"dificil": {
+			"rotulo": "Difícil",
+			"orcamento": 1.45
+		},
+		"epica": {
+			"rotulo": "Épica",
+			"orcamento": 2.1
+		}
+	},
+	"papeis": {
+		"capanga": {
+			"rotulo": "Capanga",
+			"mult": 0.32,
+			"altura_mult": [
+				0.92,
+				1.02
+			],
+			"poder_chance": 0.55,
+			"peso_visual": 0.9
+		},
+		"duelista": {
+			"rotulo": "Duelista",
+			"mult": 0.85,
+			"altura_mult": [
+				0.97,
+				1.08
+			],
+			"poder_chance": 1.0,
+			"peso_visual": 1.0
+		},
+		"bruto": {
+			"rotulo": "Bruto",
+			"mult": 0.7,
+			"altura_mult": [
+				1.12,
+				1.3
+			],
+			"poder_chance": 0.4,
+			"peso_visual": 1.35
+		},
+		"chefe": {
+			"rotulo": "Chefe",
+			"mult": 1.9,
+			"altura_mult": [
+				1.25,
+				1.65
+			],
+			"poder_chance": 1.0,
+			"peso_visual": 1.25
+		},
+		"heroi": {
+			"rotulo": "Herói",
+			"mult": 1.0,
+			"altura_mult": [
+				0.98,
+				1.08
+			],
+			"poder_chance": 1.0,
+			"peso_visual": 1.05
+		}
+	},
+	"temas": {
+		"brasa": {
+			"rotulo": "Brasa",
+			"nucleos": [
+				"Chama",
+				"Brasa",
+				"Fornalha",
+				"Labareda",
+				"Cinza Viva"
+			],
+			"adjetivos": [
+				"Faminta",
+				"Cinzenta",
+				"Rubra",
+				"Insone",
+				"do Fole"
+			],
+			"cores": [
+				"#ff5a1a",
+				"#ff8a2a",
+				"#ffb03a",
+				"#e8341c"
+			],
+			"colisao": "detonar",
+			"verbos": {
+				"condensar": 1,
+				"projetar": 1,
+				"revestir": 0.5,
+				"moldar": 0.35,
+				"sustentar": 0.25,
+				"redirecionar": 0.2,
+				"dissipar": 0.15,
+				"detonar": 0.75
+			},
+			"formas": [
+				"esfera",
+				"lamina",
+				"lanca"
+			],
+			"velocidade": [
+				26,
+				38
+			],
+			"potencia": [
+				0.9,
+				1.3
+			],
+			"regen": [
+				18,
+				28
+			]
+		},
+		"geada": {
+			"rotulo": "Geada",
+			"nucleos": [
+				"Geada",
+				"Inverno",
+				"Cristal Frio",
+				"Neve Negra",
+				"Gelo Antigo"
+			],
+			"adjetivos": [
+				"Silenciosa",
+				"Paciente",
+				"Azul",
+				"do Norte",
+				"Partida"
+			],
+			"cores": [
+				"#7fd6ff",
+				"#a9e8ff",
+				"#3fa7ff",
+				"#cfefff"
+			],
+			"colisao": "dissipar",
+			"verbos": {
+				"condensar": 1,
+				"projetar": 1,
+				"revestir": 0.6,
+				"moldar": 0.5,
+				"sustentar": 0.8,
+				"redirecionar": 0.3,
+				"dissipar": 0.4,
+				"detonar": 0.3
+			},
+			"formas": [
+				"lanca",
+				"muralha",
+				"esfera"
+			],
+			"velocidade": [
+				30,
+				46
+			],
+			"potencia": [
+				0.8,
+				1.15
+			],
+			"regen": [
+				20,
+				30
+			]
+		},
+		"tempestade": {
+			"rotulo": "Tempestade",
+			"nucleos": [
+				"Trovão",
+				"Relâmpago",
+				"Tempestade",
+				"Faísca",
+				"Céu Rasgado"
+			],
+			"adjetivos": [
+				"Inquieto",
+				"Branco",
+				"Errante",
+				"Feroz",
+				"de Ferro"
+			],
+			"cores": [
+				"#d8f0ff",
+				"#8fd0ff",
+				"#f6f36a",
+				"#b8a6ff"
+			],
+			"colisao": "detonar",
+			"verbos": {
+				"condensar": 1,
+				"projetar": 1,
+				"revestir": 0.3,
+				"moldar": 0.3,
+				"sustentar": 0.3,
+				"redirecionar": 0.85,
+				"dissipar": 0.2,
+				"detonar": 0.6
+			},
+			"formas": [
+				"lanca",
+				"esfera",
+				"lamina"
+			],
+			"velocidade": [
+				42,
+				60
+			],
+			"potencia": [
+				0.7,
+				1.05
+			],
+			"regen": [
+				22,
+				34
+			]
+		},
+		"sombra": {
+			"rotulo": "Sombra",
+			"nucleos": [
+				"Sombra",
+				"Breu",
+				"Eclipse",
+				"Vazio",
+				"Penumbra"
+			],
+			"adjetivos": [
+				"Faminto",
+				"Sem Nome",
+				"Roxo",
+				"Quieto",
+				"das Frestas"
+			],
+			"cores": [
+				"#8a4dff",
+				"#5b2ad1",
+				"#c06bff",
+				"#3a1d7a"
+			],
+			"colisao": "dissipar",
+			"verbos": {
+				"condensar": 1,
+				"projetar": 1,
+				"revestir": 0.4,
+				"moldar": 0.6,
+				"sustentar": 0.6,
+				"redirecionar": 0.6,
+				"dissipar": 0.5,
+				"detonar": 0.5
+			},
+			"formas": [
+				"lamina",
+				"esfera",
+				"muralha"
+			],
+			"velocidade": [
+				28,
+				40
+			],
+			"potencia": [
+				0.9,
+				1.25
+			],
+			"regen": [
+				16,
+				26
+			]
+		},
+		"aurora": {
+			"rotulo": "Aurora",
+			"nucleos": [
+				"Aurora",
+				"Luz",
+				"Alvorada",
+				"Halo",
+				"Sol Pequeno"
+			],
+			"adjetivos": [
+				"Dourada",
+				"Clara",
+				"Teimosa",
+				"Antiga",
+				"do Leste"
+			],
+			"cores": [
+				"#ffe27a",
+				"#fff3b0",
+				"#ffc94a",
+				"#7affc4"
+			],
+			"colisao": "detonar",
+			"verbos": {
+				"condensar": 1,
+				"projetar": 1,
+				"revestir": 0.7,
+				"moldar": 0.3,
+				"sustentar": 0.5,
+				"redirecionar": 0.3,
+				"dissipar": 0.35,
+				"detonar": 0.4
+			},
+			"formas": [
+				"esfera",
+				"muralha",
+				"lanca"
+			],
+			"velocidade": [
+				30,
+				42
+			],
+			"potencia": [
+				0.85,
+				1.2
+			],
+			"regen": [
+				20,
+				30
+			]
+		},
+		"veneno": {
+			"rotulo": "Veneno",
+			"nucleos": [
+				"Peçonha",
+				"Fel",
+				"Musgo Vivo",
+				"Bile",
+				"Seiva Amarga"
+			],
+			"adjetivos": [
+				"Lenta",
+				"Verde",
+				"Doce",
+				"do Pântano",
+				"Rasteira"
+			],
+			"cores": [
+				"#7dff3a",
+				"#4fd12a",
+				"#b4ff5a",
+				"#2f9e3a"
+			],
+			"colisao": "dissipar",
+			"verbos": {
+				"condensar": 1,
+				"projetar": 1,
+				"revestir": 0.3,
+				"moldar": 0.3,
+				"sustentar": 0.75,
+				"redirecionar": 0.35,
+				"dissipar": 0.3,
+				"detonar": 0.7
+			},
+			"formas": [
+				"esfera",
+				"lamina",
+				"muralha"
+			],
+			"velocidade": [
+				22,
+				32
+			],
+			"potencia": [
+				1.0,
+				1.4
+			],
+			"regen": [
+				14,
+				22
+			]
+		},
+		"bruta": {
+			"rotulo": "Força bruta",
+			"nucleos": [
+				"Fúria",
+				"Punho",
+				"Impacto",
+				"Couraça",
+				"Terremoto"
+			],
+			"adjetivos": [
+				"de Pedra",
+				"Vermelho",
+				"Surdo",
+				"Rachado",
+				"do Vale"
+			],
+			"cores": [
+				"#ffb347",
+				"#d98b2b",
+				"#ff7a3a",
+				"#c9a36a"
+			],
+			"colisao": "detonar",
+			"corpo_a_corpo": true,
+			"verbos": {
+				"revestir": 1,
+				"detonar": 1,
+				"condensar": 0.25,
+				"projetar": 0.2,
+				"dissipar": 0.2
+			},
+			"formas": [
+				"esfera"
+			],
+			"velocidade": [
+				20,
+				28
+			],
+			"potencia": [
+				1.1,
+				1.5
+			],
+			"regen": [
+				16,
+				24
+			]
+		}
+	},
+	"culturas": {
+		"aspera": {
+			"inicio": [
+				"Kra",
+				"Dur",
+				"Vor",
+				"Gra",
+				"Thar",
+				"Brak",
+				"Zul",
+				"Mor",
+				"Kel",
+				"Ruk"
+			],
+			"meio": [
+				"ga",
+				"ro",
+				"nak",
+				"ul",
+				"th",
+				"ma",
+				"dr",
+				""
+			],
+			"fim": [
+				"gar",
+				"mok",
+				"dur",
+				"rak",
+				"zen",
+				"oth",
+				"ulk",
+				"ar"
+			]
+		},
+		"fluida": {
+			"inicio": [
+				"Ae",
+				"Li",
+				"Sel",
+				"Mi",
+				"Ilu",
+				"Va",
+				"Ner",
+				"Ya",
+				"Shi",
+				"Ela"
+			],
+			"meio": [
+				"la",
+				"ri",
+				"en",
+				"mi",
+				"sa",
+				"lo",
+				"ya",
+				""
+			],
+			"fim": [
+				"ria",
+				"nel",
+				"wyn",
+				"sae",
+				"lis",
+				"ane",
+				"ith",
+				"ora"
+			]
+		},
+		"antiga": {
+			"inicio": [
+				"Ost",
+				"Ter",
+				"Cal",
+				"Hem",
+				"Ar",
+				"Del",
+				"Sav",
+				"Quin",
+				"Iv",
+				"Bel"
+			],
+			"meio": [
+				"ve",
+				"an",
+				"or",
+				"i",
+				"eth",
+				"u",
+				"al",
+				""
+			],
+			"fim": [
+				"os",
+				"ion",
+				"ar",
+				"eus",
+				"ane",
+				"ir",
+				"eth",
+				"um"
+			]
+		}
+	},
+	"titulos": {
+		"heroi": [
+			"o Inquebrável",
+			"a Última Guarda",
+			"Portador da {nucleo}",
+			"o Que Não Cai",
+			"Filho da {nucleo}"
+		],
+		"chefe": [
+			"Senhor da {nucleo}",
+			"o Devorador",
+			"Rei Sem Coroa",
+			"a Tempestade Lenta",
+			"Mestre das Ruínas"
+		],
+		"duelista": [
+			"o Rival",
+			"Lâmina Errante",
+			"a Sombra do Torneio",
+			"o Desafiante"
+		],
+		"capanga": [
+			"Mercenário",
+			"Saqueador",
+			"Vigia",
+			"Recruta da {nucleo}",
+			"Bandoleiro"
+		],
+		"bruto": [
+			"Quebra-Muros",
+			"o Bigorna",
+			"Punho de Ferro",
+			"a Muralha"
+		]
+	},
+	"biomas": {
+		"ruinas": {
+			"rotulo": "Ruínas antigas",
+			"chao": "#7a7470",
+			"chao2": "#8d8781",
+			"rocha": "#5d5853",
+			"detalhe": "#a3322f",
+			"grama": "#5f7a3a",
+			"ceu_topo": "#3a78c8",
+			"ceu_horizonte": "#e9c9a0",
+			"neblina": "#d8c4a8",
+			"sol": "#ffe7c4",
+			"obstaculos": [
+				"pilar",
+				"pilar_quebrado",
+				"bloco",
+				"arco"
+			],
+			"decoracao": [
+				"cristal",
+				"rocha",
+				"grama"
+			],
+			"nomes": [
+				"Ruínas de {lugar}",
+				"Anfiteatro de {lugar}",
+				"Templo Caído de {lugar}"
+			]
+		},
+		"deserto": {
+			"rotulo": "Deserto de vidro",
+			"chao": "#c9a46c",
+			"chao2": "#d8b47a",
+			"rocha": "#9a6b42",
+			"detalhe": "#ff6a3a",
+			"grama": "#a08a4a",
+			"ceu_topo": "#4b8fd6",
+			"ceu_horizonte": "#ffd9a0",
+			"neblina": "#f0d2a0",
+			"sol": "#fff0cf",
+			"obstaculos": [
+				"rocha_grande",
+				"bloco",
+				"pilar_quebrado"
+			],
+			"decoracao": [
+				"cristal",
+				"rocha"
+			],
+			"nomes": [
+				"Dunas de {lugar}",
+				"Vale de Vidro de {lugar}"
+			]
+		},
+		"geleira": {
+			"rotulo": "Geleira",
+			"chao": "#cfe3ee",
+			"chao2": "#e5f1f7",
+			"rocha": "#7f9aac",
+			"detalhe": "#4fc3ff",
+			"grama": "#9fb8c4",
+			"ceu_topo": "#5b86b8",
+			"ceu_horizonte": "#dfeef8",
+			"neblina": "#e3eef5",
+			"sol": "#f2f8ff",
+			"obstaculos": [
+				"espinho_gelo",
+				"rocha_grande",
+				"bloco"
+			],
+			"decoracao": [
+				"cristal",
+				"rocha"
+			],
+			"nomes": [
+				"Geleira de {lugar}",
+				"Passo Gelado de {lugar}"
+			]
+		},
+		"vulcanico": {
+			"rotulo": "Campo vulcânico",
+			"chao": "#3a3233",
+			"chao2": "#4a3f3e",
+			"rocha": "#2a2324",
+			"detalhe": "#ff5a1a",
+			"grama": "#5a3a2a",
+			"ceu_topo": "#3b2a3a",
+			"ceu_horizonte": "#d0603a",
+			"neblina": "#7a4a3a",
+			"sol": "#ffb08a",
+			"obstaculos": [
+				"rocha_grande",
+				"pilar_quebrado",
+				"espinho_gelo"
+			],
+			"decoracao": [
+				"cristal",
+				"rocha"
+			],
+			"nomes": [
+				"Caldeira de {lugar}",
+				"Cicatriz de {lugar}"
+			]
+		},
+		"bosque": {
+			"rotulo": "Bosque antigo",
+			"chao": "#5d7a3e",
+			"chao2": "#6e8c48",
+			"rocha": "#6b6560",
+			"detalhe": "#ff3a5a",
+			"grama": "#4f7a32",
+			"ceu_topo": "#4a90d8",
+			"ceu_horizonte": "#cfe6c8",
+			"neblina": "#bcd6b4",
+			"sol": "#fff3d6",
+			"obstaculos": [
+				"arvore",
+				"rocha_grande",
+				"pilar_quebrado"
+			],
+			"decoracao": [
+				"grama",
+				"rocha",
+				"arvore_pequena"
+			],
+			"nomes": [
+				"Bosque de {lugar}",
+				"Clareira de {lugar}"
+			]
+		}
+	},
+	"lugares": [
+		"Varn",
+		"Oscura",
+		"Tel Amar",
+		"Kharos",
+		"Pedra Funda",
+		"Ilhéu",
+		"Cairo Velho",
+		"Brumal",
+		"Sete Poços",
+		"Arandir",
+		"Morro Cego",
+		"Vel Sora"
+	],
+	"historia": {
+		"origens": [
+			"nasceu na {lugar} durante uma noite em que a {nucleo} caiu do céu",
+			"foi soldado em {lugar} até descobrir a {nucleo} dentro de si",
+			"cresceu como aprendiz de ferreiro e aprendeu a temperar a {nucleo}",
+			"sobreviveu sozinho à queda de {lugar}",
+			"foi expulso de {lugar} por controlar a {nucleo} sem permissão",
+			"guardou por anos um fragmento de {nucleo} roubado de um templo"
+		],
+		"motivos": [
+			"quer provar que é mais forte que {rival}",
+			"busca vingança contra {rival}, que destruiu sua casa",
+			"protege o que restou de {lugar}",
+			"quer o poder de {rival} para si",
+			"acredita que {rival} vai acabar com o mundo",
+			"cobra uma dívida antiga de {rival}"
+		],
+		"premissas": [
+			"Nas {arena}, {chefe} espera por quem ousar desafiá-lo.",
+			"{chefe} tomou {arena}. {heroi} veio buscar de volta o que foi perdido.",
+			"Um torneio sem regras foi marcado em {arena}. Só um sai de pé.",
+			"{chefe} prendeu sua força a um artefato. Enquanto ele existir, {chefe} se levanta.",
+			"Os capangas de {chefe} cercaram {heroi} em {arena}."
+		]
+	},
+	"leis_alternativas": [
+		{
+			"id": "gravidade_baixa",
+			"rotulo": "Gravidade baixa",
+			"descricao": "Saltos longos e quedas lentas.",
+			"regras": {
+				"gravidade": 9
+			}
+		},
+		{
+			"id": "gravidade_alta",
+			"rotulo": "Gravidade esmagadora",
+			"descricao": "Tudo cai mais rápido; saltos curtos.",
+			"regras": {
+				"gravidade": 38
+			}
+		},
+		{
+			"id": "impacto_brutal",
+			"rotulo": "Impacto brutal",
+			"descricao": "Golpes e explosões arremessam muito mais longe.",
+			"regras": {
+				"impulso_max": 80,
+				"impulso_golpe": 0.7
+			}
+		},
+		{
+			"id": "carne_de_vidro",
+			"rotulo": "Carne de vidro",
+			"descricao": "Resistência vale menos: todo dano entra mais forte.",
+			"regras": {
+				"dano": {
+					"k_resistencia": 35
+				}
+			}
+		},
+		{
+			"id": "tempo_pesado",
+			"rotulo": "Tempo pesado",
+			"descricao": "Cada impacto congela o instante por mais tempo.",
+			"regras": {
+				"hitstop_mult": 2.2
+			}
+		}
+	]
+}

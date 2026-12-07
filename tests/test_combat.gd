@@ -119,7 +119,7 @@ func test_snapshot_roundtrip_continues_identically() -> void:
 	var snap: Dictionary = JSON.parse_string(JSON.stringify(w.to_snapshot()))
 	var w2 := make_world()
 	var probs := w2.from_snapshot(snap)
-	check(probs.is_empty(), "snapshot restaura sem problemas: %s" % probs)
+	check(probs.is_empty(), "snapshot restaura sem problemas: %s" % [probs])
 	eq(w2.entities.size(), w.entities.size(), "mesmo número de entidades")
 	near(w2.entities[0].props.num("energia"), a.props.num("energia"), 0.01, "energia restaurada")
 	near(w2.entities[1].position.distance_to(b.position), 0.0, 0.001, "posição restaurada")

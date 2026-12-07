@@ -552,6 +552,23 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, ignore: EntityState) 
 	return {"pos": from.lerp(to, best_t), "entidade": hit_e}
 
 
+## Quebra referências cíclicas (entidade ↔ poder ↔ mundo) ao fechar a simulação.
+func dispose() -> void:
+	for m in masses:
+		m.owner = null
+		m.power = null
+	masses.clear()
+	for e in entities:
+		for p in e.powers:
+			p.world = null
+			p.owner = null
+			p.held_mass = null
+		e.powers.clear()
+		e.body = null
+	entities.clear()
+	statics.clear()
+
+
 # ------------------------------------------------------------------ snapshot
 
 func to_snapshot() -> Dictionary:
