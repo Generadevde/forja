@@ -513,6 +513,21 @@ func _right_verb() -> void:
 		return
 	var g := Forja.registry.get_raw(str(v.get("grafo", "")))
 	ForgeCommon.section(right, "Verbo: %s" % v.get("nome", v.id))
+	if not g.is_empty():
+		var gid := str(g.id)
+		right.add_child(Style.button("Abrir no editor de grafo", func() -> void:
+			Forja.goto("res://scenes/editor_grafo.tscn", {"grafo": gid, "voltar": "res://scenes/forja_poderes.tscn", "poder": str(cur.get("id", ""))}), 32))
+		# Trocar o grafo deste verbo (ex.: pela sua versão salva no editor de grafo).
+		var gp := OptionButton.new()
+		var gids: Array[String] = []
+		for gg in Forja.registry.list("grafo"):
+			gp.add_item("%s%s" % [gg.nome, "" if Forja.registry.is_base(gg.id) else "  (seu)"])
+			gids.append(str(gg.id))
+		gp.select(maxi(0, gids.find(gid)))
+		gp.item_selected.connect(func(i: int) -> void:
+			v.grafo = gids[i]
+			_change(true))
+		ForgeCommon.row(right, "Grafo do verbo", gp, 120)
 	var desc := Style.label(str(g.get("descricao", "")), 13, Style.TEXT_DIM)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(desc)

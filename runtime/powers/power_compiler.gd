@@ -173,6 +173,11 @@ func _emit_pure(id: String, code: Array, emitted: Dictionary, defined: Dictionar
 func _arg(n: Dictionary, _t: Dictionary, port: String, code: Array, emitted: Dictionary, defined: Dictionary, stack: Array = []) -> Array:
 	var entradas: Dictionary = n.get("entradas", {})
 	if not entradas.has(port):
+		# Referências sem valor padrão sensato: o nó vai executar sem efeito. Avisa no próprio nó.
+		var pt := str(_t.get("entradas", {}).get(port, ""))
+		# op.transferir usa massa_de/massa_para só em alguns modos: não avisa.
+		if pt in ["massa", "conjunto_massas", "conjunto"] and str(n.get("tipo", "")) != "op.transferir":
+			_warn(n.id, "entrada '%s' sem ligação: o nó não terá em quem agir" % port)
 		return [0, null]
 	var v: Variant = entradas[port]
 	match typeof(v):
