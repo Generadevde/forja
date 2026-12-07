@@ -9,6 +9,8 @@ Sandbox 3D pessoal e offline para materializar heróis, poderes, mundos e histó
 
 Para começar em menos de um minuto: *Início → Batalha épica agora* ou *Acesso Rápido → Arena de Testes*.
 
+Novidades da 0.2.2: **Criar → Regras do universo** (leis, propriedades padrão, estados) e **Criar → Forja de Eventos** (formulário com validação e teste na hora).
+
 Novidades da 0.2.1: **Criar → Editor de grafo avançado** (nós, portas, erros no nó, bancada com trace passo a passo) e **Configurações → Teclas**.
 
 Novidades da 0.2: **Jogar → Acontecimentos** (viva ou assista "A Chegada do Devorador", ou peça *Surpreenda-me*), dez arquétipos jogáveis no Laboratório (Gravitar, Brasa-Geada, Rajada, Mente de Ferro, Chamador, Muda, Espelho, Limiar, Raiz Viva, Ampulheta) e batalhas com emboscada, torneio e chefe em fases.

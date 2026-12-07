@@ -44,7 +44,9 @@ func _ready() -> void:
 		enc = EncounterGenerator.new(Forja.registry).event_encounter(def, {"papel_jogador": str(nav.get("papel_jogador", "herois"))})
 	if enc.is_empty():
 		enc = _lab_encounter(nav)
-	world = SimWorld.new(Forja.registry)
+	world = SimWorld.new(Forja.registry, str(Forja.settings.get("universo_ativo", "base:universo.exemplos")))
+	if world.universe.is_empty():
+		world = SimWorld.new(Forja.registry)
 	world.trace_powers = true
 	world.entity_added.connect(_on_entity_added)
 	world.entity_removed.connect(_on_entity_removed)

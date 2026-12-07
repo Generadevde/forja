@@ -21,8 +21,7 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-010 | média | risco | IA / simulação | Passo com 40 combatentes IA subiu de 3,4 ms para ~5,8 ms (p99 9–11 ms) com a IA genérica e os eventos | `test_acceptance::test_desempenho_simulacao_headless` | Perfilar `_generic_options`, `_pick_target` (relações) e `select_*`; cache por pensamento |
 | P-011 | baixa | risco | relógio | Hitstop desacelera o relógio da simulação: "240 s" de evento demoram mais que 240 s reais em lutas intensas | Cenário do Devorador | Documentado; testes medem por `clock.time`. Decidir se eventos contam tempo real |
 | P-012 | média | risco | memória | Ao sair, Godot acusa instâncias vazadas (38 a 800+) e recursos em uso nos testes | Rodar a suíte e ver o fim da saída | Ciclos de referência (entidade ↔ poder, closures ligadas ao bus); `dispose` completo e sinais desconectados |
-| P-013 | média | equilíbrio | conteúdo do Devorador | Na simulação de teste o Devorador nunca cai abaixo de 50%: a etapa Fúria não acontece e o desfecho é sempre "Saciado" | `test_cenario_validacao_chegada_do_devorador` | Ajustar resistência/integridade ou dar aos heróis uma forma de "romper" a resistência |
-| P-014 | média | equilíbrio | fórmula de dano | Dano por segundo pequeno some contra resistência alta (queimando 9/s → 0,5 no Devorador) | Brasa-Geada × Devorador | Estados com dano que ignora parte da resistência (campo por estado) |
+| P-013 | média | equilíbrio | conteúdo do Devorador | **Melhorou** (07/12): sem a cura total do "Devorar" e com resistência 80, a etapa Fúria acontece; mas só com a IA os heróis ainda não o derrubam em 240 s (desfecho "Saciado") | `test_cenario_validacao_chegada_do_devorador` | Ajuste fino depois de jogar de verdade; talvez etapa em que civis ajudam |
 | P-015 | baixa | equilíbrio | Limiar | Limiar causa pouco dano (19 em 25 s de IA × IA) | `test_ia_usa_os_arquetipos` (linha impressa) | Disparo mais forte ou tiro pelo portal (P-005) |
 | P-016 | baixa | ux | HUD | Aplicações dos arquétipos aparecem com ícone genérico (losango) na barra | Laboratório com qualquer arquétipo | Ícone por papel de IA do verbo, ou campo `icone` na aplicação |
 | P-017 | média | risco | apresentação | ~570 draw calls com 10 combatentes (corpo feito de peças) | Medido na Fase 1 | Fase 3: malha única + esqueleto |
@@ -44,6 +43,12 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-042 | baixa | ux | Configurações → Teclas | Cada ação aceita só uma tecla ao trocar (Esquivar tinha Ctrl e C; trocar perde a segunda) | Trocar Esquivar | Botão "+ tecla alternativa" |
 | P-043 | baixa | risco | editor de grafo | A tela refaz todos os nós a cada mudança: bem até ~100 nós, pode ficar lenta perto do limite de 256 | Grafo grande | Atualizar só o nó alterado |
 | P-044 | baixa | limite | editor de grafo | "Papel na IA" edita só o papel; alcance, alvo, quando, segurar e peso só pelo JSON | Inspetor do grafo | Formulário completo das dicas de IA |
+| P-045 | média | limite | Forja de Eventos | Ações, saídas, condições e consequências ainda são editadas em JSON (com validação), sem formulário próprio; o JSON exibido reordena as chaves em ordem alfabética | Etapas do Devorador | Formulário por tipo de ação/condição (oficina das Fases 5–6) |
+| P-046 | baixa | limite | Forja de Eventos | Participante gerado (definição embutida) não pode ser trocado no formulário | Evento gerado salvo | Escolher da biblioteca ou gerar de novo |
+| P-047 | baixa | limite | Forja de Eventos | Objetivos e relações entre equipes não aparecem no formulário (só no arquivo) | — | Aba "Objetivos e equipes" |
+| P-048 | média | risco | Regras do universo | Remover um estado limpa as referências dentro do universo, mas não avisa se poderes ou eventos usam esse estado (eles param de aplicá-lo sem erro) | Remover "queimando" e usar Brasa-Geada | Consultar `referrers` no registro antes de remover |
+| P-049 | baixa | limite | universo ativo | O universo escolhido em "Usar nas partidas" vale para arenas e acontecimentos, mas não para a bancada do editor de grafo nem para a validação por simulação do gerador | — | Passar o universo ativo também a esses mundos |
+| P-050 | baixa | limite | Regras do universo | Não dá para criar uma propriedade padrão nova pela interface (só editar as que existem) | Propriedades padrão | Linha "+ propriedade" com tipo e rótulo |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos
@@ -58,4 +63,5 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-026 | 07/12/2026 | Troca de teclas só no código | Configurações → Teclas: trocar por clique, conflitos em vermelho, restaurar padrão (`core/key_bindings.gd`) |
 | P-027 | 07/12/2026 | Editor de grafo avançado não existia | `scenes/editor_grafo.tscn`: GraphEdit sobre o mesmo JSON, paleta, inspetor, erros no nó, desfazer/refazer, salvar cópia, bancada com trace passo a passo; Forja de Poderes abre o verbo no editor e troca o grafo de um verbo |
 | P-030 | 07/12/2026 | Entrada de massa/conjunto sem ligação compilava calada (o nó simplesmente não fazia nada) | Compilador avisa no próprio nó |
+| P-014 | 07/12/2026 | Dano contínuo de estados sumia contra resistência alta (queimando 9/s → 0,5 no Devorador) | Estados têm "ignora resistência" (penetração 0–1) no dano por segundo; queimando 0,6, esmagado 0,5; editável em Regras do universo |
 | P-028 | 07/12/2026 | Aviso "ciclo de herança" na saída dos testes parecia erro | É esperado: o teste cria um ciclo de propósito. Documentado aqui |

@@ -55,6 +55,10 @@ func _process(delta: float) -> bool:
 		elif _scene == "editor_grafo":
 			forja.nav = {"grafo": "base:grafo.estado_projetil"}
 			path = "res://scenes/editor_grafo.tscn"
+		elif _scene == "regras_universo":
+			path = "res://scenes/regras_universo.tscn"
+		elif _scene == "forja_eventos":
+			path = "res://scenes/forja_eventos.tscn"
 		elif _scene == "forja_personagem":
 			path = "res://scenes/forja_personagem.tscn"
 		elif _scene == "forja_poderes":
@@ -62,6 +66,14 @@ func _process(delta: float) -> bool:
 		change_scene_to_file(path)
 		return false
 	_t += delta
+	if _scene == "regras_universo" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		current_scene.set("section", "estados")
+		current_scene.set("sel_state", "resfriado")
+		current_scene.call("_build")
+	if _scene == "forja_eventos" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		(current_scene.get("tabs") as TabContainer).current_tab = 2
 	if _scene == "menu_config" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		current_scene.call("_show_section", "config")

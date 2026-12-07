@@ -665,12 +665,12 @@ func _play() -> void:
 const CREATE := [
 	["Forja de Personagem", "Identidade, proporções, cores, propriedades e poderes.", "res://scenes/forja_personagem.tscn", ""],
 	["Forja de Poderes", "Verbos, aplicações, parâmetros e cor — testando na hora.", "res://scenes/forja_poderes.tscn", ""],
-	["Regras do universo", "Leis, propriedades padrão e derrota.", "", "Fase 2"],
+	["Regras do universo", "Leis, propriedades padrão e estados (queimando, congelado…).", "res://scenes/regras_universo.tscn", ""],
 	["Editor de grafo avançado", "Nós, portas, erros no nó e bancada com trace passo a passo.", "res://scenes/editor_grafo.tscn", ""],
 	["Efeitos e som", "Camadas de VFX, curvas e áudio.", "", "Fase 3"],
 	["Movimentos e animações", "Poses, golpes e combos.", "", "Fase 3"],
 	["Mundo e construção", "Terreno, vilas e blocos.", "", "Fase 4"],
-	["Forja de Eventos (oficina)", "Hoje: eventos em dados + Jogar → Acontecimentos. Editor visual completo:", "", "Fases 5–6"],
+	["Forja de Eventos", "Participantes, etapas, desfechos e consequências; validação e teste na hora.", "res://scenes/forja_eventos.tscn", ""],
 	["História e cânone", "Lore, linha do tempo e Diretor.", "", "Fase 6"],
 ]
 

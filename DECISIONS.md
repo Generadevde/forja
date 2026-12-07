@@ -42,3 +42,6 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 38. **Bancada usa o jogo de verdade**: poder descartável com o grafo embutido, num SimWorld de teste; nada é salvo.
 39. **Registro único de problemas** (`PROBLEMAS.md`): todo erro, limite e risco encontrado é anotado com número fixo, mesmo pequeno; resolvidos ficam com data e solução.
 40. **Teclas configuráveis por ação física** (`physical_keycode`), mouse fixo por enquanto.
+41. **Formulário de eventos com JSON validado onde ainda não há campos** (ações, saídas, condições, consequências). A validação usa o vocabulário declarado no próprio diretor (`ACTIONS`, `CONDITIONS`, `TRIGGERS`…), conferido por teste.
+42. **Universo ativo** é uma escolha do jogador (`settings.universo_ativo`); conteúdo base continua somente leitura.
+43. **Dano de estados pode ignorar parte da resistência** (`penetracao`), em vez de mudar a fórmula geral.

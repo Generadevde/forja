@@ -111,7 +111,7 @@
 			"grafo": "base:grafo.drenar",
 			"params": {
 				"quantidade": 160,
-				"fracao": 1.0,
+				"fracao": 0.35,
 				"alcance": 6.5,
 				"custo": 60
 			},
