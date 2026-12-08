@@ -55,7 +55,7 @@ func _process(delta: float) -> bool:
 		elif _scene == "editor_grafo":
 			forja.nav = {"grafo": "base:grafo.estado_projetil"}
 			path = "res://scenes/editor_grafo.tscn"
-		elif _scene in ["itens", "inventario", "equipado", "vida", "cronica"]:
+		elif _scene in ["itens", "inventario", "equipado", "vida", "cronica", "canal"]:
 			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.boneco"]}
 			if _scene in ["vida", "cronica"]:
 				forja.nav.aliados = ["base:entidade.aprendiz"]
@@ -144,6 +144,11 @@ func _process(delta: float) -> bool:
 			if not inv._rows[i].cab and str(inv._rows[i].item.def_id).ends_with("armadura_vilg"):
 				inv._list.select(i)
 				inv._on_select(i)
+	if _scene == "canal" and _t > 1.0 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		var ce: EntityState = current_scene.get("controlled")
+		ce.power().press_verb("condensar")
+		current_scene.set("capture_mode", false)
 	if _scene == "vida" and _t > 0.3 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		var wv: SimWorld = current_scene.get("world")

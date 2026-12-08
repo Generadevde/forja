@@ -1,10 +1,9 @@
 {
-	"versao": "0.3.1",
+	"versao": "0.3.2",
 	"data": "2026-12-07",
 	"notas": [
-		"Aprender (menu): 12 tutoriais práticos — criar espada, usar, artefato com poder, energia própria, mochila, evolução física, maestria, transformação, adaptação a dano, NPC que treina sozinho, dez anos, histórico. Cada passo se marca sozinho quando você faz de verdade.",
-		"Oficina de Evolução ganhou a aba Vida: objetivos e personalidade sem JSON.",
-		"Mais leve: objetos parados no chão não gastam física; NPCs olham em volta com menos frequência; avançar um ano com 500 personagens caiu de 40 s para 5 s nesta medição.",
-		"Proteções: valores inválidos não entram nas propriedades; gatilhos que se disparam param sozinhos; save corrompido volta da cópia de segurança."
+		"Relato de teste (anexo, seção 09): a Lança sem resultado foi reproduzida — tocar a tecla rapidinho lançava uma lança de 7 de energia, quase invisível (8 de dano). Agora um toque vale como carga mínima (0,3 s): lança visível, 35 de dano.",
+		"Quando algo segura o personagem, a HUD diz o quê e como sair (\"Segurando Condensar — solte o botão para terminar • X cancela\", congelado por 2,1 s, agarrado…).",
+		"\"Poder que prende\" não se repetiu na simulação em 32 combinações (8 verbos × soltar, cancelar, levar dano, esquivar); próximo passo é reproduzir no seu computador com a nova linha de estado."
 	]
 }

@@ -472,6 +472,24 @@ func _update_item_line() -> void:
 	if not msg.is_empty():
 		state.append("— " + msg)
 	hud.item_line = "   ".join(state) + ("\n" if not state.is_empty() and not keys.is_empty() else "") + "   ".join(keys)
+	hud.state_line = _state_line(e)
+
+
+## Anexo 09.2: quando algo segura ou impede o personagem, diz o quê e como sair.
+func _state_line(e: EntityState) -> String:
+	var p := e.power()
+	if p != null and not p.channel.is_empty():
+		var vn := str(p.verbs.get(str(p.channel.verbo), {}).get("nome", p.channel.verbo))
+		return "Segurando %s (%.1fs) — solte o botão para terminar • X cancela" % [vn, float(p.channel.get("tempo", 0.0))]
+	if e.held_by_uid != 0:
+		return "Agarrado — esquive (Ctrl) ou espere soltar"
+	for st in e.statuses:
+		var info: Dictionary = world.status.def_of(str(st)) if world.status.has_method("def_of") else {}
+		if str(st) in ["congelado", "atordoado", "lento", "silenciado", "esmagado"]:
+			return "%s por %.1fs" % [str(info.get("rotulo", st)).capitalize(), float(e.statuses[st].get("restante", 0.0))]
+	if not e.is_active():
+		return "Fora de combate%s" % ((" — volta em %.0fs" % e.revive_timer) if e.state == "incapacitado" else "")
+	return ""
 
 func _cycle_character() -> void:
 	var list: Array[EntityState] = []

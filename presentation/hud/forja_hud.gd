@@ -19,6 +19,7 @@ var show_trace := false
 var spectator := false
 var fps := 0.0
 var item_line := ""
+var state_line := ""                  # o que está prendendo/segurando o personagem, e como sair
 var font: Font
 var _toasts: Array = []
 var _t := 0.0
@@ -77,6 +78,8 @@ func _draw() -> void:
 		_draw_actions()
 		_draw_crosshair()
 		_draw_hotbar()
+		if not state_line.is_empty():
+			_txt(Vector2(size.x * 0.5 - 300, size.y - 282), state_line, 15, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 600)
 		if not item_line.is_empty():
 			# Até duas linhas (estado / teclas), centradas e estreitas o bastante para não invadir a roda.
 			var lines := item_line.split("\n")

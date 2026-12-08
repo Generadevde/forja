@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 07/12/2026 • versão 0.3.1 • Godot 4.7.2
+Atualizado em 07/12/2026 • versão 0.3.2 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,7 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 130 testes, 2485 verificações, 0 falhas)
+### Funciona (com teste automatizado — 134 testes, 2561 verificações, 0 falhas)
 - Tudo da Fase 1 (biblioteca, escrita atômica, propriedades, linguagem de fenômenos, combate, snapshot, procedural de confrontos, critérios de aceitação 1–4).
 - **24 operações novas** no catálogo (72 tipos de nó): estados do universo, campos (atrair, repelir, direcional, tempo, estado), portais com transformação de coordenadas, telecinese (agarrar/arremessar ao ponto mirado), investida com varredura contínua, teleporte, invocações vinculadas, sacrifício, transformação com preservação de frações, cópia de poder sem recursão, troca de poder, voltar no tempo (escopo restrito), cura, dreno, passivos por intervalo, reações a dano e derrota, memória local do poder.
 - **Dez arquétipos do cap. 11 só em dados**, cada um com ≥3 aplicações e efeito real testado; lacunas em `docs/LACUNAS.md`.
@@ -57,7 +57,7 @@ Todos em **`PROBLEMAS.md`** (numerados, com gravidade, como reproduzir e ideia d
 
 ## Próximo passo
 1. **Cap. 32 concluído** (etapas A–G e critério da seção 49), com os limites anotados em `PROBLEMAS.md`.
-2. **Anexo mestre de expansão**: começar pelo que destrava o resto — reproduzir o relato de teste (P-082…P-087: poder que prende, lança sem resultado, dois botões) e o cânone autoral (universo vazio sem exemplos, origem AUTORAL/GERADO/POPULAÇÃO/TESTE). Matriz em `docs/RASTREABILIDADE_ANEXO.md`.
+2. **Anexo mestre de expansão** (referência; matriz em `docs/RASTREABILIDADE_ANEXO.md`). Relato de teste: Lança sem resultado reproduzida e corrigida (carga mínima); "poder que prende" não reproduzido na simulação (32 casos) — HUD agora explica o bloqueio; falta reproduzir na sua máquina. Próximo: cânone autoral (universo vazio sem exemplos; origem AUTORAL/GERADO/POPULAÇÃO/TESTE).
 2. Depois do cap. 32: **Anexo mestre de expansão** como referência — matriz em `docs/RASTREABILIDADE_ANEXO.md`; cada parte entra na fase dela (sem antecipar ECO nem refazer combate agora).
 2. Atacar os itens médios de `PROBLEMAS.md` (snapshot com efeitos e eventos, desempenho da IA, vazamentos, equilíbrio do Devorador).
 3. Formulários por tipo de ação e condição na Forja de Eventos (tira o JSON do caminho).

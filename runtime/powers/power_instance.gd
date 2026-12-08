@@ -147,6 +147,14 @@ func release() -> void:
 	if channel.is_empty():
 		return
 	var ch := channel
+	# Toque rápido num verbo de segurar (anexo 09.3): vale como carga mínima, não como nada.
+	# Sem isso, tocar a tecla da Lança lançava uma lança quase invisível que não fazia efeito.
+	var min_hold := float(def.get("carga_minima", 0.3))
+	if float(ch.get("tempo", 0.0)) < min_hold and verbs.has(str(ch.verbo)) \
+			and (verbs[str(ch.verbo)].programa.get("entradas", {}) as Dictionary).has("segurar"):
+		var missing := min_hold - float(ch.get("tempo", 0.0))
+		ch.tempo = min_hold
+		run(str(ch.verbo), "segurar", ch.get("step_params", {}), {"dt": missing, "tempo": min_hold})
 	channel = {}
 	run(ch.verbo, "soltar", ch.step_params, {"tempo": ch.tempo})
 	if ch.tipo == "app":
