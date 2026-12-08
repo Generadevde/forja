@@ -1,0 +1,31 @@
+# Desempenho — medições reais (cap. 32, seção 46)
+
+Medido em 07/12/2026, FORJA 0.3.1, **sem renderização** (só a simulação, `godot --headless --script res://tools/benchmark_entidades.gd`), numa máquina de nuvem **Intel Xeon 2,3 GHz** — não é o hardware de referência (Ryzen 7 7735HS + Radeon 680M). Os números servem para comparar versões e achar gargalos; os limites do jogo só serão fixados com a medição na sua máquina (`tools/benchmark_entidades.gd` para a simulação e `tools/benchmark.sh` para os renderizadores).
+
+## Quatro tipos de entidade (seção 46)
+| Tipo | O que é | Custo |
+|---|---|---|
+| Registradas | Instâncias vivas do universo fora da região carregada | Simulação distante em blocos, só quando o tempo avança |
+| Fisicamente ativas | No mundo da região/arena, com IA de combate | Por quadro |
+| Com vida própria | No mundo, sem ameaça (treinam, buscam itens) | Por quadro, percepção 1×/s, olhar em volta a cada ~0,3 s |
+| Objetos/itens | Corpos no chão e exemplares carregados | Em repouso não integram física |
+
+## Resultados (depois das otimizações desta versão)
+| Cenário | 10 | 50 | 100 | 500 |
+|---|---|---|---|---|
+| Registradas: avançar 30 dias | 56 ms | 323 ms | 689 ms | 4,85 s |
+| Registradas: avançar 1 ano | 63 ms | 387 ms | 747 ms | 5,35 s |
+| Ativas em combate: passo p50 / p99 | 1,4 / 3,6 ms | 10,7 / 20,1 ms | — / 51,9 ms* | não medido |
+| Com vida própria: passo p50 / p99 | 0,8 / 2,1 ms | 4,8 / 15,6 ms | 12,1 / 39,2 ms | não medido |
+| Itens (metade carregados): passo p50 / p99 | — | — | 3,0 / 5,4 ms | 16,9 / 26,1 ms |
+
+\* com 100 combatentes o relógio entra em "hitstop" (pausa de impacto) em mais da metade dos passos, então o p50 aparece 0; o p99 é o número útil.
+
+## O que mudou para chegar aqui
+- **Objetos em repouso** (no chão, parados, sem controle): não integram física nem estados até algo mexer neles. 500 itens: 99,6 → 16,9 ms por passo.
+- **Vida própria**: percepção (itens e lugares vistos) uma vez por segundo, quando o NPC pensa; "há ameaça?" a cada ~0,3 s, escalonado. 100 NPCs: 21,7 → 12,1 ms.
+- **Simulação distante**: importantes (heróis, vilões) dia a dia em períodos curtos, semanal em médios, mensal em longos; os outros (abstratos) por mês, somando o período nos mesmos sistemas de evolução. 500 registradas, 1 ano: 39,8 → 5,35 s.
+
+## Ainda caro (anotado em PROBLEMAS.md)
+- Avançar o tempo tem um custo fixo de montar e salvar cada região (~10 ms por instância).
+- 50 combatentes ativos ficam perto de 16 ms em p99 nesta CPU; a IA de combate ainda faz buscas O(n²) por alvo.

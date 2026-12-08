@@ -146,6 +146,9 @@ func add_base(key: String, delta: float) -> float:
 
 
 func _clamp_base(key: String, f: float) -> float:
+	# Valor inválido (NaN) nunca entra: fica o que já havia (seção 47 do cap. 32).
+	if is_nan(f):
+		f = float(base.get(key, 0.0)) if not is_nan(float(base.get(key, 0.0))) else 0.0
 	var r := clampf(f, _min_of(key), _max_of(key))
 	r = clampf(r, -SAFETY_LIMIT, SAFETY_LIMIT)
 	return float(roundi(r)) if defs[key].tipo == "int" else r

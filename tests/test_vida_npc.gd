@@ -111,6 +111,7 @@ func test_ameaca_passa_para_a_ia_de_combate_e_cronica_persiste() -> void:
 	var a := w.spawn("base:entidade.aprendiz", Vector3.ZERO, 0, "ia")
 	check(w.life.wants_control(a), "sem ameaça: vida própria")
 	var v := w.spawn("base:entidade.vilg_bronze", Vector3(0, 0, 8), 1, "nenhum")
+	run_for(w, 0.4)                    # tempo de reação: o NPC olha em volta a cada ~0,3 s
 	check(not w.life.wants_control(a), "vilão perto: a IA de combate assume")
 	w.remove_entity(v)
 	w.life.chronicle(a, "teste", "marco")

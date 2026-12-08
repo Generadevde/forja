@@ -93,7 +93,7 @@ func add_instance(def_or_id: Variant, rid: String, pos: Vector3 = Vector3.ZERO, 
 	rec.regiao = rid
 	rec.sim_ate = now()
 	rec.def_rev = int(d.get("revision", 1))
-	rec.importante = "heroi" in d.get("tags", []) or "vilao" in d.get("tags", []) or not d.get("vida", {}).is_empty()
+	rec.importante = "heroi" in d.get("tags", []) or "vilao" in d.get("tags", []) or bool(d.get("importante", false))
 	instances()[iid] = rec
 	state.add_chronicle({"dia": day(), "tipo": "chegada", "texto": "%s passou a existir em %s" % [d.get("nome", "?"), region(rid).get("nome", rid)]})
 	return iid

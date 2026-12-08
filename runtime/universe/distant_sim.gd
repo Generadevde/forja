@@ -40,7 +40,9 @@ func _region(rid: String, target_time: float) -> void:
 		var days := int(floor((target_time - float(rec.get("sim_ate", s.now()))) / DAY))
 		(by_iid[iid] as EntityState).memory.dias_pendentes = maxi(0, days)
 		max_days = maxi(max_days, days)
-	var block := 1 if max_days <= 400 else maxi(1, max_days / 400)
+	# Granularidade: importantes (heróis, vilões) dia a dia em períodos curtos e por semana em
+	# longos; os outros (abstratos) por mês. O resultado vem dos mesmos sistemas, em blocos.
+	var block := 1 if max_days <= 60 else (7 if max_days <= 800 else 30)
 	var done := 0
 	while done < max_days:
 		var n := mini(block, max_days - done)
@@ -49,13 +51,16 @@ func _region(rid: String, target_time: float) -> void:
 			var e: EntityState = by_iid[iid]
 			if int(e.memory.dias_pendentes) <= 0 or e.state == "morto":
 				continue
-			var nn := mini(n, int(e.memory.dias_pendentes))
+			var abstract := not bool(s.instances()[iid].get("importante", false))
+			if abstract and int(e.memory.dias_pendentes) > 30 and (done / maxi(1, block)) % maxi(1, 30 / block) != 0:
+				continue                 # abstrato: só a cada ~30 dias, somando o período
+			var nn := mini(n if not abstract else maxi(n, 30), int(e.memory.dias_pendentes))
 			e.memory.dias_pendentes = int(e.memory.dias_pendentes) - nn
 			if e.state == "incapacitado":
 				e.state = "ativo"            # fora da luta, quem caiu se recupera com o tempo
 				e.props.set_base(w.combat.integrity_key(), e.props.max_value(w.combat.integrity_key()) * 0.5)
-			var important := bool(s.instances()[iid].get("importante", false))
-			w.evolution.advance_days(e, nn, routine_for(w, e, by_iid), 1 if important or nn <= 7 else 7)
+			var important := not abstract
+			w.evolution.advance_days(e, nn, routine_for(w, e, by_iid), nn)
 			_discover(w, e, nn, important)
 			_mentor(w, e, by_iid, nn)
 			var rep: Dictionary = report.instancias.get(iid, {"dias": 0})

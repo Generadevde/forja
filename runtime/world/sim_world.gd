@@ -359,17 +359,23 @@ func step(dt: float) -> void:
 	for e in entities:
 		e.time_scale = effects.entity_time_scale(e)
 	for e in entities:
-		_apply_intent(e, dt * e.time_scale)
+		if not _resting(e):
+			_apply_intent(e, dt * e.time_scale)
 	effects.tick_before_motion(dt)
 	for e in entities:
 		var ldt := dt * e.time_scale
 		effects.apply_entity_forces(e, ldt)
-		motion.step(e, ldt, self)
+		# Objeto parado no chão (item, rocha) não precisa de integração até algo mexer nele.
+		if not _resting(e):
+			motion.step(e, ldt, self)
 	spatial.clear()
 	for e in entities:
 		spatial.insert(e)
 	for e in entities.duplicate():
 		var ldt: float = dt * e.time_scale
+		if _resting(e) and e.statuses.is_empty():
+			e.props.tick(ldt)
+			continue
 		status.tick(e, ldt)
 		e.props.tick(ldt)
 		combat.tick_entity(e, ldt)
@@ -381,6 +387,12 @@ func step(dt: float) -> void:
 	events.tick(dt)
 	for e in entities:
 		e.intent.clear_edges()
+
+
+## Em repouso: objeto sem controle, no chão, parado, sem estar preso, arremessado ou segurado.
+func _resting(e: EntityState) -> bool:
+	return e.controller == "nenhum" and e.powers.is_empty() and "objeto" in e.tags and e.on_ground \
+		and e.velocity.length_squared() < 0.0004 and e.thrown.is_empty() and e.held_by_uid == 0 and e.state != "morto"
 
 
 func _apply_intent(e: EntityState, dt: float) -> void:

@@ -166,16 +166,20 @@ func wants_control(e: EntityState) -> bool:
 		return false
 	if str(e.ai_state.get("comportamento", "")) != "":
 		return false                 # um acontecimento mandou reagir: a IA de combate cuida
-	return threat(e) == null
+	# Olhar em volta custa: a cada ~0,3 s por NPC, escalonado (o resultado fica no cache de memória).
+	if w.clock.time >= float(e.memory.get("_vida_olhar", -1.0)):
+		e.memory["_vida_olhar"] = w.clock.time + 0.25 + rng.randf() * 0.1
+		e.memory["_vida_livre"] = threat(e) == null
+	return bool(e.memory.get("_vida_livre", true))
 
 
 func update(e: EntityState, dt: float) -> void:
-	_perceive(e)
 	w.ai._item_tactics(e, w)          # ferido: usa o que cura (mesma regra da luta)
 	var st: Dictionary = e.life
 	st.pensar = float(st.get("pensar", rng.randf_range(0.0, THINK_EVERY))) - dt
 	if st.pensar <= 0.0 or str((st.atividade as Dictionary).get("tipo", "")).is_empty():
 		st.pensar = THINK_EVERY
+		_perceive(e)                  # percebe quando pensa (uma vez por segundo), não a cada quadro
 		var act := _choose(e)
 		if str(act.get("tipo", "")) != str(st.atividade.get("tipo", "")) or act.get("alvo") != st.atividade.get("alvo"):
 			_end_activity(e)

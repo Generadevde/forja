@@ -78,3 +78,6 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 74. **O tempo só avança quando o jogador manda** (tela do Universo); entrar numa região não muda o cânone até salvar.
 75. **Técnica descoberta = aplicação nova feita do que o poder tem** (outra forma declarada, encadeamento de aplicações que funcionam, rajada), validada contra verbos e formas; automática ou pendente de aprovação.
 76. **Acontecimento no universo usa a instância presente** do participante (por definição), em vez de criar outra cópia.
+77. **Tutorial conferido por dados reais**: criação salva pelo usuário (exemplos base não contam) ou marca de algo que aconteceu numa partida; nunca "clicou no botão". Painel do tutorial vive no autoload e atravessa as telas.
+78. **Objeto em repouso não integra física** até algo mexer nele (força, arremesso, dano com empurrão); campos de força continuam valendo.
+79. **Granularidade da simulação distante por importância e horizonte** (dia, semana, mês), sempre pelos mesmos sistemas.

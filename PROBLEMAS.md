@@ -99,6 +99,9 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-102 | baixa | limite | universo vivo | Nível "abstrato" é o mesmo mecanismo do simplificado com blocos maiores (sem agregação de populações grandes) | Universo com muitos personagens | Agregar não-importantes por grupo na Etapa G |
 | P-103 | baixa | física | arena | Dois corpos criados exatamente no mesmo ponto se empurram para cima indefinidamente (Godot); ao carregar região já separamos, mas outros caminhos de criação podem repetir | Criar duas entidades no mesmo ponto | Separação genérica no spawn |
 | P-104 | baixa | ux | universo vivo | Aprovar técnica e aplicar definição só na tela do Universo (não dentro da partida) | — | Avisos na Crônica (K) |
+| P-106 | média | desempenho | universo vivo | Avançar o tempo tem custo fixo de montar e salvar cada região (~10 ms por instância: 500 registradas ≈ 5 s por avanço) | Universo com 500 personagens | Manter regiões distantes montadas em cache; salvar só o que mudou |
+| P-107 | média | desempenho | IA de combate | 50 combatentes ativos ≈ 20 ms em p99 numa CPU de nuvem; busca de alvo O(n²) | Batalha grande | Índice espacial na escolha de alvo; medir na máquina de referência |
+| P-108 | baixa | limite | tutoriais | Tutoriais não usam sandbox própria: o que você cria vai para a sua biblioteca (é seu); não há tutorial do controle básico nem do anexo (seção 15) | Aprender | Trilha do anexo 15 com laboratório dedicado |
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 
 ## Resolvidos

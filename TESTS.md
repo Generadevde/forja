@@ -32,6 +32,8 @@ Capturas de tela automáticas: `xvfb-run godot --path . --rendering-method gl_co
 | test_vida_npc | Etapa E: sem onisciência (não sabe do que está a 65–70 m), vê o saco de pancadas, vai até ele e treina com golpes reais; descansa cansado; vê a espada, busca, pega e empunha; usa a poção carregada ferido no meio da luta; procura o Jhon como mestre, aprende técnica e NÃO ganha a Energia Vermelha; mestre sem disposição recusa; aprende observando sem mudar poderes; habitante sem vida não muda; ameaça passa o controle à IA de combate; versões comparáveis; crônica e versões salvas e carregadas |
 | test_universo_vivo | Etapa F: instâncias e item numa região, jogar a região (pegar a espada, treinar), salvar, reabrir do disco com tudo igual e sem duplicar; região carregada não treina em dobro pela simulação distante; cinco anos longe (força, idade, maestria, calendário); definição mudou → aviso sem sobrescrever, aplicar só o corpo preserva anos de evolução, variante na biblioteca, realidade alternativa sem tocar a original; Caso G em 8 sementes (artefato sempre único, disputas, donos diferentes, cronologia) |
 | test_criterio_final | Seção 21: propostas de técnica só com verbos e formas do poder, recusa de verbo/forma inexistente, descoberta automática (Jhon) e por aprovação (Tavi). Seção 49 de ponta a ponta: personagem fraco + poder próprio + espada da oficina + região + controle (intenção E pega, golpe com a espada) + treino e descoberta + IA + outro personagem + 3 anos + reencontro com técnica, força e espada + acontecimento com as instâncias (sem duplicar) + salvar + reabrir + conferência |
+| test_tutoriais | 12 tutoriais com passos, telas que existem e verificações conhecidas; passo cumprido só por criação salva do usuário (exemplos base não valem) ou marca de partida |
+| test_consistencia | Seção 47: NaN não entra, infinito vira teto finito, adaptação limitada sob dano absurdo, gatilho que se dispara para por profundidade, save corrompido volta da cópia, instância sem definição na biblioteca vive pela cópia própria, item sem definição recusado com motivo |
 | test_teclas | trocas de tecla, entradas inválidas, conflitos, aplicação e restauração no InputMap, rótulos em português |
 | test_acceptance | critério 1 (personagem + poder novos → salvar → reabrir → jogar) e desempenho da simulação com 40 combatentes |
 
@@ -39,3 +41,5 @@ Critério 4 (exportar/importar com dependências) está em `test_core::test_pack
 
 ## Último resultado
 Ver `tests/ultimo_resultado.txt` (gerado a cada execução).
+
+Medições de desempenho (não são testes de passa/falha): `docs/DESEMPENHO.md`, geradas por `tools/benchmark_entidades.gd`.

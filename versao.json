@@ -1,12 +1,10 @@
 {
-	"versao": "0.3.0",
+	"versao": "0.3.1",
 	"data": "2026-12-07",
 	"notas": [
-		"Universo vivo (Jogar → Universo vivo): regiões com personagens que existem de verdade e seguem vivendo. Entre numa região controlando alguém, passe horas, dias ou anos e reencontre quem você deixou — com a força, as técnicas, os itens e a crônica atualizados.",
-		"Simulação distante: quem não está na região aberta treina, acha itens e disputa artefatos sozinho (resultado depende de quem é mais capaz, com margem de acaso).",
-		"Caso G: Dravo (Ordem Rubra) e Seren (Guilda Cinza) disputam o Coração de Kael nas Ruínas de Kael.",
-		"Descoberta de técnicas: com maestria, o poder ganha aplicações novas feitas só do que ele já tem (outra forma, combinação, rajada) — automáticas ou esperando a sua aprovação na tela do Universo.",
-		"Biblioteca × universo: editar a definição não apaga anos de evolução; você escolhe o que aplicar, cria variante ou uma realidade alternativa.",
-		"Nada avança sozinho: o tempo só passa quando você manda; testar não muda o universo até salvar."
+		"Aprender (menu): 12 tutoriais práticos — criar espada, usar, artefato com poder, energia própria, mochila, evolução física, maestria, transformação, adaptação a dano, NPC que treina sozinho, dez anos, histórico. Cada passo se marca sozinho quando você faz de verdade.",
+		"Oficina de Evolução ganhou a aba Vida: objetivos e personalidade sem JSON.",
+		"Mais leve: objetos parados no chão não gastam física; NPCs olham em volta com menos frequência; avançar um ano com 500 personagens caiu de 40 s para 5 s nesta medição.",
+		"Proteções: valores inválidos não entram nas propriedades; gatilhos que se disparam param sozinhos; save corrompido volta da cópia de segurança."
 	]
 }
