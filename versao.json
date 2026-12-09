@@ -1,11 +1,9 @@
 {
-	"versao": "0.5.0",
+	"versao": "0.5.1",
 	"data": "2026-12-09",
 	"notas": [
-		"Novo: FORJA Cinema (Criar → FORJA Cinema). Monte cenas com os seus personagens e poderes de verdade: câmeras com quadros-chave, enquadramentos automáticos pelo tamanho do personagem (geral, médio, close, plongée…), cortes, ações (andar, correr, virar, saltar, golpear, usar poder, lutar pela IA), falas que você escreve, títulos, legendas e luz.",
-		"Assistentes para começar rápido: apresentação de personagem, conversa, demonstração de poder, batalha e cena vazia — tudo editável na timeline (arrastar, dividir, duplicar, travar, silenciar, isolar, marcadores, desfazer/refazer).",
-		"Arrastar o cursor da timeline mostra a cena naquele instante sem repetir golpes nem poderes; tudo roda isolado, sem mudar o seu universo. O personagem fica congelado no filme: se você mudá-lo depois, o Cinema avisa e só atualiza se você pedir.",
-		"Exportar vídeo de verdade: AVI ou OGV (e MP4/WebM se o FFmpeg estiver instalado), 480p a 4K, 24 a 60 quadros por segundo, com legendas em SRT. A renderização abre uma janela separada e grava quadro a quadro; o arquivo é conferido e nunca sobrescreve outro.",
-		"A produção fica na Biblioteca (\"Abrir no Cinema\"), com cópia automática enquanto você edita."
+		"Projeto Júpiter, etapa 1: a base matemática do planeta do tamanho de Júpiter (69.911 km de raio, 439.264 km de circunferência, ~937 bilhões de chunks de capacidade, nada disso ocupa memória).",
+		"Coordenadas de alta precisão em qualquer ponto do planeta (erro medido abaixo de um milésimo de milímetro), esfera de seis faces com subdivisão por níveis, distâncias pela superfície, travessia dos polos e volta completa ao planeta testadas.",
+		"Referencial local com gravidade apontando para o centro do planeta (sem 'para baixo' fixo) e troca de origem que mantém tudo no lugar — a base para andar e voar pelo planeta nas próximas versões. O Mundo Principal jogável continua o mesmo por enquanto; nada foi apagado."
 	]
 }

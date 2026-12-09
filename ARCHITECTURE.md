@@ -104,3 +104,11 @@ Reações vêm da IA: `ai_state.comportamento` = civil | fugir | abrigar | pedir
 - `presentation/cinema/cinema_render.gd` + `scenes/cinema_render.tscn` — ponto de entrada da exportação (Movie Maker, `--fixed-fps`): quadro i = instante i/fps.
 - `presentation/cinema/timeline_view.gd` + `editors/cinema_studio.gd` — estúdio.
 - Autoridades não mudam: PowerVM (poderes), CombatResolver (combate), ItemSystem (itens), UniverseSession (instâncias vivas). O Cinema só coordena.
+
+## Planeta — Projeto Júpiter (anexo VI, 0.5.1)
+- `runtime/planet/planet_math.gd` — vetores em precisão dupla (PackedFloat64Array), esfera cúbica equiangular (face ↔ direção), lat/lon, slerp geodésico.
+- `runtime/planet/planet_spec.gd` — configuração do planeta (raio de Júpiter por padrão; gravidade, atmosfera, dia, ano, inclinação, luas, oceanos… vêm das regras) e números derivados.
+- `runtime/planet/planet_coord.gd` — localização (face, chunk, metros locais, altitude), conversão global ida e volta, chave de chunk de 64 bits, distâncias pela superfície e em linha reta, JSON.
+- `runtime/planet/planet_quadtree.gd` — nós por chave, filhos, pai, vizinhos entre faces, seleção por distância.
+- `runtime/planet/local_frame.gd` — referencial local da física (origem flutuante), "para cima" e gravidade radial em cada ponto, transformação de troca de origem.
+- Matriz e plano de migração: `docs/RASTREABILIDADE_JUPITER.md`.
