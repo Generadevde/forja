@@ -76,7 +76,15 @@ func _process(delta: float) -> bool:
 				us.loaded_region = "varn"
 				us.advance(24.0 * 30, 5)
 				us.save()
+			if OS.get_environment("FORJA_VIAGEM") == "1" and us.travelers().is_empty():
+				var who := us.instances_in("ruinas_kael")
+				if not who.is_empty():
+					print("viagem: ", us.start_travel(str(who[0]), "geleira_ossa", "captura"))
+					us.advance(0.4, 9)
+					us.save()
 			if _scene == "universo":
+				var st: Dictionary = forja.get("settings")
+				st.universo_principal = "base:universo.exemplos"     # a captura mostra o universo de exemplos
 				path = "res://scenes/universo.tscn"
 			else:
 				var tid := ""
@@ -88,7 +96,8 @@ func _process(delta: float) -> bool:
 		elif _scene.begins_with("mundo"):
 			forja.call("tutorial_stop")
 			var sd := int(_scene.split(":")[1]) if _scene.contains(":") else 2026
-			forja.nav = {"mundo": {"universo": "teste:captura_mundo_%d" % sd, "jogador": "base:entidade.jhon_black", "seed": sd, "tamanho": "epico"}, "captura": true}
+			var uni_id := "base:universo.exemplos" if _scene.begins_with("mundo_viagem") else "teste:captura_mundo_%d" % sd
+			forja.nav = {"mundo": {"universo": uni_id, "jogador": "base:entidade.jhon_black", "seed": sd, "tamanho": "epico"}, "captura": true}
 			path = "res://scenes/arena.tscn"
 		elif _scene.begins_with("gerador"):
 			forja.call("tutorial_stop")
@@ -248,6 +257,33 @@ func _process(delta: float) -> bool:
 		ce.position.y = wd.ground_at(ce.position.x, ce.position.z) + 1.0
 		if ce.body != null:
 			(ce.body as Node3D).global_position = ce.position
+	# Viajante: alguém parte do lugar mais próximo e aparece andando pela rota.
+	if _scene.begins_with("mundo_viagem") and _t > 0.8 and current_scene != null and not current_scene.has_meta("viagem"):
+		current_scene.set_meta("viagem", true)
+		var wmv: Node = current_scene.get("world_mode")
+		var us: UniverseSession = wmv.get("session")
+		var rs := us.regions()
+		var iid := us.add_instance("base:entidade.aprendiz", str(rs[0].id))
+		var r: Dictionary = us.start_travel(iid, str(rs[1].id), "captura")
+		print("viagem: ", r)
+		wmv.set("_region_t", 0.99)
+	if _scene.begins_with("mundo_viagem") and _t > 2.5 and current_scene != null and not current_scene.has_meta("perto"):
+		var wmp: Node = current_scene.get("world_mode")
+		var trav: Dictionary = wmp.get("_trav")
+		if not trav.is_empty():
+			current_scene.set_meta("perto", true)
+			var te: EntityState = trav.values()[0]
+			var pe: EntityState = current_scene.get("controlled")
+			var wdp: SimWorld = current_scene.get("world")
+			pe.position = te.position + Vector3(6, 0, 6)
+			pe.position.y = wdp.ground_at(pe.position.x, pe.position.z) + 1.0
+			if pe.body != null:
+				(pe.body as Node3D).global_position = pe.position
+			print("viajante materializado em ", wdp.to_global(te.position), " controle ", te.controller)
+	if _scene.begins_with("mundo_viagem") and _t > 11.5 and current_scene != null and not current_scene.has_meta("relato"):
+		current_scene.set_meta("relato", true)
+		var wmr: Node = current_scene.get("world_mode")
+		print("depuração: ", wmr.call("debug_text", current_scene.get("controlled")))
 	if _scene == "universo_novo" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		root.get_node("Forja").call("tutorial_stop")

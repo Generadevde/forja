@@ -20,6 +20,7 @@ var hud: ForjaHUD
 var session: UniverseSession        # o universo vivo: regiões moram em lugares do mapa
 var anchors := {}                   # região -> id do lugar
 var _live := {}                     # região materializada -> offset local
+var _trav := {}                     # viajante de corpo inteiro (inst -> EntityState), andando a rota
 var _region_t := 0.0
 var _here := ""                     # lugar onde o personagem está (para avisar ao chegar)
 var _check_t := 0.0
@@ -71,6 +72,7 @@ func setup(s: WorldStore, w: SimWorld, enc: Dictionary, ui_layer: CanvasLayer, r
 	view.setup(store.terrain, world)
 	var sp: Array = enc.jogador.pos
 	session = UniverseSession.open(registry, universe_id, "user://forja/universos")
+	session.attach_world(store)      # um só WorldStore (rotas, âncoras e posições no mesmo meta)
 	anchors = WorldRegions.assign(store, view.places, session.regions())
 	for rid in anchors:
 		view.places.rename(str(anchors[rid]), str(session.region(str(rid)).get("nome", rid)))
@@ -88,6 +90,12 @@ func tick(e: EntityState) -> void:
 	if e == null:
 		return
 	view.update(e.position, e.velocity)
+	# O universo vive enquanto você anda: o relógio passa e quem viaja longe anda nos dados.
+	var dt := get_physics_process_delta_time()
+	session._advance_clock(dt)
+	for iid in session.advance_travel(dt, _trav):
+		_on_arrived_data(str(iid))
+	_drive_travelers()
 	# Fora do mundo não se anda: a borda é o oceano do fim do mundo, mas o limite é duro.
 	var g := world.to_global(e.position)
 	var h := store.terrain.half - 2.0
@@ -106,6 +114,7 @@ func tick(e: EntityState) -> void:
 	if _region_t > 1.0:
 		_region_t = 0.0
 		_stream_regions(g)
+		_stream_travelers(g)
 	if _map != null and _map.visible:
 		_map.queue_redraw()
 	if _map_task >= 0 and WorkerThreadPool.is_task_completed(_map_task):
@@ -143,7 +152,125 @@ func _stream_regions(g: Vector3) -> void:
 func save_regions() -> Error:
 	for rid in _live:
 		session.save_region_world(world, str(rid), _live[rid])
+	for iid in _trav:
+		_sync_traveler(str(iid))
 	return session.save()
+
+
+# ------------------------------------------------------------------ viajantes
+
+## Quem está viajando perto de você aparece no caminho, no ponto da rota onde estaria agora.
+func _stream_travelers(g: Vector3) -> void:
+	for iid in session.travelers():
+		if _trav.has(iid):
+			var eg := world.to_global((_trav[iid] as EntityState).position)
+			if Vector2(eg.x - g.x, eg.z - g.z).length() > 950.0:
+				_park_traveler(str(iid))
+			continue
+		var p := session.travel_position(str(iid))
+		if Vector2(p.x - g.x, p.y - g.z).length() > 600.0:
+			continue
+		var rec: Dictionary = session.instances()[iid]
+		var e := world.restore_entity(rec, true)
+		if e == null:
+			continue
+		e.memory.inst_id = iid
+		e.memory.viajante = true
+		var lp := world.to_local(Vector3(p.x, 0.0, p.y))
+		lp.y = world.ground_at(lp.x, lp.z) + 0.05
+		e.position = lp
+		if e.body != null and is_instance_valid(e.body):
+			(e.body as Node3D).global_position = lp
+		e.controller = "rota"
+		var list := []
+		for uid in session.items():
+			if str(session.items()[uid].get("portador_inst", "")) == str(iid):
+				var d: Dictionary = (session.items()[uid] as Dictionary).duplicate(true)
+				d.portador = e.uid
+				list.append(d)
+		world.items.add_from_list(list, {e.uid: e})
+		_trav[iid] = e
+
+
+## Segue a rota a pé: mira um ponto 30 m à frente no caminho; a física faz o resto.
+func _drive_travelers() -> void:
+	for iid in _trav.keys():
+		var e: EntityState = _trav[iid]
+		if not e in world.entities or not session.instances().get(iid, {}).has("viagem"):
+			_trav.erase(iid)
+			continue
+		var v: Dictionary = session.instances()[iid].viagem
+		v.progresso = RoutePlanner.steer(e, world, v.rota, float(v.progresso), float(v.velocidade))
+		if float(v.progresso) >= float(v.comprimento) - 20.0:
+			_park_traveler(str(iid))
+			session.arrive(str(iid))
+			_on_arrived_data(str(iid))
+
+
+## Escreve no universo o estado do viajante de corpo inteiro (sem tirá-lo do mundo).
+func _sync_traveler(iid: String) -> void:
+	var e: EntityState = _trav.get(iid)
+	if e == null:
+		return
+	var old: Dictionary = session.instances()[iid]
+	var rec := world.entity_record(e, true)
+	rec.def = old.get("def", rec.def)
+	rec.inst_id = iid
+	rec.regiao = ""
+	for k in ["viagem", "def_rev", "importante", "origem", "controlavel", "controle"]:
+		if old.has(k):
+			rec[k] = old[k]          # "rota" é só enquanto anda de corpo inteiro
+	rec.sim_ate = session.now()
+	session.instances()[iid] = rec
+	for d in world.items.to_dict():
+		if int(d.get("portador", 0)) == e.uid:
+			var dd: Dictionary = d
+			dd.portador_inst = iid
+			dd.regiao = ""
+			session.items()[str(dd.uid)] = dd
+
+
+## Longe de você o viajante volta a ser só dado (continua a viagem pelo relógio).
+func _park_traveler(iid: String) -> void:
+	var e: EntityState = _trav.get(iid)
+	if e == null:
+		return
+	_sync_traveler(iid)
+	var held := []
+	for uid in world.items.items:
+		if (world.items.items[uid] as ItemInstance).portador == e:
+			held.append(uid)
+	world.items.forget(held)
+	world.remove_entity(e)
+	_trav.erase(iid)
+
+
+## Chegou: se o lugar de destino está de corpo inteiro agora, ele aparece lá.
+func _on_arrived_data(iid: String) -> void:
+	var rec: Dictionary = session.instances().get(iid, {})
+	var rid := str(rec.get("regiao", ""))
+	if hud != null:
+		hud.toast("%s chegou a %s" % [rec.get("def", {}).get("nome", "?"), session.region(rid).get("nome", rid)], Style.GOLD, 2.5)
+	if not _live.has(rid):
+		return
+	var e := world.restore_entity(rec, true)
+	if e == null:
+		return
+	var off: Vector3 = _live[rid]
+	var p: Array = rec.get("pos", [0.0, 0.0, 0.0])
+	e.position = Vector3(off.x + float(p[0]), 0.0, off.z + float(p[2]))
+	e.position.y = world.ground_at(e.position.x, e.position.z) + 0.05
+	if e.body != null and is_instance_valid(e.body):
+		(e.body as Node3D).global_position = e.position
+	e.memory.inst_id = iid
+	e.memory.regiao = rid
+	var list := []
+	for uid in session.items():
+		if str(session.items()[uid].get("portador_inst", "")) == iid:
+			var d: Dictionary = (session.items()[uid] as Dictionary).duplicate(true)
+			d.portador = e.uid
+			list.append(d)
+	world.items.add_from_list(list, {e.uid: e})
 
 
 ## Chegou num lugar habitado: avisa uma vez (nome, tipo, população estimada).
@@ -172,7 +299,20 @@ func debug_text(e: EntityState) -> String:
 	var gh := store.terrain.surface_at(g.x, g.z)
 	return "Chunk %d, %d  •  global %.0f, %.0f m  •  altitude %.1f m (chão %.1f)\nBioma: %s  •  mundo %s, seed %d\nChunks: %d físicos, %d visuais, %d intermediários  •  fila %d  •  %.1f ms/chunk (%d neste quadro)\nTotal: %d carregados, %d descarregados  •  %d FPS" % [
 		c.x, c.y, g.x, g.z, g.y, gh, store.terrain.biome_at(g.x, g.z, gh), str(store.meta.get("tamanho", "")), int(store.meta.seed),
-		st.fisico, st.visual, st.intermediario, st.fila, st.ms_por_chunk, st.montados_quadro, st.carregados_total, st.descarregados_total, Engine.get_frames_per_second()]
+		st.fisico, st.visual, st.intermediario, st.fila, st.ms_por_chunk, st.montados_quadro, st.carregados_total, st.descarregados_total, Engine.get_frames_per_second()] + _travel_debug(g)
+
+
+func _travel_debug(g: Vector3) -> String:
+	var tv := session.travelers()
+	if tv.is_empty():
+		return ""
+	var near_txt := []
+	for iid in _trav:
+		var e: EntityState = _trav[iid]
+		var v: Dictionary = session.instances()[iid].viagem
+		var eg := world.to_global(e.position)
+		near_txt.append("%s %.0f/%.0f m (a %.0f m de você)" % [e.def.get("nome", "?"), float(v.progresso), float(v.comprimento), Vector2(eg.x - g.x, eg.z - g.z).length()])
+	return "\nViajantes: %d (%d de corpo inteiro)%s" % [tv.size(), _trav.size(), ("  •  " + ", ".join(PackedStringArray(near_txt))) if not near_txt.is_empty() else ""]
 
 
 func toggle_debug() -> void:

@@ -118,6 +118,10 @@ func _advance(hours: float) -> void:
 		lines.append("%s encontrou %s" % [a.quem, a.item])
 	for d in _report.get("disputas", []):
 		lines.append("%s venceu %s pelo %s" % [d.vencedor, d.perdedor, d.item])
+	for iid in _report.get("partidas", []):
+		lines.append("%s partiu em viagem" % session.instances().get(iid, {}).get("def", {}).get("nome", "?"))
+	for iid in _report.get("chegadas", []):
+		lines.append("%s chegou a %s" % [session.instances().get(iid, {}).get("def", {}).get("nome", "?"), session.region(str(session.instances().get(iid, {}).get("regiao", ""))).get("nome", "")])
 	_say("Dia %d (%d ms). %s" % [session.day(), Time.get_ticks_msec() - t0, "; ".join(lines.slice(0, 6)) if not lines.is_empty() else "Ninguém achou nem disputou nada."], Style.TEXT)
 	_build()
 
@@ -153,6 +157,18 @@ func _build() -> void:
 				_build(), 30)
 			ib.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			_left.add_child(ib)
+	var tv := session.travelers()
+	if not tv.is_empty():
+		ForgeCommon.section(_left, "Em viagem")
+		for iid in tv:
+			var rec: Dictionary = session.instances()[iid]
+			var v: Dictionary = rec.viagem
+			var pct := 100.0 * float(v.progresso) / maxf(float(v.comprimento), 1.0)
+			var left_h := (float(v.comprimento) - float(v.progresso)) / maxf(float(v.velocidade), 0.1) / 3600.0
+			var l := Style.label("   %s: %s → %s  •  %.0f%%, faltam ~%s%s" % [rec.def.get("nome", "?"), session.region(str(v.de)).get("nome", v.de), session.region(str(v.para)).get("nome", v.para), pct, UniverseSession.duration_text(left_h),
+				("  (%s)" % v.motivo) if not str(v.get("motivo", "")).is_empty() else ""], 12, Style.GOLD)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_left.add_child(l)
 	if session.instances().is_empty():
 		var empty := Style.label("Ninguém vive aqui ainda. Ponha um personagem seu (painel à direita) — nenhum herói de exemplo entra sozinho.", 12, Style.TEXT_DIM)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -410,12 +426,14 @@ func _instance_panel(iid: String) -> void:
 	dest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	move.add_child(dest)
 	move.add_child(Style.button("Viajar para lá", func() -> void:
+		# Viagem de verdade: pela rota do Mundo Principal (ou distância estimada), leva tempo.
 		var to := str(rids[dest.selected])
-		rec.regiao = to
-		for uid in session.items():
-			if str(session.items()[uid].get("portador_inst", "")) == iid:
-				session.items()[uid].regiao = to
-		session.state.add_chronicle({"dia": session.day(), "tipo": "viagem", "texto": "%s foi para %s" % [rec.def.get("nome", "?"), session.region(to).get("nome", to)]})
+		var r := session.start_travel(iid, to, "decisão do criador")
+		if r.ok:
+			_say("%s partiu: %.1f km, cerca de %s a pé. Passe o tempo para chegar." % [rec.def.get("nome", "?"), float(r.km), UniverseSession.duration_text(float(r.horas))], Style.OK)
+		else:
+			_say("Não partiu: %s" % r.erro, Style.WARN)
+		_inst = ""
 		_build(), 28))
 	move.add_child(Style.button("Variante na biblioteca", func() -> void:
 		var v := session.make_variant(iid, "%s (variante dia %d)" % [rec.def.get("nome", "?"), session.day()])

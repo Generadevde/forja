@@ -1,9 +1,10 @@
 {
-	"versao": "0.4.2",
+	"versao": "0.4.3",
 	"data": "2026-12-09",
 	"notas": [
-		"O Mundo Principal tem gente: aldeias, vilas e cidades em lugares planos perto da água, com casas, torres, templos e prédios, e o nome flutuando sobre a praça. Ao chegar, aparece o nome, o tipo e quantos moram lá. No mapa (M) estão todos os lugares.",
-		"As regiões do seu universo vivo agora moram em lugares do mapa (Varn numa cidade, as Ruínas numa aldeia…), com o nome da região. Quem vive lá aparece de corpo inteiro quando você chega perto e continua de onde parou; ao se afastar, tudo o que fizeram fica guardado.",
-		"Na primeira vez no mundo, você começa ao lado do lugar da primeira região."
+		"Viagens de verdade: quem vai de uma região para outra segue um caminho a pé pelo terreno do Mundo Principal (sem atravessar água) e leva horas para chegar, carregando os próprios itens. A crônica registra a partida, o motivo e a chegada.",
+		"No Universo vivo, \"Viajar para lá\" agora começa a viagem (com distância e tempo estimados) e a lista \"Em viagem\" mostra quem está na estrada, de onde, para onde e quanto falta.",
+		"Os personagens também partem sozinhos: o aprendiz que procura mestre vai atrás de quem ouviu falar que pode ensiná-lo; os curiosos às vezes saem para conhecer outros lugares.",
+		"No Mundo Principal o tempo corre enquanto você anda, e quem estiver viajando perto aparece no caminho, andando — se você se afastar, continua a viagem de onde estava."
 	]
 }

@@ -26,6 +26,9 @@ static func open(reg: ContentRegistry, p_universe_id: String, root: String = "us
 			s.state.data[k] = {}
 	# O save diz de qual universo é: a limpeza de fixtures não apaga um universo que tem save.
 	s.state.data["universo"] = p_universe_id
+	# Com Mundo Principal, as viagens seguem o terreno de verdade.
+	if WorldStore.exists(p_universe_id, root):
+		s.attach_world(WorldStore.open(p_universe_id, root))
 	return s
 
 
@@ -477,8 +480,211 @@ func advance(hours: float, seed_value: int = 0) -> Dictionary:
 	var target := now() + seconds
 	var sim := DistantSim.new(self, seed_value if seed_value != 0 else int(now()) + 17)
 	var report := sim.run(target)
+	# Viagens: decidir partir (pelos objetivos) e andar o caminho no tempo que passou.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value if seed_value != 0 else int(now()) + 31
+	report.partidas = travel_decisions(hours, rng)
+	report.chegadas = advance_travel(seconds)
 	_advance_clock(seconds)
 	return report
+
+
+# ------------------------------------------------------------------ viagens (Etapa 2)
+
+const WALK_MS := 1.35          # média a pé numa viagem longa (com paradas), em m/s
+const ABSTRACT_KM := 8.0       # sem Mundo Principal: distância estimada entre regiões
+var world: WorldStore = null   # se o universo tem Mundo Principal, as rotas são de verdade
+var _routes: RoutePlanner = null
+var _places: SettlementGenerator = null
+
+
+func attach_world(ws: WorldStore) -> void:
+	world = ws
+	_routes = RoutePlanner.new(ws.terrain)
+	_places = SettlementGenerator.new(ws.terrain)
+	WorldRegions.assign(ws, _places, regions())
+
+
+## Centro global (x, z) do lugar da região, se o universo tem mundo.
+func region_place(rid: String) -> Dictionary:
+	if world == null:
+		return {}
+	return _places.by_id(str(world.meta.get("regioes", {}).get(rid, "")))
+
+
+## Rota entre duas regiões: pelo terreno (guardada no mundo depois de calculada) ou estimada.
+func route_between(a: String, b: String) -> Array:
+	var pa := region_place(a)
+	var pb := region_place(b)
+	if pa.is_empty() or pb.is_empty():
+		return [[0.0, 0.0], [ABSTRACT_KM * 1000.0, 0.0]]
+	var key := "%s|%s" % [a, b]
+	var cache: Dictionary = world.meta.get("rotas", {})
+	if cache.has(key):
+		return cache[key]
+	var r := _routes.route(Vector2(float(pa.x), float(pa.z)), Vector2(float(pb.x), float(pb.z)))
+	if r.is_empty():
+		return []
+	cache[key] = r
+	world.meta.rotas = cache
+	world.save_meta()
+	return r
+
+
+func travel_speed(rec: Dictionary) -> float:
+	var ps := PropertySet.new()
+	ps.from_dict(rec.get("props", {}))
+	var v := ps.num("velocidade", 6.2) if ps.has("velocidade") else 6.2
+	return WALK_MS * clampf(v / 6.2, 0.6, 3.0)
+
+
+## Começa uma viagem de verdade: sai da região, segue a rota e só chega quando o tempo passar.
+## Causa registrada: quem, para onde, por quê, por onde, quanto tempo.
+func start_travel(iid: String, to_rid: String, motivo: String = "") -> Dictionary:
+	var rec: Dictionary = instances().get(iid, {})
+	if rec.is_empty() or region(to_rid).is_empty():
+		return {"ok": false, "erro": "região ou personagem inexistente"}
+	if rec.has("viagem"):
+		return {"ok": false, "erro": "já está viajando"}
+	var from := str(rec.get("regiao", ""))
+	if from == to_rid:
+		return {"ok": false, "erro": "já está lá"}
+	var rota := route_between(from, to_rid)
+	if rota.size() < 2:
+		return {"ok": false, "erro": "não há caminho a pé entre %s e %s" % [region(from).get("nome", from), region(to_rid).get("nome", to_rid)]}
+	var vel := travel_speed(rec)
+	var length := RoutePlanner.length(rota)
+	rec.viagem = {"de": from, "para": to_rid, "rota": rota, "progresso": 0.0, "comprimento": length, "velocidade": vel,
+		"inicio": now(), "motivo": motivo, "estimada": world == null or region_place(from).is_empty()}
+	rec.regiao = ""
+	for uid in items():
+		if str(items()[uid].get("portador_inst", "")) == iid:
+			items()[uid].regiao = ""
+	var hours := length / vel / 3600.0
+	var nome := str(rec.get("def", {}).get("nome", "?"))
+	var txt := "%s partiu de %s para %s (%.1f km, cerca de %s)%s" % [nome, region(from).get("nome", from), region(to_rid).get("nome", to_rid), length / 1000.0, duration_text(hours), (": " + motivo) if not motivo.is_empty() else ""]
+	state.add_chronicle({"dia": day(), "tipo": "viagem", "texto": txt, "quem": iid})
+	_life_note(rec, "viagem", txt)
+	return {"ok": true, "horas": hours, "km": length / 1000.0}
+
+
+## "40 min", "1 h 20 min", "3 h", "2 dias e 4 h".
+static func duration_text(hours: float) -> String:
+	var mins := roundi(maxf(hours, 0.0) * 60.0)
+	if mins < 60:
+		return "%d min" % maxi(mins, 1)
+	if mins < 60 * 24:
+		var h := mins / 60
+		var m := mins % 60
+		return "%d h" % h if m < 5 or h >= 6 else "%d h %d min" % [h, m]
+	var d := mins / (60 * 24)
+	var hh := (mins % (60 * 24)) / 60
+	return ("%d dia" % d if d == 1 else "%d dias" % d) + (" e %d h" % hh if hh > 0 else "")
+
+
+func travelers() -> Array:
+	var out := []
+	for iid in instances():
+		if instances()[iid].has("viagem"):
+			out.append(str(iid))
+	return out
+
+
+## Onde (x, z globais) o viajante está agora, pelo progresso na rota.
+func travel_position(iid: String) -> Vector2:
+	var v: Dictionary = instances()[iid].viagem
+	return RoutePlanner.point_at(v.rota, float(v.progresso)).pos
+
+
+## Anda as viagens pelo tempo passado; `skip` = quem está de corpo inteiro (anda pela física).
+func advance_travel(seconds: float, skip: Dictionary = {}) -> Array:
+	var arrived := []
+	for iid in travelers():
+		if skip.has(iid):
+			continue
+		var v: Dictionary = instances()[iid].viagem
+		v.progresso = float(v.progresso) + float(v.velocidade) * seconds
+		if float(v.progresso) >= float(v.comprimento):
+			arrive(iid)
+			arrived.append(iid)
+	return arrived
+
+
+func arrive(iid: String) -> void:
+	var rec: Dictionary = instances()[iid]
+	var v: Dictionary = rec.viagem
+	var to := str(v.para)
+	rec.regiao = to
+	rec.pos = [randf_range(-8.0, 8.0), 0.0, randf_range(-8.0, 8.0)]
+	for uid in items():
+		if str(items()[uid].get("portador_inst", "")) == iid:
+			items()[uid].regiao = to
+	var hours := (now() - float(v.inicio)) / 3600.0
+	var txt := "%s chegou a %s depois de %s de viagem (%.1f km)" % [rec.get("def", {}).get("nome", "?"), region(to).get("nome", to), duration_text(maxf(hours, float(v.comprimento) / float(v.velocidade) / 3600.0)), float(v.comprimento) / 1000.0]
+	state.add_chronicle({"dia": day(), "tipo": "chegada", "texto": txt, "quem": iid})
+	_life_note(rec, "chegada", txt)
+	rec.erase("viagem")
+
+
+func _life_note(rec: Dictionary, kind: String, txt: String) -> void:
+	var vida: Dictionary = rec.get("vida", {})
+	if vida.is_empty():
+		return
+	var cr: Array = vida.get("cronica", [])
+	cr.append({"t": now(), "tipo": kind, "texto": txt})
+	vida.cronica = cr
+
+
+## Partidas pelos objetivos (sem onisciência: só o que é conhecido de ouvir falar — quem é
+## famoso pela técnica — ou a vontade de conhecer). Registra o motivo.
+func travel_decisions(hours: float, rng: RandomNumberGenerator) -> Array:
+	var started := []
+	var days := hours / 24.0
+	if days <= 0.0 or regions().size() < 2:
+		return started
+	for iid in instances().keys():
+		var rec: Dictionary = instances()[iid]
+		if rec.has("viagem") or str(rec.get("estado", "ativo")) != "ativo" or str(rec.get("regiao", "")).is_empty():
+			continue
+		var goals: Array = rec.get("def", {}).get("vida", {}).get("objetivos", [])
+		var here := str(rec.regiao)
+		for g in goals:
+			var kind := str(g.get("tipo", ""))
+			if kind == "encontrar_mentor" and str(rec.get("vida", {}).get("mestre", "")).is_empty():
+				var mine := _num(rec, "tecnica")
+				var best_rid := ""
+				var best_who := ""
+				var best_t := mine + 15.0
+				var local_ok := false
+				for other in instances():
+					if other == iid or instances()[other].has("viagem"):
+						continue
+					var t := _num(instances()[other], "tecnica")
+					if t >= mine + 15.0 and str(instances()[other].get("regiao", "")) == here:
+						local_ok = true
+					if t > best_t and str(instances()[other].get("regiao", "")) != here:
+						best_t = t
+						best_rid = str(instances()[other].regiao)
+						best_who = str(instances()[other].get("def", {}).get("nome", "?"))
+				if not local_ok and not best_rid.is_empty() and rng.randf() < 1.0 - pow(0.75, days):
+					var r := start_travel(iid, best_rid, "procura um mestre — ouviu falar de %s, em %s" % [best_who, region(best_rid).get("nome", best_rid)])
+					if r.ok:
+						started.append(iid)
+						break
+			elif kind == "explorar" and rng.randf() < 1.0 - pow(0.97, days):
+				var opts := regions().filter(func(r: Dictionary) -> bool: return str(r.id) != here)
+				var dest: Dictionary = opts[rng.randi() % opts.size()]
+				var r2 := start_travel(iid, str(dest.id), "quer conhecer %s" % dest.get("nome", dest.id))
+				if r2.ok:
+					started.append(iid)
+					break
+	return started
+
+
+func _num(rec: Dictionary, key: String) -> float:
+	var ps := PropertySet.new()
+	ps.from_dict(rec.get("props", {}))
+	return ps.num(key) if ps.has(key) else 0.0
 
 
 ## Avança até um acontecimento agendado (ou no máximo "max_days"). Devolve os dias avançados.

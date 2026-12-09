@@ -14,6 +14,10 @@ static func assign(store: WorldStore, places: SettlementGenerator, regions: Arra
 	var used := {}
 	for rid in map:
 		used[str(map[rid])] = true
+	var missing := regions.filter(func(r: Dictionary) -> bool: return not map.has(str(r.get("id", ""))))
+	if missing.is_empty():
+		store.meta.regioes = map
+		return map          # já ancoradas: nada a calcular
 	var cands := places.near(center.x, center.y, 24000.0)
 	var changed := false
 	for r in regions:

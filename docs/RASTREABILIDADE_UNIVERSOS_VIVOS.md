@@ -28,8 +28,8 @@ Fatos da auditoria que valem para tudo abaixo:
 | 11 | Identidade persistente: definição × instância, um lugar só | `UniverseSession` instâncias vivas, variante, aplicar definição, realidade alternativa | C (sem posição global/viagem) | mundo | 3 | test_universo_vivo |
 | 12 | Heróis/vilões com objetivos próprios; origem AUTORAL/GERADO/POPULAÇÃO/TESTE | `NpcLife`, cânone autoral, gerador | C | — | — | test_canone, test_vida_npc |
 | 13 | IA de vida: percepção, conhecimento, objetivos, planejamento, replanejar, explicar | `NpcLife` (utilidade, percepção do que vê); sem planejamento de várias etapas nem painel de "por quê" completo | C | navegação | 3 | test_vida_npc |
-| 14 | Ações reais com cadeia causal (procurar alguém = viajar e procurar) | disputas/achados distantes são por sorteio informado (`DistantSim`), não viagem | A | navegação, mundo | 2–3 | — |
-| 15 | Navegação hierárquica e viagens autônomas | "Viajar para lá" instantâneo pelo jogador (P-094) | A | mundo | 2 | — |
+| 14 | Ações reais com cadeia causal (procurar alguém = viajar e procurar) | procurar mestre agora é viajar até a região de quem ouviu falar (motivo na crônica); disputas/achados distantes ainda por sorteio informado (`DistantSim`) | B | navegação, mundo | 2–3 | — |
+| 15 | Navegação hierárquica e viagens autônomas | **0.4.3**: `RoutePlanner` (rota a pé pelo terreno), viagem com duração/posição/motivo em `UniverseSession`, partida por objetivo (mestre, explorar), viajante de corpo inteiro na rota (`WorldMode`). Faltam estradas, transporte, paradas e encontros (P-127, P-129) | B | mundo | 2 | test_viagens |
 | 16 | Níveis de simulação A/B/C/D sem duplicar | região carregada ou lugar perto no Mundo Principal (A) ↔ dado/`DistantSim` (≈C), com histerese; sem B nem D | C | — | 3 | test_universo_vivo, test_mundo_etapa2 |
 | 17 | Relações individuais/unilaterais, memórias, conhecimento limitado, rumores | relações coletivas no estado do universo; mentor; `conhecido` do NPC | C | — | 4 | test_eventos, test_vida_npc |
 | 18 | Diálogo estruturado validado pelo motor | — | A | conhecimento | 4 | — |
