@@ -16,10 +16,10 @@ Fatos da auditoria que valem para tudo abaixo:
 |---|---|---|---|---|---|---|
 | 00 | Ler repositório, atualizar matriz pelo código | este arquivo | D | — | 0 | — |
 | 01 | Seis pilares; nada imposto a todos os universos | regras por universo (`regras`, evolução e vida opcionais) | C | — | contínuo | test_evolucao (universo sem evolução) |
-| 02 | Mundo Principal contínuo por universo, persistente | universo vivo por **regiões abstratas** (arena por região) | A | chunks, terreno | 1 | — |
-| 03 | Escala: chunk 256 m, presets 32–1024 chunks | — | A | — | 1 | — |
-| 04 | Streaming por categorias (conhecido/gerado/carregado/visível/físico/lógico), fila, histerese, orçamento | — | A | — | 1 | — |
-| 05 | Terreno procedural contínuo em camadas (continente, elevação, clima, hidrografia, biomas) | arenas por bioma (6 biomas, sem relevo) | A | — | 1 | — |
+| 02 | Mundo Principal contínuo por universo, persistente | `WorldStore` + modo "mundo" da arena (0.4.0); regiões do universo vivo ainda não mapeadas nele (P-119) | C | — | 1–3 | test_mundo_principal |
+| 03 | Escala: chunk 256 m, presets 32–1024 chunks | `WorldCoords` | D | — | 1 | test_mundo_principal |
+| 04 | Streaming por categorias, fila, histerese, orçamento | `ChunkStreamer` (física/visual/intermediária, prioridade, histerese, orçamento por quadro em `TerrainView`); geração ainda na thread principal (P-121); sem floating origin (P-117) | C | — | 1 | test_mundo_principal |
+| 05 | Terreno procedural contínuo em camadas | `TerrainGenerator` (continente, elevação, colinas, cordilheiras, vulcões, rios contínuos, clima, 10 biomas); hidrografia sem fluxo (P-120); cavernas e ilhas flutuantes ausentes | C | — | 1/5 | test_mundo_principal |
 | 06 | Forja de Mundos (pincéis, rios, cidades, desfazer) | — | A | terreno | 4–5 | — |
 | 07 | Civilizações configuráveis com objetivos e decisões | — | A | população, assentamentos | 4 | — |
 | 08 | Assentamentos hierárquicos com construções e interiores | prédios/casas decorativos no bioma cidade | A | construções | 2 | — |
@@ -46,14 +46,14 @@ Fatos da auditoria que valem para tudo abaixo:
 | 29 | Modos Jogador/Criador/Observador/Diretor/Simulação/Laboratório | Jogar, Criar, F2 espectador, Laboratório; Diretor e Simulação ausentes | C | mundo | 6 | capturas |
 | 30 | Tela inicial "o que fazer" (continuar universo, criar universo…) | menu com Continuar, Jogar, Criar, Biblioteca, Aprender | C | — | 6 | captura do menu |
 | 31 | Objetivos do jogador ligados a entidades reais | — | A | — | 6 | — |
-| 32 | Mapa universal em escalas (criador × personagem) | minimapa da arena | A | mundo | 1 (macro) / 6 | — |
+| 32 | Mapa universal em escalas (criador × personagem) | mapa macro do mundo (M) com posição; sem camadas nem mapa do personagem | C | mundo | 6 | captura |
 | 33 | Clima e dia/noite regionais com efeito lógico | ação "clima" visual dos acontecimentos | C (só visual) | mundo | 5 | — |
 | 34 | Planetas, dimensões, realidades com ancestralidade | realidade alternativa com ancestralidade (`fork`) | C | mundo | 7 | test_universo_vivo |
 | 35 | Persistência particionada, autosave, incremental, migrações | escrita atômica, backups, estado por universo (um arquivo por universo) | C (monolítico por universo; sem autosave) | — | 1–3 | test_core |
 | 36 | Direção de arte low poly com identidade | corpo por peças, arenas facetadas | C | — | gráfico 1–2 | capturas |
 | 37 | Usabilidade: simples/avançado/especialista, busca, Testar agora, fluxo curto | três modos, ajuda com busca, Testar em várias oficinas | C | — | contínuo | test_ajuda, test_tutoriais |
 | 38 | Otimização e medição no hardware alvo | `DESEMPENHO.md` (CPU de nuvem, sem render) | C (falta medir na 680M) | máquina do dono | contínuo | DESEMPENHO.md |
-| 39 | Painel de depuração do universo | FPS, trace F3, linha de estado | A (parcial F3) | mundo | 1 (chunks) / 3 | — |
+| 39 | Painel de depuração do universo | FPS, trace F3, linha de estado; F4: chunk, posição global, bioma, chunks por camada, fila, ms por chunk | C | mundo | 3 | captura |
 | 40 | Arquitetura: fontes únicas de verdade, sem sistemas paralelos | `SimWorld`/`UniverseSession`/`ItemSystem`/`CombatResolver` únicos | C | — | contínuo | test_consistencia |
 | 41 | Universo de validação "7 Esferas" sem inventar cânone | Jhon Black, Vilg Bronze e armadura autorais; Killast, Assassino Mascarado, Guerreiro Azul, Cavaleiros do Mifi, Dashkan e Askar **não existem nos dados** (nada foi fornecido sobre eles) | C | conteúdo do dono | — | test_canone |
 | 42 | Cenário de aceitação principal (Killast procura o artefato…) | — | A | 1–5 | — | — |

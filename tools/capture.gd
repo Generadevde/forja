@@ -85,6 +85,11 @@ func _process(delta: float) -> bool:
 						tid = iid
 				forja.nav = {"universo": {"id": "base:universo.exemplos", "regiao": "ruinas_kael", "controlar": tid}}
 				path = "res://scenes/arena.tscn"
+		elif _scene.begins_with("mundo"):
+			forja.call("tutorial_stop")
+			var sd := int(_scene.split(":")[1]) if _scene.contains(":") else 2026
+			forja.nav = {"mundo": {"universo": "teste:captura_mundo_%d" % sd, "jogador": "base:entidade.jhon_black", "seed": sd, "tamanho": "epico"}, "captura": true}
+			path = "res://scenes/arena.tscn"
 		elif _scene.begins_with("gerador"):
 			forja.call("tutorial_stop")
 			forja.nav = {}
@@ -226,6 +231,23 @@ func _process(delta: float) -> bool:
 				if str(x.campos.origem_poder) == "artefato":
 					pick = x
 			current_scene.call("_test", pick)
+	if _scene.begins_with("mundo") and _t > 0.4 and current_scene != null and current_scene.get("world_mode") != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		var wm: WorldMode = current_scene.get("world_mode")
+		wm.toggle_debug()
+		if OS.get_environment("FORJA_MAPA") == "1":
+			wm.toggle_map(current_scene.get("controlled"))
+		var rig: CameraRig = current_scene.get("rig")
+		if OS.get_environment("FORJA_ALTO") == "1":
+			rig.distance = 60.0
+	if _scene.begins_with("mundo") and OS.get_environment("FORJA_TELE") == "1" and _t > 1.2 and current_scene != null and not current_scene.has_meta("tele"):
+		current_scene.set_meta("tele", true)
+		var ce: EntityState = current_scene.get("controlled")
+		var wd: SimWorld = current_scene.get("world")
+		ce.position += Vector3(900, 0, 300)
+		ce.position.y = wd.ground_at(ce.position.x, ce.position.z) + 1.0
+		if ce.body != null:
+			(ce.body as Node3D).global_position = ce.position
 	if _scene == "universo_novo" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		root.get_node("Forja").call("tutorial_stop")

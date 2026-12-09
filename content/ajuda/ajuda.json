@@ -916,6 +916,10 @@
 		"gerador_personagens": {
 			"titulo": "Gerador de personagens",
 			"texto": "Antes do poder vem a pessoa: contexto (universo, era, lugar, cultura, espécie), desejo, conflito, valores, personalidade, limitação, passado e origem do poder. Perfis (sobrevivente, aprendiz, guardião, renegado, entidade antiga, pessoa comum) são sementes, não classes. ⟳ refaz um campo (e o que depende dele); 🔒 trava; escrever o nome trava. Problemas (ex.: 18 anos com 200 de experiência) aparecem em amarelo e \"Corrigir\" resolve. Tipos: protagonistas, antagonistas, pessoas comuns, família, equipe, herói e seu antagonista, população de vila, grupos rivais — com vínculos nos dois sentidos. \"Testar no Laboratório\" usa uma cópia. Só \"Aprovar\" grava (origem GERADO ou POPULAÇÃO) e põe no universo, no lugar escolhido; o resto não muda nada. A biografia é PASSADO PROPOSTO; os feitos de verdade só aparecem depois, na crônica. As peças vêm de content/procgen/biografias.json (edite ou amplie em user://forja/procgen)."
+		},
+		"mundo_principal": {
+			"titulo": "Mundo Principal",
+			"texto": "O mundo contínuo do universo: terreno gerado pela seed em chunks de 256 m (continentes, rios, cordilheiras, vulcões, 10 biomas). Só o que está perto é montado: núcleo físico 3×3 (colisão), anel visual 5×5 e anel intermediário 9×9 mais simples; o resto é só dado. M abre o mapa do mundo inteiro, F4 o painel de chunks, F5 salva a sua posição (Esc também tem \"Salvar posição e voltar\"). O mundo não muda quando você sai; alterações do terreno ficam gravadas só nos chunks tocados. Ainda não há cidades, natação nem NPCs viajando por ele — vêm nas próximas etapas."
 		}
 	},
 	"essenciais_grafo": [

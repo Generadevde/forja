@@ -308,7 +308,7 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			var dest: Vector3 = hit.pos if hit.entidade == null else (hit.pos as Vector3)
 			dest = from.lerp(dest, maxf(0.0, 1.0 - 0.8 / maxf(from.distance_to(dest), 0.8)))
 			w.bus.fx.emit("teleporte", me.center(), 1.0, ctx.power.color(), {"dono": me.uid})
-			me.position = Vector3(dest.x, maxf(w.ground_y, dest.y - me.height * 0.55), dest.z)
+			me.position = Vector3(dest.x, maxf(w.ground_at(dest.x, dest.z), dest.y - me.height * 0.55), dest.z)
 			me.velocity = Vector3.ZERO
 			if me.body != null and is_instance_valid(me.body):
 				(me.body as Node3D).global_position = me.position
@@ -512,7 +512,9 @@ func _op_invocar(ins: Dictionary, ctx: PowerContext) -> void:
 	var center := _vec(_a(ins, "posicao", ctx), me.socket("frente"))
 	for i in maxi(0, want):
 		var a := TAU * i / maxf(1.0, want) + w.clock.time
-		var pos := Vector3(center.x + cos(a) * 1.4 * float(i > 0), w.ground_y, center.z + sin(a) * 1.4 * float(i > 0))
+		var px := center.x + cos(a) * 1.4 * float(i > 0)
+		var pz := center.z + sin(a) * 1.4 * float(i > 0)
+		var pos := Vector3(px, w.ground_at(px, pz), pz)
 		var s := w.spawn(d, pos, me.team, "ia")
 		if s == null:
 			continue

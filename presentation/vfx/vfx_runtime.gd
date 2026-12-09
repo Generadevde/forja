@@ -218,7 +218,7 @@ func _on_fx(kind: String, pos: Vector3, scale_v: float, color: Color, extra: Dic
 			_flash(pos, color, 5.0, 0.3)
 			_debris(pos, R)
 			if extra.get("chao", false):
-				_crater(Vector3(pos.x, world.ground_y if world else 0.0, pos.z), R * 0.5, color)
+				_crater(Vector3(pos.x, world.ground_at(pos.x, pos.z) if world else 0.0, pos.z), R * 0.5, color)
 			_shake(clampf(0.25 + R * 0.08, 0.25, 1.0))
 		"golpe":
 			_burst(pos, color, 16, 4.0 + scale_v, 0.25)

@@ -30,6 +30,8 @@ var _inv_panel: InventoryPanel
 var enc_nav_cache: Dictionary = {}      # nav do laboratório (item em teste, para onde voltar)
 var session: UniverseSession            # universo vivo (nav "universo"): a região carregada
 var _universe_nav: Dictionary = {}
+var world_mode: WorldMode = null        # Mundo Principal (terreno contínuo, chunks)
+var _world_store: WorldStore = null
 var _result_panel: Control
 var _prev_rmb := false
 var _prev_app := [false, false, false, false, false]
@@ -48,6 +50,10 @@ func _ready() -> void:
 	if enc.is_empty() and nav.has("universo"):
 		_universe_nav = nav.universo
 		enc = _universe_encounter(_universe_nav)
+	if enc.is_empty() and nav.get("mundo") is Dictionary:
+		var mn: Dictionary = nav.mundo
+		_world_store = WorldStore.open(str(mn.get("universo", "base:universo.exemplos")), "user://forja/universos", int(mn.get("seed", 0)), str(mn.get("tamanho", "epico")))
+		enc = WorldMode.encounter(_world_store, mn, Forja.registry)
 	if enc.is_empty() and nav.has("evento"):
 		var ev: Variant = nav.evento
 		var def: Dictionary = ev if typeof(ev) == TYPE_DICTIONARY else Forja.registry.get_def(str(ev))
@@ -56,6 +62,8 @@ func _ready() -> void:
 		enc = _lab_encounter(nav)
 	# No universo vivo valem as regras DELE (um universo seu pode ter regras próprias).
 	var rules_id := str(_universe_nav.get("id", "")) if not _universe_nav.is_empty() else str(Forja.settings.get("universo_ativo", "base:universo.exemplos"))
+	if _world_store != null:
+		rules_id = str(enc.mundo.universo)
 	world = SimWorld.new(Forja.registry, rules_id)
 	if world.universe.is_empty():
 		world = SimWorld.new(Forja.registry)
@@ -63,7 +71,13 @@ func _ready() -> void:
 	world.entity_added.connect(_on_entity_added)
 	world.entity_removed.connect(_on_entity_removed)
 	world.entity_changed.connect(_on_entity_changed)
-	var built := ArenaBuilder.build(self, enc.get("arena", {}))
+	var built: Dictionary
+	if _world_store != null:
+		var o: Array = enc.mundo.origem
+		world.set_terrain(_world_store.terrain, Vector2(float(o[0]), float(o[1])))
+		built = ArenaBuilder.environment(self, enc.get("arena", {}), true)
+	else:
+		built = ArenaBuilder.build(self, enc.get("arena", {}))
 	_env = built.get("ambiente")
 	wfx = WorldEffectsView.new()
 	add_child(wfx)
@@ -80,9 +94,16 @@ func _ready() -> void:
 	vfx.shake_cb = rig.add_shake
 	runner = EncounterRunner.new()
 	var watch := bool(nav.get("assistir", false))
+	if _world_store != null:
+		# O terreno do núcleo físico existe antes do primeiro corpo cair nele.
+		world_mode = WorldMode.new()
+		add_child(world_mode)
 	runner.setup(world, enc, "nenhum" if capture_mode else ("ia" if watch else "jogador"))
 	_ui_layer = CanvasLayer.new()
 	add_child(_ui_layer)
+	if world_mode != null:
+		world.arena_radius = 1.0e9
+		world_mode.setup(_world_store, world, enc, _ui_layer)
 	hud = ForjaHUD.new()
 	hud.theme = Style.theme()
 	_ui_layer.add_child(hud)
@@ -338,6 +359,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_spectator()
 	elif event.is_action_pressed("salvar_rapido"):
 		_quick_save()
+	elif world_mode != null and event.is_action_pressed("mapa"):
+		world_mode.toggle_map(controlled)
+	elif world_mode != null and event.is_action_pressed("depuracao_mundo"):
+		world_mode.toggle_debug()
 	elif event.is_action_pressed("carregar_rapido"):
 		_quick_load()
 	elif event.is_action_pressed("reiniciar"):
@@ -445,6 +470,8 @@ func _physics_process(delta: float) -> void:
 	var dt := world.clock.step(delta)
 	world.step(dt)
 	runner.tick(dt)
+	if world_mode != null:
+		world_mode.tick(controlled)
 	if runner.status != "em_andamento" and not _result_shown and not capture_mode:
 		_show_result()
 	hud.lock_target = rig.lock_target
@@ -534,6 +561,10 @@ func _toggle_spectator() -> void:
 
 
 func _quick_save() -> void:
+	if world_mode != null:
+		var e2 := world_mode.save_position(controlled)
+		hud.toast("Posição salva no Mundo Principal" if e2 == OK else "Falha ao salvar a posição: %s" % error_string(e2), Style.OK if e2 == OK else Style.WARN, 1.8)
+		return
 	var snap := world.to_snapshot()
 	snap.encontro_titulo = enc.get("titulo", "")
 	var err := AtomicFile.write_json(QUICK_PATH, {"encontro": enc, "snapshot": snap, "controlado": controlled.uid if controlled else 0})
@@ -615,8 +646,14 @@ func _make_pause() -> Control:
 	if int(enc.get("seed", 0)) != 0:
 		v.add_child(Style.label("Seed %d" % int(enc.seed), 12, Style.TEXT_DIM))
 	v.add_child(Style.accent_button("Continuar", _toggle_pause))
-	v.add_child(Style.button("Reiniciar (mesma seed)", func(): Forja.goto(ARENA_SCENE, _nav_for_restart())))
-	v.add_child(Style.button("Salvar este instante (F5)", _quick_save))
+	if world_mode != null:
+		v.add_child(Style.button("Salvar posição (F5)", _quick_save))
+		v.add_child(Style.button("Salvar posição e voltar ao menu", func():
+			world_mode.save_position(controlled)
+			Forja.goto(MENU_SCENE)))
+	else:
+		v.add_child(Style.button("Reiniciar (mesma seed)", func(): Forja.goto(ARENA_SCENE, _nav_for_restart())))
+		v.add_child(Style.button("Salvar este instante (F5)", _quick_save))
 	var cb := CheckBox.new()
 	cb.text = "Reduzir flashes"
 	cb.button_pressed = vfx.reduce_flashes

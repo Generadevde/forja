@@ -4,9 +4,9 @@ extends RefCounted
 ## obstáculos com colisão idêntica à simulação e decoração em MultiMesh.
 
 
-static func build(parent: Node3D, arena: Dictionary) -> Dictionary:
+## Céu, névoa, pós e sol. Também usado pelo Mundo Principal (sem chão de arena).
+static func environment(parent: Node3D, arena: Dictionary, open_world: bool = false) -> Dictionary:
 	var cores: Dictionary = arena.get("cores", {})
-	var R := float(arena.get("raio", 30.0))
 	# --- ambiente
 	var env := Environment.new()
 	var sky := Sky.new()
@@ -48,6 +48,22 @@ static func build(parent: Node3D, arena: Dictionary) -> Dictionary:
 	sun.directional_shadow_max_distance = 70.0
 	sun.shadow_blur = 1.5
 	parent.add_child(sun)
+	if open_world:
+		# Mundo aberto: névoa que deixa ver montanhas a quilômetros; sombras até mais longe.
+		env.fog_density = 0.00045
+		env.fog_sky_affect = 0.15
+		env.fog_aerial_perspective = 0.35
+		env.ambient_light_energy = 0.38
+		sun.directional_shadow_max_distance = 160.0
+	return {"ambiente": env, "sol": sun}
+
+
+static func build(parent: Node3D, arena: Dictionary) -> Dictionary:
+	var cores: Dictionary = arena.get("cores", {})
+	var R := float(arena.get("raio", 30.0))
+	var envd := environment(parent, arena)
+	var env: Environment = envd.ambiente
+	var sun: DirectionalLight3D = envd.sol
 	# --- chão facetado (triângulos com variação de cor)
 	parent.add_child(_ground(R + 7.0, cores, int(arena.get("seed", 1))))
 	if str(arena.get("piso", "lajotas")) == "lajotas":

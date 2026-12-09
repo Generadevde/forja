@@ -29,3 +29,8 @@ Medido em 07/12/2026, FORJA 0.3.1, **sem renderização** (só a simulação, `g
 ## Ainda caro (anotado em PROBLEMAS.md)
 - Avançar o tempo tem um custo fixo de montar e salvar cada região (~10 ms por instância).
 - 50 combatentes ativos ficam perto de 16 ms em p99 nesta CPU; a IA de combate ainda faz buscas O(n²) por alvo.
+
+## Mundo Principal (0.4.0) — medido aqui, CPU de nuvem, sem render
+- Alturas de um chunk na grade física (33×33): ≈ 3 ms (`test_mundo_principal::test_desempenho_de_chunk`).
+- Montagem de chunk com malha, cores e árvores: ≈ 0,6–0,7 ms por chunk no painel F4 das capturas (llvmpipe, sem medir a GPU).
+- FPS das capturas (1–7) é de renderização por software (llvmpipe) e NÃO vale para a Radeon 680M.

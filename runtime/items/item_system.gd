@@ -237,7 +237,7 @@ func drop(actor: EntityState, it: ItemInstance, pos: Variant = null) -> String:
 	var p: Vector3 = pos if pos is Vector3 else actor.position + Vector3(actor.facing.x, 0, actor.facing.z).normalized() * (actor.radius + 0.7)
 	var from := it.estado
 	_release(it)
-	_spawn_body(it, Vector3(p.x, maxf(w.ground_y, p.y), p.z), Vector3.ZERO)
+	_spawn_body(it, Vector3(p.x, maxf(w.ground_at(p.x, p.z), p.y), p.z), Vector3.ZERO)
 	it.estado = "mundo"
 	it.log_event(w.clock.time, "solto", actor.nome)
 	w.bus.record("item", actor.nome, "%s soltou %s" % [actor.nome, it.nome()], {"item": it.uid})

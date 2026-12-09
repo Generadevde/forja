@@ -99,12 +99,13 @@ func step(e: EntityState, dt: float, w: SimWorld) -> void:
 		e.position = b.global_position
 		e.velocity = b.velocity
 		e.on_ground = b.is_on_floor()
-		if e.position.y < -30.0:
+		if e.position.y < w.ground_at(e.position.x, e.position.z) - 30.0:
 			_respawn_fall(e, w)
 	else:
 		e.position += e.velocity * dt
-		if e.position.y <= w.ground_y:
-			e.position.y = w.ground_y
+		var gy := w.ground_at(e.position.x, e.position.z)
+		if e.position.y <= gy:
+			e.position.y = gy
 			if e.velocity.y < 0.0:
 				e.velocity.y = 0.0
 			e.on_ground = true
@@ -121,6 +122,13 @@ func step(e: EntityState, dt: float, w: SimWorld) -> void:
 
 
 func _respawn_fall(e: EntityState, _w: SimWorld) -> void:
+	if _w.terrain != null:
+		# No mundo aberto, volta para cima do chão onde caiu (não para o centro de uma arena).
+		e.position = Vector3(e.position.x, _w.ground_at(e.position.x, e.position.z) + 2.0, e.position.z)
+		e.velocity = Vector3.ZERO
+		if e.body != null and is_instance_valid(e.body):
+			(e.body as Node3D).global_position = e.position
+		return
 	e.position = Vector3(0, 2, 0)
 	e.velocity = Vector3.ZERO
 	if e.body != null:

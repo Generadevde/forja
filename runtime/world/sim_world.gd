@@ -33,6 +33,10 @@ var masses: Array[EnergyMass] = []
 var statics: Array[Dictionary] = []     # {tipo:"caixa", aabb} | {tipo:"cilindro", base, raio, altura}
 var arena_radius := 38.0
 var ground_y := 0.0
+## Mundo Principal: com terreno, o chão vem dele (em metros locais relativos a `origin`, a posição
+## global do zero local). Sem terreno (arenas, testes), o chão é plano em ground_y.
+var terrain: TerrainGenerator = null
+var origin := Vector2.ZERO
 var max_active_masses := 120
 var trace_powers := false
 var _uid := 0
@@ -93,6 +97,44 @@ func hostile(a: int, b: int) -> bool:
 	if a == b or a < 0 or b < 0:
 		return false
 	return str(team_rel.get("%d|%d" % [mini(a, b), maxi(a, b)], "hostil")) == "hostil"
+
+
+## Chão sob (x, z) locais: o mesmo para corpos, projéteis, itens, invocações e efeitos.
+func ground_at(x: float, z: float) -> float:
+	if terrain == null:
+		return ground_y
+	return terrain.surface_at(origin.x + x, origin.y + z)
+
+
+func set_terrain(t: TerrainGenerator, origin_global: Vector2) -> void:
+	terrain = t
+	origin = origin_global
+	arena_radius = 1.0e9          # sem borda de arena: o limite é o do mundo
+
+
+func to_global(p: Vector3) -> Vector3:
+	return Vector3(p.x + origin.x, p.y, p.z + origin.y)
+
+
+func to_local(g: Vector3) -> Vector3:
+	return Vector3(g.x - origin.x, g.y, g.z - origin.y)
+
+
+## Segmento contra o chão (plano ou terreno): fração do segmento no contato, ou -1.
+func ground_hit(p0: Vector3, p1: Vector3, r: float) -> float:
+	if terrain == null:
+		return Sweep.vs_ground(p0, p1, r, ground_y)
+	var a := p0.y - r - ground_at(p0.x, p0.z)
+	var b := p1.y - r - ground_at(p1.x, p1.z)
+	if a < 0.0:
+		return 0.0
+	if b >= 0.0:
+		# Segmento longo passando por cima de um morro: confere o meio também.
+		var pm := (p0 + p1) * 0.5
+		if (p1 - p0).length() > 6.0 and pm.y - r < ground_at(pm.x, pm.z):
+			return 0.5
+		return -1.0
+	return a / (a - b)
 
 
 func next_uid() -> int:
@@ -546,7 +588,7 @@ func anchor_mass(m: EnergyMass, pos: Vector3, duration: float, verb: String) -> 
 	m.orient = f
 	if m.shape_attr("bloqueia", false):
 		var hh := wall_half(m)
-		pos.y = ground_y + hh.y
+		pos.y = ground_at(pos.x, pos.z) + hh.y
 	m.position = pos
 	bus.fx.emit("ancorar", m.position, m.radius(), m.color, {"massa": m.uid})
 
@@ -614,7 +656,7 @@ func detonate_mass(m: EnergyMass, potencia: float, empurrao: float, raio_base: f
 			if o.amount <= 1.0:
 				bus.fx.emit("dissipar", o.position, o.radius(), o.color, {"massa": o.uid})
 				remove_mass(o, "anulada")
-	bus.fx.emit("explosao", pos, R, m.color, {"massa": m.uid, "energia": m.amount, "chao": pos.y - ground_y < R * 0.6})
+	bus.fx.emit("explosao", pos, R, m.color, {"massa": m.uid, "energia": m.amount, "chao": pos.y - ground_at(pos.x, pos.z) < R * 0.6})
 	clock.hitstop(clampf(0.04 + m.amount / 3000.0, 0.04, 0.12))
 	bus.record("poder", m.owner.nome, "%s detonou %s de energia (%d atingidos)" % [m.owner.nome, PropertySet.fmt(m.amount), hits], {})
 	remove_mass(m, "detonada")
@@ -692,7 +734,7 @@ func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
 	# Contato mais cedo ao longo do segmento (CCD analítico).
 	var best_t := 2.0
 	var best: Dictionary = {}
-	var tg := Sweep.vs_ground(p0, p1, r, ground_y)
+	var tg := ground_hit(p0, p1, r)
 	if tg >= 0.0 and tg < best_t:
 		best_t = tg
 		best = {"tipo": "cenario"}
@@ -799,7 +841,7 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, ignore: EntityState) 
 	var to := from + dir.normalized() * max_dist
 	var best_t := 2.0
 	var hit_e: EntityState = null
-	var tg := Sweep.vs_ground(from, to, 0.0, ground_y)
+	var tg := ground_hit(from, to, 0.0)
 	if tg >= 0.0:
 		best_t = tg
 	for s in statics:

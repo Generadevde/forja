@@ -12,7 +12,7 @@ const LABELS := {
 	"trace": "Trace do poder", "salvar_rapido": "Salvar instante", "carregar_rapido": "Carregar instante",
 	"reiniciar": "Reiniciar", "modo_espectador": "Espectador", "proximo_poder": "Próximo poder", "evento_surpresa": "Acontecimento surpresa",
 	"pegar": "Pegar item", "soltar": "Soltar item", "arremessar_item": "Arremessar item", "usar_item": "Usar/consumir item",
-	"inventario": "Inventário", "cronica": "Crônica dos personagens",
+	"inventario": "Inventário", "cronica": "Crônica dos personagens", "mapa": "Mapa do mundo", "depuracao_mundo": "Painel de chunks (mundo)",
 }
 
 

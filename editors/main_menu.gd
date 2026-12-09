@@ -528,7 +528,7 @@ const MODES := [
 	["laboratorio", "Laboratório", "Arena de teste e demonstração, sem objetivo: seus personagens e todos os exemplos da FORJA. Nada aqui entra no seu universo.", ""],
 	["acontecimentos", "Acontecimentos", "Eventos da biblioteca ou gerados: viva, assista ou troque de personagem. As consequências ficam na cronologia.", ""],
 	["vivo", "Universo vivo", "O universo principal com regiões e personagens que vivem por conta própria: entre controlando alguém, passe anos, reencontre quem você deixou.", ""],
-	["mundo", "Mundo aberto", "Mundos, cidades e masmorras gerados.", "Fase 4"],
+	["mundo", "Mundo Principal", "O mundo contínuo do seu universo: terreno por seed em chunks de 256 m, rios, montanhas e biomas; ande, voe ou corra entre chunks e salve a posição. Cidades, construções e viagens de NPCs vêm nas próximas etapas.", ""],
 	["campanha", "Campanha procedural", "Conflitos e capítulos encadeados.", "Fase 6"],
 	["universo", "Universo aleatório", "Leis, povos e história gerados do zero.", "Fase 6"],
 ]
@@ -576,6 +576,9 @@ func _build_play() -> void:
 		return
 	if _mode == "vivo":
 		right_box.add_child(Style.accent_button("ABRIR O UNIVERSO VIVO", func(): Forja.goto("res://scenes/universo.tscn", {})))
+		return
+	if _mode == "mundo":
+		_build_world_entry(heroes)
 		return
 	_row("Seu personagem", heroes)
 	if _mode == "laboratorio":
@@ -643,6 +646,44 @@ func _build_play() -> void:
 	_preview_box = VBoxContainer.new()
 	right_box.add_child(_preview_box)
 	_refresh_preview()
+
+
+## Mundo Principal do universo principal: criar (tamanho e seed) ou entrar onde parou.
+func _build_world_entry(heroes: OptionButton) -> void:
+	var uid := str(Forja.settings.get("universo_principal", "base:universo.exemplos"))
+	if Forja.registry.get_def(uid).is_empty():
+		uid = "base:universo.exemplos"
+	_row("Seu personagem", heroes)
+	var uname := str(Forja.registry.get_def(uid).get("nome", uid))
+	var exists := WorldStore.exists(uid)
+	var preset := OptionButton.new()
+	var pks: Array = WorldCoords.PRESETS.keys()
+	for k in pks:
+		preset.add_item(str(WorldCoords.PRESET_ROTULO[k]))
+		if str(k) == "epico":
+			preset.select(preset.item_count - 1)
+	var seed_le := LineEdit.new()
+	seed_le.placeholder_text = "seed (vazio = do universo)"
+	if exists:
+		var st := WorldStore.open(uid)
+		var info := Style.label("Universo: %s  •  mundo %s, seed %d  •  %d chunk(s) alterado(s)" % [uname, WorldCoords.PRESET_ROTULO.get(str(st.meta.tamanho), ""), int(st.meta.seed), (st.meta.get("chunks_alterados", []) as Array).size()], 13, Style.TEXT_DIM)
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		right_box.add_child(info)
+	else:
+		right_box.add_child(Style.label("Universo: %s — o Mundo Principal ainda não existe. Escolha o tamanho (espaço disponível; nada é gerado antes de ser visto)." % uname, 13, Style.TEXT_DIM))
+		_row("Tamanho", preset)
+		_row("Seed", seed_le)
+	right_box.add_child(Style.accent_button("ENTRAR NO MUNDO PRINCIPAL" if exists else "CRIAR E ENTRAR", func():
+		var hid: String = _opts.heroi_id if not str(_opts.heroi_id).is_empty() else "base:entidade.jhon_black"
+		var mn := {"universo": uid, "jogador": hid}
+		if not exists:
+			mn.tamanho = str(pks[preset.selected])
+			mn.seed = int(seed_le.text) if seed_le.text.strip_edges().is_valid_int() else 0
+			WorldStore.open(uid, "user://forja/universos", int(mn.seed), str(mn.tamanho)).save_meta()
+		Forja.goto(ARENA, {"mundo": mn})))
+	var keys := Style.label("No mundo: M mapa • F4 painel de chunks • F5 salvar posição • Esc pausa (salvar e voltar).", 12, Style.TEXT_DIM)
+	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_box.add_child(keys)
 
 
 ## Acontecimentos: lista da biblioteca, "Surpreenda-me" e a cronologia do universo.

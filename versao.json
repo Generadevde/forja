@@ -1,11 +1,10 @@
 {
-	"versao": "0.3.4",
+	"versao": "0.4.0",
 	"data": "2026-12-09",
 	"notas": [
-		"Gerador de personagens (Criar, ou Universo vivo → Gerar personagens…): cada ficha tem passado, desejo, conflito, valores, limitação e um poder que combina com a origem (dom, acidente, treino, artefato…). Perfis são sementes; nem todo mundo tem poder ou tragédia.",
-		"⟳ refaz só um campo (e o que depende dele), 🔒 trava. Problemas como \"18 anos com 200 de experiência\" aparecem e \"Corrigir\" resolve. \"Testar\" leva a ficha ao Laboratório sem gravar nada.",
-		"Gere família, equipe, herói com o seu antagonista, população de uma vila ou dois grupos rivais — com vínculos nos dois sentidos.",
-		"Só \"Aprovar\" grava e põe no universo, no lugar que você escolher, controlável ou só vivendo sozinho. A biografia fica marcada como passado proposto; feitos de verdade só pela crônica.",
-		"Correção: itens iniciais (como a armadura do Vilg) não se perdem mais ao pôr alguém no universo, e o poder de um item carregado vale desde o começo."
+		"Mundo Principal (Jogar → Mundo Principal): o mundo contínuo do seu universo, gerado pela seed — continentes, rios, montanhas, vulcões, florestas, desertos, neve. Tamanhos de 8 km a 262 km de lado; só o que está perto é montado.",
+		"Ande, corra e use os poderes no terreno de verdade: o chão dos golpes, projéteis e itens é o mesmo que se vê.",
+		"M abre o mapa do mundo inteiro, F4 mostra os chunks carregados, F5 salva a posição; ao voltar, você continua de onde parou.",
+		"Ainda não tem cidades, natação nem NPCs viajando pelo mundo: são as próximas etapas."
 	]
 }
