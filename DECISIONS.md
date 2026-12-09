@@ -81,3 +81,8 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 77. **Tutorial conferido por dados reais**: criação salva pelo usuário (exemplos base não contam) ou marca de algo que aconteceu numa partida; nunca "clicou no botão". Painel do tutorial vive no autoload e atravessa as telas.
 78. **Objeto em repouso não integra física** até algo mexer nele (força, arremesso, dano com empurrão); campos de força continuam valendo.
 79. **Granularidade da simulação distante por importância e horizonte** (dia, semana, mês), sempre pelos mesmos sistemas.
+80. **Origem ≠ situação na história.** `origem` diz quem fez (autoral, gerado, população, teste, exemplo); `canon` continua dizendo a situação (cânone, hipótese, alternativo). "Exemplo" só existe no que vem com a FORJA: gravar como exemplo vira autoral. Uma marcação antiga "canon: teste" NÃO vira fixture — era o padrão da Forja de Personagem, e tratar como teste poderia apagar criação do dono.
+81. **Exemplos escondidos por padrão, não apagados.** Vêm com o programa (o ⟳ os traria de volta); o Laboratório é a demonstração e mostra tudo. Nos editores aparecem depois dos seus, como modelos (abrem como cópia).
+82. **Universo vazio copia as regras, não os lugares nem as pessoas.** Sem propriedades padrão e estados a simulação não funciona igual; lugares e personagens são do dono.
+83. **Remover fixtures pergunta aos dados, não ao nome.** Só TESTE do usuário; fica o que uma criação não-teste usa, o que um save usa (varredura de ids nos JSON dos saves) e o que essas usam (fecho). Vai para a lixeira, com o motivo de quem ficou.
+84. **Tirar exemplos de um universo nunca leva o que é seu.** Item seu com um exemplo cai no chão onde ele estava; item de exemplo com alguém seu continua com ele (agora é dele).

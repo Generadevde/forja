@@ -202,6 +202,26 @@
 					}
 				}
 			]
+		},
+		{
+			"id": "universo_seu",
+			"titulo": "Universo só seu (sem exemplos)",
+			"passos": [
+				{
+					"texto": "Jogar → Universo vivo → \"+ Novo universo vazio\". Dê um nome e o primeiro lugar. Ele começa sem ninguém: nenhum herói de exemplo entra sozinho.",
+					"abrir": "res://scenes/universo.tscn",
+					"verifica": {
+						"tipo": "universo_seu"
+					}
+				},
+				{
+					"texto": "Ponha um personagem SEU (feito na Forja de Personagem, ou o Jhon Black) com \"+ personagem\" e salve. Os exemplos da FORJA ficam escondidos; ligue \"Mostrar exemplos\" na Biblioteca só se quiser usá-los.",
+					"verifica": {
+						"tipo": "marca",
+						"marca": "seu_no_universo"
+					}
+				}
+			]
 		}
 	]
 }

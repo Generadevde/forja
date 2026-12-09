@@ -3,8 +3,8 @@ extends ForjaTest
 
 func test_dados_dos_tutoriais() -> void:
 	var all := TutorialChecks.all()
-	eq(all.size(), 12, "os 12 tutoriais da seção 37")
-	var kinds := ["marca", "item_salvo", "entidade_salva", "transformacao_salva"]
+	eq(all.size(), 13, "os 12 tutoriais da seção 37 + universo só seu (anexo 04.1)")
+	var kinds := ["marca", "item_salvo", "entidade_salva", "transformacao_salva", "universo_seu"]
 	for t in all:
 		check(not (t.get("passos", []) as Array).is_empty(), "%s tem passos" % t.id)
 		for st in t.passos:

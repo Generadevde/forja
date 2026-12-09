@@ -1,9 +1,11 @@
 {
-	"versao": "0.3.2",
-	"data": "2026-12-07",
+	"versao": "0.3.3",
+	"data": "2026-12-09",
 	"notas": [
-		"Relato de teste (anexo, seção 09): a Lança sem resultado foi reproduzida — tocar a tecla rapidinho lançava uma lança de 7 de energia, quase invisível (8 de dano). Agora um toque vale como carga mínima (0,3 s): lança visível, 35 de dano.",
-		"Quando algo segura o personagem, a HUD diz o quê e como sair (\"Segurando Condensar — solte o botão para terminar • X cancela\", congelado por 2,1 s, agarrado…).",
-		"\"Poder que prende\" não se repetiu na simulação em 32 combinações (8 verbos × soltar, cancelar, levar dano, esquivar); próximo passo é reproduzir no seu computador com a nova linha de estado."
+		"Cânone autoral (anexo 04.1): cada personagem, poder, item e universo mostra a origem — AUTORAL (seu), GERADO, POPULAÇÃO, TESTE ou EXEMPLO. Jhon Black e Vilg Bronze aparecem como seus.",
+		"Os exemplos da FORJA ficam escondidos das listas, dos seletores e de \"Minhas criações\" (Biblioteca → Mostrar exemplos para ver). O Laboratório continua com todos.",
+		"Universo vivo → \"+ Novo universo vazio\": um universo seu, sem nenhum herói de exemplo, com o primeiro lugar que você escolher. Dá para criar lugares novos e tirar os exemplos de um universo sem tocar no que é seu.",
+		"Biblioteca → \"Remover testes\" leva para a lixeira só o que você marcou como TESTE; fica o que uma criação sua ou um universo salvo usa. Excluir o que é seu agora pede confirmação.",
+		"Forja de Personagem: personagem novo nasce \"Autoral\" e \"Cânone\" (antes vinha marcado como \"Teste\")."
 	]
 }

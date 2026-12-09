@@ -127,6 +127,25 @@ static func accent_button(text: String, cb: Callable, min_h: int = 44) -> Button
 	return b
 
 
+## Pergunta antes de algo que tira coisa do usuário (anexo 04.1: nada some sem confirmação).
+## Devolve o diálogo (os testes apertam "confirmed" direto).
+static func confirm(parent: Node, text: String, ok_text: String, cb: Callable) -> ConfirmationDialog:
+	var d := ConfirmationDialog.new()
+	d.title = "Confirmar"
+	d.dialog_text = text
+	d.dialog_autowrap = true
+	d.ok_button_text = ok_text
+	d.cancel_button_text = "Cancelar"
+	d.min_size = Vector2i(520, 0)
+	d.confirmed.connect(func() -> void:
+		cb.call()
+		d.queue_free())
+	d.canceled.connect(func() -> void: d.queue_free())
+	parent.add_child(d)
+	d.popup_centered(Vector2i(540, 200))
+	return d
+
+
 static func panel(pad: int = 14) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", box(PANEL, LINE, 1, 12, pad))

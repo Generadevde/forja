@@ -41,6 +41,11 @@ static func done(check: Dictionary, reg: ContentRegistry, marks: Dictionary) -> 
 			for d in reg.list("entidade"):
 				if not reg.is_base(str(d.id)) and _entity_has(d, check.get("com", [])):
 					return true
+		"universo_seu":
+			# Um universo feito por você (o de exemplos não conta).
+			for d in reg.list("universo"):
+				if not reg.is_base(str(d.id)):
+					return true
 		"transformacao_salva":
 			for d in reg.list("item"):
 				if not reg.is_base(str(d.id)):

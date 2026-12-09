@@ -66,7 +66,7 @@ func _ready() -> void:
 	scroll.add_child(content)
 	split.add_child(scroll)
 	for u in Forja.registry.list("universo"):
-		picker.add_item("%s%s" % [u.nome, "  (exemplo)" if Forja.registry.is_base(u.id) else ""])
+		picker.add_item(Forja.registry.label_with_origin(u))
 		picker.set_item_metadata(picker.item_count - 1, u.id)
 		_ids.append(str(u.id))
 	_load(str(Forja.settings.get("universo_ativo", "base:universo.exemplos")))

@@ -907,7 +907,11 @@
 		},
 		"universo_vivo": {
 			"titulo": "Universo vivo",
-			"texto": "A biblioteca guarda modelos; o universo guarda quem existe de verdade (instâncias vivas), cada um com a sua cópia da definição, evolução, objetivos, crônica e itens. Uma região roda de verdade quando você entra; as outras seguem pela simulação distante (importantes dia a dia, os outros por semanas). O tempo só passa quando você manda (botões de horas a anos). Mudou a definição na biblioteca? Aplique só o que quiser à instância. Realidade alternativa copia o universo sem mexer no original."
+			"texto": "A biblioteca guarda modelos; o universo guarda quem existe de verdade (instâncias vivas), cada um com a sua cópia da definição, evolução, objetivos, crônica e itens. Uma região roda de verdade quando você entra; as outras seguem pela simulação distante (importantes dia a dia, os outros por semanas). O tempo só passa quando você manda (botões de horas a anos). Mudou a definição na biblioteca? Aplique só o que quiser à instância. Realidade alternativa copia o universo sem mexer no original. Universos: \"+ Novo universo vazio\" cria um universo SEU sem ninguém (nenhum herói de exemplo, nenhum item); as regras vêm do universo atual. Lugares novos: \"Novo lugar\" (só em universos seus). \"Tirar exemplos deste universo\" remove exemplos e testes sem tocar no que é seu — item seu que um exemplo carregava cai no chão."
+		},
+		"biblioteca": {
+			"titulo": "Biblioteca e origem do conteúdo",
+			"texto": "Cada definição tem uma origem: AUTORAL (feita ou importada por você, inclusive cópias suas de exemplos), GERADO (proposto pelo gerador e aceito), POPULAÇÃO (gente comum de um mundo), TESTE (fixture descartável) e EXEMPLO (vem com a FORJA). Exemplos e testes ficam escondidos das listas até você ligar \"Mostrar exemplos\"; o Laboratório sempre mostra todos. Jhon Black e Vilg Bronze são referências autorais. \"Remover testes\" leva para a lixeira só o que é TESTE e seu — fica o que uma criação sua ou um universo salvo usa. Exemplos da FORJA não são apagados (são parte do programa): ficam escondidos."
 		}
 	},
 	"essenciais_grafo": [

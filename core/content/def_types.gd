@@ -14,6 +14,16 @@ const TIPO_PASTA := {
 	"universo": "universos", "entidade": "entidades", "poder": "poderes",
 	"grafo": "grafos", "evento": "eventos", "item": "itens", "snapshot": "snapshots", "pacote": "pacotes",
 }
+## Origem de uma definição (anexo 04.1). Quem a fez — não a situação na história ("canon").
+##   autoral   — feita ou importada por você (inclui cópias suas de exemplos)
+##   gerado    — proposta pelo gerador e aceita por você
+##   populacao — habitante de um mundo criado (gente comum, não protagonista)
+##   teste     — fixture descartável (pode ser removida em lote)
+##   exemplo   — demonstração que vem com a FORJA (somente leitura; pode ficar escondida)
+const ORIGENS := ["autoral", "gerado", "populacao", "teste", "exemplo"]
+const ORIGEM_ROTULO := {"autoral": "AUTORAL", "gerado": "GERADO", "populacao": "POPULAÇÃO", "teste": "TESTE", "exemplo": "EXEMPLO"}
+## Origens que somem das listas quando "mostrar exemplos" está desligado.
+const ORIGENS_DEMONSTRACAO := ["exemplo", "teste"]
 
 
 static func validate(def: Variant) -> PackedStringArray:
@@ -37,6 +47,8 @@ static func validate(def: Variant) -> PackedStringArray:
 		e.append("feito numa versão mais nova da FORJA (schema %d > %d)" % [sv, SCHEMA_VERSION])
 	if d.has("herda") and typeof(d.herda) != TYPE_STRING:
 		e.append("'herda' deve ser um id")
+	if d.has("origem") and not str(d.origem) in ORIGENS:
+		e.append("origem desconhecida: '%s' (use %s)" % [str(d.origem), ", ".join(PackedStringArray(ORIGENS))])
 	match tipo:
 		"entidade":
 			_check_type(d, "poderes", TYPE_ARRAY, e)
@@ -93,10 +105,30 @@ static func now_iso() -> String:
 	return Time.get_datetime_string_from_system(true)
 
 
-## Esqueleto mínimo válido para um novo tipo.
+## Esqueleto mínimo válido para um novo tipo. Quem cria pelos editores é o autor.
 static func new_def(tipo: String, nome: String) -> Dictionary:
 	var now := now_iso()
 	return {
 		"id": ForjaUUID.v4(), "tipo": tipo, "schema_version": SCHEMA_VERSION, "revision": 1,
-		"nome": nome, "descricao": "", "tags": [], "criado_em": now, "atualizado_em": now,
+		"nome": nome, "descricao": "", "tags": [], "criado_em": now, "atualizado_em": now, "origem": "autoral",
 	}
+
+
+## Origem efetiva. O campo explícito manda. Sem ele: conteúdo que vem com a FORJA é exemplo
+## (alvos de treino são teste); conteúdo do usuário é autoral, exceto o que o gerador salvou.
+## "canon": "teste" antigo NÃO vira teste — era o padrão da Forja de Personagem, e tratar como
+## fixture poderia apagar criação sua.
+static func origin_of(d: Dictionary, is_base: bool) -> String:
+	var o := str(d.get("origem", ""))
+	if o in ORIGENS:
+		return o
+	var tags: Array = d.get("tags", [])
+	if is_base:
+		return "teste" if "alvo" in tags else "exemplo"
+	if str(d.get("canon", "")) in ["gerado", "gerado_salvo"] or "gerado" in tags:
+		return "gerado"
+	return "autoral"
+
+
+static func origin_label(o: String) -> String:
+	return str(ORIGEM_ROTULO.get(o, o.to_upper()))

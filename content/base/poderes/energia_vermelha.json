@@ -3,7 +3,8 @@
 	"tipo": "poder",
 	"schema_version": 1,
 	"revision": 1,
-	"nome": "Energia Vermelha (exemplo)",
+	"origem": "autoral",
+	"nome": "Energia Vermelha",
 	"descricao": "Energia manipulável: condensar, revestir, moldar, projetar, sustentar, redirecionar, dissipar e detonar. Exemplo editável — não é cânone.",
 	"tags": [
 		"exemplo",

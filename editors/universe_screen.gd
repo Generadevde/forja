@@ -6,6 +6,8 @@ extends Control
 ## alternativa. Nada avança sozinho: o tempo só passa quando você manda.
 
 const MENU := "res://scenes/main_menu.tscn"
+const SELF := "res://scenes/universo.tscn"
+const BIOMAS := [["bosque", "Bosque"], ["cidade", "Cidade"], ["ruinas", "Ruínas"], ["deserto", "Deserto"], ["geleira", "Geleira"], ["vulcanico", "Vulcânico"]]
 const ARENA := "res://scenes/arena.tscn"
 const ROOT := "user://forja/universos"
 const STEPS := [["1 hora", 1.0], ["1 dia", 24.0], ["1 mês", 720.0], ["1 ano", 8760.0], ["10 anos", 87600.0]]
@@ -37,7 +39,22 @@ func _ready() -> void:
 	add_child(root)
 	var bar := HBoxContainer.new()
 	bar.custom_minimum_size.y = 48
-	bar.add_child(Style.title("  Universo vivo — %s" % str(session.universe_def().get("nome", universe_id)), 18))
+	bar.add_child(Style.title("  Universo vivo —", 18))
+	# Qual universo (anexo 04.1): o seu pode começar vazio; o de exemplos é só demonstração.
+	var pick := OptionButton.new()
+	var uids := []
+	for u in Forja.registry.list_by_origin("universo"):
+		pick.add_item(Forja.registry.label_with_origin(u))
+		uids.append(str(u.id))
+		if str(u.id) == universe_id:
+			pick.select(pick.item_count - 1)
+	pick.item_selected.connect(func(i: int) -> void:
+		session.save()
+		Forja.settings["universo_principal"] = str(uids[i])
+		Forja.save_settings()
+		Forja.goto(SELF, {}))
+	bar.add_child(pick)
+	bar.add_child(Style.button("+ Novo universo vazio", func() -> void: _new_universe_dialog(), 34))
 	var pad := Control.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(pad)
@@ -125,14 +142,106 @@ func _build() -> void:
 		for iid in session.instances_in(rid):
 			var rec: Dictionary = session.instances()[iid]
 			var act := str(rec.get("vida", {}).get("atividade", {}).get("tipo", ""))
-			var line := "      %s%s  •  força %s%s" % [str(rec.def.get("nome", "?")), "" if str(rec.get("estado", "ativo")) == "ativo" else " (%s)" % rec.estado,
+			var o := session.instance_origin(iid)
+			var line := "      %s%s%s  •  força %s%s" % [str(rec.def.get("nome", "?")), "" if o == "autoral" else " · " + DefTypes.origin_label(o), "" if str(rec.get("estado", "ativo")) == "ativo" else " (%s)" % rec.estado,
 				PropertySet.fmt(_val(rec, "forca")), (" • " + act.replace("_", " ")) if not act.is_empty() else ""]
 			var ib := Style.button(line, func() -> void:
 				_inst = iid
 				_build(), 30)
 			ib.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			_left.add_child(ib)
+	if session.instances().is_empty():
+		var empty := Style.label("Ninguém vive aqui ainda. Ponha um personagem seu (painel à direita) — nenhum herói de exemplo entra sozinho.", 12, Style.TEXT_DIM)
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_left.add_child(empty)
+	_regions_box()
+	_demo_box()
 	_right_panel()
+
+
+## Lugares novos no universo (só nos seus; o de exemplos é somente leitura).
+func _regions_box() -> void:
+	ForgeCommon.section(_left, "Novo lugar")
+	if Forja.registry.is_base(universe_id):
+		var l := Style.label("Este universo vem com a FORJA (somente leitura). Para ter lugares seus, crie um universo: \"+ Novo universo vazio\".", 12, Style.TEXT_DIM)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_left.add_child(l)
+		return
+	var h := HBoxContainer.new()
+	var nm := LineEdit.new()
+	nm.placeholder_text = "nome do lugar"
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(nm)
+	var bio := OptionButton.new()
+	for b in BIOMAS:
+		bio.add_item(str(b[1]))
+	h.add_child(bio)
+	h.add_child(Style.button("+ lugar", func() -> void:
+		var r := session.add_region(nm.text, str(BIOMAS[bio.selected][0]))
+		if r.ok:
+			_region = str(r.id)
+			session.save()
+			_say("Lugar criado: %s." % nm.text.strip_edges(), Style.OK)
+		else:
+			_say(str(r.erro), Style.WARN)
+		_build(), 30))
+	_left.add_child(h)
+
+
+## Exemplos e testes que estão neste universo: tirar sem tocar no que é seu (com confirmação).
+func _demo_box() -> void:
+	var c := session.demo_count()
+	if int(c.personagens) + int(c.itens) == 0:
+		return
+	ForgeCommon.section(_left, "Exemplos neste universo")
+	_left.add_child(Style.label("%d personagem(ns) e %d item(ns) de exemplo/teste." % [c.personagens, c.itens], 12, Style.TEXT_DIM))
+	_left.add_child(Style.button("Tirar exemplos deste universo", func() -> void:
+		Style.confirm(self, "Tirar deste universo %d personagem(ns) e %d item(ns) de exemplo/teste?\nO que é seu fica. Item seu que um exemplo carregava cai no chão onde ele estava. A biblioteca não muda." % [c.personagens, c.itens], "Tirar exemplos", func() -> void:
+			var r := session.remove_demo()
+			session.save()
+			_inst = ""
+			_say("Saíram: %s.%s" % [", ".join(r.personagens) if not (r.personagens as PackedStringArray).is_empty() else "só itens",
+				(" Caíram no chão: %s." % ", ".join(r.itens_soltos)) if not (r.itens_soltos as PackedStringArray).is_empty() else ""], Style.OK)
+			_build()), 30))
+
+
+func _new_universe_dialog() -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Novo universo vazio"
+	dlg.ok_button_text = "Criar"
+	dlg.cancel_button_text = "Cancelar"
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(460, 0)
+	var info := Style.label("Começa sem ninguém: nenhum herói de exemplo, nenhum item. As regras (propriedades, estados, treino) vêm do universo atual para a simulação funcionar igual — edite depois no Editor de Universo.", 12, Style.TEXT_DIM)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size = Vector2(440, 64)
+	v.add_child(info)
+	var nm := LineEdit.new()
+	nm.placeholder_text = "nome do universo"
+	v.add_child(nm)
+	var rg := LineEdit.new()
+	rg.placeholder_text = "primeiro lugar (ex.: Vila de Arn)"
+	v.add_child(rg)
+	var bio := OptionButton.new()
+	for b in BIOMAS:
+		bio.add_item(str(b[1]))
+	v.add_child(bio)
+	dlg.add_child(v)
+	dlg.confirmed.connect(func() -> void:
+		var r := UniverseSession.create_empty(Forja.registry, nm.text, universe_id, rg.text if not rg.text.strip_edges().is_empty() else "Região inicial", str(BIOMAS[bio.selected][0]))
+		if not r.ok:
+			_say("Não criou: %s" % r.erro, Style.WARN)
+			dlg.queue_free()
+			return
+		session.save()
+		Forja.settings["universo_principal"] = str(r.id)
+		Forja.save_settings()
+		Forja.tutorial_mark("universo_vazio")
+		dlg.queue_free()
+		Forja.goto(SELF, {}))
+	dlg.canceled.connect(func() -> void: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered(Vector2i(500, 300))
 
 
 func _val(rec: Dictionary, key: String) -> float:
@@ -165,10 +274,10 @@ func _right_panel() -> void:
 	var add := HBoxContainer.new()
 	var ents := OptionButton.new()
 	var ent_ids := []
-	for d in Forja.registry.list("entidade"):
-		if "objeto" in d.get("tags", []):
+	for d in Forja.listed("entidade"):
+		if "objeto" in d.get("tags", []) or "alvo" in d.get("tags", []):
 			continue
-		ents.add_item(str(d.nome))
+		ents.add_item(Forja.registry.label_with_origin(d))
 		ent_ids.append(str(d.id))
 	ents.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add.add_child(ents)
@@ -179,21 +288,31 @@ func _right_panel() -> void:
 	team.custom_minimum_size.x = 110
 	add.add_child(team)
 	add.add_child(Style.button("+ personagem", func() -> void:
+		if ent_ids.is_empty():
+			return
 		var a := randf() * TAU
 		var iid := session.add_instance(str(ent_ids[ents.selected]), _region, Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 12.0), int(team.value))
 		_inst = iid
+		if not Forja.registry.is_demo(str(ent_ids[ents.selected])):
+			Forja.tutorial_mark("seu_no_universo")
 		_say("Personagem posto no universo (cópia própria da definição). Salve para guardar.", Style.TEXT_DIM)
 		_build(), 30))
 	_right.add_child(add)
+	if ent_ids.is_empty():
+		_right.add_child(Style.label("Você ainda não tem personagens seus. Crie na Forja de Personagem (Criar), ou ligue \"Mostrar exemplos\" na Biblioteca.", 12, Style.WARN))
+	elif not Forja.show_examples():
+		_right.add_child(Style.label("Exemplos da FORJA escondidos (Biblioteca → Mostrar exemplos).", 11, Style.TEXT_DIM))
 	var addi := HBoxContainer.new()
 	var its := OptionButton.new()
 	var it_ids := []
-	for d in Forja.registry.list("item"):
-		its.add_item(str(d.nome))
+	for d in Forja.listed("item"):
+		its.add_item(Forja.registry.label_with_origin(d))
 		it_ids.append(str(d.id))
 	its.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	addi.add_child(its)
 	addi.add_child(Style.button("+ item no chão", func() -> void:
+		if it_ids.is_empty():
+			return
 		var a := randf() * TAU
 		session.place_item(str(it_ids[its.selected]), _region, Vector3(cos(a), 0, sin(a)) * randf_range(4.0, 18.0))
 		_say("Item posto na região.", Style.TEXT_DIM)

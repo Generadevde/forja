@@ -102,8 +102,8 @@ func _fill_picker() -> void:
 	picker.add_item("Abrir ou usar como modelo…")
 	picker.set_item_metadata(0, "")
 	_ids.append("")
-	for d in Forja.registry.list("item"):
-		picker.add_item("%s%s" % [d.nome, "  (exemplo)" if Forja.registry.is_base(d.id) else ""])
+	for d in Forja.registry.list_by_origin("item"):
+		picker.add_item(Forja.registry.label_with_origin(d))
 		picker.set_item_metadata(picker.item_count - 1, d.id)
 		_ids.append(str(d.id))
 
@@ -1110,9 +1110,9 @@ func _tab_rules(v: VBoxContainer) -> void:
 	elif mode == "entidade":
 		var ents := []
 		var names := {}
-		for d in Forja.registry.list("entidade"):
+		for d in Forja.registry.list_by_origin("entidade"):
 			ents.append(str(d.id))
-			names[str(d.id)] = str(d.nome)
+			names[str(d.id)] = Forja.registry.label_with_origin(d)
 		ForgeCommon.row(v, "Personagem", _options(ents, str(vk.get("entidade", "")), func(x: String) -> void:
 			model.checkpoint()
 			model.rules().vinculo = {"entidade": x}

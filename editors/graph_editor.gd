@@ -204,7 +204,7 @@ func _fill_picker() -> void:
 	picker.clear()
 	_ids.clear()
 	for g in Forja.registry.list("grafo"):
-		picker.add_item("%s%s" % [g.get("nome", g.id), "  (exemplo)" if Forja.registry.is_base(g.id) else ""])
+		picker.add_item(Forja.registry.label_with_origin(g))
 		picker.set_item_metadata(picker.item_count - 1, g.id)
 		_ids.append(str(g.id))
 

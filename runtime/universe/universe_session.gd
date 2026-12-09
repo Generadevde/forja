@@ -23,6 +23,8 @@ static func open(reg: ContentRegistry, p_universe_id: String, root: String = "us
 	for k in ["instancias", "itens_vivos"]:
 		if not s.state.data.has(k):
 			s.state.data[k] = {}
+	# O save diz de qual universo é: a limpeza de fixtures não apaga um universo que tem save.
+	s.state.data["universo"] = p_universe_id
 	return s
 
 
@@ -94,9 +96,166 @@ func add_instance(def_or_id: Variant, rid: String, pos: Vector3 = Vector3.ZERO, 
 	rec.sim_ate = now()
 	rec.def_rev = int(d.get("revision", 1))
 	rec.importante = "heroi" in d.get("tags", []) or "vilao" in d.get("tags", []) or bool(d.get("importante", false))
+	rec.origem = registry.origem_de(str(d.get("id", ""))) if registry.has(str(d.get("id", ""))) else DefTypes.origin_of(d, false)
 	instances()[iid] = rec
 	state.add_chronicle({"dia": day(), "tipo": "chegada", "texto": "%s passou a existir em %s" % [d.get("nome", "?"), region(rid).get("nome", rid)]})
 	return iid
+
+
+## Universo novo e SEU, sem ninguém (anexo 04.1): nenhum herói de demonstração, nenhum item.
+## Regras, propriedades, estados e atividades de treino vêm de `rules_from` (para a simulação
+## funcionar igual); os lugares, não: começa com UMA região, com o nome e o bioma dados.
+static func create_empty(reg: ContentRegistry, nome: String, rules_from: String = "base:universo.exemplos",
+		region_name: String = "Região inicial", bioma: String = "bosque") -> Dictionary:
+	var n := nome.strip_edges()
+	if n.is_empty():
+		return {"ok": false, "erro": "dê um nome ao universo"}
+	var src := reg.get_def(rules_from)
+	var d := DefTypes.new_def("universo", n)
+	d.descricao = "Universo seu, criado vazio. Regras copiadas de %s (edite no Editor de Universo)." % str(src.get("nome", "padrão"))
+	for k in ["regras", "propriedades_padrao", "estados", "atividades_treino"]:
+		var v: Variant = src.get(k, {})
+		d[k] = (v as Dictionary).duplicate(true) if v is Dictionary else {}
+	d.regioes = [{"id": _slug(region_name), "nome": region_name.strip_edges() if not region_name.strip_edges().is_empty() else "Região inicial",
+		"bioma": bioma, "descricao": ""}]
+	d.regras_de = rules_from
+	var r := reg.save_def(d)
+	return {"ok": r.ok, "erro": r.get("erro", ""), "id": str(d.id)}
+
+
+static func _slug(t: String) -> String:
+	var s := t.strip_edges().to_lower().validate_filename().replace(" ", "_")
+	return s if not s.is_empty() else "regiao"
+
+
+## Lugar novo no universo. O Universo de Exemplos é da FORJA (somente leitura): crie um seu.
+func add_region(nome: String, bioma: String, descricao: String = "") -> Dictionary:
+	if registry.is_base(universe_id):
+		return {"ok": false, "erro": "o %s vem com a FORJA e é somente leitura — crie um universo seu (Novo universo vazio)" % str(universe_def().get("nome", "universo"))}
+	var n := nome.strip_edges()
+	if n.is_empty():
+		return {"ok": false, "erro": "dê um nome à região"}
+	var d := registry.get_raw(universe_id).duplicate(true)
+	var regs: Array = d.get("regioes", [])
+	var rid := _slug(n)
+	var taken := {}
+	for r in regs:
+		taken[str(r.get("id", ""))] = true
+	var k := 2
+	var base_id := rid
+	while taken.has(rid):
+		rid = "%s_%d" % [base_id, k]
+		k += 1
+	regs.append({"id": rid, "nome": n, "bioma": bioma, "descricao": descricao})
+	d.regioes = regs
+	var res := registry.save_def(d)
+	if not res.ok:
+		return {"ok": false, "erro": res.erro}
+	state.add_chronicle({"dia": day(), "tipo": "lugar", "texto": "Surgiu um lugar novo: %s" % n})
+	return {"ok": true, "id": rid}
+
+
+# ------------------------------------------------------------------ origem (anexo 04.1)
+
+## Origem da instância: a gravada nela; saves antigos usam a da definição de onde ela veio.
+func instance_origin(iid: String) -> String:
+	var rec: Dictionary = instances().get(iid, {})
+	if rec.has("origem"):
+		return str(rec.origem)
+	var did := str(rec.get("def_id", ""))
+	if registry.has(did):
+		return registry.origem_de(did)
+	return DefTypes.origin_of(rec.get("def", {}), false)
+
+
+func item_origin(uid: String) -> String:
+	var rec: Dictionary = items().get(uid, {})
+	var did := str(rec.get("def_id", ""))
+	if registry.has(did):
+		return registry.origem_de(did)
+	return DefTypes.origin_of(rec.get("def", {}), false)
+
+
+## Quantos exemplos/testes estão neste universo (personagens e itens).
+func demo_count() -> Dictionary:
+	var ni := 0
+	for iid in instances():
+		if instance_origin(str(iid)) in DefTypes.ORIGENS_DEMONSTRACAO:
+			ni += 1
+	var nt := 0
+	for uid in items():
+		if item_origin(str(uid)) in DefTypes.ORIGENS_DEMONSTRACAO:
+			nt += 1
+	return {"personagens": ni, "itens": nt}
+
+
+## Tira do universo os exemplos e testes sem tocar no que é seu (anexo 04.1). Transacional no
+## sentido do save: decide tudo antes, depois aplica. Item SEU que um exemplo levava cai no chão
+## onde ele estava (não some); item de exemplo que alguém seu leva continua com ele — é dele agora.
+func remove_demo() -> Dictionary:
+	var gone := {}
+	var names := PackedStringArray()
+	for iid in instances():
+		if instance_origin(str(iid)) in DefTypes.ORIGENS_DEMONSTRACAO:
+			gone[str(iid)] = true
+			names.append(str(instances()[iid].get("def", {}).get("nome", iid)))
+	var drop_items := PackedStringArray()
+	var dropped := PackedStringArray()
+	var kept_by_mine := PackedStringArray()
+	for uid in items():
+		var r: Dictionary = items()[uid]
+		var holder := str(r.get("portador_inst", ""))
+		var demo := item_origin(str(uid)) in DefTypes.ORIGENS_DEMONSTRACAO
+		var nm := str(r.get("def", {}).get("nome", registry.get_raw(str(r.get("def_id", ""))).get("nome", uid)))
+		if not holder.is_empty() and not gone.has(holder):
+			if demo:
+				kept_by_mine.append(nm)
+			continue
+		if demo:
+			drop_items.append(str(uid))
+		elif not holder.is_empty():
+			dropped.append(nm)
+	# Onde estava cada recipiente que vai sair (o que é seu e estava dentro cai ali).
+	var spot := {}
+	for uid in drop_items:
+		var r: Dictionary = items()[uid]
+		var h := str(r.get("portador_inst", ""))
+		spot[uid] = [str(instances().get(h, {}).get("regiao", r.get("regiao", ""))), instances().get(h, {}).get("pos", r.get("pos", [0.0, 0.0, 0.0]))] \
+			if not h.is_empty() else [str(r.get("regiao", "")), r.get("pos", [0.0, 0.0, 0.0])]
+	for uid in drop_items:
+		items().erase(uid)
+	for uid in items():
+		var r: Dictionary = items()[uid]
+		if spot.has(str(r.get("dentro", ""))):
+			var sp: Array = spot[str(r.dentro)]
+			if not gone.has(str(r.get("portador_inst", ""))) and r.has("portador_inst"):
+				r.dentro = ""      # continua com quem é seu, fora do recipiente que saiu
+				continue
+			r.erase("portador_inst")
+			r.portador = 0
+			r.estado = "chao"
+			r.dentro = ""
+			r.regiao = str(sp[0])
+			r.pos = sp[1]
+			dropped.append(str(r.get("def", {}).get("nome", registry.get_raw(str(r.get("def_id", ""))).get("nome", uid))))
+	# Itens seus que estavam com quem saiu: ficam no chão da região, onde a pessoa estava.
+	for uid in items():
+		var r: Dictionary = items()[uid]
+		var holder := str(r.get("portador_inst", ""))
+		if holder.is_empty() or not gone.has(holder):
+			continue
+		var hrec: Dictionary = instances()[holder]
+		r.erase("portador_inst")
+		r.portador = 0
+		r.estado = "chao"
+		r.dentro = ""
+		r.regiao = str(hrec.get("regiao", r.get("regiao", "")))
+		r.pos = hrec.get("pos", [0.0, 0.0, 0.0])
+	for iid in gone:
+		instances().erase(iid)
+	if not names.is_empty() or not drop_items.is_empty():
+		state.add_chronicle({"dia": day(), "tipo": "limpeza", "texto": "Exemplos retirados do universo: %s" % (", ".join(names) if not names.is_empty() else "só itens")})
+	return {"personagens": names, "itens_removidos": drop_items.size(), "itens_soltos": dropped, "exemplos_com_os_seus": kept_by_mine}
 
 
 ## Coloca um item numa região (no chão): um exemplar novo, com o estado próprio.
@@ -183,6 +342,8 @@ func save_region(w: SimWorld, region_id: String = "") -> void:
 		rec.sim_ate = float(e.memory.get("sim_ate", now()))
 		rec.def_rev = old.get("def_rev", 1)
 		rec.importante = old.get("importante", false)
+		if old.has("origem"):
+			rec.origem = old.origem
 		instances()[iid] = rec
 		present[e.uid] = iid
 	# Itens: apaga os desta região e grava o que existe agora no mundo.
@@ -315,6 +476,7 @@ func make_variant(iid: String, nome: String) -> Dictionary:
 	d.id = ForjaUUID.v4()
 	d.nome = nome
 	d.variante_de = str(rec.get("def_id", ""))
+	d.origem = "autoral"   # você decidiu guardar: é sua, mesmo vinda de um exemplo
 	var props: Dictionary = d.get("propriedades", {})
 	var ps: Dictionary = rec.get("props", {}).get("base", {})
 	for k in ps:

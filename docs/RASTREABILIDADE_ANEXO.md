@@ -17,7 +17,7 @@ Revisado contra o código em 07/12/2026, versão 0.2.7.
 | 02 | Editor de mundo, gerador de mundos, exploração, viagens, dimensões | arenas geradas por bioma | A | Fase 4 | 4 | T16 |
 | 03 | Construção modular, bases, destruição persistente | — (destruição não visual: P-024) | A | Fase 4 | 4 | T14, T15 |
 | 04 | Oficina corporal | Forja de Personagem (proporções, cores) | C | esqueleto (Fase 3) | 3 | — |
-| 04.1 | Origem AUTORAL/GERADO/POPULAÇÃO/TESTE; esconder exemplos; universo vazio | tag "exemplo" nos dados base | C (sem filtro nem universo vazio) | — | 5 | T01 |
+| 04.1 | Origem AUTORAL/GERADO/POPULAÇÃO/TESTE; esconder exemplos; universo vazio | `DefTypes.origin_of`, `ContentRegistry.listed/remove_test_content/ids_in_saves`, `UniverseSession.create_empty/add_region/remove_demo`; Biblioteca e Universo vivo | D (0.3.3) | — | 5 | T01: test_canone |
 | 04.1 | Gerador narrativo de heróis com aprovação | gerador de arquétipos (só poderes/corpo) | A | — | 5 | T02 |
 | 05 | Capacidade/verbos, radial, favoritos | PowerCompiler/VM, roda, aplicações | D | — | 2 | test_operacoes, test_arquetipos |
 | 05 | InteractionRule (frio+água, calor+gelo…) | estados do universo com cancelamentos | C | regras de material | 5 | test_regras_universo |
@@ -49,6 +49,6 @@ Revisado contra o código em 07/12/2026, versão 0.2.7.
 | 19 | Matriz T01–T26 | — | nenhum executado como bateria | — | por fase | — |
 
 ## Conflitos com o que já existe (para decidir depois, sem mudar agora)
-- **Exemplos no universo** (04.1): hoje os heróis de exemplo aparecem nos confrontos gerados com fonte "mistura". O anexo pede universo vazio possível e exemplos separados. Proposta: filtro "esconder exemplos" e universo novo sem exemplos — na fase 5.
+- **Exemplos no universo** (04.1): resolvido na 0.3.3 — exemplos escondidos por padrão, universo vazio, origem por definição e instância, remoção segura de fixtures (test_canone).
 - **Controles** (09.3): o perfil atual usa clique esquerdo para golpe/lançar e direito para o verbo ativo. O anexo propõe outro perfil. Antes de mudar: documentar o significado atual dos dois botões (está na ajuda F1 da arena) e reproduzir o relato.
 - **Itens no Laboratório**: 11 itens de exemplo aparecem no laboratório; são "TESTE" no sentido do anexo, não cânone.

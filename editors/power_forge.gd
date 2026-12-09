@@ -315,8 +315,8 @@ func _update_actor_color() -> void:
 func _refresh_who() -> void:
 	_who.clear()
 	var sel := -1
-	for d in Forja.registry.list("poder"):
-		_who.add_item("%s%s" % [d.nome, "  (base)" if Forja.registry.is_base(d.id) else ""])
+	for d in Forja.registry.list_by_origin("poder"):
+		_who.add_item(Forja.registry.label_with_origin(d))
 		_who.set_item_metadata(_who.item_count - 1, d.id)
 		if d.id == _orig_id:
 			sel = _who.item_count - 1

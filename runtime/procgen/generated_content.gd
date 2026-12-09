@@ -12,6 +12,7 @@ static func save_entity(reg: ContentRegistry, gen: Dictionary) -> Dictionary:
 			var pd: Dictionary = p.duplicate(true)
 			pd.id = ForjaUUID.v4()
 			pd.tags = _tags(pd, "gerado")
+			pd.origem = "gerado"
 			var rp := reg.save_def(pd)
 			if not rp.ok:
 				return {"ok": false, "erro": "poder: %s" % rp.erro}
@@ -22,6 +23,7 @@ static func save_entity(reg: ContentRegistry, gen: Dictionary) -> Dictionary:
 	e.id = ForjaUUID.v4()
 	e.canon = "gerado_salvo"
 	e.tags = _tags(e, "gerado")
+	e.origem = str(gen.get("origem", "gerado")) if str(gen.get("origem", "")) in ["gerado", "populacao"] else "gerado"
 	var now := DefTypes.now_iso()
 	e.criado_em = now
 	e.atualizado_em = now
@@ -34,6 +36,8 @@ static func save_entity(reg: ContentRegistry, gen: Dictionary) -> Dictionary:
 static func save_power(reg: ContentRegistry, gen: Dictionary) -> Dictionary:
 	var pd := gen.duplicate(true)
 	pd.id = ForjaUUID.v4()
+	if not pd.has("origem"):
+		pd.origem = "gerado"
 	var r := reg.save_def(pd)
 	return {"ok": r.ok, "erro": r.get("erro", ""), "poder_id": pd.id}
 

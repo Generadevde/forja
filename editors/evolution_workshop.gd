@@ -69,10 +69,10 @@ func _ready() -> void:
 	status.clip_text = true
 	foot.add_child(status)
 	root.add_child(foot)
-	for d in Forja.registry.list("entidade"):
+	for d in Forja.registry.list_by_origin("entidade"):
 		if "objeto" in d.get("tags", []):
 			continue
-		picker.add_item("%s%s" % [d.nome, "  (exemplo)" if Forja.registry.is_base(d.id) else ""])
+		picker.add_item(Forja.registry.label_with_origin(d))
 		picker.set_item_metadata(picker.item_count - 1, d.id)
 		_ids.append(str(d.id))
 	var start := str(Forja.nav.get("entidade", "base:entidade.aprendiz"))

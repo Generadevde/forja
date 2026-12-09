@@ -85,6 +85,17 @@ func _process(delta: float) -> bool:
 						tid = iid
 				forja.nav = {"universo": {"id": "base:universo.exemplos", "regiao": "ruinas_kael", "controlar": tid}}
 				path = "res://scenes/arena.tscn"
+		elif _scene in ["universo_vazio", "universo_novo"]:
+			# Anexo 04.1: universo seu, vazio, sem herói de exemplo.
+			var uid := ""
+			for u in forja.registry.list("universo"):
+				if str(u.nome) == "Terra de Arn":
+					uid = str(u.id)
+			if uid.is_empty():
+				uid = str(UniverseSession.create_empty(forja.registry, "Terra de Arn", "base:universo.exemplos", "Vila de Arn", "bosque").id)
+			forja.settings["universo_principal"] = uid
+			forja.call("tutorial_stop")
+			path = "res://scenes/universo.tscn"
 		elif _scene.begins_with("evolucao"):
 			forja.nav = {"entidade": "base:entidade." + (_scene.split(":")[1] if _scene.contains(":") else "aprendiz")}
 			path = "res://scenes/oficina_evolucao.tscn"
@@ -192,6 +203,14 @@ func _process(delta: float) -> bool:
 		current_scene.set_meta("aberto", true)
 		root.get_node("Forja").call("tutorial_start", "usar_espada")
 		current_scene.call("_show_section", "aprender")
+	if _scene == "biblioteca" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		root.get_node("Forja").call("tutorial_stop")
+		current_scene.call("_show_section", "biblioteca")
+	if _scene == "universo_novo" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		root.get_node("Forja").call("tutorial_stop")
+		current_scene.call("_new_universe_dialog")
 	if _scene == "menu_config" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		current_scene.call("_show_section", "config")

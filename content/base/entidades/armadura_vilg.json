@@ -3,6 +3,7 @@
 	"tipo": "entidade",
 	"schema_version": 1,
 	"revision": 1,
+	"origem": "autoral",
 	"nome": "Armadura encantada de Vilg",
 	"descricao": "Versão antiga da armadura do Vilg, como personagem-objeto. Mantida para criações e saves antigos; o Vilg agora nasce com o item base:item.armadura_vilg.",
 	"tags": [

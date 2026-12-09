@@ -103,6 +103,48 @@ func get_raw(id: String) -> Dictionary:
 	return _defs.get(id, {})
 
 
+## Origem autoral da definição (anexo 04.1): autoral | gerado | populacao | teste | exemplo.
+func origem_de(id: String) -> String:
+	if not _defs.has(id):
+		return ""
+	return DefTypes.origin_of(_defs[id], is_base(id))
+
+
+## Exemplo ou teste: some das listas quando "mostrar exemplos" está desligado.
+func is_demo(id: String) -> bool:
+	return origem_de(id) in DefTypes.ORIGENS_DEMONSTRACAO
+
+
+## Lista para telas: sem exemplos/testes a menos que mostrar_exemplos. "manter" continua na lista
+## mesmo sendo exemplo (o que já está aberto ou escolhido não desaparece de baixo do usuário).
+func listed(tipo: String, mostrar_exemplos: bool, manter: String = "") -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for d in list(tipo):
+		if mostrar_exemplos or not is_demo(str(d.id)) or str(d.id) == manter:
+			out.append(d)
+	return out
+
+
+## Para os editores: o que é seu primeiro (autoral, gerado, população), depois exemplos e testes
+## como modelos. Nos editores um exemplo abre como modelo/cópia — nunca entra no universo sozinho.
+func list_by_origin(tipo: String) -> Array[Dictionary]:
+	var mine: Array[Dictionary] = []
+	var demo: Array[Dictionary] = []
+	for d in list(tipo):
+		if is_demo(str(d.id)):
+			demo.append(d)
+		else:
+			mine.append(d)
+	mine.append_array(demo)
+	return mine
+
+
+## Nome com a origem quando não é sua: "Gravitar · EXEMPLO".
+func label_with_origin(d: Dictionary) -> String:
+	var o := origem_de(str(d.get("id", "")))
+	return str(d.get("nome", "?")) if o == "autoral" or o.is_empty() else "%s · %s" % [d.get("nome", "?"), DefTypes.origin_label(o)]
+
+
 ## Definição com herança aplicada (pai primeiro, filho sobrescreve).
 func get_def(id: String) -> Dictionary:
 	var chain: Array[String] = []
@@ -199,6 +241,10 @@ func save_def(def: Dictionary) -> Dictionary:
 	var old: Dictionary = _defs.get(d.id, {})
 	d.revision = int(old.get("revision", d.get("revision", 0))) + 1 if not old.is_empty() else int(d.get("revision", 1))
 	d.atualizado_em = DefTypes.now_iso()
+	# "exemplo" é só o que vem com a FORJA: o que você grava é seu (ou gerado/população/teste).
+	if not d.has("origem") or str(d.origem) == "exemplo":
+		d.erase("origem")
+		d.origem = DefTypes.origin_of(d, false)
 	if not d.has("criado_em"):
 		d.criado_em = d.atualizado_em
 	var path: String = _paths.get(d.id, user_dir.path_join(DefTypes.TIPO_PASTA.get(d.tipo, "outros")).path_join(ForjaUUID.file_name(d.id)))
@@ -224,6 +270,8 @@ func duplicate_def(id: String, new_name: String = "") -> Dictionary:
 	d.criado_em = now
 	d.atualizado_em = now
 	d.copiado_de = id
+	# A cópia é sua, mesmo quando o original era exemplo; uma cópia de fixture continua fixture.
+	d.origem = "teste" if origem_de(id) == "teste" else "autoral"
 	return d
 
 
@@ -250,6 +298,79 @@ func delete_def(id: String, force: bool = false) -> Dictionary:
 	_paths.erase(id)
 	changed.emit()
 	return {"ok": true, "referencias": refs}
+
+
+## Remove em lote as fixtures de teste DO USUÁRIO (anexo 04.1). Nunca toca em conteúdo base,
+## autoral, gerado ou de população. Fica de fora (e é explicado) a fixture que:
+##   - alguma definição que não é teste usa (o autoral continuaria funcionando sem ela? não);
+##   - um save usa (ids em `protegidos`, vindos dos universos gravados).
+## Tudo vai para a lixeira (recuperável), nunca é apagado de vez.
+func remove_test_content(protegidos: Dictionary = {}) -> Dictionary:
+	var candidates := {}
+	for id in _defs:
+		if not is_base(id) and origem_de(id) == "teste":
+			candidates[id] = true
+	var why := {}   # id -> motivo para ficar
+	for id in candidates:
+		if protegidos.has(id):
+			why[id] = "usado por um universo salvo"
+			continue
+		var users := PackedStringArray()
+		for r in referrers(id):
+			if not candidates.has(r):
+				users.append(str(_defs[r].get("nome", r)))
+		if not users.is_empty():
+			why[id] = "usado por " + ", ".join(users)
+	# Fecho: o que uma fixture mantida usa também fica (senão ela quebraria).
+	var grew := true
+	while grew:
+		grew = false
+		for id in candidates:
+			if why.has(id):
+				continue
+			for r in referrers(id):
+				if why.has(r):
+					why[id] = "usado por %s, que ficou" % str(_defs[r].get("nome", r))
+					grew = true
+					break
+	var removed := PackedStringArray()
+	var kept := []
+	for id in candidates:
+		if why.has(id):
+			kept.append({"id": id, "nome": str(_defs[id].get("nome", id)), "motivo": str(why[id])})
+		else:
+			removed.append(str(_defs[id].get("nome", id)))
+			delete_def(id, true)
+	return {"removidos": removed, "mantidos": kept}
+
+
+## Ids da biblioteca que algum save usa (universos gravados, snapshots). Varre os JSON das pastas
+## dadas e recolhe todo texto que seja id de uma definição — não depende do formato de cada save.
+func ids_in_saves(dirs: Array) -> Dictionary:
+	var out := {}
+	for dir in dirs:
+		if not DirAccess.dir_exists_absolute(str(dir)):
+			continue
+		for path in _scan(str(dir)):
+			var r := AtomicFile.read_json(path)
+			if not r.ok:
+				r = AtomicFile.read_plain_json(path)
+			if r.ok:
+				_collect_ids(r.data, out)
+	return out
+
+
+func _collect_ids(v: Variant, out: Dictionary) -> void:
+	match typeof(v):
+		TYPE_DICTIONARY:
+			for k in v:
+				_collect_ids(v[k], out)
+		TYPE_ARRAY:
+			for x in v:
+				_collect_ids(x, out)
+		TYPE_STRING:
+			if _defs.has(v):
+				out[v] = true
 
 
 # ---------------------------------------------------------------- pacotes

@@ -53,7 +53,9 @@ func _ready() -> void:
 		enc = EncounterGenerator.new(Forja.registry).event_encounter(def, {"papel_jogador": str(nav.get("papel_jogador", "herois"))})
 	if enc.is_empty():
 		enc = _lab_encounter(nav)
-	world = SimWorld.new(Forja.registry, str(Forja.settings.get("universo_ativo", "base:universo.exemplos")))
+	# No universo vivo valem as regras DELE (um universo seu pode ter regras próprias).
+	var rules_id := str(_universe_nav.get("id", "")) if not _universe_nav.is_empty() else str(Forja.settings.get("universo_ativo", "base:universo.exemplos"))
+	world = SimWorld.new(Forja.registry, rules_id)
 	if world.universe.is_empty():
 		world = SimWorld.new(Forja.registry)
 	world.trace_powers = true

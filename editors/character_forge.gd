@@ -127,6 +127,9 @@ func _save() -> bool:
 		if reg.is_base(_orig_id):
 			d.nome = "%s (meu)" % old_name
 			d.tags = (d.get("tags", []) as Array).filter(func(t): return t != "exemplo")
+		# A cópia é sua (ou um gerado que você aceitou); "exemplo" só existe no que vem com a FORJA.
+		if str(d.get("origem", "")) in ["", "exemplo"]:
+			d.origem = "autoral" if reg.is_base(_orig_id) else "gerado"
 		note = "Conteúdo base é somente leitura: salvo como cópia sua. "
 	if not d.has("schema_version"):
 		d.schema_version = DefTypes.SCHEMA_VERSION
@@ -167,7 +170,7 @@ func _test_now() -> void:
 func _new_blank() -> void:
 	var d := DefTypes.new_def("entidade", "Novo personagem")
 	d.universo = "base:universo.exemplos"
-	d.canon = "teste"
+	d.canon = "canon"   # origem "autoral" já vem do new_def
 	d.corpo = {"altura": 1.8, "cabelo": "curto", "capa": false}
 	d.poderes = []
 	d.derrota = {"politica": "incapacitar", "segundos": 6, "restaurar": 0.5}
@@ -355,15 +358,31 @@ func _refresh_left() -> void:
 			te.text = str(idn.get("biografia", ""))
 			te.text_changed.connect(func(): cur.identidade.biografia = te.text; _change())
 			left.add_child(te)
+			# Anexo 04.1: ORIGEM (quem fez) é separada da SITUAÇÃO na história (cânone, hipótese…).
+			var orig := OptionButton.new()
+			var cur_o := DefTypes.origin_of(cur, Forja.registry.is_base(str(cur.get("id", ""))) and str(cur.get("id", "")) == _orig_id)
+			var o_opts := [["autoral", "Autoral — meu"], ["populacao", "População — gente comum do mundo"], ["teste", "Teste — descartável"]]
+			if cur_o in ["gerado", "exemplo"]:
+				o_opts.append([cur_o, "Gerado — proposto e aceito" if cur_o == "gerado" else "Exemplo da FORJA (salvar cria a sua cópia)"])
+			for i in o_opts.size():
+				orig.add_item(str(o_opts[i][1]))
+				orig.set_item_metadata(i, o_opts[i][0])
+				if cur_o == o_opts[i][0]:
+					orig.select(i)
+			orig.item_selected.connect(func(i): cur.origem = orig.get_item_metadata(i); _change())
+			ForgeCommon.row(left, "Origem", orig, 128)
 			var canon := OptionButton.new()
-			var opts := [["canon", "Cânone"], ["hipotese", "Hipótese"], ["alternativo", "Universo alternativo"], ["teste", "Teste"], ["exemplo", "Exemplo"], ["gerado", "Gerado"]]
+			var opts := [["canon", "Cânone"], ["hipotese", "Hipótese"], ["alternativo", "Universo alternativo"]]
+			var cur_c := str(cur.get("canon", "canon"))
+			if not cur_c in ["canon", "hipotese", "alternativo"]:
+				opts.append([cur_c, "(marcação antiga: %s)" % cur_c])
 			for i in opts.size():
 				canon.add_item(opts[i][1])
 				canon.set_item_metadata(i, opts[i][0])
-				if str(cur.get("canon", "teste")) == opts[i][0]:
+				if cur_c == opts[i][0]:
 					canon.select(i)
 			canon.item_selected.connect(func(i): cur.canon = canon.get_item_metadata(i); _change())
-			ForgeCommon.row(left, "Marcação", canon, 128)
+			ForgeCommon.row(left, "Situação", canon, 128)
 			ForgeCommon.section(left, "Personalidade (usada pela IA)")
 			var pers: Dictionary = cur.personalidade
 			for k in [["Agressividade", "agressividade"], ["Cautela", "cautela"], ["Paciência", "paciencia"]]:
@@ -387,7 +406,7 @@ func _refresh_left() -> void:
 			var have: Array = cur.poderes
 			for pd in Forja.registry.list("poder"):
 				var cb := CheckBox.new()
-				cb.text = "%s%s" % [pd.nome, "  (base)" if Forja.registry.is_base(pd.id) else ""]
+				cb.text = Forja.registry.label_with_origin(pd)
 				cb.button_pressed = pd.id in have
 				cb.toggled.connect(_toggle_power.bind(pd.id))
 				left.add_child(cb)
@@ -484,11 +503,11 @@ func _refresh_who() -> void:
 		return
 	_who.clear()
 	var sel := -1
-	for d in Forja.registry.list("entidade"):
+	for d in Forja.registry.list_by_origin("entidade"):
 		var tags: Array = d.get("tags", [])
 		if "objeto" in tags or "artefato" in tags:
 			continue
-		_who.add_item("%s%s" % [d.nome, "  (exemplo)" if Forja.registry.is_base(d.id) else ""])
+		_who.add_item(Forja.registry.label_with_origin(d))
 		_who.set_item_metadata(_who.item_count - 1, d.id)
 		if d.id == _orig_id:
 			sel = _who.item_count - 1

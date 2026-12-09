@@ -55,8 +55,8 @@ func _ready() -> void:
 	root.add_child(problems)
 	for e in Forja.registry.list("entidade"):
 		_entities.append(e)
-	for d in Forja.registry.list("evento"):
-		picker.add_item("%s%s" % [d.nome, "  (exemplo)" if Forja.registry.is_base(d.id) else ""])
+	for d in Forja.registry.list_by_origin("evento"):
+		picker.add_item(Forja.registry.label_with_origin(d))
 		picker.set_item_metadata(picker.item_count - 1, d.id)
 		_ids.append(str(d.id))
 	var start := str(Forja.nav.get("evento", ""))

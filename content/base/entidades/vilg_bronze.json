@@ -3,6 +3,7 @@
 	"tipo": "entidade",
 	"schema_version": 1,
 	"revision": 1,
+	"origem": "autoral",
 	"nome": "Vilg Bronze",
 	"titulo": "exemplo editável",
 	"descricao": "Exemplo do documento mestre: superforça, armadura encantada e retorno à vida condicionado à proximidade da armadura. Afaste ou destrua a armadura e ele não volta.",

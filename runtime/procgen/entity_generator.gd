@@ -93,7 +93,7 @@ func generate(rng: ProcRng, opts: Dictionary = {}) -> Dictionary:
 		"nome": nome, "titulo": titulo,
 		"descricao": "%s %s. %s." % [nome, origem, motivo[0].to_upper() + motivo.substr(1)],
 		"tags": ["gerado", papel_id, tema] + (["arquetipo", arq] if not arq.is_empty() else []),
-		"universo": "base:universo.exemplos", "canon": "gerado",
+		"universo": "base:universo.exemplos", "canon": "gerado", "origem": "gerado",
 		"identidade": {"origem": origem, "motivo": motivo, "lugar": lugar, "biografia": "%s %s, e %s." % [nome, origem, motivo], "tracos": pers.tracos},
 		"corpo": corpo, "poderes": [power] if not power.is_empty() else [],
 		"propriedades": props, "personalidade": pers, "derrota": derrota,

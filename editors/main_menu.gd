@@ -427,9 +427,12 @@ func _restart_button() -> void:
 func _build_home() -> void:
 	var reg := Forja.registry
 	var n_ent := 0
+	var n_mine := 0
 	for d in reg.list("entidade"):
 		if not "objeto" in d.get("tags", []) and not "alvo" in d.get("tags", []):
 			n_ent += 1
+			if not reg.is_demo(str(d.id)):
+				n_mine += 1
 	var head := HBoxContainer.new()
 	head.add_child(GlyphIcon.make("livro", Style.TEXT, 26))
 	head.add_child(Style.title("Projeto Atual", 22))
@@ -444,9 +447,11 @@ func _build_home() -> void:
 	thumb.add_child(mtn)
 	card.add_child(thumb)
 	var info := VBoxContainer.new()
-	var uni := reg.get_raw("base:universo.exemplos")
+	var uni := reg.get_raw(str(Forja.settings.get("universo_principal", "base:universo.exemplos")))
+	if uni.is_empty():
+		uni = reg.get_raw("base:universo.exemplos")
 	info.add_child(Style.title(str(uni.get("nome", "Universo")), 20))
-	info.add_child(Style.label("%d personagens" % n_ent, 14))
+	info.add_child(Style.label("%d personagens seus • %d exemplos" % [n_mine, n_ent - n_mine], 14))
 	info.add_child(Style.label("%d poderes" % reg.list("poder").size(), 14))
 	info.add_child(Style.label("%d verbos (grafos)" % reg.list("grafo").size(), 14))
 	info.add_child(Style.label("Arenas: geradas por seed", 14))
@@ -497,7 +502,7 @@ func _quick_access(target: String) -> void:
 		"lab":
 			Forja.goto(ARENA, {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.vilg_bronze"]})
 		"assistir":
-			var r := _gen.generate(randi() & 0x7FFFFFFF, {"modo": "batalha", "fonte": "mistura", "aliados": 1})
+			var r := _gen.generate(randi() & 0x7FFFFFFF, {"modo": "batalha", "fonte": "mistura", "aliados": 1, "exemplos": Forja.show_examples()})
 			if r.ok:
 				Forja.goto(ARENA, {"encontro": r.encontro, "assistir": true})
 		"":
@@ -509,6 +514,7 @@ func _quick_access(target: String) -> void:
 func _quick_battle() -> void:
 	var opts := _opts.duplicate(true)
 	opts.modo = "batalha"
+	opts.exemplos = Forja.show_examples()
 	var r := _gen.generate(randi() & 0x7FFFFFFF, opts)
 	if r.ok:
 		Forja.goto(ARENA, {"encontro": r.encontro})
@@ -519,7 +525,7 @@ func _quick_battle() -> void:
 const MODES := [
 	["batalha", "Batalha épica", "Confronto gerado: duelo, chefe, bando ou chefe com artefato.", ""],
 	["sobrevivencia", "Sobrevivência", "Ondas crescentes geradas por seed. Quanto você aguenta?", ""],
-	["laboratorio", "Laboratório", "Arena de teste com seus personagens, sem objetivo.", ""],
+	["laboratorio", "Laboratório", "Arena de teste e demonstração, sem objetivo: seus personagens e todos os exemplos da FORJA. Nada aqui entra no seu universo.", ""],
 	["acontecimentos", "Acontecimentos", "Eventos da biblioteca ou gerados: viva, assista ou troque de personagem. As consequências ficam na cronologia.", ""],
 	["vivo", "Universo vivo", "O universo principal com regiões e personagens que vivem por conta própria: entre controlando alguém, passe anos, reencontre quem você deixou.", ""],
 	["mundo", "Mundo aberto", "Mundos, cidades e masmorras gerados.", "Fase 4"],
@@ -553,11 +559,13 @@ func _build_play() -> void:
 	heroes.add_item("Herói gerado pela seed")
 	heroes.set_item_metadata(0, "")
 	var sel := 0
-	for d in Forja.registry.list("entidade"):
+	# O Laboratório é a demonstração: lá os exemplos sempre aparecem. Nos outros modos, só se pedir.
+	var pool: Array[Dictionary] = Forja.registry.list("entidade") if _mode == "laboratorio" else Forja.listed("entidade", str(_opts.heroi_id))
+	for d in pool:
 		var tags: Array = d.get("tags", [])
 		if "objeto" in tags or "alvo" in tags or "artefato" in tags:
 			continue
-		heroes.add_item("%s%s" % [d.nome, "  (exemplo)" if Forja.registry.is_base(d.id) else ""])
+		heroes.add_item(Forja.registry.label_with_origin(d))
 		heroes.set_item_metadata(heroes.item_count - 1, d.id)
 		if d.id == _opts.heroi_id:
 			sel = heroes.item_count - 1
@@ -574,7 +582,7 @@ func _build_play() -> void:
 		right_box.add_child(Style.label("Oponente do Laboratório:", 13, Style.TEXT_DIM))
 		var foes := OptionButton.new()
 		for d in Forja.registry.list("entidade"):
-			foes.add_item(d.nome)
+			foes.add_item(Forja.registry.label_with_origin(d))
 			foes.set_item_metadata(foes.item_count - 1, d.id)
 			if d.id == "base:entidade.vilg_bronze":
 				foes.select(foes.item_count - 1)
@@ -585,7 +593,7 @@ func _build_play() -> void:
 		mates.set_item_metadata(0, "")
 		for d in Forja.registry.list("entidade"):
 			if not d.get("vida", {}).is_empty():
-				mates.add_item(d.nome)
+				mates.add_item(Forja.registry.label_with_origin(d))
 				mates.set_item_metadata(mates.item_count - 1, d.id)
 		right_box.add_child(mates)
 		right_box.add_child(Style.accent_button("ENTRAR NO LABORATÓRIO", func():
@@ -596,6 +604,10 @@ func _build_play() -> void:
 			Forja.goto(ARENA, nav)))
 		return
 	_row("Fonte dos personagens", _option([["minhas", "Minhas criações"], ["gerado", "Gerado"], ["mistura", "Mistura"]], "fonte"))
+	if not Forja.show_examples():
+		var nb := Style.label("\"Minhas criações\" usa só o que é seu (autoral, gerado, população). Os exemplos da FORJA entram se você ligar \"Mostrar exemplos\" na Biblioteca.", 12, Style.TEXT_DIM)
+		nb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		right_box.add_child(nb)
 	_row("Escala de poder", _option([["humano", "Humano"], ["super", "Super-humano"], ["lendario", "Lendário"], ["cosmico", "Cósmico"]], "escala"))
 	_row("Dificuldade", _option([["tranquila", "Tranquila"], ["justa", "Justa"], ["dificil", "Difícil"], ["epica", "Épica"]], "dificuldade"))
 	if _mode == "batalha":
@@ -638,8 +650,11 @@ func _build_events() -> void:
 	var hint := Style.label("Escolha um acontecimento. Em \"Viver\" você controla um dos heróis (Tab troca, F2 só assiste).", 13, Style.TEXT_DIM)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_box.add_child(hint)
-	for d in Forja.registry.list("evento"):
-		var info := Style.label("%s%s — %s" % [d.nome, "  (exemplo)" if Forja.registry.is_base(d.id) else "", str(d.get("descricao", "")).left(120)], 13)
+	var hidden_ev := Forja.registry.list("evento").size() - Forja.listed("evento").size()
+	if hidden_ev > 0:
+		right_box.add_child(Style.label("%d acontecimento(s) de exemplo escondido(s) — ligue \"Mostrar exemplos\" na Biblioteca para vê-los." % hidden_ev, 12, Style.TEXT_DIM))
+	for d in Forja.listed("evento"):
+		var info := Style.label("%s — %s" % [Forja.registry.label_with_origin(d), str(d.get("descricao", "")).left(120)], 13)
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.custom_minimum_size.x = 100
 		right_box.add_child(info)
@@ -728,6 +743,7 @@ func _refresh_preview() -> void:
 		c.queue_free()
 	var opts := _opts.duplicate(true)
 	opts.modo = _mode
+	opts.exemplos = Forja.show_examples()
 	var t0 := Time.get_ticks_msec()
 	var r := _gen.generate(EncounterGenerator.seed_from(_seed_text), opts)
 	var ms := Time.get_ticks_msec() - t0
@@ -833,30 +849,81 @@ func _build_learn() -> void:
 
 # ------------------------------------------------------------------ BIBLIOTECA
 
+const ORIGIN_HELP := {
+	"autoral": "criado ou importado por você (inclui cópias suas de exemplos).",
+	"gerado": "proposto pelo gerador e aceito por você.",
+	"populacao": "habitante de um mundo, gente comum.",
+	"teste": "fixture descartável — \"Remover testes\" leva para a lixeira.",
+	"exemplo": "demonstração que vem com a FORJA. Não entra no seu universo sozinho; fica no Laboratório.",
+}
+
+
+## Remove as fixtures de teste do usuário, protegendo o que os saves usam. Devolve o relatório.
+static func remove_tests_report() -> String:
+	var protect := Forja.registry.ids_in_saves(["user://forja/universos", "user://forja/snapshots"])
+	var r := Forja.registry.remove_test_content(protect)
+	var lines := ["Removidos (lixeira): %s" % (", ".join(r.removidos) if not r.removidos.is_empty() else "nenhum")]
+	for k in r.mantidos:
+		lines.append("Ficou %s: %s" % [k.nome, k.motivo])
+	return "\n".join(lines)
+
+
 func _build_library() -> void:
 	right_box.add_child(Style.title("Biblioteca", 26))
 	var search := LineEdit.new()
 	search.placeholder_text = "buscar por nome, descrição ou tag"
 	right_box.add_child(search)
+	var top := HBoxContainer.new()
+	right_box.add_child(top)
+	# Filtro por origem (anexo 04.1): o que é seu separado do que é exemplo ou teste.
+	var filt := OptionButton.new()
+	filt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for f in [["", "Todas as origens"], ["autoral", "Só autoral (seu)"], ["gerado", "Gerado e aceito"], ["populacao", "População"], ["teste", "Teste"], ["exemplo", "Exemplos da FORJA"]]:
+		filt.add_item(str(f[1]))
+		filt.set_item_metadata(filt.item_count - 1, str(f[0]))
+	top.add_child(filt)
+	var show := CheckBox.new()
+	show.text = "Mostrar exemplos"
+	show.button_pressed = Forja.show_examples()
+	top.add_child(show)
 	var list := ItemList.new()
 	list.custom_minimum_size = Vector2(0, 330)
 	right_box.add_child(list)
 	var info := Style.label("", 12, Style.TEXT_DIM)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var counts := Style.label("", 12, Style.TEXT_DIM)
 	var fill := func(text: String):
 		list.clear()
+		var only := str(filt.get_item_metadata(filt.selected))
+		var hidden := 0
 		for d in Forja.registry.search(text):
 			if d.tipo == "grafo":
 				continue
-			var origin := "base" if Forja.registry.is_base(d.id) else "seu"
-			list.add_item("[%s] %s  (%s)" % [d.tipo, d.nome, origin])
+			var o := Forja.registry.origem_de(str(d.id))
+			if not only.is_empty() and o != only:
+				continue
+			# Escolher "Teste" ou "Exemplos" no filtro já é pedir para ver.
+			if only.is_empty() and not show.button_pressed and o in DefTypes.ORIGENS_DEMONSTRACAO:
+				hidden += 1
+				continue
+			list.add_item("[%s] %s  — %s" % [d.tipo, d.nome, DefTypes.origin_label(o)])
 			list.set_item_metadata(list.item_count - 1, d.id)
+			if o in DefTypes.ORIGENS_DEMONSTRACAO:
+				list.set_item_custom_fg_color(list.item_count - 1, Style.TEXT_DIM)
+		counts.text = "%d na lista%s" % [list.item_count, (" • %d exemplo(s)/teste(s) escondido(s) — marque \"Mostrar exemplos\"" % hidden) if hidden > 0 else ""]
 	fill.call("")
 	search.text_changed.connect(func(t): fill.call(t))
+	filt.item_selected.connect(func(_i): fill.call(search.text))
+	show.toggled.connect(func(on: bool):
+		Forja.settings["mostrar_exemplos"] = on
+		Forja.save_settings()
+		fill.call(search.text))
+	right_box.add_child(counts)
 	list.item_selected.connect(func(i):
 		var d := Forja.registry.get_raw(str(list.get_item_metadata(i)))
 		var refs := Forja.registry.referrers(d.id)
-		info.text = "%s\n%s\nid: %s • revisão %s • usado por %d item(ns)" % [d.nome, d.get("descricao", ""), d.id, d.get("revision", 1), refs.size()])
+		var o := Forja.registry.origem_de(d.id)
+		info.text = "%s\n%s\nOrigem: %s — %s\nid: %s • revisão %s • usado por %d item(ns)" % [d.nome, d.get("descricao", ""), DefTypes.origin_label(o), ORIGIN_HELP.get(o, ""), d.id, d.get("revision", 1), refs.size()])
 	right_box.add_child(info)
 	var h := HFlowContainer.new()
 	right_box.add_child(h)
@@ -866,20 +933,39 @@ func _build_library() -> void:
 			return
 		var copy := Forja.registry.duplicate_def(str(list.get_item_metadata(s[0])))
 		var r := Forja.registry.save_def(copy)
-		info.text = "Cópia criada: %s" % copy.nome if r.ok else "Erro: %s" % r.erro
+		info.text = "Cópia criada: %s (agora é sua: AUTORAL)" % copy.nome if r.ok else "Erro: %s" % r.erro
 		fill.call(search.text)))
 	h.add_child(Style.button("Excluir", func():
 		var s := list.get_selected_items()
 		if s.is_empty():
 			return
-		var r := Forja.registry.delete_def(str(list.get_item_metadata(s[0])))
-		if r.ok:
-			info.text = "Movido para a lixeira (user://forja/lixeira)."
-		elif r.has("referencias"):
-			info.text = "Não excluído: usado por %s. Remova as referências primeiro." % ", ".join(PackedStringArray(Array(r.referencias).map(func(x): return Forja.registry.get_raw(x).get("nome", x))))
+		var id := str(list.get_item_metadata(s[0]))
+		var del := func():
+			var r := Forja.registry.delete_def(id)
+			if r.ok:
+				info.text = "Movido para a lixeira (user://forja/lixeira)."
+			elif r.has("referencias"):
+				info.text = "Não excluído: usado por %s. Remova as referências primeiro." % ", ".join(PackedStringArray(Array(r.referencias).map(func(x): return Forja.registry.get_raw(x).get("nome", x))))
+			else:
+				info.text = "Não excluído: %s" % r.erro
+			fill.call(search.text)
+		if Forja.registry.is_base(id):
+			del.call()   # base não sai: a própria biblioteca explica
+		elif Forja.registry.origem_de(id) == "teste":
+			del.call()
 		else:
-			info.text = "Não excluído: %s" % r.erro
-		fill.call(search.text)))
+			Style.confirm(ui, "Excluir \"%s\" (%s)? Vai para a lixeira — dá para recuperar copiando o arquivo de volta." % [Forja.registry.get_raw(id).get("nome", id), DefTypes.origin_label(Forja.registry.origem_de(id))], "Excluir", del)))
+	h.add_child(Style.button("Remover testes", func():
+		var n := 0
+		for d in Forja.registry.search(""):
+			if not Forja.registry.is_base(str(d.id)) and Forja.registry.origem_de(str(d.id)) == "teste":
+				n += 1
+		if n == 0:
+			info.text = "Nenhuma definição sua marcada como TESTE. Exemplos da FORJA não são apagados — ficam escondidos (desmarque \"Mostrar exemplos\")."
+			return
+		Style.confirm(ui, "Mover para a lixeira %d definição(ões) marcadas como TESTE?\nNada AUTORAL, GERADO ou de POPULAÇÃO é tocado. Teste que um universo salvo ou uma criação sua usa fica." % n, "Remover testes", func():
+			info.text = remove_tests_report()
+			fill.call(search.text))))
 	h.add_child(Style.button("Exportar pacote", func():
 		var s := list.get_selected_items()
 		if s.is_empty():
@@ -923,7 +1009,7 @@ func _build_config() -> void:
 	_slider("Volume do combate", "volume_combate", 0.0, 1.0, 0.05)
 	_slider("Escala da interface", "escala_ui", 0.8, 1.4, 0.05)
 	_slider("Resolução 3D (desempenho)", "escala_render_3d", 0.5, 1.0, 0.05)
-	for pair in [["inverter_y", "Inverter eixo vertical"], ["reduzir_flashes", "Reduzir flashes"], ["camera_lenta_radial", "Câmera lenta no menu radial"], ["mostrar_fps", "Mostrar FPS"]]:
+	for pair in [["inverter_y", "Inverter eixo vertical"], ["reduzir_flashes", "Reduzir flashes"], ["camera_lenta_radial", "Câmera lenta no menu radial"], ["mostrar_fps", "Mostrar FPS"], ["mostrar_exemplos", "Mostrar exemplos da FORJA nas listas (o Laboratório sempre mostra)"]]:
 		var cb := CheckBox.new()
 		cb.text = pair[1]
 		cb.button_pressed = bool(s.get(pair[0], false))

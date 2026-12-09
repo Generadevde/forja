@@ -2,7 +2,7 @@ extends Node
 ## Raiz de composição (autoload "Forja"): biblioteca, configurações, sessão e navegação.
 ## Propositalmente fino — lógica de jogo mora nos módulos, não aqui.
 
-const VERSION := "0.3.2"
+const VERSION := "0.3.3"
 const SETTINGS_PATH := "user://forja/configuracoes.json"
 const SESSION_PATH := "user://forja/sessao.json"
 
@@ -27,6 +27,9 @@ const DEFAULT_SETTINGS := {
 	"escala_render_3d": 1.0,
 	"mostrar_fps": true,
 	"segurar_para_canalizar": true,
+	# Anexo 04.1: os exemplos que vêm com a FORJA não enchem as listas nem o seu universo.
+	# Ficam no Laboratório de demonstração e voltam às listas quando você liga isto.
+	"mostrar_exemplos": false,
 }
 
 const INPUTS := {
@@ -153,6 +156,16 @@ func _ensure_overlay() -> void:
 		_tutorial_overlay = TutorialOverlay.new()
 		add_child(_tutorial_overlay)
 	_tutorial_overlay.call("refresh")
+
+
+## Exemplos e testes aparecem nas listas? (Configurações → "Mostrar exemplos")
+func show_examples() -> bool:
+	return bool(settings.get("mostrar_exemplos", false))
+
+
+## Lista de definições para uma tela, respeitando "mostrar exemplos".
+func listed(tipo: String, manter: String = "") -> Array[Dictionary]:
+	return registry.listed(tipo, show_examples(), manter)
 
 
 func save_settings() -> void:

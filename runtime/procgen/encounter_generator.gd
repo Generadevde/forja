@@ -14,6 +14,7 @@ var lib: ProcLibrary
 var registry: ContentRegistry
 var entities: EntityGenerator
 var arenas: ArenaGenerator
+var _include_examples := true   # opção "exemplos" do encontro em andamento
 
 
 func _init(p_registry: ContentRegistry, p_lib: ProcLibrary = null) -> void:
@@ -46,6 +47,7 @@ func generate(seed_value: int, opts: Dictionary = {}) -> Dictionary:
 
 
 func _build(rng: ProcRng, seed_value: int, opts: Dictionary) -> Dictionary:
+	_include_examples = bool(opts.get("exemplos", true))
 	var modo := str(opts.get("modo", "batalha"))
 	var escala := str(opts.get("escala", "super"))
 	var fonte := str(opts.get("fonte", "mistura"))
@@ -271,11 +273,15 @@ func _cast(rng: ProcRng, roles: Array[String], budget: float, escala: String, fo
 	return out
 
 
+## "Minhas criações": autoral, gerado e população. Exemplos e testes da FORJA só entram quando a
+## opção "exemplos" vier ligada (anexo 04.1: demonstração não enche o seu jogo).
 func library_pool(exclude_id: String = "") -> Array:
 	var out := []
 	for d in registry.list("entidade"):
 		var tags: Array = d.get("tags", [])
 		if d.id == exclude_id or "objeto" in tags or "alvo" in tags or "artefato" in tags:
+			continue
+		if not _include_examples and registry.is_demo(str(d.id)):
 			continue
 		out.append(d.id)
 	return out
@@ -295,6 +301,7 @@ func wave(enc: Dictionary, k: int) -> Array:
 	var hero: Dictionary = enc.jogador.def
 	var dif: Dictionary = lib.section("dificuldades").get(str(enc.get("dificuldade_id", "justa")), {"orcamento": 1.0})
 	var budget := threat(hero) * float(dif.get("orcamento", 1.0)) * (0.55 + 0.14 * k)
+	_include_examples = bool(enc.get("opcoes", {}).get("exemplos", true))
 	var list := _cast(rng, roles, budget, str(enc.escala), str(enc.fonte), hero, enc.arena, str(enc.get("opcoes", {}).get("heroi_id", "")))
 	var spawns: Array = enc.arena.spawns
 	for i in list.size():
