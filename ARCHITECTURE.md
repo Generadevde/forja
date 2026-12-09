@@ -111,4 +111,6 @@ Reações vêm da IA: `ai_state.comportamento` = civil | fugir | abrigar | pedir
 - `runtime/planet/planet_coord.gd` — localização (face, chunk, metros locais, altitude), conversão global ida e volta, chave de chunk de 64 bits, distâncias pela superfície e em linha reta, JSON.
 - `runtime/planet/planet_quadtree.gd` — nós por chave, filhos, pai, vizinhos entre faces, seleção por distância.
 - `runtime/planet/local_frame.gd` — referencial local da física (origem flutuante), "para cima" e gravidade radial em cada ponto, transformação de troca de origem.
+- `runtime/planet/planet_generator.gd` — geografia macro (agrupamento, continentes com mar calibrado, cordilheiras, colinas, vulcões, clima, biomas) e cores das camadas do mapa.
+- `presentation/planet/globe_view.gd` + `editors/planet_map_screen.gd` (`scenes/planeta.tscn`) — globo com LOD por quadtree e o mapa planetário.
 - Matriz e plano de migração: `docs/RASTREABILIDADE_JUPITER.md`.

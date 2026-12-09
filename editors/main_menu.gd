@@ -631,6 +631,13 @@ func _build_world_entry(heroes: OptionButton) -> void:
 	var keys := Style.label("No mundo: M mapa • F4 painel de chunks • F5 salvar posição • Esc pausa (salvar e voltar).", 12, Style.TEXT_DIM)
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_box.add_child(keys)
+	# Projeto Júpiter: o planeta do tamanho de Júpiter já existe como mapa (a superfície jogável na
+	# esfera vem na etapa 3; o mundo plano acima continua funcionando).
+	right_box.add_child(Style.button("Mapa planetário — Projeto Júpiter (prévia do planeta)", func():
+		var sd := 2026
+		if WorldStore.exists(uid, "user://forja/universos"):
+			sd = int(WorldStore.open(uid, "user://forja/universos").meta.get("seed", 2026))
+		Forja.goto("res://scenes/planeta.tscn", {"seed": sd}), 34))
 
 
 ## Acontecimentos: lista da biblioteca, "Surpreenda-me" e a cronologia do universo.

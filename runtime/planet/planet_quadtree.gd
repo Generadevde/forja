@@ -97,7 +97,7 @@ static func neighbor(nd: Dictionary, dir: int) -> Dictionary:
 
 ## Nós a mostrar em volta de um ponto: subdivide enquanto o nó for grande para a distância
 ## (lado > distância × fator) até o nível máximo pedido. Devolve as folhas.
-static func select(spec: PlanetSpec, eye: PackedFloat64Array, max_level: int, factor: float = 1.0, budget: int = 4000) -> Array:
+static func select(spec: PlanetSpec, eye: PackedFloat64Array, max_level: int, factor: float = 1.0, budget: int = 4000, min_level: int = 0) -> Array:
 	var out := []
 	var stack := []
 	for f in PlanetMath.FACES:
@@ -108,7 +108,7 @@ static func select(spec: PlanetSpec, eye: PackedFloat64Array, max_level: int, fa
 		var cdir := center_dir(nd)
 		var cpos := PlanetMath.scale(cdir, spec.radius())
 		var dist := maxf(PlanetMath.distance(eye, cpos) - size * 0.75, 1.0)
-		if int(nd.nivel) < max_level and size > dist * factor and out.size() + stack.size() < budget:
+		if int(nd.nivel) < min_level or (int(nd.nivel) < max_level and size > dist * factor and out.size() + stack.size() < budget):
 			for ch in children(nd):
 				stack.append(ch)
 		else:

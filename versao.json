@@ -1,9 +1,9 @@
 {
-	"versao": "0.5.1",
+	"versao": "0.5.2",
 	"data": "2026-12-09",
 	"notas": [
-		"Projeto Júpiter, etapa 1: a base matemática do planeta do tamanho de Júpiter (69.911 km de raio, 439.264 km de circunferência, ~937 bilhões de chunks de capacidade, nada disso ocupa memória).",
-		"Coordenadas de alta precisão em qualquer ponto do planeta (erro medido abaixo de um milésimo de milímetro), esfera de seis faces com subdivisão por níveis, distâncias pela superfície, travessia dos polos e volta completa ao planeta testadas.",
-		"Referencial local com gravidade apontando para o centro do planeta (sem 'para baixo' fixo) e troca de origem que mantém tudo no lugar — a base para andar e voar pelo planeta nas próximas versões. O Mundo Principal jogável continua o mesmo por enquanto; nada foi apagado."
+		"Projeto Júpiter, etapa 2: o planeta ganhou geografia de verdade — mais de cem continentes, oceanos maiores que a Terra inteira, cordilheiras de até 10 km, fossas de 11 km, clima por latitude e altitude e dez biomas, sempre iguais para a mesma seed.",
+		"Novo Mapa planetário (Jogar → Mundo Principal → \"Mapa planetário\"): gire o globo, aproxime do planeta ao continente, à região e ao território, troque a camada (biomas, relevo, temperatura, umidade, oceanos), clique num ponto para ver latitude, longitude, elevação, bioma e clima, e meça distâncias pela superfície.",
+		"Compare tamanhos: Júpiter, Terra e um mundo pequeno. O detalhe é montado em segundo plano, sem travar a tela. Andar na superfície da esfera vem na próxima etapa."
 	]
 }

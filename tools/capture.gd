@@ -27,7 +27,11 @@ func _process(delta: float) -> bool:
 		_started = true
 		var forja = root.get_node("Forja")
 		var path := "res://scenes/main_menu.tscn"
-		if _scene.begins_with("cinema"):
+		if _scene.begins_with("planeta"):
+			forja.call("tutorial_stop")
+			forja.nav = {"seed": 2026}
+			path = "res://scenes/planeta.tscn"
+		elif _scene.begins_with("cinema"):
 			forja.call("tutorial_stop")
 			forja.nav = {}
 			path = "res://scenes/cinema.tscn"
@@ -300,6 +304,21 @@ func _process(delta: float) -> bool:
 		if _scene == "cinema_exportar":
 			current_scene.call("_export_dialog")
 		print("cinema t=", st.call("time"))
+	# Planeta: FORJA_ALT (km) e FORJA_LATLON ("lat,lon") posicionam a câmera; clica no centro.
+	if _scene.begins_with("planeta") and _t > 0.3 and current_scene != null and not current_scene.has_meta("pl"):
+		current_scene.set_meta("pl", true)
+		if not OS.get_environment("FORJA_ALT").is_empty():
+			current_scene.set("alt", float(OS.get_environment("FORJA_ALT")) * 1000.0)
+		if not OS.get_environment("FORJA_LATLON").is_empty():
+			var ll := OS.get_environment("FORJA_LATLON").split(",")
+			current_scene.set("lat", float(ll[0]))
+			current_scene.set("lon", float(ll[1]))
+		if not OS.get_environment("FORJA_CAMADA").is_empty():
+			current_scene.get("globe").call("set_layer", OS.get_environment("FORJA_CAMADA"))
+	if _scene.begins_with("planeta") and _t > 1.5 and current_scene != null and not current_scene.has_meta("pk"):
+		current_scene.set_meta("pk", true)
+		var vpc: Vector2 = current_scene.get("_vp").size
+		current_scene.call("_do_pick", vpc * 0.5)
 	if _scene == "universo_novo" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		root.get_node("Forja").call("tutorial_stop")
