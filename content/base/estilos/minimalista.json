@@ -1,0 +1,34 @@
+{
+	"id": "base:estilo.minimalista",
+	"tipo": "estilo_visual",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"nome": "Minimalista",
+	"descricao": "Cores neutras e pouca névoa: bom para ver formas e testar.",
+	"tags": [
+		"exemplo",
+		"estilo"
+	],
+	"paleta": {
+		"primaria": "#444444",
+		"claro": "#ffffff",
+		"natureza": "#a8b8a0",
+		"pedra": "#b0b0b0",
+		"agua": "#90a8b8"
+	},
+	"luz": {
+		"ceu_topo": "#e8ecf0",
+		"ceu_horizonte": "#ffffff",
+		"sol": "#ffffff",
+		"sol_energia": 1.0,
+		"sol_altura": 55,
+		"ambiente_energia": 0.6,
+		"neblina": "#f0f0f0",
+		"neblina_densidade": 0.4,
+		"exposicao": 1.0,
+		"saturacao": 0.85,
+		"contraste": 1.0,
+		"brilho_efeitos": 0.5
+	}
+}

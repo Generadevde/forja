@@ -9,10 +9,11 @@ extends RefCounted
 ##   snapshot = SaveSnapshot
 
 const SCHEMA_VERSION := 1
-const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote"]
+const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote", "estilo_visual"]
 const TIPO_PASTA := {
 	"universo": "universos", "entidade": "entidades", "poder": "poderes",
 	"grafo": "grafos", "evento": "eventos", "item": "itens", "snapshot": "snapshots", "pacote": "pacotes",
+	"estilo_visual": "estilos",
 }
 ## Origem de uma definição (anexo 04.1). Quem a fez — não a situação na história ("canon").
 ##   autoral   — feita ou importada por você (inclui cópias suas de exemplos)
@@ -74,6 +75,12 @@ static func validate(def: Variant) -> PackedStringArray:
 		"universo":
 			_check_type(d, "regras", TYPE_DICTIONARY, e)
 			_check_type(d, "propriedades_padrao", TYPE_DICTIONARY, e)
+		"estilo_visual":
+			_check_type(d, "paleta", TYPE_DICTIONARY, e)
+			_check_type(d, "luz", TYPE_DICTIONARY, e)
+			for k in d.get("paleta", {}):
+				if not Color.html_is_valid(str(d.paleta[k])):
+					e.append("cor inválida em paleta.%s: %s" % [k, d.paleta[k]])
 	return e
 
 

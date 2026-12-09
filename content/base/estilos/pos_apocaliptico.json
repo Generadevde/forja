@@ -1,0 +1,34 @@
+{
+	"id": "base:estilo.pos_apocaliptico",
+	"tipo": "estilo_visual",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"nome": "Pós-apocalíptico",
+	"descricao": "Poeira ocre, sol baço, cores lavadas e muito contraste nas sombras.",
+	"tags": [
+		"exemplo",
+		"estilo"
+	],
+	"paleta": {
+		"primaria": "#c86a2a",
+		"claro": "#efe2c8",
+		"natureza": "#7a7a4a",
+		"pedra": "#7a6a58",
+		"agua": "#4a5a52"
+	},
+	"luz": {
+		"ceu_topo": "#8a7a5a",
+		"ceu_horizonte": "#d8b880",
+		"sol": "#ffd8a0",
+		"sol_energia": 1.0,
+		"sol_altura": 35,
+		"ambiente_energia": 0.42,
+		"neblina": "#c8a878",
+		"neblina_densidade": 2.0,
+		"exposicao": 1.0,
+		"saturacao": 0.7,
+		"contraste": 1.18,
+		"brilho_efeitos": 0.8
+	}
+}

@@ -8,6 +8,7 @@ var ui: Control
 var right: PanelContainer
 var right_box: VBoxContainer
 var preview_actor: ActorVisual
+var stage: CreationStage
 var _cam: Camera3D
 var _t := 0.0
 var _section := "jogar"
@@ -32,96 +33,39 @@ func _ready() -> void:
 # ------------------------------------------------------------------ palco 3D
 
 func _build_stage() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#120d14")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#5a3a5e")
-	env.ambient_light_energy = 0.6
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.9
-	env.glow_bloom = 0.08
-	env.fog_enabled = true
-	env.fog_light_color = Color("#2a1420")
-	env.fog_density = 0.03
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-35, 40, 0)
-	key.light_color = Color("#ffd9c4")
-	key.light_energy = 0.8
-	key.shadow_enabled = true
-	add_child(key)
-	var red := OmniLight3D.new()
-	red.light_color = Color("#ff2238")
-	red.light_energy = 1.3
-	red.omni_range = 5.0
-	red.position = Vector3(0, 0.5, 1.6)
-	add_child(red)
-	var rim := OmniLight3D.new()
-	rim.light_color = Color("#7a4dff")
-	rim.light_energy = 2.0
-	rim.omni_range = 9.0
-	rim.position = Vector3(-2.5, 3.0, -2.0)
-	add_child(rim)
-	var stone := Style.mat(Color("#2b2630"), 0.85)
-	var glow := Style.glow_mat(Color("#ff2238"), 3.0)
-	add_child(Style.mesh_node(Style.low_cyl(1.7, 1.9, 0.35, 10), stone, Vector3(0, 0.17, 0)))
-	add_child(Style.mesh_node(Style.low_cyl(2.3, 2.5, 0.18, 12), stone, Vector3(0, 0.09, 0)))
-	var tor := TorusMesh.new()
-	tor.inner_radius = 1.38
-	tor.outer_radius = 1.46
-	tor.rings = 32
-	tor.ring_segments = 4
-	add_child(Style.mesh_node(tor, glow, Vector3(0, 0.36, 0)))
-	for i in 8:
-		var a := i * TAU / 8.0
-		add_child(Style.mesh_node(Style.low_box(Vector3(0.5, 0.06, 0.12)), glow, Vector3(cos(a) * 2.05, 0.19, sin(a) * 2.05), Vector3(0, -a, 0)))
-	for i in 3:
-		var hr := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = 1.25 + i * 0.05
-		tm.outer_radius = 1.3 + i * 0.05
-		tm.rings = 24
-		tm.ring_segments = 3
-		hr.mesh = tm
-		hr.material_override = Style.glow_mat(Color("#ff3048"), 2.0, 0.55)
-		hr.position = Vector3(0, 2.7 + i * 0.12, 0)
-		hr.name = "anel_%d" % i
-		add_child(hr)
-	var floor_m := Style.mat(Color("#1a161d"), 0.9)
-	add_child(Style.mesh_node(Style.low_cyl(14, 14, 0.1, 16), floor_m, Vector3(0, -0.05, 0)))
-	var crystal := Style.mat(Color("#c01830"), 0.3, 0.0, 1.2)
-	for i in 7:
-		var a := i * 0.9 + 0.4
-		add_child(Style.mesh_node(Style.low_cyl(0.0, 0.25 + (i % 3) * 0.1, 1.2 + (i % 2) * 0.8, 5), crystal, Vector3(cos(a) * (4.0 + i % 3), 0.5, sin(a) * (4.0 + i % 3) - 2.0), Vector3(0.1 * (i % 3), 0, -0.15)))
-	preview_actor = ActorVisual.new()
-	add_child(preview_actor)
-	var hero_id := str(Forja.session.get("heroi_vitrine", "base:entidade.jhon_black"))
-	var hd := Forja.registry.get_def(hero_id)
-	if hd.is_empty():
-		hd = Forja.registry.get_def("base:entidade.jhon_black")
-	preview_actor.build(null, hd.get("corpo", {}))
-	preview_actor.preview_pose = "idle"
-	preview_actor.position = Vector3(0, 0.36, 0)
-	preview_actor.aura.emitting = false
 	_cam = Camera3D.new()
 	_cam.fov = 45
 	add_child(_cam)
 	_cam.position = Vector3(0.42, 1.75, 6.6)
 	_cam.look_at(Vector3(0.42, 1.3, 0))
+	# Computador mais fraco: fundo estático no lugar da cena 3D (Configurações → Menu em 3D).
+	if not bool(Forja.settings.get("menu_3d", true)):
+		var env := Environment.new()
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Style.BG
+		var we := WorldEnvironment.new()
+		we.environment = env
+		add_child(we)
+		return
+	stage = CreationStage.new()
+	add_child(stage)
+	stage.build(str(Forja.settings.get("cenario_menu", "camara_cosmica")))
+	preview_actor = stage.actor
+	var hero_id := str(Forja.session.get("heroi_vitrine", "base:entidade.jhon_black"))
+	var hd := Forja.registry.get_def(hero_id)
+	if hd.is_empty():
+		hd = Forja.registry.get_def("base:entidade.jhon_black")
+	stage.show_creation(hd, Forja.registry)
 
 
-func _process(delta: float) -> void:
-	_t += delta
-	if preview_actor:
-		preview_actor.rotation.y = PI + sin(_t * 0.3) * 0.45 - 0.15
-	for i in 3:
-		var r := get_node_or_null("anel_%d" % i)
-		if r:
-			r.rotation = Vector3(sin(_t * 0.7 + i) * 0.08, _t * (0.4 + i * 0.2), cos(_t * 0.5 + i) * 0.08)
+## Cena do menu parada quando a janela não está em foco (não gasta à toa).
+func _notification(what: int) -> void:
+	if stage == null:
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		stage.set_paused(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		stage.set_paused(false)
 
 
 # ------------------------------------------------------------------ interface
@@ -191,11 +135,11 @@ func _build_ui() -> void:
 	ui.add_child(left)
 	_cards.clear()
 	for c in [["personagens", "pessoa", "Personagens", "Crie heróis, vilões e criaturas"], ["poderes", "chama", "Poderes", "Crie e edite habilidades e fenômenos"],
-			["mundos", "montanha", "Mundos", "Mapas, cidades e dimensões — Fase 4"], ["batalhas", "espadas", "Batalhas", "Confrontos gerados e sobrevivência"],
+			["mundos", "montanha", "Mundo Principal", "O mundo contínuo do seu universo"], ["batalhas", "espadas", "Batalhas", "Confrontos gerados e sobrevivência"],
 			["biblioteca", "livro", "Biblioteca", "Salve, organize e reutilize criações"], ["config", "engrenagem", "Configurações", "Ajustes, desempenho e acessibilidade"]]:
 		var card := _card(c[1], c[2], c[3])
 		card.pressed.connect(_on_card.bind(c[0]))
-		card.disabled = c[0] == "mundos"
+		card.disabled = false
 		_cards[c[0]] = card
 		left.add_child(card)
 	# --- painel direito
@@ -286,6 +230,9 @@ func _on_card(id: String) -> void:
 		"personagens": Forja.goto("res://scenes/forja_personagem.tscn")
 		"poderes": Forja.goto("res://scenes/forja_poderes.tscn")
 		"batalhas": _show_section("jogar")
+		"mundos":
+			_mode = "mundo"
+			_show_section("jogar")
 		"biblioteca": _show_section("biblioteca")
 		"config": _show_section("config")
 
@@ -891,6 +838,8 @@ func _build_learn() -> void:
 
 # ------------------------------------------------------------------ BIBLIOTECA
 
+const TYPE_LABEL := {"entidade": "personagem", "poder": "poder", "item": "objeto", "universo": "universo", "evento": "acontecimento", "estilo_visual": "estilo", "snapshot": "instante", "pacote": "pacote"}
+const TYPE_COLOR := {"entidade": Color("#FF598C"), "poder": Color("#E5BB69"), "item": Color("#54CDE6"), "universo": Color("#9a7ee0"), "evento": Color("#ffb347"), "estilo_visual": Color("#c8b8ff")}
 const ORIGIN_HELP := {
 	"autoral": "criado ou importado por você (inclui cópias suas de exemplos).",
 	"gerado": "proposto pelo gerador e aceito por você.",
@@ -948,10 +897,10 @@ func _build_library() -> void:
 			if only.is_empty() and not show.button_pressed and o in DefTypes.ORIGENS_DEMONSTRACAO:
 				hidden += 1
 				continue
-			list.add_item("[%s] %s  — %s" % [d.tipo, d.nome, DefTypes.origin_label(o)])
+			list.add_item("[%s] %s  — %s" % [TYPE_LABEL.get(str(d.tipo), d.tipo), d.nome, DefTypes.origin_label(o)])
 			list.set_item_metadata(list.item_count - 1, d.id)
-			if o in DefTypes.ORIGENS_DEMONSTRACAO:
-				list.set_item_custom_fg_color(list.item_count - 1, Style.TEXT_DIM)
+			# Cada tipo com a sua cor (Expansão Gráfica §87); exemplos e testes apagados.
+			list.set_item_custom_fg_color(list.item_count - 1, Style.TEXT_DIM if o in DefTypes.ORIGENS_DEMONSTRACAO else TYPE_COLOR.get(str(d.tipo), Style.TEXT))
 		counts.text = "%d na lista%s" % [list.item_count, (" • %d exemplo(s)/teste(s) escondido(s) — marque \"Mostrar exemplos\"" % hidden) if hidden > 0 else ""]
 	fill.call("")
 	search.text_changed.connect(func(t): fill.call(t))
@@ -1051,12 +1000,22 @@ func _build_config() -> void:
 	_slider("Volume do combate", "volume_combate", 0.0, 1.0, 0.05)
 	_slider("Escala da interface", "escala_ui", 0.8, 1.4, 0.05)
 	_slider("Resolução 3D (desempenho)", "escala_render_3d", 0.5, 1.0, 0.05)
-	for pair in [["inverter_y", "Inverter eixo vertical"], ["reduzir_flashes", "Reduzir flashes"], ["camera_lenta_radial", "Câmera lenta no menu radial"], ["mostrar_fps", "Mostrar FPS"], ["mostrar_exemplos", "Mostrar exemplos da FORJA nas listas (o Laboratório sempre mostra)"]]:
+	for pair in [["inverter_y", "Inverter eixo vertical"], ["reduzir_flashes", "Reduzir flashes"], ["camera_lenta_radial", "Câmera lenta no menu radial"], ["mostrar_fps", "Mostrar FPS"], ["mostrar_exemplos", "Mostrar exemplos da FORJA nas listas (o Laboratório sempre mostra)"], ["menu_3d", "Menu em 3D (desligue em computador fraco: fundo estático)"]]:
 		var cb := CheckBox.new()
 		cb.text = pair[1]
 		cb.button_pressed = bool(s.get(pair[0], false))
 		cb.toggled.connect(func(on): Forja.settings[pair[0]] = on; Forja.save_settings())
 		right_box.add_child(cb)
+	var cen := OptionButton.new()
+	var cks: Array = CreationStage.CENARIOS.keys()
+	for k in cks:
+		cen.add_item(str(CreationStage.CENARIOS[k]))
+		if str(k) == str(s.get("cenario_menu", "camara_cosmica")):
+			cen.select(cen.item_count - 1)
+	cen.item_selected.connect(func(i: int) -> void:
+		Forja.settings["cenario_menu"] = str(cks[i])
+		Forja.save_settings())
+	ForgeCommon.row(right_box, "Cenário do menu", cen, 190)
 	_build_keys()
 	right_box.add_child(Style.label("Renderizador atual: %s. Para comparar, rode tools/benchmark.sh." % ProjectSettings.get_setting("rendering/renderer/rendering_method"), 12, Style.TEXT_DIM))
 

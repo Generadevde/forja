@@ -3,18 +3,21 @@ extends RefCounted
 ## Identidade visual da interface: escuro com vermelho da forja (referências do criador),
 ## legível em 1366×768. Tema criado em código para não depender de arquivos binários.
 
-const BG := Color("#121016")
-const PANEL := Color("#1b1820e6")
-const PANEL_2 := Color("#24202a")
-const LINE := Color("#3a3240")
-const ACCENT := Color("#e0213a")
-const ACCENT_2 := Color("#ff4a5e")
-const ACCENT_DIM := Color("#6d1422")
-const TEXT := Color("#ece6ef")
-const TEXT_DIM := Color("#a79fb0")
+## Paleta da interface (Expansão Gráfica §84): ~70% base escura, ~20% complementares, ~10% destaque.
+const BG := Color("#100D14")          # fundo principal
+const PANEL := Color("#211B28e6")     # painéis
+const PANEL_2 := Color("#302633")     # superfícies secundárias
+const LINE := Color("#463850")
+const ACCENT := Color("#FF365B")      # cor primária
+const ACCENT_2 := Color("#FF598C")    # energia intensa
+const ACCENT_DIM := Color("#6e1a2e")
+const TEXT := Color("#FFF0F5")        # destaques claros
+const TEXT_DIM := Color("#b4a6bc")
 const OK := Color("#5fd38a")
 const WARN := Color("#ffb347")
-const PURPLE := Color("#8a5bd6")
+const PURPLE := Color("#7759B8")      # roxo dimensional
+const CYAN := Color("#54CDE6")        # ciano tecnológico
+const GOLD := Color("#E5BB69")        # dourado cósmico
 
 static var _theme: Theme = null
 static var _flat_cache: Dictionary = {}

@@ -1,0 +1,38 @@
+{
+	"id": "base:estilo.forja",
+	"tipo": "estilo_visual",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "autoral",
+	"nome": "FORJA — câmara cósmica",
+	"descricao": "Identidade da interface e do menu (Expansão Gráfica §84): preto profundo, carvão, roxo, carmim e toques de dourado e ciano.",
+	"tags": [
+		"exemplo",
+		"estilo"
+	],
+	"paleta": {
+		"fundo": "#100D14",
+		"painel": "#211B28",
+		"superficie": "#302633",
+		"primaria": "#FF365B",
+		"energia": "#FF598C",
+		"claro": "#FFF0F5",
+		"roxo": "#7759B8",
+		"ciano": "#54CDE6",
+		"dourado": "#E5BB69"
+	},
+	"luz": {
+		"ceu_topo": "#2a2140",
+		"ceu_horizonte": "#7759B8",
+		"sol": "#ffe4d0",
+		"sol_energia": 1.0,
+		"sol_altura": 38,
+		"ambiente_energia": 0.5,
+		"neblina": "#3a2840",
+		"neblina_densidade": 1.0,
+		"exposicao": 1.0,
+		"saturacao": 1.1,
+		"contraste": 1.08,
+		"brilho_efeitos": 0.9
+	}
+}

@@ -1,0 +1,34 @@
+{
+	"id": "base:estilo.fantasia_luminosa",
+	"tipo": "estilo_visual",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"nome": "Fantasia luminosa",
+	"descricao": "Céu claro, sol quente, cores vivas sem saturar tudo. É o padrão dos mundos e arenas.",
+	"tags": [
+		"exemplo",
+		"estilo"
+	],
+	"paleta": {
+		"primaria": "#e0213a",
+		"claro": "#fff6e8",
+		"natureza": "#6f9443",
+		"pedra": "#8d8781",
+		"agua": "#3d7fa6"
+	},
+	"luz": {
+		"ceu_topo": "#3d78c6",
+		"ceu_horizonte": "#cfe0ea",
+		"sol": "#fff1dc",
+		"sol_energia": 1.1,
+		"sol_altura": 48,
+		"ambiente_energia": 0.5,
+		"neblina": "#c8d8e2",
+		"neblina_densidade": 1.0,
+		"exposicao": 1.0,
+		"saturacao": 1.12,
+		"contraste": 1.05,
+		"brilho_efeitos": 0.7
+	}
+}

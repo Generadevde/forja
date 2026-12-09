@@ -1,0 +1,33 @@
+{
+	"id": "base:estilo.cosmico",
+	"tipo": "estilo_visual",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"nome": "Universo cósmico",
+	"descricao": "Céu escuro de nebulosa, luz azulada e efeitos de energia em destaque.",
+	"tags": [
+		"exemplo",
+		"estilo"
+	],
+	"paleta": {
+		"primaria": "#7759B8",
+		"claro": "#e8e4ff",
+		"energia": "#54CDE6",
+		"dourado": "#E5BB69"
+	},
+	"luz": {
+		"ceu_topo": "#0a0818",
+		"ceu_horizonte": "#3a2a6a",
+		"sol": "#b8c8ff",
+		"sol_energia": 0.9,
+		"sol_altura": 30,
+		"ambiente_energia": 0.45,
+		"neblina": "#1a1438",
+		"neblina_densidade": 1.4,
+		"exposicao": 1.05,
+		"saturacao": 1.2,
+		"contraste": 1.1,
+		"brilho_efeitos": 1.4
+	}
+}

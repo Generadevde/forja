@@ -106,9 +106,9 @@ Fatos da auditoria que valem para tudo abaixo:
 | § | Requisito | Hoje | Estado | Etapa gráfica |
 |---|---|---|---|---|
 | 81 | Auditoria gráfica | fatos no topo deste arquivo | D | 0 |
-| 82–84 | Identidade "low poly cinematográfico", perfis visuais por universo, paletas | `Style` com cores próprias (vermelho/escuro), sem paleta como recurso | C | 1 |
-| 85–86 | Menu com cena 3D, pedestal que reage à criação, cenários selecionáveis | menu com pedestal, anéis e personagem; não reage ao tipo de poder; sem fundo estático opcional | C | 1 |
-| 87 | Tema compartilhado em todas as oficinas, miniaturas, favoritos | `Style.theme()` comum; sem miniaturas nem favoritos | C | 1 |
+| 82–84 | Identidade "low poly cinematográfico", perfis visuais por universo, paletas | paleta do documento em `Style`; `estilo_visual` na biblioteca (6 base) aplicado por universo ao céu/luz/névoa/pós; não pinta terreno nem criações (P-122) | C (0.4.1) | 1/4 |
+| 85–86 | Menu com cena 3D, pedestal que reage à criação, cenários selecionáveis | `CreationStage`: camadas, 3 luzes, 5 cenários, 9 reações pelos dados, pausa sem foco, menu sem 3D | D (0.4.1; test_identidade_visual) | 1 |
+| 87 | Tema compartilhado em todas as oficinas, miniaturas, favoritos | `Style.theme()` comum; cor por tipo na biblioteca; sem miniaturas nem favoritos (P-123) | C | 1 |
 | 88 | Oficina visual universal | palco da Oficina de Objetos (vistas, luz) | C | 4 |
 | 89–91 | Personagens de alta qualidade, rostos/expressões, camadas de roupa/armadura | corpo por peças com cores; armadura de tronco e mochila no corpo | C | 2 |
 | 92–93 | Animação (esqueleto, AnimationTree) e Oficina de Animações | animação procedural do ator | C/A | 2/4 |

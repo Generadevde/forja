@@ -71,6 +71,12 @@ func _ready() -> void:
 	world.entity_added.connect(_on_entity_added)
 	world.entity_removed.connect(_on_entity_removed)
 	world.entity_changed.connect(_on_entity_changed)
+	# Estilo visual do universo das regras (apresentação apenas).
+	var uni_def := Forja.registry.get_def(rules_id)
+	var est := Forja.registry.get_def(str(uni_def.get("estilo_visual", "")))
+	if not est.is_empty():
+		var ar: Dictionary = enc.get("arena", {})
+		ar.estilo = est
 	var built: Dictionary
 	if _world_store != null:
 		var o: Array = enc.mundo.origem

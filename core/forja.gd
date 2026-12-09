@@ -2,7 +2,7 @@ extends Node
 ## Raiz de composição (autoload "Forja"): biblioteca, configurações, sessão e navegação.
 ## Propositalmente fino — lógica de jogo mora nos módulos, não aqui.
 
-const VERSION := "0.4.0"
+const VERSION := "0.4.1"
 const SETTINGS_PATH := "user://forja/configuracoes.json"
 const SESSION_PATH := "user://forja/sessao.json"
 
@@ -30,6 +30,8 @@ const DEFAULT_SETTINGS := {
 	# Anexo 04.1: os exemplos que vêm com a FORJA não enchem as listas nem o seu universo.
 	# Ficam no Laboratório de demonstração e voltam às listas quando você liga isto.
 	"mostrar_exemplos": false,
+	"menu_3d": true,                     # cena 3D do menu (desligar = fundo estático)
+	"cenario_menu": "camara_cosmica",
 }
 
 const INPUTS := {

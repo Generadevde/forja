@@ -55,7 +55,35 @@ static func environment(parent: Node3D, arena: Dictionary, open_world: bool = fa
 		env.fog_aerial_perspective = 0.35
 		env.ambient_light_energy = 0.38
 		sun.directional_shadow_max_distance = 160.0
+	var est: Dictionary = arena.get("estilo", {})
+	if not est.is_empty():
+		apply_style(env, sm, sun, est, open_world)
 	return {"ambiente": env, "sol": sun}
+
+
+## Estilo visual do universo (Expansão Gráfica §83): céu, sol, ambiente, névoa, exposição,
+## saturação, contraste e intensidade dos brilhos. Só apresentação: não muda nenhuma regra.
+## A névoa é um multiplicador sobre a densidade da cena (arena e mundo aberto têm bases diferentes).
+static func apply_style(env: Environment, sm: ProceduralSkyMaterial, sun: DirectionalLight3D, est: Dictionary, open_world: bool = false) -> void:
+	var l: Dictionary = est.get("luz", {})
+	if l.has("ceu_topo"):
+		sm.sky_top_color = Color.html(str(l.ceu_topo))
+	if l.has("ceu_horizonte"):
+		sm.sky_horizon_color = Color.html(str(l.ceu_horizonte))
+		sm.ground_horizon_color = sm.sky_horizon_color.darkened(0.2)
+	if l.has("sol"):
+		sun.light_color = Color.html(str(l.sol))
+	sun.light_energy = float(l.get("sol_energia", sun.light_energy))
+	if l.has("sol_altura"):
+		sun.rotation_degrees.x = -float(l.sol_altura)
+	env.ambient_light_energy = float(l.get("ambiente_energia", env.ambient_light_energy)) * (0.76 if open_world else 1.0)
+	if l.has("neblina"):
+		env.fog_light_color = Color.html(str(l.neblina))
+	env.fog_density *= float(l.get("neblina_densidade", 1.0))
+	env.tonemap_exposure = float(l.get("exposicao", 1.0))
+	env.adjustment_saturation = float(l.get("saturacao", env.adjustment_saturation))
+	env.adjustment_contrast = float(l.get("contraste", env.adjustment_contrast))
+	env.glow_intensity = 0.7 * float(l.get("brilho_efeitos", 1.0))
 
 
 static func build(parent: Node3D, arena: Dictionary) -> Dictionary:

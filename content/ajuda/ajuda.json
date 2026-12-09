@@ -867,7 +867,7 @@
 	"telas": {
 		"menu": {
 			"titulo": "Menu da FORJA",
-			"texto": "Jogar abre modos de partida (Batalha, Sobrevivência, Laboratório, Acontecimentos). Criar abre as Forjas e editores. Biblioteca guarda tudo que você salvou. ⟳ atualiza pelo GitHub. F1 abre esta ajuda em qualquer tela."
+			"texto": "Jogar abre modos de partida (Batalha, Sobrevivência, Laboratório, Acontecimentos). Criar abre as Forjas e editores. Biblioteca guarda tudo que você salvou. ⟳ atualiza pelo GitHub. F1 abre esta ajuda em qualquer tela. O pedestal mostra o seu personagem e reage ao poder dele (fogo, eletricidade, tempo, cosmos, sombra, gelo, energia…) — só aparência. Configurações: \"Menu em 3D\" (desligue em computador fraco) e \"Cenário do menu\"."
 		},
 		"arena": {
 			"titulo": "Arena",

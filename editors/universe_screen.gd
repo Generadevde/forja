@@ -158,8 +158,31 @@ func _build() -> void:
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_left.add_child(empty)
 	_regions_box()
+	_style_box()
 	_demo_box()
 	_right_panel()
+
+
+## Estilo visual do universo (céu, luz, névoa, cores): vale nas regiões e no Mundo Principal.
+func _style_box() -> void:
+	if Forja.registry.is_base(universe_id):
+		return
+	ForgeCommon.section(_left, "Estilo visual")
+	var ob := OptionButton.new()
+	var ids := [""]
+	ob.add_item("padrão")
+	var cur := str(session.universe_def().get("estilo_visual", ""))
+	for d in Forja.registry.list_by_origin("estilo_visual"):
+		ob.add_item(str(d.nome))
+		ids.append(str(d.id))
+		if str(d.id) == cur:
+			ob.select(ob.item_count - 1)
+	ob.item_selected.connect(func(i: int) -> void:
+		var d := Forja.registry.get_raw(universe_id).duplicate(true)
+		d.estilo_visual = str(ids[i])
+		var r := Forja.registry.save_def(d)
+		_say("Estilo visual: %s (vale ao entrar numa região ou no Mundo Principal)." % ob.get_item_text(i) if r.ok else "Não salvou: %s" % r.erro, Style.OK if r.ok else Style.WARN))
+	_left.add_child(ob)
 
 
 ## Lugares novos no universo (só nos seus; o de exemplos é somente leitura).

@@ -1,0 +1,34 @@
+{
+	"id": "base:estilo.fantasia_sombria",
+	"tipo": "estilo_visual",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"nome": "Fantasia sombria",
+	"descricao": "Céu cinza-arroxeado, luz fria e baixa, névoa densa, pouco verde: mundos ameaçadores.",
+	"tags": [
+		"exemplo",
+		"estilo"
+	],
+	"paleta": {
+		"primaria": "#a3182c",
+		"claro": "#d8d0dc",
+		"natureza": "#3f4a32",
+		"pedra": "#4a4450",
+		"agua": "#2a3a48"
+	},
+	"luz": {
+		"ceu_topo": "#2a2834",
+		"ceu_horizonte": "#6a6070",
+		"sol": "#c8c0d8",
+		"sol_energia": 0.7,
+		"sol_altura": 22,
+		"ambiente_energia": 0.35,
+		"neblina": "#4a4452",
+		"neblina_densidade": 2.4,
+		"exposicao": 0.9,
+		"saturacao": 0.75,
+		"contraste": 1.15,
+		"brilho_efeitos": 1.1
+	}
+}
