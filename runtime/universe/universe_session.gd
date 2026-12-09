@@ -13,6 +13,7 @@ var registry: ContentRegistry
 var universe_id := ""
 var state: UniverseState
 var loaded_region := ""
+var _world_items := {}      # Mundo Principal: uid do item no chão -> região de onde veio
 
 
 static func open(reg: ContentRegistry, p_universe_id: String, root: String = "user://forja/universos") -> UniverseSession:
@@ -321,6 +322,81 @@ func load_region(w: SimWorld, rid: String, mark_loaded: bool = true) -> Dictiona
 	w.clock.time = 0.0
 	_unstick(w)
 	return by_iid
+
+
+# ------------------------------------------------------------------ Mundo Principal (Etapa 2)
+
+## A região mora num lugar do mapa: `offset` é a posição LOCAL (no SimWorld) do centro do lugar.
+## Posições guardadas continuam relativas ao centro da região (o mesmo formato da arena da região).
+func load_region_at(w: SimWorld, rid: String, offset: Vector3) -> Dictionary:
+	var before := {}
+	for uid in w.items.items:
+		before[uid] = true
+	var by := load_region(w, rid, false)
+	for iid in by:
+		var e: EntityState = by[iid]
+		e.position = Vector3(e.position.x + offset.x, 0.0, e.position.z + offset.z)
+		e.position.y = w.ground_at(e.position.x, e.position.z) + 0.05
+		e.memory.regiao = rid
+		if e.body != null and is_instance_valid(e.body):
+			(e.body as Node3D).global_position = e.position
+	for uid in w.items.items:
+		if before.has(uid):
+			continue
+		_world_items[uid] = rid
+		var it: ItemInstance = w.items.items[uid]
+		if it.entidade != null:
+			var p := it.entidade.position + Vector3(offset.x, 0.0, offset.z)
+			p.y = w.ground_at(p.x, p.z) + 0.05
+			it.entidade.position = p
+	return by
+
+
+## Guarda a região a partir do Mundo Principal. Devolve quem e o que é dela (para sair do mundo
+## quando o jogador se afasta). Itens que alguém de fora pegou não voltam para a região.
+func save_region_world(w: SimWorld, rid: String, offset: Vector3) -> Dictionary:
+	var mine: Array[EntityState] = []
+	var present := {}
+	for e in w.entities:
+		if str(e.memory.get("regiao", "")) != rid or not e.memory.has("inst_id"):
+			continue
+		var iid := str(e.memory.inst_id)
+		var old: Dictionary = instances().get(iid, {})
+		var rec := w.entity_record(e, true)
+		rec.def = old.get("def", rec.def)
+		rec.inst_id = iid
+		rec.regiao = rid
+		rec.sim_ate = now()
+		for k in ["def_rev", "importante", "origem", "controlavel"]:
+			if old.has(k):
+				rec[k] = old[k]
+		rec.pos = [e.position.x - offset.x, maxf(0.0, e.position.y - w.ground_at(e.position.x, e.position.z)), e.position.z - offset.z]
+		instances()[iid] = rec
+		present[e.uid] = iid
+		mine.append(e)
+	for uid in items().keys():
+		if str(items()[uid].get("regiao", "")) == rid:
+			items().erase(uid)
+	var uids := []
+	for d in w.items.to_dict():
+		var rec2: Dictionary = d
+		var uid := str(rec2.uid)
+		if rec2.has("def_id") and registry.has(str(rec2.def_id)) and not rec2.has("def"):
+			rec2.def = registry.get_def(str(rec2.def_id))
+		var holder := int(rec2.get("portador", 0))
+		if holder != 0:
+			if not present.has(holder):
+				continue
+			rec2.portador_inst = present[holder]
+		elif str(_world_items.get(uid, "")) != rid:
+			continue
+		elif rec2.has("pos"):
+			var p: Array = rec2.pos
+			rec2.pos = [float(p[0]) - offset.x, 0.0, float(p[2]) - offset.z]
+		rec2.regiao = rid
+		items()[uid] = rec2
+		uids.append(uid)
+	return {"entidades": mine, "itens": uids}
 
 
 ## Ninguém começa dentro de outro corpo (dois corpos no mesmo ponto se empurram para cima).

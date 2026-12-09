@@ -806,8 +806,17 @@ func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
 
 # ------------------------------------------------------------------ cenário estático
 
-func add_static_box(aabb: AABB) -> void:
-	statics.append({"tipo": "caixa", "aabb": aabb})
+func add_static_box(aabb: AABB, chave: String = "") -> void:
+	statics.append({"tipo": "caixa", "aabb": aabb, "chave": chave})
+
+
+## Mundo Principal: o cenário de um chunk sai junto com ele.
+func remove_statics(chave: String) -> void:
+	var kept: Array[Dictionary] = []
+	for st in statics:
+		if str(st.get("chave", "")) != chave:
+			kept.append(st)
+	statics = kept
 
 
 func add_static_cylinder(base: Vector3, raio: float, altura: float) -> void:

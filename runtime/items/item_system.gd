@@ -1171,6 +1171,29 @@ func add_from_list(list: Array, uid_map: Dictionary) -> PackedStringArray:
 	return problems
 
 
+## Tira exemplares do mundo sem efeito nenhum (a região deles saiu da simulação física e o estado
+## já foi guardado no universo). Não derrama, não dispara gatilho, não registra história.
+func forget(uids: Array) -> void:
+	_disposing = true
+	for uid in uids:
+		var it: ItemInstance = items.get(str(uid))
+		if it == null:
+			continue
+		for pi in _powers.get(it.uid, []):
+			if pi != null and pi.owner != null and pi in pi.owner.powers:
+				pi.owner.powers.erase(pi)
+		if it.entidade != null and it.entidade in w.entities:
+			w.remove_entity(it.entidade)
+		it.entidade = null
+		it.portador = null
+		items.erase(it.uid)
+		_powers.erase(it.uid)
+		_trig.erase(it.uid)
+		_ground_t.erase(it.uid)
+		_reject_t.erase(it.uid)
+	_disposing = false
+
+
 func clear() -> void:
 	_disposing = true
 	for uid in items:

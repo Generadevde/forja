@@ -1,11 +1,9 @@
 {
-	"versao": "0.4.1",
+	"versao": "0.4.2",
 	"data": "2026-12-09",
 	"notas": [
-		"Identidade visual nova: a interface usa a paleta da expansão gráfica (preto profundo, carvão, roxo, carmim, toques de dourado e ciano).",
-		"O pedestal do menu agora reage ao poder do personagem: brasas, faíscas, anéis temporais, estrelas, fumaça, neve, símbolos ancestrais ou energia na cor do poder. Cenários: câmara cósmica, templo, laboratório, oficina, neutro (Configurações).",
-		"Estilos visuais na biblioteca (fantasia luminosa, sombria, cósmico, pós-apocalíptico, minimalista…): escolha no Universo vivo e o céu, a luz e a névoa mudam nas regiões e no Mundo Principal.",
-		"Computador mais fraco? Configurações → desligue \"Menu em 3D\"; o menu também para de animar quando a janela perde o foco.",
-		"O cartão \"Mundo Principal\" do menu leva direto ao mundo; a Biblioteca mostra cada tipo com uma cor."
+		"O Mundo Principal tem gente: aldeias, vilas e cidades em lugares planos perto da água, com casas, torres, templos e prédios, e o nome flutuando sobre a praça. Ao chegar, aparece o nome, o tipo e quantos moram lá. No mapa (M) estão todos os lugares.",
+		"As regiões do seu universo vivo agora moram em lugares do mapa (Varn numa cidade, as Ruínas numa aldeia…), com o nome da região. Quem vive lá aparece de corpo inteiro quando você chega perto e continua de onde parou; ao se afastar, tudo o que fizeram fica guardado.",
+		"Na primeira vez no mundo, você começa ao lado do lugar da primeira região."
 	]
 }

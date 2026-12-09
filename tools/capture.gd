@@ -233,10 +233,10 @@ func _process(delta: float) -> bool:
 			current_scene.call("_test", pick)
 	if _scene.begins_with("mundo") and _t > 0.4 and current_scene != null and current_scene.get("world_mode") != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
-		var wm: WorldMode = current_scene.get("world_mode")
-		wm.toggle_debug()
+		var wm: Node = current_scene.get("world_mode")   # sem tipo: o script do modo depende do autoload
+		wm.call("toggle_debug")
 		if OS.get_environment("FORJA_MAPA") == "1":
-			wm.toggle_map(current_scene.get("controlled"))
+			wm.call("toggle_map", current_scene.get("controlled"))
 		var rig: CameraRig = current_scene.get("rig")
 		if OS.get_environment("FORJA_ALTO") == "1":
 			rig.distance = 60.0

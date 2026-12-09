@@ -109,13 +109,15 @@ func _ready() -> void:
 	add_child(_ui_layer)
 	if world_mode != null:
 		world.arena_radius = 1.0e9
-		world_mode.setup(_world_store, world, enc, _ui_layer)
+		world_mode.setup(_world_store, world, enc, _ui_layer, Forja.registry)
 	hud = ForjaHUD.new()
 	hud.theme = Style.theme()
 	_ui_layer.add_child(hud)
 	hud.world = world
 	hud.runner = runner
 	hud.cam = rig.cam
+	if world_mode != null:
+		world_mode.hud = hud
 	presenter = EventPresenter.new()
 	add_child(presenter)
 	presenter.setup(world, hud, rig, _env, self)

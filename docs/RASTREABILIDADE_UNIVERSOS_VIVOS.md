@@ -22,7 +22,7 @@ Fatos da auditoria que valem para tudo abaixo:
 | 05 | Terreno procedural contínuo em camadas | `TerrainGenerator` (continente, elevação, colinas, cordilheiras, vulcões, rios contínuos, clima, 10 biomas); hidrografia sem fluxo (P-120); cavernas e ilhas flutuantes ausentes | C | — | 1/5 | test_mundo_principal |
 | 06 | Forja de Mundos (pincéis, rios, cidades, desfazer) | — | A | terreno | 4–5 | — |
 | 07 | Civilizações configuráveis com objetivos e decisões | — | A | população, assentamentos | 4 | — |
-| 08 | Assentamentos hierárquicos com construções e interiores | prédios/casas decorativos no bioma cidade | A | construções | 2 | — |
+| 08 | Assentamentos hierárquicos com construções e interiores | `SettlementGenerator` (aldeia/vila/cidade, planta, nome, população); sem interiores, estradas, crescimento (P-124) | C (0.4.2) | — | 2 | test_mundo_etapa2 |
 | 09 | Oficina de construções, destruição modular persistente | Oficina de Objetos (peças) serve de base; destruição só de itens | A | construções | 2/5 | P-024 |
 | 10 | População e espécies (Forja de Espécies), promover civil a indivíduo | gerador: espécies em dados (humano, povo-fera, constructo, ancestral) e população de vila | C | agregados | 3–4 | test_gerador_narrativo |
 | 11 | Identidade persistente: definição × instância, um lugar só | `UniverseSession` instâncias vivas, variante, aplicar definição, realidade alternativa | C (sem posição global/viagem) | mundo | 3 | test_universo_vivo |
@@ -30,7 +30,7 @@ Fatos da auditoria que valem para tudo abaixo:
 | 13 | IA de vida: percepção, conhecimento, objetivos, planejamento, replanejar, explicar | `NpcLife` (utilidade, percepção do que vê); sem planejamento de várias etapas nem painel de "por quê" completo | C | navegação | 3 | test_vida_npc |
 | 14 | Ações reais com cadeia causal (procurar alguém = viajar e procurar) | disputas/achados distantes são por sorteio informado (`DistantSim`), não viagem | A | navegação, mundo | 2–3 | — |
 | 15 | Navegação hierárquica e viagens autônomas | "Viajar para lá" instantâneo pelo jogador (P-094) | A | mundo | 2 | — |
-| 16 | Níveis de simulação A/B/C/D sem duplicar | região carregada (A) + `DistantSim` por blocos (≈C) | C (sem B nem D) | mundo | 3 | test_universo_vivo |
+| 16 | Níveis de simulação A/B/C/D sem duplicar | região carregada ou lugar perto no Mundo Principal (A) ↔ dado/`DistantSim` (≈C), com histerese; sem B nem D | C | — | 3 | test_universo_vivo, test_mundo_etapa2 |
 | 17 | Relações individuais/unilaterais, memórias, conhecimento limitado, rumores | relações coletivas no estado do universo; mentor; `conhecido` do NPC | C | — | 4 | test_eventos, test_vida_npc |
 | 18 | Diálogo estruturado validado pelo motor | — | A | conhecimento | 4 | — |
 | 19 | Forja de Organizações (energia compartilhada etc.) | facções só como texto na ficha | A | — | 4 | — |
