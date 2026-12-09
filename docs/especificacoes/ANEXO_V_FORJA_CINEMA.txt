@@ -1,0 +1,2814 @@
+FORJA — ANEXO V: ESTÚDIO CINEMATOGRÁFICO UNIVERSAL
+
+FORJA CINEMA — DA IMAGINAÇÃO À TELA
+
+Claude, chegou a hora de desenvolver uma das expansões mais importantes do FORJA: um estúdio cinematográfico integrado ao próprio simulador de universos.
+
+Quero conseguir transformar minhas criações, personagens, poderes, acontecimentos e histórias em cinematográficas, episódios, trailers, curtas-metragens e eventualmente filmes completos.
+
+Não quero depender de outro projeto Godot para isso.
+
+Não quero precisar reconstruir personagens, poderes, cenários ou animações em outro programa.
+
+Quero utilizar diretamente tudo aquilo que já existe dentro do FORJA.
+
+O sistema cinematográfico deverá ser poderoso, mas também extremamente acessível. Quero conseguir produzir uma cena interessante em poucos minutos, sem precisar manipular individualmente centenas de quadros-chave.
+
+A filosofia será:
+
+Criar personagens → Escrever ou gerar acontecimentos → Dirigir → Simular → Gravar → Editar → Renderizar → Assistir.
+
+Este documento complementa integralmente os documentos mestres anteriores, especialmente a seção 119, referente ao modo cinema e fotografia, e as especificações gráficas das seções 81 a 135.
+
+Não substituir sistemas existentes. Expandir, integrar e reutilizar.
+
+---
+
+136. AUDITORIA OBRIGATÓRIA DO PROJETO
+
+Antes de implementar, analisar o estado real do repositório.
+
+Consultar:
+
+- ARCHITECTURE.md.
+- PROJECT_STATE.md.
+- DECISIONS.md.
+- PROBLEMAS.md.
+- TESTS.md.
+- Documento mestre.
+- Anexos de expansão.
+- Matriz de rastreabilidade.
+- Documento de direção artística.
+- Benchmarks existentes.
+
+Investigar particularmente:
+
+- EventDirector.
+- Forja de Eventos.
+- UniverseSession.
+- SimWorld.
+- DistantSim.
+- EntityState.
+- ControlIntent.
+- MotionController.
+- CombatAI.
+- CombatResolver.
+- PowerVM.
+- VisualRegistry.
+- PieceBuilder.
+- ItemSystem.
+- EvolutionSystem.
+- Sistema atual de câmeras.
+- Sistema atual de animações.
+- Música e áudio.
+- Apresentação dos acontecimentos.
+- Snapshots.
+- Persistência.
+- Biblioteca.
+- Importação e exportação de conteúdo.
+
+A documentação da versão 0.3.2 indica que o projeto já possui acontecimentos com ações de câmera, fala, música, tremor, fenômenos, transformações e outras operações.
+
+Aproveitar essa fundação.
+
+Não presumir que a documentação está integralmente atualizada. Conferir o código.
+
+Identificar o que existe, o que está incompleto e o que precisa ser desenvolvido.
+
+Criar uma matriz de integração antes de iniciar grandes mudanças.
+
+---
+
+137. IDENTIDADE DO FORJA CINEMA
+
+O FORJA Cinema será uma oficina independente na interface, mas integrada à arquitetura do projeto.
+
+Adicionar acesso através de:
+
+- Menu principal.
+- Aba Criar.
+- Biblioteca.
+- Menu de pausa.
+- Universo vivo.
+- Forja de Eventos.
+- Laboratório.
+- Histórico de acontecimentos.
+
+O estúdio deverá possibilitar:
+
+- Cinematográficas dentro do jogo.
+- Cenas narrativas.
+- Cenas de ação.
+- Apresentações de personagens.
+- Demonstrações de poderes.
+- Trailers.
+- Curtas.
+- Episódios.
+- Filmes.
+- Documentários de universos.
+- Reconstituições históricas.
+- Aberturas e encerramentos.
+- Créditos.
+- Vídeos promocionais.
+- Fotografias cinematográficas.
+
+Não transformar o FORJA em uma ferramenta genérica de edição de vídeo profissional que concorra diretamente com programas especializados.
+
+A finalidade é produzir conteúdo audiovisual utilizando as capacidades únicas do FORJA.
+
+---
+
+138. CINCO MODOS PRINCIPAIS DE PRODUÇÃO
+
+Modo 1 — Diretor manual
+
+O usuário controla exatamente o que acontece.
+
+Define personagens, ações, falas, expressões, posições, câmeras, poderes, iluminação e duração.
+
+Pode determinar o vencedor de uma batalha, criar acontecimentos específicos ou representar fielmente uma história autoral.
+
+Modo 2 — Diretor automático
+
+O usuário define participantes, contexto, objetivos e estilo cinematográfico.
+
+Os personagens executam suas ações através dos sistemas reais de IA.
+
+O diretor automático escolhe enquadramentos, movimentos de câmera, cortes e momentos importantes.
+
+O usuário pode editar o resultado posteriormente.
+
+Modo 3 — Gravação de gameplay
+
+O usuário controla um personagem normalmente.
+
+O sistema registra suas ações e os acontecimentos relevantes.
+
+Posteriormente, o usuário poderá editar câmeras, selecionar momentos, aplicar efeitos de apresentação e produzir uma cinematográfica.
+
+Não limitar a gravação ao vídeo capturado pela câmera original.
+
+Quando estiver disponível gravação estruturada, permitir visualizar a ação por outros ângulos.
+
+Modo 4 — Documentário do universo
+
+Registrar acontecimentos que realmente ocorreram na simulação.
+
+Exemplos:
+
+- Fundação de uma civilização.
+- Surgimento de uma liga de heróis.
+- Guerra.
+- Descoberta de um artefato.
+- Destruição de uma cidade.
+- Ascensão de um personagem.
+- Confronto entre entidades extraordinárias.
+
+Distinguir registros reais de reconstituições produzidas posteriormente.
+
+Modo 5 — Roteiro para cinema
+
+O usuário fornece uma história ou roteiro.
+
+O sistema auxilia na transformação do texto em personagens, cenas, diálogos, ações, ambientes e propostas de câmera.
+
+O resultado deverá ser uma sequência cinematográfica editável.
+
+Nenhum desses modos deverá exigir IA em nuvem obrigatoriamente.
+
+---
+
+139. FLUXO DE CRIAÇÃO SIMPLIFICADO
+
+Não quero abrir o Cinema e encontrar uma interface extremamente complexa sem saber por onde começar.
+
+Fluxo inicial:
+
+1. Criar cinematográfica.
+2. Escolher tipo de produção.
+3. Selecionar universo ou laboratório.
+4. Escolher cenário.
+5. Adicionar personagens.
+6. Definir duração aproximada.
+7. Escolher modo de direção.
+8. Adicionar ações ou roteiro.
+9. Visualizar.
+10. Ajustar.
+11. Renderizar.
+
+Oferecer assistentes para:
+
+- Conversa entre personagens.
+- Apresentação de herói.
+- Introdução de vilão.
+- Batalha épica.
+- Transformação.
+- Destruição de cenário.
+- Cena emocional.
+- Trailer.
+- Viagem cinematográfica.
+- Documentário.
+- Cena vazia personalizada.
+
+O modo simples deverá gerar uma primeira versão utilizável.
+
+O modo avançado permitirá editar individualmente cada componente.
+
+O modo especialista fornecerá controle completo sobre dados, curvas, grafos e configurações.
+
+---
+
+140. HIERARQUIA DE PROJETOS CINEMATOGRÁFICOS
+
+Criar uma estrutura organizada.
+
+Projeto cinematográfico:
+
+- Nome.
+- Descrição.
+- Universo associado.
+- Autor.
+- Gênero.
+- Estilo visual.
+- Configurações.
+- Episódios.
+- Capítulos.
+- Sequências.
+- Cenas.
+- Planos cinematográficos.
+- Recursos.
+- Versões.
+- Exportações.
+
+Uma produção poderá conter múltiplas cenas.
+
+Exemplo:
+
+Projeto: As 7 Esferas.
+
+Episódio: O Despertar.
+
+Sequência 1: A cidade.
+
+Cena 1: Jhon Black observando a metrópole.
+
+Cena 2: Uma organização investiga um fenômeno.
+
+Cena 3: Killast aparece.
+
+Sequência 2: O confronto.
+
+Cada cena possuirá sua própria timeline, participantes, ambiente e configurações.
+
+Permitir reorganizar cenas, duplicar sequências, reutilizar planos, criar versões alternativas e exportar cenas individuais.
+
+Não carregar todo o filme simultaneamente.
+
+---
+
+141. INDEPENDÊNCIA ENTRE CINEMA E CÂNONE
+
+Este requisito é fundamental.
+
+O Cinema deverá possuir quatro contextos distintos de execução.
+
+Laboratório cinematográfico
+
+Cópias independentes de personagens e cenários.
+
+Nenhuma alteração afeta o universo principal.
+
+Reconstituição
+
+Representação de um acontecimento anterior a partir de registros, snapshots e informações disponíveis.
+
+Não altera o passado.
+
+Realidade alternativa
+
+Ramificação persistente do universo, permitindo desenvolver resultados diferentes.
+
+Acontecimento canônico
+
+Cena executada efetivamente no universo principal, utilizando as regras reais e produzindo consequências persistentes.
+
+O modo padrão para criação cinematográfica deverá ser isolado.
+
+Não permitir que eu destrua acidentalmente uma cidade do universo principal enquanto produzo um filme.
+
+Qualquer aplicação de mudanças ao cânone deverá exigir uma operação explícita, com prévia das consequências e confirmação.
+
+Diferenciar claramente:
+
+- Fato ocorrido.
+- Reconstituição.
+- Encenação.
+- Realidade alternativa.
+- Acontecimento dirigido.
+
+---
+
+142. INTERFACE DO ESTÚDIO
+
+Desenvolver uma interface profissional, mas intuitiva, mantendo a identidade visual do FORJA.
+
+Organização sugerida:
+
+Área central
+
+- Visualização tridimensional.
+- Prévia da câmera ativa.
+- Manipuladores de posição, rotação e escala.
+- Seleção de personagens e objetos.
+- Ferramentas de enquadramento.
+
+Painel esquerdo
+
+- Biblioteca.
+- Personagens.
+- Objetos.
+- Poderes.
+- Cenários.
+- Animações.
+- Efeitos.
+- Áudio.
+- Câmeras.
+- Templates.
+
+Painel direito
+
+- Inspetor da seleção.
+- Propriedades.
+- Ações.
+- Expressões.
+- Configurações de câmera.
+- Parâmetros de animação.
+- Curvas.
+- Comportamento.
+- Relações.
+
+Área inferior
+
+- Timeline.
+- Trilhas.
+- Clipes.
+- Marcadores.
+- Controles de reprodução.
+- Quadros-chave.
+
+Barra superior
+
+- Novo projeto.
+- Abrir.
+- Salvar.
+- Desfazer.
+- Refazer.
+- Testar.
+- Gravar.
+- Renderizar.
+- Exportar.
+
+Permitir redimensionar, recolher e reorganizar painéis.
+
+Manter compatibilidade com 1366 × 768.
+
+Criar modo de prévia em tela cheia.
+
+Não utilizar menus excessivamente grandes que reduzam a área de visualização.
+
+---
+
+143. TIMELINE UNIVERSAL
+
+A timeline será o núcleo da oficina.
+
+Permitir múltiplas trilhas.
+
+Tipos:
+
+- Câmera.
+- Personagem.
+- Movimento.
+- Animação.
+- Pose.
+- Expressão.
+- Poder.
+- Objeto.
+- Equipamento.
+- Transformação.
+- Diálogo.
+- Legenda.
+- Música.
+- Voz.
+- Efeito sonoro.
+- Partículas.
+- Luz.
+- Clima.
+- Ambiente.
+- Evento.
+- Destruição.
+- Tempo.
+- Propriedade.
+- Visibilidade.
+- Texto.
+- Transição.
+- Controle de IA.
+
+Cada clipe poderá possuir:
+
+- Início.
+- Duração.
+- Fim.
+- Alvo.
+- Tipo.
+- Parâmetros.
+- Velocidade.
+- Intensidade.
+- Transição.
+- Condições.
+- Dependências.
+- Modo de execução.
+
+Ferramentas:
+
+- Arrastar.
+- Redimensionar.
+- Recortar.
+- Dividir.
+- Duplicar.
+- Copiar.
+- Colar.
+- Agrupar.
+- Desagrupar.
+- Bloquear.
+- Silenciar.
+- Isolar.
+- Encaixar.
+- Selecionar múltiplos.
+- Organizar.
+- Expandir e recolher trilhas.
+
+Permitir zoom temporal.
+
+Exibir tempo em segundos, minutos, horas e quadros.
+
+Permitir marcadores nomeados.
+
+Criar edição não destrutiva e histórico de desfazer/refazer.
+
+---
+
+144. REPRODUÇÃO, BUSCA TEMPORAL E SINCRONIZAÇÃO
+
+Implementar controles:
+
+- Reproduzir.
+- Pausar.
+- Parar.
+- Reiniciar.
+- Avançar quadro.
+- Retroceder quadro.
+- Avançar segundo.
+- Retroceder segundo.
+- Reproduzir trecho.
+- Repetir trecho.
+- Câmera lenta.
+- Velocidade aumentada.
+- Ir até marcador.
+- Ir até próximo acontecimento.
+
+O usuário poderá arrastar o cursor temporal e visualizar diferentes momentos.
+
+Entretanto, não tratar busca temporal como operação trivial para sistemas físicos e acontecimentos.
+
+Separar:
+
+- Trilhas diretamente avaliáveis, como posição de câmera e iluminação.
+- Trilhas dependentes de estado, como dano, destruição, inventário, IA e poderes.
+
+Para reconstruir estados dependentes do passado:
+
+- Restaurar checkpoint anterior.
+- Reexecutar operações necessárias.
+- Utilizar registros quando disponíveis.
+- Suprimir efeitos irreversíveis durante a prévia.
+- Evitar disparar ações duas vezes.
+
+Não executar novamente um golpe, morte ou criação de item simplesmente porque o usuário arrastou o cursor sobre seu clipe.
+
+Distinguir prévia, reprodução, simulação e renderização.
+
+---
+
+145. DIREÇÃO DE PERSONAGENS POR COMANDOS DE ALTO NÍVEL
+
+Quero produzir cenas sem precisar animar manualmente cada articulação.
+
+Criar uma biblioteca de comandos cinematográficos.
+
+Exemplos:
+
+- Aparecer.
+- Desaparecer.
+- Caminhar até um ponto.
+- Correr até um ponto.
+- Voar até um ponto.
+- Saltar.
+- Pousar.
+- Sentar.
+- Levantar.
+- Ajoelhar.
+- Virar.
+- Olhar para alguém.
+- Seguir alguém.
+- Aproximar-se.
+- Afastar-se.
+- Abraçar.
+- Cumprimentar.
+- Apontar.
+- Conversar.
+- Gritar.
+- Demonstrar emoção.
+- Pegar objeto.
+- Equipar objeto.
+- Soltar objeto.
+- Arremessar objeto.
+- Ativar poder.
+- Carregar poder.
+- Liberar poder.
+- Atacar.
+- Defender.
+- Esquivar.
+- Transformar-se.
+- Desmaiar.
+- Recuperar-se.
+- Aguardar.
+- Interagir.
+- Utilizar uma animação personalizada.
+
+Cada comando deverá possuir:
+
+- Personagem responsável.
+- Alvo opcional.
+- Localização.
+- Duração.
+- Velocidade.
+- Intensidade.
+- Condições.
+- Critério de sucesso.
+- Comportamento em caso de falha.
+- Possibilidade de interrupção.
+
+Sempre que possível, utilizar ControlIntent e os sistemas reais do personagem.
+
+Não criar movimentação cinematográfica incompatível com a movimentação existente.
+
+---
+
+146. CONTROLE MANUAL, AUTOMÁTICO E HÍBRIDO
+
+Permitir alternar o controlador de cada personagem durante a cena.
+
+Estados:
+
+- Controle do jogador.
+- Controle cinematográfico.
+- Controle por IA de combate.
+- Controle por IA de vida.
+- Controle por animação.
+- Controle procedural.
+- Controle por replay.
+- Imobilizado temporariamente.
+
+Exemplo:
+
+0–10 segundos: dois personagens conversam através de ações dirigidas.
+
+10–15 segundos: um personagem manifesta seu poder conforme roteiro.
+
+15–45 segundos: ambos são controlados pela IA de combate.
+
+45–50 segundos: o diretor reassume o controle.
+
+50–60 segundos: diálogo final.
+
+A troca de controle deverá preservar:
+
+- Posição.
+- Velocidade.
+- Propriedades.
+- Poderes ativos.
+- Estado corporal.
+- Equipamentos.
+- Animação.
+- Alvo.
+- Contexto.
+
+Apenas um controlador deverá possuir autoridade principal sobre cada canal de atuação por vez.
+
+Definir prioridades e conflitos.
+
+Permitir, por exemplo, IA controlando movimento enquanto o diretor controla expressão e olhar, desde que os canais sejam compatíveis.
+
+---
+
+147. SISTEMA DE POSES E EXPRESSÕES
+
+Criar ferramentas para dirigir a linguagem corporal.
+
+Permitir configurar:
+
+- Inclinação da cabeça.
+- Direção do olhar.
+- Sobrancelhas.
+- Boca.
+- Ombros.
+- Braços.
+- Mãos.
+- Tronco.
+- Postura.
+- Pernas.
+- Expressões.
+- Partes anatômicas personalizadas.
+
+Criar poses reutilizáveis:
+
+- Heroica.
+- Ameaçadora.
+- Cansada.
+- Triste.
+- Contemplativa.
+- Confiante.
+- Assustada.
+- Furiosa.
+- Concentrada.
+- Derrotada.
+- Relaxada.
+- Defesa.
+- Preparação de ataque.
+
+Permitir criar, editar e salvar poses na biblioteca.
+
+Integrar poses ao sistema de animações existentes.
+
+Não aplicar poses incompatíveis a espécies com anatomias diferentes.
+
+Criar adaptação baseada em identificadores anatômicos e esqueletos compatíveis.
+
+---
+
+148. ANIMAÇÕES E QUADROS-CHAVE
+
+Integrar a oficina de animações prevista nos documentos anteriores.
+
+Permitir animação por keyframes de:
+
+- Posição.
+- Rotação.
+- Escala.
+- Ossos.
+- Partes modulares.
+- Expressões.
+- Visibilidade.
+- Materiais.
+- Emissão.
+- Propriedades visuais.
+- Parâmetros de efeitos.
+- Câmeras.
+- Luzes.
+- Objetos.
+- Equipamentos.
+
+Tipos de interpolação:
+
+- Constante.
+- Linear.
+- Suave.
+- Entrada suave.
+- Saída suave.
+- Entrada e saída suaves.
+- Curvas personalizadas.
+
+Criar editor de curvas.
+
+Permitir copiar animações, espelhar movimentos e adaptar velocidade.
+
+Suportar blending entre animações compatíveis.
+
+Permitir utilizar uma animação como base e editar apenas partes específicas.
+
+Exemplo:
+
+Personagem caminhando com animação procedural, mas olhando para outro personagem e realizando um gesto personalizado.
+
+Não obrigar o usuário a criar manualmente todas as animações utilizadas.
+
+---
+
+149. GRAVAÇÃO DE MOVIMENTOS E ATUAÇÃO
+
+Criar um modo de atuação manual.
+
+O usuário seleciona um personagem, pressiona gravar e passa a controlá-lo.
+
+Registrar:
+
+- Movimentação.
+- Orientação.
+- Ações.
+- Saltos.
+- Voo.
+- Ataques.
+- Poderes.
+- Interações.
+- Equipamentos.
+- Mudanças de estado relevantes.
+
+Ao finalizar, transformar a atuação em uma tomada reutilizável.
+
+Permitir:
+
+- Regravar um trecho.
+- Sobrepor novas ações.
+- Ajustar velocidade.
+- Repetir.
+- Recortar.
+- Editar a trajetória.
+- Combinar com outras atuações.
+
+Exemplo:
+
+Gravar Jhon Black caminhando até a borda de um prédio.
+
+Depois gravar outro personagem chegando pelo céu.
+
+Combinar as duas atuações na mesma cena.
+
+Distinguir gravação de comandos, gravação de estados e animação puramente visual.
+
+Se personagens gravados interagirem fisicamente, validar compatibilidade das ações ou reexecutar a cena conforme seu modo.
+
+Não prometer que duas gravações independentes produzirão automaticamente um combate fisicamente coerente.
+
+---
+
+150. SISTEMA AVANÇADO DE CÂMERAS
+
+Permitir múltiplas câmeras por cena.
+
+Tipos:
+
+- Câmera fixa.
+- Câmera livre.
+- Câmera orbital.
+- Câmera de acompanhamento.
+- Câmera de personagem.
+- Câmera de alvo.
+- Câmera aérea.
+- Câmera sobre o ombro.
+- Câmera de combate.
+- Câmera panorâmica.
+- Câmera de trajetória.
+- Câmera cinematográfica personalizada.
+
+Propriedades:
+
+- Posição.
+- Rotação.
+- FOV.
+- Distância focal quando aplicável.
+- Planos de corte.
+- Foco.
+- Profundidade de campo.
+- Alvo.
+- Exposição.
+- Suavização.
+- Deslocamento.
+- Inclinação.
+- Limites.
+- Colisão.
+- Vibração.
+- Velocidade.
+- Curvas.
+
+Criar pontos de trajetória tridimensionais.
+
+Permitir movimentos:
+
+- Dolly.
+- Travelling.
+- Pan.
+- Tilt.
+- Zoom.
+- Órbita.
+- Aproximação.
+- Afastamento.
+- Elevação.
+- Queda.
+- Acompanhamento lateral.
+- Revelação.
+- Rotação ao redor do alvo.
+
+Utilizar Camera3D e recursos compatíveis com o Godot.
+
+Não manter todas as câmeras renderizando simultaneamente.
+
+---
+
+151. ENQUADRAMENTOS CINEMATOGRÁFICOS
+
+Criar presets de enquadramento.
+
+- Plano geral.
+- Grande plano geral.
+- Plano de estabelecimento.
+- Plano americano.
+- Plano médio.
+- Primeiro plano.
+- Close.
+- Close extremo.
+- Plano detalhe.
+- Sobre o ombro.
+- Contra-plongée.
+- Plongée.
+- Visão aérea.
+- Plano subjetivo.
+- Plano de dois personagens.
+- Plano de grupo.
+- Silhueta.
+- Revelação de escala.
+
+Os presets deverão considerar:
+
+- Dimensões do personagem.
+- Anatomia.
+- Posição.
+- Altura.
+- Direção do olhar.
+- Objetivo da câmera.
+- Obstáculos.
+- Outros participantes.
+
+Um close não deverá presumir que toda entidade possui cabeça humana.
+
+Um personagem colossal precisa de tratamento de escala diferente.
+
+Criar ferramentas de composição com linhas-guia opcionais.
+
+Permitir ajustes manuais depois do enquadramento automático.
+
+---
+
+152. DIRETOR CINEMATOGRÁFICO AUTOMÁTICO
+
+Desenvolver um sistema de direção capaz de observar a cena e escolher planos.
+
+O diretor automático não deverá simplesmente alternar câmeras aleatoriamente.
+
+Ele deverá analisar:
+
+- Participantes.
+- Personagem em destaque.
+- Personagem falando.
+- Posição.
+- Velocidade.
+- Ações.
+- Poderes.
+- Intensidade do combate.
+- Impactos.
+- Eventos.
+- Expressões.
+- Relações.
+- Ameaças.
+- Visibilidade.
+- Obstáculos.
+- Importância narrativa.
+
+Cada câmera candidata poderá receber pontuação baseada em:
+
+- Visibilidade do assunto.
+- Clareza da ação.
+- Composição.
+- Distância.
+- Continuidade.
+- Intensidade.
+- Estilo desejado.
+- Presença de obstáculos.
+- Tempo desde o último corte.
+- Relevância narrativa.
+
+O diretor deverá escolher uma câmera adequada e manter o plano tempo suficiente para ser compreensível.
+
+Evitar cortes repetitivos, mudanças bruscas desnecessárias e câmeras atravessando paredes.
+
+Manter registro das decisões para edição posterior.
+
+Permitir o usuário gerar várias versões de direção utilizando a mesma cena registrada.
+
+---
+
+153. ESTILOS DE DIREÇÃO AUTOMÁTICA
+
+Criar estilos editáveis.
+
+Anime de ação
+
+- Enquadramentos expressivos.
+- Close nos olhos.
+- Ênfase em carregamento.
+- Revelação de poderes.
+- Planos amplos de destruição.
+- Câmera lenta nos impactos importantes.
+- Cortes dinâmicos.
+
+Cinema épico
+
+- Planos amplos.
+- Movimentos suaves.
+- Monumentalidade.
+- Silhuetas.
+- Revelações graduais.
+- Ritmo controlado.
+
+Drama
+
+- Expressões.
+- Reações.
+- Pausas.
+- Silêncio.
+- Enquadramentos íntimos.
+- Continuidade emocional.
+
+Documentário
+
+- Clareza.
+- Contexto.
+- Planos de localização.
+- Acompanhamento de acontecimentos.
+- Narração.
+- Identificação de participantes.
+
+Trailer
+
+- Ritmo crescente.
+- Montagem.
+- Momentos de destaque.
+- Transições.
+- Textos.
+- Revelações.
+- Encerramento marcante.
+
+Combate técnico
+
+- Visibilidade dos movimentos.
+- Clareza espacial.
+- Poucas interferências.
+- Câmera adequada para análise dos poderes.
+
+Permitir misturar estilos e configurar sua intensidade.
+
+Não impor efeitos exagerados a cenas simples.
+
+---
+
+154. DIREÇÃO AUTOMÁTICA DE BATALHAS
+
+Esta deverá ser uma funcionalidade central.
+
+O usuário seleciona personagens, cenário e condições.
+
+O sistema utiliza CombatAI, PowerVM e os sistemas de combate reais.
+
+O diretor automático acompanha a batalha.
+
+Detectar momentos importantes:
+
+- Primeiro contato.
+- Preparação de poder.
+- Transformação.
+- Ataque relevante.
+- Bloqueio.
+- Esquiva.
+- Contra-ataque.
+- Impacto.
+- Destruição ambiental.
+- Confronto energético.
+- Mudança de vantagem.
+- Chegada de reforço.
+- Fuga.
+- Derrota.
+- Retorno à vida.
+- Encerramento.
+
+Criar diferentes enquadramentos conforme o acontecimento.
+
+Exemplo:
+
+Jhon Black concentra Energia Vermelha.
+
+A câmera aproxima-se de sua mão.
+
+O adversário reage.
+
+O diretor corta para um plano lateral amplo.
+
+O poder é liberado.
+
+A câmera acompanha a manifestação.
+
+O impacto ocorre.
+
+A câmera revela as consequências no cenário.
+
+Nenhuma dessas decisões de câmera poderá modificar o resultado real da luta.
+
+Permitir capturar a batalha integralmente e posteriormente gerar versões cinematográficas diferentes.
+
+---
+
+155. PODERES DENTRO DAS CINEMATOGRÁFICAS
+
+Integrar completamente a Forja de Poderes e a Forja de VFX.
+
+Permitir utilizar qualquer poder compatível da biblioteca.
+
+Configurações:
+
+- Usuário do poder.
+- Alvo.
+- Aplicação.
+- Intensidade.
+- Duração.
+- Direção.
+- Ponto de origem.
+- Área.
+- Forma.
+- Momento de ativação.
+- Momento de liberação.
+- Efeito visual.
+- Assinatura energética.
+
+Modos:
+
+Poder real
+
+Executado através do PowerVM, consumindo recursos e respeitando as regras.
+
+Manifestação visual
+
+Representação gráfica sem consequências físicas.
+
+Poder dirigido
+
+Execução de um poder real com parâmetros autorizados pelo contexto cinematográfico.
+
+Permitir filmar poderes de diferentes perspectivas.
+
+Não duplicar a execução lógica porque diferentes câmeras observam o mesmo fenômeno.
+
+Permitir que um efeito seja prolongado visualmente durante uma tomada sem modificar o cânone automaticamente.
+
+Diferenciar duração visual e duração lógica.
+
+---
+
+156. COREOGRAFIA DE COMBATE
+
+Criar uma oficina simplificada para desenvolver confrontos roteirizados.
+
+Permitir selecionar ações:
+
+- Ataque.
+- Defesa.
+- Esquiva.
+- Golpe combinado.
+- Arremesso.
+- Perseguição.
+- Voo.
+- Queda.
+- Pouso.
+- Agarramento.
+- Transformação.
+- Confronto energético.
+- Ataque em área.
+- Reação de impacto.
+
+Criar sincronização entre participantes.
+
+Exemplo:
+
+Personagem A inicia golpe.
+
+Personagem B executa defesa no momento apropriado.
+
+Personagem A recua.
+
+Personagem B contra-ataca.
+
+Permitir pontos de contato e sincronização temporal.
+
+Modos:
+
+- Coreografia puramente visual.
+- Coreografia respeitando combate real.
+- Coreografia híbrida com momentos dirigidos e momentos autônomos.
+
+No modo real, resultados dependem das regras, resistências e capacidades.
+
+No modo visual, o diretor pode determinar resultados para fins de encenação, sem alterar o universo principal.
+
+Não criar incoerências silenciosas entre encenação e simulação.
+
+---
+
+157. DIREÇÃO DE TRANSFORMAÇÕES E MANIFESTAÇÕES
+
+Criar templates cinematográficos para:
+
+- Despertar de poder.
+- Transformação.
+- Manifestação de armadura.
+- Invocação.
+- Ressurreição.
+- Crescimento corporal.
+- Mudança de forma.
+- Aparição de entidade.
+- Entrada de personagem.
+- Surgimento de portal.
+- Revelação de artefato.
+
+Permitir encadear:
+
+- Postura.
+- Expressão.
+- Animação.
+- Energia.
+- Partículas.
+- Alteração de iluminação.
+- Distorção.
+- Música.
+- Som.
+- Movimento de câmera.
+- Mudança visual.
+- Resultado lógico.
+
+Exemplo:
+
+Um personagem veste uma armadura encantada.
+
+As peças aproximam-se.
+
+A energia aumenta.
+
+O personagem muda de aparência.
+
+A câmera acompanha o processo.
+
+A armadura concede suas propriedades reais quando a ação lógica correspondente ocorre.
+
+Não hardcodar essas sequências para personagens específicos.
+
+---
+
+158. DESTRUIÇÃO CINEMATOGRÁFICA
+
+Integrar o sistema de destruição persistente.
+
+Permitir produzir cenas envolvendo:
+
+- Objetos quebrando.
+- Paredes destruídas.
+- Casas desabando.
+- Prédios colapsando.
+- Pontes destruídas.
+- Crateras.
+- Florestas alteradas.
+- Montanhas modificadas.
+- Grandes manifestações energéticas.
+- Destruição regional.
+
+No modo real, o resultado deverá decorrer dos poderes e resistências.
+
+No modo de encenação, permitir estados de dano dirigidos.
+
+Integrar:
+
+- Fragmentação.
+- Poeira.
+- Fumaça.
+- Ondas de choque.
+- Luz.
+- Colisões.
+- Mudança de geometria.
+- Reação dos habitantes.
+- Efeitos sonoros.
+- Consequências.
+
+Permitir visualizar a mesma destruição de múltiplos ângulos sem executar novamente a destruição lógica.
+
+Criar checkpoints anteriores e posteriores.
+
+Permitir reconstituições de acontecimentos registrados.
+
+Não exigir milhões de fragmentos físicos para representar destruição monumental.
+
+---
+
+159. DIÁLOGOS E CENAS NARRATIVAS
+
+Criar um editor de diálogos cinematográficos.
+
+Cada fala poderá possuir:
+
+- Personagem.
+- Texto.
+- Áudio.
+- Emoção.
+- Intensidade.
+- Duração.
+- Pausas.
+- Velocidade.
+- Destinatário.
+- Direção do olhar.
+- Gesto.
+- Animação.
+- Câmera sugerida.
+- Legenda.
+- Condições.
+
+Permitir:
+
+- Conversas entre dois personagens.
+- Conversas em grupo.
+- Monólogos.
+- Narração.
+- Pensamentos apresentados ao espectador.
+- Discursos.
+- Discussões.
+- Entrevistas.
+- Notícias.
+- Conversas durante combate.
+
+O diretor automático deverá reconhecer quem está falando e quem está reagindo.
+
+Não cortar obrigatoriamente para o rosto de quem fala.
+
+Em determinados momentos, mostrar a reação silenciosa de outro personagem pode ser mais importante.
+
+Permitir silêncios, pausas dramáticas e movimentos discretos.
+
+---
+
+160. VOZES E DUBLAGEM
+
+Criar um sistema opcional de vozes.
+
+Fontes possíveis:
+
+- Gravação pelo microfone.
+- Arquivo de áudio.
+- Voz sintetizada localmente.
+- TTS integrado opcional.
+- Serviços externos configurados explicitamente pelo usuário.
+
+Não exigir internet.
+
+Cada personagem poderá possuir um perfil vocal:
+
+- Voz.
+- Tom.
+- Velocidade.
+- Intensidade.
+- Timbre.
+- Estilo.
+- Idioma.
+- Emoções disponíveis.
+
+Permitir editar falas individualmente.
+
+Criar:
+
+- Prévia.
+- Regeneração.
+- Recorte.
+- Ajuste de volume.
+- Ajuste de velocidade.
+- Pausas.
+- Sincronização.
+- Associação ao personagem.
+
+Usar somente vozes autorizadas e recursos com permissões adequadas.
+
+Não implementar clonagem automática de pessoas reais sem consentimento.
+
+Quando não houver voz disponível, a cena deverá funcionar normalmente com texto e legendas.
+
+---
+
+161. SINCRONIZAÇÃO LABIAL
+
+Criar sincronização labial compatível com personagens low poly.
+
+Começar por um sistema leve baseado em amplitude e duração do áudio.
+
+Posteriormente, permitir representação por fonemas ou visemas quando tecnicamente viável.
+
+Permitir configurar:
+
+- Abertura da boca.
+- Formas da boca.
+- Intensidade.
+- Velocidade.
+- Suavização.
+- Expressão facial.
+- Pausas.
+
+Integrar fala com animação facial.
+
+Não exigir um rosto extremamente detalhado.
+
+Entidades sem boca convencional poderão utilizar representações alternativas:
+
+- Emissão.
+- Pulsação energética.
+- Movimentos corporais.
+- Alterações de símbolos.
+- Efeitos sonoros.
+
+Permitir ajustes manuais da sincronização.
+
+---
+
+162. ROTEIRO PARA CINEMATOGRÁFICA
+
+Criar uma interface para escrever ou importar roteiros.
+
+Aceitar inicialmente:
+
+- Texto simples.
+- Markdown.
+- Formato estruturado próprio.
+- JSON validado.
+
+O roteiro poderá conter:
+
+- Título.
+- Capítulos.
+- Local.
+- Horário.
+- Ambiente.
+- Personagens.
+- Descrição da ação.
+- Diálogo.
+- Emoção.
+- Efeitos.
+- Sugestão de câmera.
+- Transições.
+
+Exemplo:
+
+CENA 01 — EXT. METRÓPOLE — NOITE
+
+Jhon Black permanece no topo de um arranha-céu.
+
+Ele observa as luzes da cidade.
+
+Uma manifestação de Energia Vermelha surge discretamente em sua mão.
+
+Câmera aproxima-se lentamente.
+
+JHON BLACK:
+"Texto definido pelo autor."
+
+O sistema deverá converter essas informações em uma proposta de cena editável.
+
+Não inventar diálogos canônicos sem autorização.
+
+Quando um personagem, poder ou cenário não existir, informar a ausência.
+
+Oferecer:
+
+- Selecionar criação existente.
+- Criar marcador provisório.
+- Abrir oficina correspondente.
+- Ignorar temporariamente.
+- Substituir explicitamente.
+
+---
+
+163. STORYBOARD AUTOMÁTICO
+
+Criar um sistema de storyboard.
+
+Cada cena poderá ser dividida em quadros.
+
+Exibir:
+
+- Número do plano.
+- Miniatura.
+- Personagens.
+- Enquadramento.
+- Descrição.
+- Duração.
+- Diálogo.
+- Movimento.
+- Observações.
+
+Permitir gerar miniaturas diretamente do mundo tridimensional.
+
+Não depender de um gerador externo de imagens.
+
+O storyboard deverá utilizar os personagens e cenários reais do FORJA.
+
+Permitir reorganizar quadros e transformar cada quadro em uma tomada.
+
+Criar versões:
+
+- Storyboard rápido.
+- Storyboard detalhado.
+- Animatic.
+
+O animatic deverá permitir visualizar o ritmo aproximado da produção antes de renderizar todos os efeitos finais.
+
+---
+
+164. ASSISTENTE DE DIREÇÃO POR IA
+
+Preparar uma integração opcional com modelos locais de linguagem.
+
+O assistente poderá interpretar:
+
+- Roteiros.
+- Intenções.
+- Descrições.
+- Estilos.
+- Objetivos.
+- Sugestões do usuário.
+
+Exemplo de comando:
+
+"Crie uma cena de dois minutos em que um guerreiro chega a uma cidade flutuante, conversa com o líder local e testemunha a chegada de uma ameaça."
+
+O assistente deverá produzir uma proposta estruturada.
+
+Possíveis resultados:
+
+- Divisão em cenas.
+- Personagens necessários.
+- Ações.
+- Diálogos sugeridos.
+- Câmeras.
+- Duração.
+- Efeitos.
+- Ambiente.
+- Transições.
+
+A IA não deverá executar diretamente código arbitrário nem alterar arquivos importantes do projeto.
+
+Utilizar uma linguagem estruturada de comandos e um validador.
+
+A proposta deverá passar pelos sistemas autorizados do FORJA.
+
+Distinguir:
+
+- Sugestão.
+- Prévia.
+- Ação aprovada.
+- Resultado executado.
+
+O sistema deverá funcionar sem modelo de linguagem, utilizando templates, comandos e direção procedural.
+
+---
+
+165. GRAVAÇÃO E REPLAY DO UNIVERSO
+
+Desenvolver um sistema de gravação estruturada.
+
+Objetivo: registrar acontecimentos para permitir edição cinematográfica posterior.
+
+Dados possíveis:
+
+- Identificadores de entidades.
+- Posições.
+- Rotações.
+- Velocidades.
+- Animações.
+- Ações.
+- Poderes.
+- Alvos.
+- Projéteis relevantes.
+- Transformações.
+- Equipamentos.
+- Mudanças de estado.
+- Destruição.
+- Efeitos.
+- Diálogos.
+- Áudio relevante.
+- Eventos.
+- Câmeras.
+- Relógio.
+- Seeds.
+- Estados ambientais.
+
+Criar três níveis de gravação.
+
+Histórico compacto
+
+Registra acontecimentos, participantes, estados importantes e consequências.
+
+Adequado para grandes períodos da simulação.
+
+Replay estruturado
+
+Registra estados relevantes e acontecimentos detalhados em frequência configurável.
+
+Adequado para partidas, combates e cenas que serão revisitadas.
+
+Gravação audiovisual direta
+
+Registra imagem e áudio da apresentação atual quando apropriado.
+
+Adequado para capturas rápidas.
+
+Não confundir um histórico compacto com um replay físico completo.
+
+Se uma batalha distante foi resolvida abstratamente, não afirmar que existe gravação detalhada de todos os seus movimentos.
+
+Nesse caso, oferecer uma reconstituição claramente identificada.
+
+---
+
+166. ARQUITETURA DO REPLAY
+
+Não depender exclusivamente de reproduzir os mesmos comandos com a mesma seed.
+
+A física, partículas e certos sistemas podem apresentar diferenças entre execuções, versões e ambientes.
+
+Utilizar arquitetura híbrida:
+
+- Snapshots iniciais.
+- Checkpoints periódicos.
+- Eventos.
+- Comandos.
+- Estados relevantes.
+- Amostras de transformação.
+- Registro de resultados.
+- Interpolação.
+- Metadados de versão.
+
+Criar identificadores estáveis.
+
+Permitir detectar incompatibilidades entre o replay e versões posteriores do conteúdo.
+
+Quando possível, preservar as definições utilizadas na gravação ou armazenar referências versionadas.
+
+Implementar compressão e armazenamento incremental.
+
+Não guardar toda a simulação em todos os quadros sem necessidade.
+
+Permitir escolher qualidade da gravação:
+
+- Econômica.
+- Equilibrada.
+- Detalhada.
+- Cinematográfica.
+
+Replays antigos deverão permanecer acessíveis quando possível, com avisos quando houver recursos incompatíveis ou ausentes.
+
+---
+
+167. GRAVAÇÃO DE MOMENTOS IMPORTANTES
+
+Criar um sistema opcional de captura automática.
+
+O usuário poderá habilitar gravação de:
+
+- Combates importantes.
+- Transformações.
+- Derrotas.
+- Descobertas.
+- Grandes impactos.
+- Destruição.
+- Chegada de personagens.
+- Eventos históricos.
+- Encontros de rivais.
+- Feitos extraordinários.
+
+Utilizar buffer circular quando apropriado.
+
+Permitir preservar alguns segundos anteriores e posteriores a um acontecimento.
+
+Exemplo:
+
+Um personagem manifesta um poder extraordinário inesperadamente.
+
+O sistema preserva o contexto anterior, a manifestação e as consequências.
+
+Depois, o usuário encontra esse momento na Crônica e pode abrir a gravação diretamente no Cinema.
+
+Configurações:
+
+- Duração máxima.
+- Espaço em disco.
+- Frequência.
+- Importância.
+- Regiões monitoradas.
+- Personagens monitorados.
+- Exclusão automática de gravações antigas não protegidas.
+
+Não registrar indiscriminadamente todos os habitantes em todos os momentos.
+
+---
+
+168. DOCUMENTÁRIOS E HISTÓRIAS EMERGENTES
+
+Integrar a Crônica Universal.
+
+Permitir selecionar:
+
+- Personagem.
+- Organização.
+- Civilização.
+- Cidade.
+- Artefato.
+- Guerra.
+- Período histórico.
+- Evento.
+
+Exemplo:
+
+"Produzir um documentário sobre a evolução de uma liga de heróis durante cem anos."
+
+O sistema poderá reunir:
+
+- Acontecimentos registrados.
+- Datas.
+- Participantes.
+- Imagens atuais.
+- Gravações existentes.
+- Mapas.
+- Dados históricos.
+- Mudanças territoriais.
+- Narração.
+- Reconstituições.
+
+Permitir identificar visualmente a origem de cada material.
+
+Uma batalha sem gravação poderá ser reconstituída, mas não apresentada como registro exato.
+
+Não inventar mortes, vitórias ou acontecimentos que não constam da história real.
+
+Separar fatos, rumores e interpretações.
+
+Permitir transformar a história do próprio universo em conteúdo audiovisual.
+
+---
+
+169. MULTIDÕES, FIGURANTES E CIDADES
+
+Permitir cinematográficas em regiões densamente povoadas.
+
+Criar ferramentas de direção de grupos.
+
+Exemplos:
+
+- Multidão caminhando.
+- Civis conversando.
+- População comemorando.
+- Civis assustados.
+- Pessoas evacuando.
+- Organização chegando.
+- Formação militar fictícia.
+- Cerimônia.
+- Assembleia.
+- Escola de heróis.
+- Trabalhadores.
+- Personagens observando uma batalha.
+
+Criar comandos coletivos:
+
+- Ir até área.
+- Dispersar.
+- Agrupar.
+- Observar.
+- Celebrar.
+- Fugir.
+- Aguardar.
+- Reagir.
+- Formar filas.
+- Seguir líder.
+
+Não exigir animação manual para cada figurante.
+
+Utilizar LOD, instanciamento e simulação simplificada.
+
+Personagens importantes deverão preservar suas identidades.
+
+Figurantes temporários podem existir em cenas isoladas.
+
+Em acontecimentos canônicos, não criar habitantes que contradigam o estado populacional do universo.
+
+---
+
+170. AMBIENTES E CENÁRIOS CINEMATOGRÁFICOS
+
+Permitir utilizar qualquer cenário disponível.
+
+- Mundo principal.
+- Metrópole.
+- Cidade flutuante.
+- Floresta.
+- Região vulcânica.
+- Mineradora.
+- Montanha.
+- Castelo.
+- Laboratório.
+- Interior residencial.
+- Bar.
+- Templo.
+- Fortaleza.
+- Região destruída.
+- Oceano.
+- Espaço.
+- Dimensão alternativa.
+- Arena.
+- Cenário personalizado.
+
+Criar gerenciamento de cenários por cena.
+
+Permitir:
+
+- Selecionar local real.
+- Duplicar local para encenação.
+- Gerar cenário procedural.
+- Alterar clima.
+- Alterar horário.
+- Posicionar objetos.
+- Adicionar iluminação.
+- Adicionar efeitos.
+- Configurar elementos de fundo.
+- Criar zonas específicas de filmagem.
+
+Pré-carregar chunks necessários antes da tomada.
+
+Considerar a trajetória da câmera e dos personagens.
+
+Não permitir que a exportação comece com prédios, texturas ou terreno ainda sendo carregados.
+
+---
+
+171. ILUMINAÇÃO E FOTOGRAFIA CINEMATOGRÁFICA
+
+Integrar os perfis visuais do FORJA.
+
+Permitir:
+
+- Luz principal.
+- Luz de preenchimento.
+- Luz de contorno.
+- Luz ambiente.
+- Luz direcional.
+- Luz pontual.
+- Luz focada.
+- Emissão.
+- Exposição.
+- Contraste.
+- Saturação.
+- Temperatura de cor.
+- Névoa.
+- Profundidade de campo.
+- Bloom.
+- Vinheta.
+- Correção de cores.
+
+Criar presets:
+
+- Drama sombrio.
+- Amanhecer épico.
+- Metrópole noturna.
+- Energia cósmica.
+- Inferno vulcânico.
+- Ambiente melancólico.
+- Luz natural.
+- Silhueta.
+- Cena de ação.
+- Revelação divina.
+- Fotografia neutra.
+
+Permitir animação de iluminação através da timeline.
+
+Uma transformação poderá alterar temporariamente a iluminação do cenário.
+
+Um poder colossal poderá iluminar a região mediante representação gráfica apropriada.
+
+Não obrigar efeitos cinematográficos pesados durante gameplay normal.
+
+Separar configuração de prévia e configuração de exportação.
+
+---
+
+172. EDIÇÃO TEMPORAL CINEMATOGRÁFICA
+
+Permitir manipular a apresentação temporal de uma cena.
+
+- Câmera lenta.
+- Aceleração.
+- Pausa.
+- Congelamento de quadro.
+- Repetição.
+- Reversão visual.
+- Alteração gradual de velocidade.
+- Salto temporal.
+- Montagem.
+- Time-lapse.
+
+Distinguir:
+
+- Tempo do universo.
+- Tempo da simulação.
+- Tempo do replay.
+- Tempo da timeline.
+- Tempo da exportação.
+
+A manipulação cinematográfica não deverá alterar automaticamente a história.
+
+Se um impacto registrado durou 0,2 segundo, posso apresentá-lo durante dois segundos sem mudar o resultado físico original.
+
+Permitir curvas de velocidade.
+
+Garantir sincronização adequada do áudio ou permitir sua edição independente.
+
+---
+
+173. MÚSICA, ÁUDIO E MIXAGEM
+
+Criar timeline de áudio.
+
+Trilhas:
+
+- Música.
+- Diálogos.
+- Narração.
+- Ambiente.
+- Poderes.
+- Combate.
+- Foley.
+- Efeitos sonoros.
+- Multidão.
+- Impactos.
+
+Permitir:
+
+- Volume.
+- Panorâmica.
+- Fade in.
+- Fade out.
+- Corte.
+- Repetição.
+- Sobreposição.
+- Silenciamento.
+- Isolamento.
+- Ajuste de duração.
+- Transições.
+- Automação de volume.
+
+Criar barramentos separados.
+
+Permitir reduzir automaticamente música quando houver diálogo.
+
+Adicionar medidor de volume.
+
+Evitar clipping.
+
+Permitir utilizar áudio espacial na captura e realizar mixagem adequada para o filme.
+
+Oferecer importação de recursos autorizados.
+
+Não depender de bibliotecas comerciais obrigatórias.
+
+---
+
+174. LEGENDAS, TEXTOS E TÍTULOS
+
+Criar um sistema de textos cinematográficos.
+
+Permitir:
+
+- Legendas.
+- Narração textual.
+- Títulos.
+- Nome de personagem.
+- Localização.
+- Data.
+- Capítulo.
+- Créditos.
+- Avisos.
+- Textos introdutórios.
+- Textos finais.
+
+Configurações:
+
+- Fonte.
+- Tamanho.
+- Cor.
+- Contorno.
+- Sombra.
+- Posição.
+- Alinhamento.
+- Opacidade.
+- Animação.
+- Duração.
+- Fundo opcional.
+
+Criar área segura para diferentes proporções de tela.
+
+Permitir exportar legendas em SRT ou VTT.
+
+Permitir legendas incorporadas ao vídeo ou exportadas separadamente.
+
+Criar múltiplos idiomas por projeto.
+
+---
+
+175. TRANSIÇÕES E MONTAGEM
+
+Criar transições simples e reutilizáveis.
+
+- Corte direto.
+- Fade.
+- Dissolução.
+- Escurecimento.
+- Clareamento.
+- Transição energética.
+- Transição por portal.
+- Transição temporal.
+- Transição gráfica.
+- Movimento de câmera.
+- Transição personalizada.
+
+Não utilizar transições elaboradas em todos os cortes.
+
+Priorizar clareza e ritmo.
+
+Permitir montar sequências utilizando tomadas de cenas diferentes.
+
+Uma mesma gravação poderá gerar:
+
+- Versão completa.
+- Trailer.
+- Resumo.
+- Destaques.
+- Curta.
+- Vídeo vertical.
+
+Manter os arquivos originais.
+
+Permitir edição não destrutiva.
+
+---
+
+176. CONTINUIDADE ENTRE CENAS
+
+Criar um sistema de continuidade.
+
+Registrar:
+
+- Roupa.
+- Armadura.
+- Ferimentos fictícios.
+- Transformações.
+- Inventário.
+- Poderes ativos.
+- Posição.
+- Horário.
+- Clima.
+- Estado ambiental.
+- Estado dos objetos.
+- Relações.
+- Condições relevantes.
+
+Ao iniciar uma nova cena, permitir utilizar o estado final da anterior.
+
+Exemplo:
+
+Se um personagem perdeu a armadura durante a cena 3, a cena 4 deverá preservar esse estado, salvo alteração explícita.
+
+Criar avisos de continuidade:
+
+- Objeto ausente.
+- Personagem em local incompatível.
+- Roupa alterada.
+- Poder não disponível.
+- Estado físico diferente.
+- Horário incompatível.
+
+Permitir ignorar avisos quando forem decisões artísticas intencionais.
+
+Não impor continuidade rígida a todas as produções.
+
+---
+
+177. EXPORTAÇÃO REAL DE FILMES
+
+Este requisito é obrigatório.
+
+Quero conseguir gerar um arquivo de vídeo que possa assistir fora do FORJA.
+
+Investigar e utilizar o Movie Maker do Godot, conforme suporte na versão real utilizada.
+
+Avaliar execução por linha de comando com:
+
+- Projeto.
+- Cena de renderização.
+- Manifesto cinematográfico.
+- Caminho de saída.
+- Resolução.
+- Taxa fixa de quadros.
+- Configurações de qualidade.
+
+A documentação do Godot prevê a utilização de argumentos como --write-movie e --fixed-fps.
+
+Como o modo de gravação exige configuração na inicialização, avaliar uma instância separada do FORJA dedicada à renderização.
+
+Essa instância deverá carregar somente os recursos necessários para a produção.
+
+Não abrir novamente toda a interface de edição durante a renderização.
+
+Criar um ponto de entrada específico para exportação cinematográfica.
+
+Permitir renderizar mesmo quando a cena não alcança a taxa desejada de quadros em tempo real.
+
+---
+
+178. FORMATOS E QUALIDADE DE EXPORTAÇÃO
+
+Permitir presets:
+
+Resolução
+
+- 854 × 480.
+- 1280 × 720.
+- 1920 × 1080.
+- 2560 × 1440.
+- 3840 × 2160.
+- Personalizada.
+
+Quadros por segundo
+
+- 24 FPS.
+- 25 FPS.
+- 30 FPS.
+- 50 FPS.
+- 60 FPS.
+- Outros valores compatíveis.
+
+Proporção
+
+- 16:9.
+- 21:9.
+- 4:3.
+- 1:1.
+- 9:16.
+- Personalizada.
+
+Formatos
+
+Avaliar conforme suporte real:
+
+- AVI.
+- Sequência PNG com áudio separado.
+- OGV quando disponível.
+- MP4 através de conversão.
+- WebM através de conversão.
+
+Integrar FFmpeg opcionalmente.
+
+Detectar se está instalado.
+
+Caso não esteja disponível, manter a exportação nativa funcional e informar as opções.
+
+Não apresentar MP4 como formato nativo do Godot se depender de conversão externa.
+
+Validar sincronização de áudio e vídeo, inclusive compatibilidade da frequência de áudio com o FPS selecionado.
+
+---
+
+179. RENDERIZAÇÃO POR FILA
+
+Criar um gerenciador de exportações.
+
+Permitir:
+
+- Renderizar cena.
+- Renderizar sequência.
+- Renderizar episódio.
+- Renderizar projeto.
+- Renderizar múltiplos projetos.
+- Gerar prévias.
+- Gerar miniaturas.
+- Exportar diferentes proporções.
+- Exportar diferentes qualidades.
+
+Exibir:
+
+- Estado.
+- Progresso.
+- Quadros concluídos.
+- Quadros totais.
+- Duração da produção.
+- Tempo de processamento.
+- Espaço em disco.
+- Caminho de saída.
+- Erros.
+- Logs.
+
+Permitir cancelar com segurança.
+
+Avaliar retomada de renderização através de sequência de imagens.
+
+Não prometer retomada exata de uma exportação de vídeo interrompida se o formato não suportar isso.
+
+Para produções longas, considerar renderização por cenas ou segmentos independentes.
+
+Implementar validação de recursos antes da execução.
+
+Não sobrescrever arquivos existentes sem autorização.
+
+---
+
+180. RENDERIZAÇÃO CINEMATOGRÁFICA DE ALTA QUALIDADE
+
+Permitir um perfil exclusivo de exportação.
+
+O perfil poderá aumentar:
+
+- Distância visual.
+- Qualidade de sombras.
+- Qualidade de iluminação.
+- Quantidade de partículas.
+- Qualidade atmosférica.
+- Antialiasing.
+- Resolução.
+- Detalhamento de personagens.
+- Detalhamento do terreno.
+- Qualidade de reflexos.
+- Qualidade de efeitos.
+
+Essas melhorias dependerão do renderizador e do hardware.
+
+A configuração de exportação não deverá modificar o perfil utilizado normalmente no jogo.
+
+Utilizar carregamento antecipado e estabilização da cena antes dos primeiros quadros.
+
+Garantir que animações, partículas e efeitos temporais iniciem corretamente.
+
+Para cenas muito longas ou pesadas, utilizar limites de memória e renderização segmentada.
+
+Não confundir renderização offline com memória ilimitada.
+
+---
+
+181. OTIMIZAÇÃO PARA O HARDWARE DO PROPRIETÁRIO
+
+Hardware de referência:
+
+- Ryzen 7 7735HS.
+- Radeon 680M integrada.
+- 24 GB de RAM.
+- Linux Mint.
+
+Confirmar ambiente e renderizador real.
+
+Criar modos de prévia:
+
+Rascunho
+
+- Resolução reduzida.
+- Poucas partículas.
+- Sombras simplificadas.
+- Efeitos reduzidos.
+
+Prévia
+
+- Qualidade equilibrada.
+- Boa representação de movimentos.
+- Efeitos principais.
+
+Final
+
+- Qualidade próxima da exportação.
+- Ativação conforme orçamento disponível.
+
+Permitir editar uma cinematográfica em qualidade reduzida e exportá-la posteriormente com qualidade superior.
+
+Não carregar todas as cenas do filme na RAM.
+
+Compartilhar materiais, malhas e animações.
+
+Utilizar proxies e miniaturas para recursos distantes.
+
+Limitar Viewports simultâneos.
+
+Desativar processamento de câmeras que não estão sendo utilizadas.
+
+Monitorar:
+
+- RAM.
+- Memória gráfica.
+- Draw calls.
+- Frame time.
+- Triângulos.
+- Partículas.
+- Tempo de renderização por quadro.
+- Espaço em disco.
+
+Não afirmar metas de desempenho sem benchmarks reais.
+
+---
+
+182. PERSISTÊNCIA, VERSIONAMENTO E BIBLIOTECA
+
+Criar tipos de conteúdo cinematográfico integrados à biblioteca.
+
+Tipos possíveis:
+
+- Projeto cinematográfico.
+- Episódio.
+- Cena.
+- Sequência.
+- Tomada.
+- Storyboard.
+- Roteiro.
+- Pose.
+- Animação.
+- Preset de câmera.
+- Estilo de direção.
+- Coreografia.
+- Replay.
+- Perfil de voz.
+- Template cinematográfico.
+
+Manter identificadores estáveis e dados versionados.
+
+Salvar:
+
+- Configurações.
+- Trilhas.
+- Clipes.
+- Referências.
+- Snapshots.
+- Recursos.
+- Dependências.
+- Versões.
+- Metadados.
+
+Utilizar escrita segura e backups.
+
+Criar autosave para o editor.
+
+Permitir recuperação após falha.
+
+Permitir duplicar uma produção.
+
+Permitir congelar as versões dos personagens utilizadas em um filme.
+
+Se eu alterar Jhon Black posteriormente na biblioteca, não quero que um filme antigo tenha sua aparência modificada silenciosamente.
+
+Oferecer atualização seletiva das referências.
+
+---
+
+183. EXPORTAÇÃO E IMPORTAÇÃO DE PROJETOS
+
+Permitir exportar pacotes cinematográficos.
+
+O pacote poderá incluir:
+
+- Roteiro.
+- Timeline.
+- Personagens.
+- Cenários.
+- Poderes.
+- Animações.
+- Efeitos.
+- Materiais.
+- Áudio autorizado.
+- Configurações.
+- Replays necessários.
+- Metadados.
+
+Criar validação de dependências.
+
+Não duplicar recursos existentes desnecessariamente.
+
+Permitir importar projetos e identificar incompatibilidades.
+
+Manter separação entre conteúdo autoral, exemplos, testes e material gerado.
+
+Permitir exportar:
+
+- Vídeo final.
+- Áudio separado.
+- Legendas.
+- Storyboard.
+- Roteiro.
+- Imagens promocionais.
+- Sequência de imagens.
+- Projeto editável.
+
+Não publicar automaticamente na internet.
+
+---
+
+184. ARQUITETURA DE IMPLEMENTAÇÃO
+
+Preservar a separação existente entre lógica, runtime, apresentação e editores.
+
+Avaliar módulos equivalentes aos seguintes:
+
+- CinemaProject.
+- CinemaScene.
+- CinemaTimeline.
+- CinemaTrack.
+- CinemaClip.
+- CinemaClock.
+- CinemaDirector.
+- AutoDirector.
+- ShotEvaluator.
+- CameraRig.
+- ActorController.
+- CinematicAction.
+- AnimationTrack.
+- DialogueTrack.
+- AudioTrack.
+- ScriptCompiler.
+- StoryboardGenerator.
+- PerformanceRecorder.
+- ReplayRecorder.
+- ReplayPlayer.
+- ReplayCheckpoint.
+- RenderJob.
+- RenderQueue.
+- CinemaRenderer.
+- CinemaValidator.
+- ContinuityValidator.
+
+Esses nomes são sugestões de responsabilidade arquitetural.
+
+Não criar módulos novos caso existam equivalentes adequados.
+
+O CinemaClock representa a timeline, não um segundo relógio concorrente do universo.
+
+Criar contratos claros entre:
+
+- Ação lógica.
+- Ação visual.
+- Ação dirigida.
+- Gravação.
+- Reprodução.
+- Exportação.
+
+O PowerVM permanece autoridade sobre poderes.
+
+O CombatResolver permanece autoridade sobre resultados de combate.
+
+O ItemSystem permanece autoridade sobre posse e inventário.
+
+UniverseSession permanece autoridade sobre instâncias vivas.
+
+EventDirector permanece responsável pelos acontecimentos conforme a arquitetura existente.
+
+O sistema cinematográfico deverá coordenar essas capacidades, não duplicá-las.
+
+---
+
+185. TEMPLATES CINEMATOGRÁFICOS INICIAIS
+
+Entregar uma biblioteca de templates realmente funcionais.
+
+Apresentação de personagem
+
+Câmera orbital, pose, iluminação, nome e manifestação energética opcional.
+
+Entrada de vilão
+
+Ambiente, revelação gradual, reação dos personagens e câmera dramática.
+
+Conversa
+
+Dois personagens, posições, enquadramentos, diálogo e expressões.
+
+Transformação
+
+Preparação, manifestação, alteração corporal e revelação final.
+
+Batalha
+
+Participantes, cenário, IA real, direção automática e gravação.
+
+Confronto energético
+
+Manifestação, aproximação, contato, reação e consequência.
+
+Voo cinematográfico
+
+Trajetória, câmera de acompanhamento, cenário e chegada.
+
+Cidade viva
+
+Planos urbanos, habitantes, atividades e acontecimentos.
+
+Destruição
+
+Impacto, ondas, destroços, reação ambiental e consequência.
+
+Trailer
+
+Montagem, títulos, música, destaques e encerramento.
+
+Documentário
+
+Acontecimentos, narração, registros, mapas e reconstituições.
+
+Todos deverão permitir edição completa.
+
+Não criar templates que funcionem apenas com personagens de exemplo hardcoded.
+
+---
+
+186. CENÁRIO DE VALIDAÇÃO — AS 7 ESFERAS
+
+Utilizar o conteúdo autoral existente como caso de validação.
+
+Não inventar ou modificar informações canônicas sem autorização.
+
+Criar uma demonstração cinematográfica contendo:
+
+- Jhon Black.
+- Energia Vermelha.
+- Vilg Bronze.
+- Armadura encantada.
+- Outros personagens disponíveis.
+- Uma metrópole.
+- Um cenário natural.
+- Uma região extraordinária.
+
+Sequência proposta, sem impor resultado canônico:
+
+1. Plano geral de uma metrópole.
+2. Apresentação de um personagem.
+3. Conversa dirigida.
+4. Chegada de outro personagem.
+5. Manifestação de poder.
+6. Alteração de iluminação.
+7. Transição para combate real.
+8. Direção automática.
+9. Registro de acontecimentos.
+10. Impacto relevante.
+11. Destruição compatível com os poderes.
+12. Encerramento dirigido.
+13. Créditos.
+14. Exportação em vídeo.
+
+Permitir alterar participantes, cenário e resultado.
+
+Depois, utilizar o mesmo replay para criar outra montagem cinematográfica.
+
+Validar que as duas montagens representam o mesmo acontecimento registrado sem modificar suas consequências.
+
+---
+
+187. TESTE DE ACEITAÇÃO PRINCIPAL
+
+O usuário deverá conseguir executar o seguinte fluxo sem escrever código:
+
+1. Abrir o FORJA.
+2. Entrar no Cinema.
+3. Criar um projeto.
+4. Selecionar um universo.
+5. Selecionar um cenário.
+6. Adicionar personagens existentes.
+7. Adicionar uma câmera.
+8. Posicionar os participantes.
+9. Criar uma fala.
+10. Adicionar uma animação.
+11. Adicionar uma emoção.
+12. Inserir um poder.
+13. Criar um movimento.
+14. Gerar enquadramentos automáticos.
+15. Reproduzir a cena.
+16. Ajustar a timeline.
+17. Gravar um trecho de combate real.
+18. Assistir pelo replay.
+19. Trocar o ângulo da câmera.
+20. Adicionar música.
+21. Adicionar legendas.
+22. Salvar o projeto.
+23. Fechar o programa.
+24. Reabrir.
+25. Confirmar que a produção foi preservada.
+26. Exportar um vídeo.
+27. Reproduzir o arquivo fora do FORJA.
+
+Esse deverá ser o principal marco funcional do Cinema.
+
+Não considerar o sistema concluído apenas porque existe uma interface visual com timeline.
+
+A exportação deverá gerar um arquivo real e reproduzível.
+
+---
+
+188. TESTES AUTOMATIZADOS E MANUAIS
+
+Validar:
+
+- Criação de projeto.
+- Criação de cenas.
+- Organização de trilhas.
+- Inserção de clipes.
+- Recorte.
+- Duplicação.
+- Busca temporal.
+- Interpolação.
+- Sincronização.
+- Troca de câmera.
+- Controle de personagens.
+- Troca de controladores.
+- Ações reais.
+- Ações visuais.
+- Falhas de execução.
+- Poderes.
+- Transformações.
+- Diálogos.
+- Áudio.
+- Legendas.
+- Gravação.
+- Replay.
+- Checkpoints.
+- Persistência.
+- Dependências.
+- Migração.
+- Importação.
+- Exportação.
+- Continuidade.
+- Isolamento do cânone.
+
+Testar:
+
+- Cena de 10 segundos.
+- Cena de 1 minuto.
+- Cena de 5 minutos.
+- Produções com múltiplas cenas.
+- Batalhas com vários personagens.
+- Cenários urbanos.
+- Destruição.
+- Sessões prolongadas.
+- Exportação interrompida.
+- Recursos ausentes.
+- Falta de espaço em disco.
+
+Comparar duração esperada, quantidade de quadros e sincronização de áudio.
+
+Registrar resultados reais.
+
+Não inventar benchmarks.
+
+---
+
+189. ETAPAS DE IMPLEMENTAÇÃO
+
+Não desenvolver todas as funcionalidades simultaneamente.
+
+Etapa 0 — Auditoria
+
+- Identificar infraestrutura existente.
+- Executar testes.
+- Analisar EventDirector.
+- Analisar câmeras.
+- Analisar animações.
+- Analisar snapshots.
+- Definir formatos de dados.
+
+Etapa 1 — Cinema funcional básico
+
+- Projeto cinematográfico.
+- Cena.
+- Biblioteca.
+- Posicionamento de personagens.
+- Timeline básica.
+- Câmeras.
+- Quadros-chave.
+- Reprodução.
+- Salvamento.
+- Exportação nativa.
+
+Entrega: produzir um vídeo simples utilizando personagens existentes.
+
+Etapa 2 — Direção de personagens
+
+- Comandos de alto nível.
+- Animações.
+- Expressões.
+- Diálogos.
+- Poderes.
+- Objetos.
+- Troca de controladores.
+
+Entrega: produzir uma cena narrativa e uma demonstração de poder.
+
+Etapa 3 — Diretor automático
+
+- Avaliação de planos.
+- Estilos.
+- Enquadramentos.
+- Cortes.
+- Direção de combate.
+- Controle de relevância.
+
+Entrega: assistir uma batalha dirigida automaticamente.
+
+Etapa 4 — Gravação e replay
+
+- Estados.
+- Ações.
+- Checkpoints.
+- Reprodução.
+- Câmeras alternativas.
+- Persistência.
+- Limites de armazenamento.
+
+Entrega: jogar, gravar e editar o mesmo acontecimento por outro ângulo.
+
+Etapa 5 — Produção audiovisual
+
+- Áudio.
+- Música.
+- Voz.
+- Legendas.
+- Transições.
+- Storyboard.
+- Continuidade.
+- Exportação avançada.
+
+Entrega: produzir um curta-metragem completo.
+
+Etapa 6 — Roteiro e assistência automática
+
+- Importação de histórias.
+- Conversão estruturada.
+- Templates.
+- Storyboard.
+- Assistente local opcional.
+
+Entrega: transformar uma história escrita em proposta cinematográfica editável.
+
+Etapa 7 — Integração com universos vivos
+
+- Crônica.
+- Gravação de acontecimentos.
+- Documentários.
+- Reconstituições.
+- Eventos canônicos.
+- Grandes ambientes.
+
+Entrega: transformar a história emergente do universo em conteúdo audiovisual.
+
+Etapa 8 — Refinamento
+
+- Otimização.
+- Usabilidade.
+- Qualidade gráfica.
+- Benchmarks.
+- Correções.
+- Expansão da biblioteca.
+
+Cada etapa deverá resultar em uma ferramenta utilizável.
+
+---
+
+190. PROIBIÇÕES TÉCNICAS
+
+Não fazer:
+
+- Criar outro projeto Godot desnecessariamente.
+- Duplicar o sistema de poderes.
+- Duplicar o sistema de combate.
+- Duplicar o inventário.
+- Criar identidades concorrentes.
+- Alterar o cânone durante edição isolada.
+- Executar ações lógicas durante simples busca temporal.
+- Depender de IA em nuvem.
+- Exigir animação manual de todos os movimentos.
+- Criar câmeras que atravessam constantemente obstáculos.
+- Renderizar todas as câmeras simultaneamente.
+- Carregar o filme inteiro na memória.
+- Prometer replay perfeitamente determinístico sem comprovação.
+- Apresentar reconstituições como gravações reais.
+- Criar exportações falsas.
+- Inventar resultados de testes.
+- Apagar criações existentes.
+- Sobrescrever arquivos sem autorização.
+- Publicar conteúdo automaticamente.
+- Executar código arbitrário gerado por IA.
+- Exigir ferramentas externas para funcionalidades básicas.
+- Desenvolver interfaces vazias apresentadas como concluídas.
+
+---
+
+191. REVISÃO FINAL OBRIGATÓRIA
+
+Após elaborar o planejamento técnico, releia integralmente este documento.
+
+Compare com os documentos anteriores e com o código real.
+
+Criar uma matriz contendo:
+
+- Requisito.
+- Sistema responsável.
+- Código existente.
+- Estado atual.
+- Dependências.
+- Prioridade.
+- Etapa.
+- Risco.
+- Teste.
+- Benchmark.
+- Evidência de conclusão.
+
+Identificar:
+
+- Funcionalidades esquecidas.
+- Duplicações.
+- Contradições.
+- Problemas de persistência.
+- Limitações de replay.
+- Problemas de sincronização.
+- Dependências gráficas.
+- Incompatibilidades entre renderizadores.
+- Gargalos.
+- Problemas de usabilidade.
+- Riscos de corrupção do universo principal.
+
+Registrar este anexo na documentação do projeto.
+
+Não substituir as especificações anteriores.
+
+Não entregar somente um planejamento.
+
+Depois da auditoria, iniciar a primeira etapa funcional compatível com o estado atual do FORJA.
+
+Priorizar uma cinematográfica simples exportável antes de desenvolver dezenas de ferramentas avançadas.
+
+VISÃO FINAL DO FORJA CINEMA
+
+Quero poder escrever uma história pela manhã.
+
+Criar seus personagens.
+
+Desenvolver seus poderes.
+
+Construir seus cenários.
+
+Definir suas personalidades.
+
+Colocá-los dentro de um mundo.
+
+Dirigir suas ações.
+
+Assistir às suas batalhas.
+
+Gravar acontecimentos inesperados.
+
+Editar os melhores momentos.
+
+Criar cinematográficas.
+
+Adicionar música, falas, expressões e efeitos.
+
+Renderizar um episódio completo.
+
+Assistir ao resultado fora do FORJA.
+
+Quero poder produzir tanto cenas escritas por mim quanto histórias que surgiram naturalmente dentro do universo.
+
+Quero poder assumir o papel de escritor, jogador, diretor, ator, observador e criador.
+
+O FORJA já possui a ambição de materializar universos.
+
+Agora deverá possuir também a capacidade de transformar esses universos em cinema.
+
+Não quero apenas criar uma batalha.
+
+Quero conseguir contar visualmente a história daquela batalha.
+
+Não quero apenas imaginar meus personagens.
+
+Quero vê-los atuar.
+
+Não quero apenas escrever sobre as 7 Esferas.
+
+Quero assistir às 7 Esferas.
+
+FORJA CINEMA — O ESTÚDIO DOS MEUS UNIVERSOS.
+
+FAÇA ACONTECER!
