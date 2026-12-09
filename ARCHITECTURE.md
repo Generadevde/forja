@@ -93,3 +93,14 @@ content/.../eventos/*.json ──► EventDirector (runtime/events/event_directo
 EventGenerator (runtime/procgen/event_generator.gd) gera eventos comuns a partir de textos da biblioteca.
 ```
 Reações vêm da IA: `ai_state.comportamento` = civil | fugir | abrigar | pedir_ajuda | observar | intervir → combater | proteger | explorar; relações entre equipes em `SimWorld.team_rel`; rivalidades do universo puxam o alvo.
+
+## FORJA Cinema (anexo V, 0.5.0)
+- `runtime/cinema/cinema_model.gd` — dados da produção (tipo `cinematica` da biblioteca): cenas, atores (elenco congelado), trilhas (câmera, corte, ator, diálogo, texto, luz), clipes e quadros-chave; edição (mover, redimensionar, dividir, duplicar, travar, silenciar, isolar, encaixar), enquadramentos pelo tamanho do ator, validação com o lugar do problema, assistentes.
+- `runtime/cinema/cinema_timeline.gd` — avaliação SEM estado das trilhas avaliáveis (câmera, cortes, luz, textos, falas) e curvas de interpolação; SRT.
+- `runtime/cinema/cinema_director.gd` — clipes de ator → `ControlIntent` a cada passo (canais movimento/poder/controle); só para a frente; registro com resultado e motivo.
+- `runtime/cinema/cinema_playback.gd` — UMA cena num `SimWorld` de laboratório (arena do bioma), passo fixo de 1/60 s, remontar para buscar para trás, amostras de pose a 30 Hz para arrastar o cursor sem rodar lógica.
+- `runtime/cinema/cinema_export.gd` — trabalho de renderização (cópia da produção), sobreposição de resolução só no modo filme, argumentos da instância separada, leitor de AVI que conta quadros, FFmpeg opcional.
+- `presentation/cinema/cinema_stage.gd` — palco: cenário (ArenaBuilder), visuais (VisualRegistry), efeitos (VfxRuntime), câmera e luz da timeline, textos; modo ao vivo × amostra.
+- `presentation/cinema/cinema_render.gd` + `scenes/cinema_render.tscn` — ponto de entrada da exportação (Movie Maker, `--fixed-fps`): quadro i = instante i/fps.
+- `presentation/cinema/timeline_view.gd` + `editors/cinema_studio.gd` — estúdio.
+- Autoridades não mudam: PowerVM (poderes), CombatResolver (combate), ItemSystem (itens), UniverseSession (instâncias vivas). O Cinema só coordena.

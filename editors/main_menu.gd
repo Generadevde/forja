@@ -792,6 +792,7 @@ const CREATE := [
 	["Movimentos e animações", "Poses, golpes e combos.", "", "Fase 3"],
 	["Mundo e construção", "Terreno, vilas e blocos.", "", "Fase 4"],
 	["Forja de Eventos", "Participantes, etapas, desfechos e consequências; validação e teste na hora.", "res://scenes/forja_eventos.tscn", ""],
+	["FORJA Cinema", "Cenas com os seus personagens e poderes de verdade: câmeras, enquadramentos, ações, falas, textos e luz — e exportação de vídeo que abre fora da FORJA.", "res://scenes/cinema.tscn", ""],
 	["História e cânone", "Lore, linha do tempo e Diretor.", "", "Fase 6"],
 ]
 
@@ -838,8 +839,8 @@ func _build_learn() -> void:
 
 # ------------------------------------------------------------------ BIBLIOTECA
 
-const TYPE_LABEL := {"entidade": "personagem", "poder": "poder", "item": "objeto", "universo": "universo", "evento": "acontecimento", "estilo_visual": "estilo", "snapshot": "instante", "pacote": "pacote"}
-const TYPE_COLOR := {"entidade": Color("#FF598C"), "poder": Color("#E5BB69"), "item": Color("#54CDE6"), "universo": Color("#9a7ee0"), "evento": Color("#ffb347"), "estilo_visual": Color("#c8b8ff")}
+const TYPE_LABEL := {"entidade": "personagem", "poder": "poder", "item": "objeto", "universo": "universo", "evento": "acontecimento", "estilo_visual": "estilo", "snapshot": "instante", "pacote": "pacote", "cinematica": "cinematográfica"}
+const TYPE_COLOR := {"entidade": Color("#FF598C"), "poder": Color("#E5BB69"), "item": Color("#54CDE6"), "universo": Color("#9a7ee0"), "evento": Color("#ffb347"), "estilo_visual": Color("#c8b8ff"), "cinematica": Color("#9a82ff")}
 const ORIGIN_HELP := {
 	"autoral": "criado ou importado por você (inclui cópias suas de exemplos).",
 	"gerado": "proposto pelo gerador e aceito por você.",
@@ -918,6 +919,15 @@ func _build_library() -> void:
 	right_box.add_child(info)
 	var h := HFlowContainer.new()
 	right_box.add_child(h)
+	h.add_child(Style.button("Abrir no Cinema", func():
+		var s := list.get_selected_items()
+		if s.is_empty():
+			return
+		var id := str(list.get_item_metadata(s[0]))
+		if str(Forja.registry.get_raw(id).get("tipo", "")) != "cinematica":
+			info.text = "Só produções do Cinema abrem lá (escolha uma [cinematográfica])."
+			return
+		Forja.goto("res://scenes/cinema.tscn", {"cinema": id})))
 	h.add_child(Style.button("Duplicar", func():
 		var s := list.get_selected_items()
 		if s.is_empty():

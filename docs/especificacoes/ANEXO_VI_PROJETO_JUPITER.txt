@@ -1,0 +1,1044 @@
+FORJA — ANEXO VI: REAJUSTE DE ESCALA PLANETÁRIA
+
+MAIN WORLD — PROJETO JÚPITER
+
+Claude, precisamos realizar um reajuste fundamental na escala do Mundo Principal do FORJA.
+
+Os tamanhos anteriormente propostos são insuficientes para a magnitude que desejo alcançar.
+
+O FORJA não é um RPG convencional. É um simulador de universos que comportará civilizações inteiras, entidades cósmicas, super-humanos, guerras, metrópoles, organizações, artefatos lendários e acontecimentos históricos.
+
+Portanto, estabeleço uma nova diretriz:
+
+O MAIN WORLD deverá possuir aproximadamente as dimensões de Júpiter.
+
+Não quero uma representação em miniatura de um planeta. Quero que a escala geográfica exista verdadeiramente nos dados, nas distâncias, nas viagens e nas possibilidades de exploração.
+
+Este documento substitui os parâmetros dimensionais anteriores, preservando os demais requisitos dos documentos mestres.
+
+---
+
+192. DIMENSÕES OFICIAIS DO MAIN WORLD
+
+Adotar como referência um planeta esférico fictício com:
+
+- Raio médio: 69.911 km.
+- Diâmetro: 139.822 km.
+- Circunferência aproximada: 439.264 km.
+- Área de superfície: aproximadamente 61,4 bilhões de km².
+- Escala física local: 1 unidade Godot equivalente a 1 metro.
+- Chunks locais com dimensão nominal de 256 × 256 metros.
+- Aproximadamente 937 bilhões de chunks equivalentes em área.
+
+A quantidade de chunks representa capacidade espacial teórica, não quantidade de objetos alocados, arquivos gerados ou regiões processadas simultaneamente.
+
+O planeta deverá possuir superfície sólida, oceanos, atmosfera e condições habitáveis configuráveis.
+
+Não copiar a composição gasosa ou a gravidade real de Júpiter.
+
+Permitir configurar independentemente:
+
+- Gravidade.
+- Atmosfera.
+- Temperatura.
+- Duração dos dias.
+- Duração dos anos.
+- Inclinação planetária.
+- Quantidade de luas.
+- Proporção de oceanos.
+- Distribuição continental.
+- Fenômenos sobrenaturais.
+- Leis físicas.
+
+O tamanho de Júpiter será o padrão do Main World, mas outros mundos poderão possuir tamanhos diferentes.
+
+---
+
+193. ABANDONAR A GRADE PLANA CONVENCIONAL
+
+Não utilizar uma matriz bidimensional gigantesca de chunks.
+
+Não armazenar todos os chunks possíveis.
+
+Não utilizar uma única superfície plana como representação do planeta inteiro.
+
+Adotar uma arquitetura planetária hierárquica.
+
+Avaliar preferencialmente:
+
+Cube Sphere + Quadtrees + Streaming Local + Floating Origin.
+
+Representar o planeta através de seis faces projetadas sobre uma esfera.
+
+Cada face poderá ser subdividida progressivamente em regiões menores.
+
+Somente subdividir as regiões que necessitarem de maior detalhamento.
+
+A estrutura deverá permitir:
+
+- Visualização planetária.
+- Visualização continental.
+- Visualização regional.
+- Exploração local.
+- Continuidade entre faces.
+- Travessia dos polos.
+- Navegação global.
+- Curvatura planetária.
+- Geração sob demanda.
+- Diferentes níveis de detalhe.
+
+Considerar as distorções espaciais decorrentes da projeção utilizada.
+
+Os chunks de 256 metros representam uma resolução local nominal. Não exigir que todos os elementos projetados possuam exatamente a mesma área.
+
+Avaliar projeções de menor distorção caso necessário.
+
+---
+
+194. HIERARQUIA GEOGRÁFICA
+
+Organizar o planeta através de níveis espaciais.
+
+- Universo.
+- Sistema planetário.
+- Planeta.
+- Hemisfério.
+- Continente.
+- Subcontinente.
+- Macrorregião.
+- Região.
+- Território.
+- Distrito.
+- Setor.
+- Chunk.
+- Subchunk.
+- Posição local.
+
+Esses níveis não precisam corresponder diretamente à subdivisão matemática da quadtree.
+
+A hierarquia política, geográfica e administrativa deverá ser independente da hierarquia técnica de carregamento.
+
+Uma civilização poderá ocupar múltiplos territórios.
+
+Uma cidade poderá atravessar milhares de chunks.
+
+Uma organização poderá atuar em diferentes continentes.
+
+Um fenômeno energético poderá afetar múltiplas regiões simultaneamente.
+
+Não limitar acontecimentos às fronteiras artificiais dos chunks.
+
+---
+
+195. COORDENADAS PLANETÁRIAS DE ALTA PRECISÃO
+
+Um planeta dessa magnitude não pode utilizar Vector3 de precisão simples como fonte única de posição global.
+
+Criar uma representação própria de coordenadas planetárias.
+
+Cada localização poderá possuir:
+
+- Identificador do universo.
+- Identificador do planeta.
+- Face planetária.
+- Identificador espacial hierárquico.
+- Coordenadas globais de alta precisão.
+- Altitude.
+- Posição relativa.
+- Orientação local.
+
+Avaliar armazenamento através de inteiros de 64 bits, coordenadas escalares de precisão dupla ou representações segmentadas.
+
+Manter os objetos ativos próximos à origem física do Godot.
+
+Implementar Floating Origin.
+
+Ao deslocar a origem, preservar:
+
+- Personagens.
+- Velocidades.
+- Rotações.
+- Projéteis.
+- Corpos rígidos.
+- Campos energéticos.
+- Portais.
+- Partículas.
+- Construções.
+- Câmeras.
+- Navegação.
+- Efeitos.
+- Objetivos.
+- Destinos.
+- Replays cinematográficos.
+
+A mudança de origem não deverá modificar a posição verdadeira dos personagens no universo.
+
+Avaliar a utilização de builds de dupla precisão do Godot somente após testes comparativos.
+
+Não assumir que aumentar a precisão numérica resolverá sozinho todos os problemas de escala.
+
+---
+
+196. CURVATURA E GRAVIDADE PLANETÁRIA
+
+O planeta deverá possuir curvatura verdadeira na representação global.
+
+Quando o jogador estiver na superfície, a orientação local deverá acompanhar a superfície planetária.
+
+Implementar referenciais locais adequados.
+
+A direção vertical deverá ser determinada pelo sistema gravitacional da região.
+
+Permitir gravidade radial em direção ao centro do planeta.
+
+Entretanto, o valor da gravidade será definido pelas regras do universo, não obrigatoriamente pela massa planetária.
+
+Permitir regiões com:
+
+- Gravidade normal.
+- Gravidade reduzida.
+- Gravidade intensa.
+- Gravidade invertida.
+- Gravidade artificial.
+- Ausência de gravidade.
+- Campos gravitacionais personalizados.
+
+Integrar essas condições a personagens, objetos, poderes, construções, veículos, criaturas e cidades flutuantes.
+
+Não utilizar uma direção vertical global fixa em todo o planeta.
+
+---
+
+197. GERAÇÃO PROCEDURAL PLANETÁRIA
+
+Criar um gerador planetário determinístico e hierárquico.
+
+A geração deverá possuir camadas:
+
+1. Estrutura planetária.
+2. Distribuição continental.
+3. Oceanos.
+4. Grandes cordilheiras.
+5. Distribuição climática.
+6. Biomas.
+7. Hidrografia.
+8. Geologia.
+9. Recursos naturais.
+10. Fenômenos sobrenaturais.
+11. Civilizações.
+12. Infraestrutura.
+13. Assentamentos.
+14. Geometria local.
+15. Detalhes ambientais.
+
+Gerar primeiro a geografia macro.
+
+Não gerar bilhões de regiões locais para descobrir onde ficam os continentes.
+
+Utilizar funções determinísticas, mapas de baixa resolução, campos procedurais e dados regionais esparsos.
+
+Uma mesma coordenada deverá produzir a mesma geografia inicial independentemente da ordem em que foi visitada.
+
+Alterações realizadas posteriormente deverão ser preservadas.
+
+Garantir continuidade entre faces planetárias e diferentes níveis de resolução.
+
+Não permitir rios interrompidos artificialmente, rachaduras entre malhas ou biomas inconsistentes por causa do streaming.
+
+---
+
+198. DIVERSIDADE GEOGRÁFICA COLOSSAL
+
+O tamanho do planeta deverá permitir uma diversidade extraordinária.
+
+Permitir:
+
+- Dezenas ou centenas de continentes.
+- Oceanos maiores que a Terra.
+- Arquipélagos gigantescos.
+- Cordilheiras continentais.
+- Montanhas vulcânicas.
+- Rios de lava.
+- Desertos de milhões de quilômetros quadrados.
+- Florestas gigantescas.
+- Calotas polares.
+- Cavernas colossais.
+- Mares subterrâneos.
+- Civilizações submersas.
+- Cidades flutuantes.
+- Continentes suspensos.
+- Regiões de gravidade anormal.
+- Territórios corrompidos.
+- Regiões energéticas.
+- Fenômenos temporais.
+- Ruínas de civilizações extintas.
+- Locais completamente desconhecidos.
+
+Não obrigar toda a superfície a ser habitada.
+
+Permitir grandes regiões selvagens, oceanos vazios e territórios inexplorados.
+
+A densidade de conteúdo deverá ser configurável.
+
+Evitar preencher artificialmente o mundo apenas para justificar seu tamanho.
+
+---
+
+199. CIVILIZAÇÕES EM ESCALA PLANETÁRIA
+
+O Main World deverá comportar civilizações de magnitudes completamente diferentes.
+
+Exemplos:
+
+- Tribos isoladas.
+- Pequenos reinos.
+- Nações modernas.
+- Impérios continentais.
+- Civilizações extraterrestres.
+- Sociedades mágicas.
+- Governos sobrenaturais.
+- Federações.
+- Civilizações subterrâneas.
+- Civilizações flutuantes.
+- Grandes potências militares.
+- Organizações independentes.
+
+O planeta poderá possuir:
+
+- Centenas ou milhares de civilizações.
+- Milhares ou milhões de assentamentos potenciais.
+- Bilhões de habitantes representados estatisticamente.
+- Milhares de personagens importantes persistentes.
+- Organizações militares.
+- Ligas de heróis.
+- Mineradoras.
+- Corporações.
+- Instituições científicas.
+- Academias de poderes.
+- Redes comerciais.
+- Governos.
+- Organizações autônomas.
+
+Essas quantidades representam objetivos de capacidade arquitetural, não garantias de desempenho nem conteúdo obrigatório.
+
+Não simular individualmente bilhões de habitantes.
+
+Utilizar representação demográfica, econômica, política e territorial agregada.
+
+Somente personagens relevantes deverão possuir simulação individual persistente conforme os orçamentos estabelecidos.
+
+---
+
+200. METRÓPOLES E MEGACIDADES
+
+O aumento de escala deverá permitir cidades de magnitude extraordinária.
+
+Permitir assentamentos desde pequenas aldeias até megacidades continentais.
+
+Uma metrópole poderá possuir:
+
+- Milhares de arranha-céus.
+- Centenas de bairros.
+- Redes rodoviárias.
+- Aeroportos.
+- Portos.
+- Estações.
+- Indústrias.
+- Centros comerciais.
+- Complexos governamentais.
+- Bases militares.
+- Sedes de ligas de heróis.
+- Distritos científicos.
+- Mineradoras.
+- Redes energéticas.
+- Áreas residenciais.
+- Sistemas de defesa.
+- Monumentos.
+- Infraestrutura aérea.
+
+Permitir cidades que cresçam ao longo de séculos e se conectem formando regiões metropolitanas.
+
+A cidade precisa ser visitável fisicamente.
+
+Entretanto, seus edifícios, interiores, habitantes e objetos deverão ser carregados sob demanda.
+
+Não renderizar uma metrópole inteira em máximo detalhe.
+
+Utilizar silhuetas urbanas distantes, instanciamento, LOD e representação hierárquica.
+
+Preservar destruição, alterações e reconstruções.
+
+---
+
+201. SIMULAÇÃO PLANETÁRIA MULTIESCALA
+
+Expandir a arquitetura de simulação existente.
+
+Utilizar níveis independentes:
+
+Nível 0 — Física local
+
+Personagens observados, poderes, colisões, combate, objetos e estruturas.
+
+Nível 1 — Região próxima
+
+Movimentação simplificada, objetivos, atividades, interações e navegação.
+
+Nível 2 — Região distante
+
+Personagens importantes, viagens, acontecimentos, relações, evolução e consequências.
+
+Nível 3 — Continente
+
+Civilizações, governos, organizações, comércio, guerras, migração e desenvolvimento.
+
+Nível 4 — Planeta
+
+Indicadores globais, clima macro, grandes acontecimentos, relações internacionais e transformações geográficas.
+
+Nível 5 — Universo
+
+Relações entre mundos, dimensões, entidades cósmicas e acontecimentos de magnitude superior.
+
+Não atualizar cada nível a cada frame.
+
+Utilizar eventos, intervalos configuráveis e processamento conforme relevância.
+
+As entidades deverão possuir uma única fonte de verdade.
+
+Nunca duplicar personagens ou aplicar a mesma consequência em múltiplos níveis.
+
+---
+
+202. CHUNKS E STREAMING ADAPTATIVO
+
+Preservar os chunks locais de aproximadamente 256 metros, mas abandonar qualquer dependência de carregar uma grade planetária completa.
+
+Cada área poderá possuir:
+
+- Malha de terreno.
+- Vegetação.
+- Construções.
+- Objetos.
+- Colisões.
+- Navegação.
+- Entidades.
+- Efeitos.
+- Alterações persistentes.
+
+Utilizar orçamento independente para cada categoria.
+
+Implementar:
+
+- Cache limitado.
+- Fila de carregamento.
+- Prioridades.
+- Pré-carregamento.
+- Cancelamento.
+- Histerese.
+- Geração assíncrona segura.
+- Descarregamento.
+- Pooling.
+- Streaming por velocidade.
+- Streaming por trajetória.
+- Streaming por altitude.
+- Streaming por relevância.
+
+Personagens em velocidades extremas deverão utilizar pré-carregamento antecipado.
+
+A quantidade de chunks ativos precisa depender do orçamento computacional e não da dimensão total do planeta.
+
+Evitar congelamentos durante mudanças de região.
+
+Não bloquear a thread principal para gerar grandes regiões.
+
+---
+
+203. EXPLORAÇÃO EM DIFERENTES ALTITUDES
+
+Quero poder observar o planeta em diferentes escalas.
+
+Permitir:
+
+- Exploração a pé.
+- Corrida.
+- Voo próximo ao solo.
+- Voo acima de cidades.
+- Voo entre montanhas.
+- Voo atmosférico.
+- Voo de grande altitude.
+- Observação planetária.
+- Viagens orbitais, quando implementadas.
+- Exploração espacial futura.
+
+Aumentar a escala de representação conforme a altitude.
+
+Próximo ao solo:
+
+- Geometria detalhada.
+- Colisões.
+- Personagens.
+- Vegetação.
+- Construções.
+
+Em grande altitude:
+
+- Cidades simplificadas.
+- Montanhas.
+- Rios.
+- Nuvens.
+- Territórios.
+
+Em escala planetária:
+
+- Continentes.
+- Oceanos.
+- Atmosfera.
+- Calotas.
+- Fenômenos geográficos.
+
+Não carregar todos os detalhes visíveis da superfície quando o jogador estiver muito distante.
+
+A transição entre escalas deverá preservar a localização real do personagem.
+
+---
+
+204. VELOCIDADES SOBRE-HUMANAS
+
+Um planeta desse tamanho precisa comportar personagens extremamente velozes.
+
+Permitir velocidades configuráveis:
+
+- Caminhada.
+- Corrida.
+- Veículos.
+- Voo convencional.
+- Voo supersônico.
+- Voo hipersônico.
+- Deslocamento energético.
+- Teletransporte.
+- Deslocamento dimensional.
+- Velocidades cósmicas.
+
+Não impor limites narrativos arbitrários por causa do streaming.
+
+Utilizar estratégias técnicas adequadas:
+
+- Movimento contínuo em velocidades locais.
+- Varreduras de trajetória.
+- Passos físicos adaptados.
+- Navegação hierárquica.
+- Trajetórias globais.
+- Transições de referencial.
+- Representação abstrata de deslocamentos extremos.
+
+Velocidades absurdas não deverão exigir carregar fisicamente todos os chunks atravessados quando não houver interação relevante.
+
+Entretanto, se um poder produzir consequências durante o percurso, registrar essas consequências através de operações espaciais apropriadas.
+
+Evitar atravessar obstáculos inadvertidamente por falhas de precisão ou tunneling.
+
+---
+
+205. VIAGENS AUTÔNOMAS EM ESCALA PLANETÁRIA
+
+Personagens devem conseguir viajar entre regiões independentemente do jogador.
+
+Exemplo:
+
+Killast encontra informações sobre um artefato localizado a 80 mil quilômetros.
+
+Ele deverá:
+
+- Conhecer ou descobrir a localização.
+- Avaliar meios de viagem.
+- Planejar a rota.
+- Iniciar o deslocamento.
+- Consumir tempo e recursos.
+- Encontrar obstáculos.
+- Reagir a acontecimentos.
+- Modificar seu percurso.
+- Chegar ou fracassar.
+
+A viagem deverá possuir localização e progresso persistentes.
+
+Posso localizar Killast no mapa, observar sua viagem e assumir seu controle durante o percurso.
+
+Não utilizar teletransporte arbitrário para concluir objetivos.
+
+Entretanto, poderes reais de teletransporte deverão funcionar conforme suas regras.
+
+Utilizar rotas geodésicas, grafos regionais e meios de transporte configuráveis.
+
+---
+
+206. DESTRUIÇÃO EM ESCALA PLANETÁRIA
+
+O tamanho do mundo não deverá eliminar a possibilidade de poderes colossais.
+
+Permitir efeitos capazes de:
+
+- Destruir objetos.
+- Destruir edifícios.
+- Devastar metrópoles.
+- Criar crateras.
+- Alterar montanhas.
+- Destruir florestas.
+- Modificar regiões.
+- Afetar continentes.
+- Alterar oceanos.
+- Modificar a superfície planetária.
+- Destruir o próprio planeta quando as regras autorais permitirem.
+
+Não executar operações individuais sobre bilhões de chunks para representar uma transformação planetária.
+
+Utilizar alterações espaciais hierárquicas.
+
+Registrar fenômenos de grande escala através de:
+
+- Regiões afetadas.
+- Operações geográficas.
+- Máscaras espaciais.
+- Estados de destruição.
+- Alterações ambientais.
+- Consequências populacionais.
+- Consequências econômicas.
+- Consequências históricas.
+
+Quando uma região afetada for visitada, materializar seu estado atualizado.
+
+Se uma montanha foi destruída, ela não deverá reaparecer porque o chunk ainda não havia sido visitado.
+
+Definir precedência e composição entre operações espaciais e alterações locais.
+
+Permitir compactar alterações antigas sem perder seus resultados.
+
+---
+
+207. MAPA PLANETÁRIO INTERATIVO
+
+Criar uma interface planetária semelhante conceitualmente a um globo digital.
+
+Permitir zoom progressivo:
+
+Planeta → Continente → País → Região → Cidade → Bairro → Local.
+
+Camadas:
+
+- Geografia.
+- Biomas.
+- Oceanos.
+- Clima.
+- Civilizações.
+- Governos.
+- Fronteiras.
+- População.
+- Economia.
+- Recursos.
+- Organizações.
+- Ligas de heróis.
+- Forças militares.
+- Personagens.
+- Artefatos.
+- Conflitos.
+- Acontecimentos.
+- Regiões destruídas.
+- Áreas descobertas.
+- Rotas.
+- Chunks ativos.
+
+Permitir selecionar personagens e observar suas posições reais.
+
+Oferecer filtros para evitar poluição visual.
+
+Não exibir milhões de marcadores individualmente.
+
+Utilizar agrupamento espacial conforme nível de zoom.
+
+Distinguir o conhecimento do criador daquele disponível ao personagem controlado.
+
+---
+
+208. PERSISTÊNCIA ESPARSA DO PLANETA
+
+O sistema de armazenamento não poderá depender da dimensão total teórica do mundo.
+
+Salvar apenas:
+
+- Seed.
+- Versão do gerador.
+- Configurações planetárias.
+- Dados geográficos necessários.
+- Civilizações.
+- Estados regionais.
+- Personagens persistentes.
+- Construções autorais.
+- Objetos importantes.
+- Alterações ambientais.
+- Chunks modificados.
+- Eventos.
+- História.
+- Operações espaciais.
+- Descobertas.
+
+Não criar um arquivo vazio para cada chunk existente.
+
+Não criar registros individuais para regiões completamente intocadas quando sua representação puder ser derivada deterministicamente.
+
+Utilizar índices espaciais e armazenamento particionado.
+
+Avaliar SQLite ou soluções equivalentes quando o volume de dados justificar.
+
+Preservar os formatos existentes de conteúdo autoral.
+
+Implementar snapshots, migrações e recuperação segura.
+
+O armazenamento deverá crescer principalmente conforme a quantidade de história e alterações efetivamente produzidas.
+
+---
+
+209. EXPANSÃO HISTÓRICA E DESCOBERTAS
+
+Quero que a dimensão planetária tenha significado para a história.
+
+Permitir que civilizações:
+
+- Descubram novos continentes.
+- Colonizem territórios.
+- Fundem assentamentos.
+- Encontrem outras espécies.
+- Desenvolvam rotas comerciais.
+- Construam cidades.
+- Encontrem artefatos.
+- Descubram recursos.
+- Desenvolvam tecnologias.
+- Formem alianças.
+- Entrem em conflitos.
+- Expandam seus territórios.
+- Desapareçam.
+
+Uma civilização poderá desconhecer a existência de outra durante séculos.
+
+Heróis poderão viajar para territórios onde ninguém conhece sua reputação.
+
+Organizações poderão desenvolver influência regional, continental ou planetária.
+
+Artefatos poderão permanecer ocultos em regiões nunca visitadas.
+
+Não assumir conhecimento global instantâneo.
+
+O tamanho do planeta deverá influenciar comunicação, diplomacia, comércio, viagens e acontecimentos.
+
+---
+
+210. INTEGRAÇÃO COM O FORJA CINEMA
+
+O sistema planetário deverá integrar-se ao Cinema.
+
+Permitir cenas envolvendo:
+
+- Visão do planeta.
+- Aproximação atmosférica.
+- Sobrevoo de continentes.
+- Voo sobre metrópoles.
+- Revelação de civilizações.
+- Travessia de oceanos.
+- Batalhas de grande escala.
+- Fenômenos cósmicos.
+- Transformações geográficas.
+- Destruição regional.
+- Documentários planetários.
+
+As coordenadas cinematográficas deverão utilizar o mesmo sistema de referência global.
+
+Replays e câmeras precisam sobreviver às mudanças de origem.
+
+Não carregar o planeta inteiro em detalhes durante uma renderização cinematográfica.
+
+Utilizar streaming antecipado, LOD e representação planetária apropriada.
+
+---
+
+211. HARDWARE E LIMITES COMPUTACIONAIS
+
+O hardware principal continua sendo:
+
+- Ryzen 7 7735HS.
+- Radeon 680M integrada.
+- 24 GB de RAM.
+- Linux Mint.
+
+O tamanho de Júpiter é um requisito de representação espacial.
+
+Não é autorização para aumentar indiscriminadamente o consumo de recursos.
+
+Priorizar:
+
+- Estruturas esparsas.
+- Geração sob demanda.
+- Simulação agregada.
+- Processamento hierárquico.
+- LOD.
+- Cache.
+- Índices espaciais.
+- Orçamentos computacionais.
+- Floating Origin.
+- Dados compactos.
+- Atualizações incrementais.
+
+O desempenho deverá depender principalmente da complexidade das áreas ativas, da quantidade de entidades relevantes e dos acontecimentos em execução.
+
+Não afirmar que o hardware suporta o planeta completo antes de realizar testes.
+
+Metas iniciais:
+
+- Exploração local jogável.
+- Estabilidade durante viagens.
+- Consumo de memória controlado.
+- Ausência de crescimento de memória proporcional à área teórica.
+- Persistência confiável.
+- Busca espacial eficiente.
+
+---
+
+212. PAINEL DE DEPURAÇÃO PLANETÁRIA
+
+Adicionar indicadores:
+
+- Coordenadas globais.
+- Coordenadas locais.
+- Face planetária.
+- Altitude.
+- Distância da origem física.
+- Nível da quadtree.
+- Chunks potenciais.
+- Chunks gerados.
+- Chunks modificados.
+- Chunks armazenados.
+- Chunks carregados.
+- Chunks fisicamente ativos.
+- Malhas planetárias.
+- Entidades ativas.
+- Personagens distantes.
+- Regiões simuladas.
+- Tempo de geração.
+- Fila de streaming.
+- RAM.
+- Memória gráfica.
+- Espaço em disco.
+- FPS.
+- Frame time.
+
+Permitir visualizar fronteiras de regiões, níveis de detalhe e transições entre referenciais.
+
+O usuário deverá conseguir identificar o custo real de cada sistema.
+
+---
+
+213. TESTES DE ACEITAÇÃO PLANETÁRIA
+
+Validar:
+
+1. Criar um planeta com raio de 69.911 km.
+2. Gerar sua representação global.
+3. Visualizar continentes e oceanos.
+4. Selecionar uma região arbitrária.
+5. Aproximar-se até a superfície.
+6. Gerar terreno local.
+7. Inserir um personagem.
+8. Explorar fisicamente.
+9. Atravessar chunks.
+10. Realizar mudanças de origem.
+11. Voar em grandes altitudes.
+12. Cruzar fronteiras entre faces planetárias.
+13. Atravessar regiões polares.
+14. Viajar entre continentes.
+15. Visitar uma região extremamente distante.
+16. Salvar alterações ambientais.
+17. Retornar ao ponto inicial.
+18. Verificar persistência.
+19. Acompanhar um NPC em viagem intercontinental.
+20. Executar um acontecimento de escala regional.
+21. Confirmar consequências em regiões descarregadas.
+22. Fechar e reabrir o projeto.
+23. Confirmar continuidade das coordenadas.
+24. Medir consumo real de memória.
+25. Exportar uma cinematográfica utilizando o sistema planetário.
+
+Testar posições próximas aos extremos numéricos da representação escolhida.
+
+Testar ida e volta ao redor do planeta.
+
+Testar consistência de rotas, distâncias e geração.
+
+Não considerar a funcionalidade concluída apenas porque existe uma esfera visual no espaço.
+
+O planeta precisa ser representado, navegável, explorável, persistente e integrado aos sistemas reais do FORJA.
+
+---
+
+214. IMPLEMENTAÇÃO PROGRESSIVA
+
+Não tentar entregar todas as funcionalidades planetárias simultaneamente.
+
+Etapa 1 — Fundação matemática
+
+- Coordenadas globais.
+- Cube Sphere.
+- Quadtree.
+- Conversão de coordenadas.
+- Distâncias planetárias.
+- Referenciais locais.
+
+Etapa 2 — Representação planetária
+
+- Malha global.
+- Continentes.
+- Oceanos.
+- LOD.
+- Mapa planetário.
+
+Etapa 3 — Superfície jogável
+
+- Chunks locais.
+- Terreno.
+- Colisões.
+- Personagens.
+- Floating Origin.
+- Streaming.
+
+Etapa 4 — Viagens
+
+- Navegação regional.
+- Voo.
+- Grandes distâncias.
+- Transições de escala.
+- Viagens autônomas.
+
+Etapa 5 — Civilizações
+
+- Assentamentos.
+- Metrópoles.
+- Organizações.
+- Governos.
+- Economia.
+- Populações agregadas.
+
+Etapa 6 — Universo emergente
+
+- Exploração autônoma.
+- Descobertas.
+- Desenvolvimento histórico.
+- Guerras.
+- Artefatos.
+- Heróis.
+- Vilões.
+
+Etapa 7 — Fenômenos extraordinários
+
+- Destruição colossal.
+- Alterações geográficas.
+- Cidades flutuantes.
+- Regiões especiais.
+- Poderes planetários.
+
+Etapa 8 — Integração e refinamento
+
+- Cinema.
+- Persistência.
+- Otimização.
+- Benchmarks.
+- Ferramentas de criação.
+- Testes prolongados.
+
+Cada etapa deverá resultar em uma capacidade verificável.
+
+---
+
+215. PROIBIÇÕES ABSOLUTAS
+
+Não fazer:
+
+- Criar uma matriz contendo todos os chunks possíveis.
+- Gerar bilhões de arquivos.
+- Carregar todas as regiões na memória.
+- Simular todos os habitantes individualmente.
+- Utilizar Vector3 de precisão simples como posição planetária absoluta.
+- Utilizar uma direção vertical global fixa.
+- Criar um planeta apenas decorativo.
+- Reduzir secretamente a escala geográfica.
+- Falsificar distâncias.
+- Teletransportar personagens sem justificativa.
+- Apagar alterações ao descarregar regiões.
+- Gerar mundos inconsistentes entre sessões.
+- Simular destruição apenas como narrativa.
+- Apresentar capacidade teórica como desempenho comprovado.
+- Duplicar sistemas existentes.
+- Invalidar criações anteriores.
+- Remover funcionalidades dos documentos mestres.
+
+---
+
+216. REVISÃO FINAL E MIGRAÇÃO
+
+Reler todos os documentos anteriores.
+
+Substituir os parâmetros antigos de tamanho do Main World por esta especificação.
+
+Identificar impactos em:
+
+- Chunks.
+- Terreno.
+- Coordenadas.
+- Navegação.
+- Física.
+- Poderes.
+- Câmeras.
+- Civilizações.
+- Economia.
+- População.
+- Organizações.
+- Destruição.
+- Persistência.
+- Cinema.
+- Simulação temporal.
+
+Criar um plano de migração para mundos anteriores.
+
+Não apagar universos existentes.
+
+Permitir que mundos planos continuem funcionando como formatos opcionais, arenas, dimensões ou mapas locais.
+
+Atualizar a matriz de rastreabilidade.
+
+Registrar todas as limitações técnicas.
+
+Executar testes e apresentar resultados reais.
+
+OBJETIVO DEFINITIVO
+
+O Main World do FORJA deverá ser um planeta de dimensões equivalentes a Júpiter.
+
+Quero um mundo onde existam continentes que jamais visitei, civilizações que desconheço, heróis cuja existência nunca descobri e artefatos que podem permanecer perdidos durante milênios.
+
+Quero poder criar um personagem comum em uma pequena cidade e, depois de séculos de evolução, torná-lo uma entidade capaz de atravessar oceanos, continentes e dimensões.
+
+Quero observar uma civilização descobrir outra do lado oposto do planeta.
+
+Quero que organizações cresçam, impérios surjam, cidades sejam construídas, guerras modifiquem territórios e personagens produzam suas próprias lendas.
+
+Quero uma verdadeira escala planetária.
+
+Não quero que o tamanho do mundo seja apenas um número apresentado na interface.
+
+Quero que ele exista nas coordenadas, nas viagens, na geografia, nas descobertas e na história.
+
+O universo deve ser gigantesco.
+
+O processamento deve ser inteligente.
+
+A imaginação deve permanecer livre.
+
+FORJA — MAIN WORLD: PROJETO JÚPITER.
+
+FAÇA ACONTECER.

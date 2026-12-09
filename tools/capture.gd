@@ -27,7 +27,11 @@ func _process(delta: float) -> bool:
 		_started = true
 		var forja = root.get_node("Forja")
 		var path := "res://scenes/main_menu.tscn"
-		if _scene == "arena_lab":
+		if _scene.begins_with("cinema"):
+			forja.call("tutorial_stop")
+			forja.nav = {}
+			path = "res://scenes/cinema.tscn"
+		elif _scene == "arena_lab":
 			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.vilg_bronze"], "captura": true}
 			path = "res://scenes/arena.tscn"
 		elif _scene.begins_with("arena_batalha"):
@@ -284,6 +288,18 @@ func _process(delta: float) -> bool:
 		current_scene.set_meta("relato", true)
 		var wmr: Node = current_scene.get("world_mode")
 		print("depuração: ", wmr.call("debug_text", current_scene.get("controlled")))
+	# Cinema: escolhe um clipe de ação e põe o cursor no meio da cena (prévia simulada até lá).
+	if _scene.begins_with("cinema") and _t > 1.0 and current_scene != null and not current_scene.has_meta("cin"):
+		current_scene.set_meta("cin", true)
+		var st: Node = current_scene.get("stage")
+		current_scene.call("_on_seek", 5.6)
+		var sc: Dictionary = current_scene.call("_scene")
+		for tr in sc.trilhas:
+			if str(tr.tipo) == "ator" and not (tr.clipes as Array).is_empty():
+				current_scene.call("_select", "clipe", str(tr.id), str(tr.clipes[0].id))
+		if _scene == "cinema_exportar":
+			current_scene.call("_export_dialog")
+		print("cinema t=", st.call("time"))
 	if _scene == "universo_novo" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		root.get_node("Forja").call("tutorial_stop")

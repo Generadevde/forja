@@ -9,11 +9,11 @@ extends RefCounted
 ##   snapshot = SaveSnapshot
 
 const SCHEMA_VERSION := 1
-const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote", "estilo_visual"]
+const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote", "estilo_visual", "cinematica"]
 const TIPO_PASTA := {
 	"universo": "universos", "entidade": "entidades", "poder": "poderes",
 	"grafo": "grafos", "evento": "eventos", "item": "itens", "snapshot": "snapshots", "pacote": "pacotes",
-	"estilo_visual": "estilos",
+	"estilo_visual": "estilos", "cinematica": "cinema",
 }
 ## Origem de uma definição (anexo 04.1). Quem a fez — não a situação na história ("canon").
 ##   autoral   — feita ou importada por você (inclui cópias suas de exemplos)
@@ -81,6 +81,11 @@ static func validate(def: Variant) -> PackedStringArray:
 			for k in d.get("paleta", {}):
 				if not Color.html_is_valid(str(d.paleta[k])):
 					e.append("cor inválida em paleta.%s: %s" % [k, d.paleta[k]])
+		"cinematica":
+			# A estrutura fina (cenas, trilhas, clipes) é do CinemaModel.validate.
+			_check_type(d, "cenas", TYPE_ARRAY, e)
+			_check_type(d, "config", TYPE_DICTIONARY, e)
+			_check_type(d, "elenco", TYPE_DICTIONARY, e)
 	return e
 
 
@@ -105,6 +110,11 @@ static func references(def: Dictionary) -> PackedStringArray:
 			for v in def.get("verbos", []):
 				if typeof(v) == TYPE_DICTIONARY and typeof(v.get("grafo")) == TYPE_STRING:
 					r.append(v.grafo)
+		"cinematica":
+			# O elenco fica congelado dentro da produção: apagar um personagem da biblioteca não
+			# quebra o filme. Só o universo das regras é referência dura.
+			if typeof(def.get("universo")) == TYPE_STRING and not str(def.universo).is_empty():
+				r.append(def.universo)
 	return r
 
 

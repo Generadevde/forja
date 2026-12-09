@@ -11,6 +11,7 @@ const MAX_NUMBERS := 24
 var world: SimWorld
 var camera: Camera3D
 var reduce_flashes := false
+var show_numbers := true                 # números de dano (o Cinema desliga: é filme, não HUD)
 var shake_cb: Callable = Callable()
 var _mass_nodes: Dictionary = {}     # uid -> {root, core, shell, sparks, light, mass}
 var _lights: Array[OmniLight3D] = []
@@ -379,6 +380,8 @@ func _column(pos: Vector3, c: Color) -> void:
 
 
 func _number(pos: Vector3, amount: float, _extra: Dictionary) -> void:
+	if not show_numbers:
+		return
 	if amount < 0.5:
 		return
 	var l := Label3D.new()

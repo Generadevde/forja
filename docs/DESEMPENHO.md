@@ -34,3 +34,7 @@ Medido em 07/12/2026, FORJA 0.3.1, **sem renderização** (só a simulação, `g
 - Alturas de um chunk na grade física (33×33): ≈ 3 ms (`test_mundo_principal::test_desempenho_de_chunk`).
 - Montagem de chunk com malha, cores e árvores: ≈ 0,6–0,7 ms por chunk no painel F4 das capturas (llvmpipe, sem medir a GPU).
 - FPS das capturas (1–7) é de renderização por software (llvmpipe) e NÃO vale para a Radeon 680M.
+
+## Cinema (0.5.0) — exportação medida aqui (CPU de nuvem, llvmpipe, xvfb)
+- Demo de 3 cenas (37 s), 854×480 a 24 fps, renderizador de compatibilidade em software: 888 quadros em 196,6 s (~4,5 quadros/s), arquivo AVI MJPEG de 36 MB. Não representa a Radeon 680M: medir com `tools/cinema_cli.gd` na sua máquina.
+- Prévia: a busca para trás remonta a cena e simula até o instante (custo cresce com a duração da cena; checkpoints ficam para a CI 4).

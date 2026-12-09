@@ -1,10 +1,11 @@
 {
-	"versao": "0.4.3",
+	"versao": "0.5.0",
 	"data": "2026-12-09",
 	"notas": [
-		"Viagens de verdade: quem vai de uma região para outra segue um caminho a pé pelo terreno do Mundo Principal (sem atravessar água) e leva horas para chegar, carregando os próprios itens. A crônica registra a partida, o motivo e a chegada.",
-		"No Universo vivo, \"Viajar para lá\" agora começa a viagem (com distância e tempo estimados) e a lista \"Em viagem\" mostra quem está na estrada, de onde, para onde e quanto falta.",
-		"Os personagens também partem sozinhos: o aprendiz que procura mestre vai atrás de quem ouviu falar que pode ensiná-lo; os curiosos às vezes saem para conhecer outros lugares.",
-		"No Mundo Principal o tempo corre enquanto você anda, e quem estiver viajando perto aparece no caminho, andando — se você se afastar, continua a viagem de onde estava."
+		"Novo: FORJA Cinema (Criar → FORJA Cinema). Monte cenas com os seus personagens e poderes de verdade: câmeras com quadros-chave, enquadramentos automáticos pelo tamanho do personagem (geral, médio, close, plongée…), cortes, ações (andar, correr, virar, saltar, golpear, usar poder, lutar pela IA), falas que você escreve, títulos, legendas e luz.",
+		"Assistentes para começar rápido: apresentação de personagem, conversa, demonstração de poder, batalha e cena vazia — tudo editável na timeline (arrastar, dividir, duplicar, travar, silenciar, isolar, marcadores, desfazer/refazer).",
+		"Arrastar o cursor da timeline mostra a cena naquele instante sem repetir golpes nem poderes; tudo roda isolado, sem mudar o seu universo. O personagem fica congelado no filme: se você mudá-lo depois, o Cinema avisa e só atualiza se você pedir.",
+		"Exportar vídeo de verdade: AVI ou OGV (e MP4/WebM se o FFmpeg estiver instalado), 480p a 4K, 24 a 60 quadros por segundo, com legendas em SRT. A renderização abre uma janela separada e grava quadro a quadro; o arquivo é conferido e nunca sobrescreve outro.",
+		"A produção fica na Biblioteca (\"Abrir no Cinema\"), com cópia automática enquanto você edita."
 	]
 }
