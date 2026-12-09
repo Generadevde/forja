@@ -1,0 +1,838 @@
+{
+	"biografia": {
+		"descricao": "Peças do gerador narrativo de personagens (anexo 04.1). Tudo é dado editável: perfis são sementes, não classes. Nenhum campo obriga tragédia, poder ou papel de herói. Textos com {chaves} são preenchidos pela ficha. Gênero: {o} vira o/a, {e} vira e/a (nele/nela) e 'pescador|pescadora' escolhe a forma pelo gênero da ficha.",
+		"versao": 1,
+		"perfis": {
+			"sobrevivente": {
+				"rotulo": "Sobrevivente",
+				"descricao": "Passou por algo que poucos aguentariam e seguiu em frente.",
+				"idade": [
+					17,
+					48
+				],
+				"papel": "heroi",
+				"tragedia": 0.55,
+				"origens_poder": {
+					"acidente": 1.2,
+					"dom": 1.0,
+					"nenhum": 0.7,
+					"artefato": 0.5
+				},
+				"experiencias": [
+					"catastrofe",
+					"fuga",
+					"reconstruir",
+					"oficio",
+					"perda"
+				],
+				"forca": [
+					9,
+					16
+				],
+				"potencial": [
+					12,
+					20
+				],
+				"tecnica": [
+					4,
+					14
+				],
+				"objetivos": [
+					"sobreviver",
+					"ficar_mais_forte",
+					"proteger"
+				],
+				"equipamento": {
+					"faca": 0.7,
+					"mochila": 0.6,
+					"pocao": 0.4
+				}
+			},
+			"aprendiz": {
+				"rotulo": "Aprendiz",
+				"descricao": "Começa fraco, com alguém (ou algo) a aprender.",
+				"idade": [
+					14,
+					24
+				],
+				"papel": "heroi",
+				"tragedia": 0.2,
+				"origens_poder": {
+					"dom": 1.4,
+					"treino": 1.2,
+					"artefato": 0.6,
+					"nenhum": 0.3
+				},
+				"experiencias": [
+					"mentor",
+					"descoberta",
+					"oficio",
+					"comunidade",
+					"irmaos"
+				],
+				"forca": [
+					7,
+					13
+				],
+				"potencial": [
+					15,
+					26
+				],
+				"tecnica": [
+					2,
+					8
+				],
+				"objetivos": [
+					"ficar_mais_forte",
+					"encontrar_mentor",
+					"dominar_poder"
+				],
+				"equipamento": {
+					"cajado": 0.4,
+					"faca": 0.4,
+					"mochila": 0.5
+				}
+			},
+			"guardiao": {
+				"rotulo": "Guardião",
+				"descricao": "Jurou proteger um lugar, uma pessoa ou um segredo.",
+				"idade": [
+					22,
+					60
+				],
+				"papel": "heroi",
+				"tragedia": 0.3,
+				"origens_poder": {
+					"treino": 1.3,
+					"dom": 0.8,
+					"artefato": 0.9,
+					"nenhum": 0.6
+				},
+				"experiencias": [
+					"juramento",
+					"mentor",
+					"comunidade",
+					"batalha_antiga",
+					"oficio"
+				],
+				"forca": [
+					14,
+					24
+				],
+				"potencial": [
+					8,
+					14
+				],
+				"tecnica": [
+					20,
+					45
+				],
+				"objetivos": [
+					"proteger",
+					"ficar_mais_forte"
+				],
+				"equipamento": {
+					"espada": 0.6,
+					"escudo": 0.7,
+					"pocao": 0.5
+				},
+				"rotulo_f": "Guardiã"
+			},
+			"renegado": {
+				"rotulo": "Renegado",
+				"descricao": "Deixou (ou foi expulso de) um lugar que o queria de outro jeito.",
+				"idade": [
+					18,
+					45
+				],
+				"papel": "heroi",
+				"tragedia": 0.35,
+				"origens_poder": {
+					"dom": 1.0,
+					"acidente": 0.8,
+					"treino": 0.8,
+					"artefato": 0.7,
+					"nenhum": 0.5
+				},
+				"experiencias": [
+					"expulsao",
+					"fuga",
+					"oficio",
+					"mentor"
+				],
+				"forca": [
+					11,
+					19
+				],
+				"potencial": [
+					10,
+					18
+				],
+				"tecnica": [
+					10,
+					30
+				],
+				"objetivos": [
+					"superar",
+					"explorar",
+					"ficar_mais_forte"
+				],
+				"equipamento": {
+					"espada": 0.5,
+					"faca": 0.5,
+					"mochila": 0.4
+				},
+				"rotulo_f": "Renegada"
+			},
+			"entidade_antiga": {
+				"rotulo": "Entidade antiga",
+				"descricao": "Existe há muito mais tempo que qualquer cidade de agora.",
+				"idade": [
+					300,
+					4000
+				],
+				"especies": [
+					"ancestral",
+					"constructo"
+				],
+				"papel": "heroi",
+				"tragedia": 0.25,
+				"origens_poder": {
+					"antigo": 1.5,
+					"artefato": 0.4
+				},
+				"experiencias": [
+					"sono_longo",
+					"batalha_antiga",
+					"juramento"
+				],
+				"forca": [
+					18,
+					30
+				],
+				"potencial": [
+					4,
+					8
+				],
+				"tecnica": [
+					40,
+					70
+				],
+				"objetivos": [
+					"explorar",
+					"dominar_poder"
+				],
+				"equipamento": {
+					"amuleto": 0.6
+				}
+			},
+			"pessoa_comum": {
+				"rotulo": "Pessoa comum que desperta",
+				"descricao": "Vida normal até o dia em que algo mudou — ou ainda não mudou.",
+				"idade": [
+					16,
+					55
+				],
+				"papel": "comum",
+				"tragedia": 0.15,
+				"origens_poder": {
+					"nenhum": 1.2,
+					"dom": 0.9,
+					"acidente": 0.6
+				},
+				"experiencias": [
+					"oficio",
+					"comunidade",
+					"descoberta",
+					"irmaos"
+				],
+				"forca": [
+					6,
+					12
+				],
+				"potencial": [
+					14,
+					24
+				],
+				"tecnica": [
+					0,
+					5
+				],
+				"objetivos": [
+					"sobreviver",
+					"proteger"
+				],
+				"equipamento": {
+					"ferramenta": 0.8,
+					"pocao": 0.2
+				}
+			}
+		},
+		"papeis": {
+			"heroi": {
+				"rotulo": "Protagonista",
+				"tags": [
+					"heroi"
+				],
+				"equipe": 0,
+				"importante": true
+			},
+			"antagonista": {
+				"rotulo": "Antagonista",
+				"tags": [
+					"vilao"
+				],
+				"equipe": 2,
+				"importante": true
+			},
+			"comum": {
+				"rotulo": "Pessoa comum",
+				"tags": [
+					"civil"
+				],
+				"equipe": 0,
+				"importante": false
+			}
+		},
+		"especies": {
+			"humano": {
+				"rotulo": "human{o}",
+				"idade_max": 110,
+				"maturidade": 12,
+				"altura": [
+					1.55,
+					1.95
+				],
+				"peso": 1.0
+			},
+			"povo_fera": {
+				"rotulo": "do povo-fera",
+				"idade_max": 90,
+				"maturidade": 10,
+				"altura": [
+					1.7,
+					2.15
+				],
+				"peso": 1.25,
+				"pele": [
+					"#8a6a4a",
+					"#6a5040",
+					"#a07a50",
+					"#4a3a30"
+				]
+			},
+			"constructo": {
+				"rotulo": "constructo",
+				"idade_max": 100000,
+				"maturidade": 0,
+				"altura": [
+					1.8,
+					2.3
+				],
+				"peso": 1.3,
+				"pele": [
+					"#8a8f98",
+					"#6a707a",
+					"#a8a090",
+					"#5a6068"
+				],
+				"sem_familia": true
+			},
+			"ancestral": {
+				"rotulo": "ancestral",
+				"idade_max": 100000,
+				"maturidade": 50,
+				"altura": [
+					1.85,
+					2.4
+				],
+				"peso": 1.05,
+				"pele": [
+					"#d8d4e8",
+					"#c0c8d8",
+					"#e8e0d0",
+					"#b8b0c8"
+				]
+			}
+		},
+		"especies_comuns": {
+			"humano": 5,
+			"povo_fera": 1
+		},
+		"eras": [
+			"Era das Ruínas",
+			"Tempo das Cidades Livres",
+			"Depois da Queda",
+			"Era dos Portos",
+			"Idade das Pontes"
+		],
+		"desejos": [
+			{
+				"texto": "defender a comunidade onde cresceu",
+				"objetivo": "proteger"
+			},
+			{
+				"texto": "provar a si mesm{o} que é capaz",
+				"objetivo": "ficar_mais_forte"
+			},
+			{
+				"texto": "entender de onde vem o que carrega",
+				"objetivo": "dominar_poder",
+				"poder": true
+			},
+			{
+				"texto": "reencontrar alguém que partiu sem explicar",
+				"objetivo": "explorar"
+			},
+			{
+				"texto": "viver em paz, longe de brigas",
+				"objetivo": "sobreviver"
+			},
+			{
+				"texto": "superar quem um dia {o} humilhou",
+				"objetivo": "superar"
+			},
+			{
+				"texto": "guardar um segredo que não é só seu",
+				"objetivo": "proteger"
+			},
+			{
+				"texto": "conhecer cada canto do mundo",
+				"objetivo": "explorar"
+			},
+			{
+				"texto": "pagar uma dívida antiga com a família",
+				"objetivo": "ficar_mais_forte"
+			},
+			{
+				"texto": "aprender com alguém mais sábio",
+				"objetivo": "encontrar_mentor"
+			}
+		],
+		"desejos_antagonista": [
+			{
+				"texto": "tomar para si o que acha que lhe foi negado",
+				"objetivo": "superar"
+			},
+			{
+				"texto": "provar que só a força põe ordem no mundo",
+				"objetivo": "ficar_mais_forte"
+			},
+			{
+				"texto": "controlar {lugar} sem que ninguém o questione",
+				"objetivo": "proteger"
+			},
+			{
+				"texto": "possuir um artefato que dizem não ter dono",
+				"objetivo": "encontrar_artefato"
+			}
+		],
+		"conflitos": [
+			{
+				"texto": "o dom assusta a própria família",
+				"poder": true
+			},
+			{
+				"texto": "deve lealdade a alguém que fez mal a outros"
+			},
+			{
+				"texto": "tem medo de perder o controle",
+				"poder": true
+			},
+			{
+				"texto": "a comunidade ainda não confia nel{e}"
+			},
+			{
+				"texto": "prometeu algo que não sabe se consegue cumprir"
+			},
+			{
+				"texto": "deve dinheiro a um grupo perigoso"
+			},
+			{
+				"texto": "duas pessoas que ama estão em lados opostos"
+			},
+			{
+				"texto": "desconfia que quem {o} ensinou esconde algo"
+			},
+			{
+				"texto": "o trabalho não deixa tempo para mais nada"
+			},
+			{
+				"texto": "carrega culpa por uma escolha antiga"
+			}
+		],
+		"valores": [
+			"lealdade",
+			"liberdade",
+			"justiça",
+			"conhecimento",
+			"família",
+			"honra",
+			"sobrevivência",
+			"ambição",
+			"compaixão",
+			"tradição",
+			"curiosidade",
+			"coragem"
+		],
+		"limitacoes": [
+			{
+				"texto": "cansa rápido quando usa o que tem",
+				"efeito": {
+					"chave": "energia_max",
+					"mult": 0.85
+				},
+				"poder": true
+			},
+			{
+				"texto": "uma ferida antiga no joelho o deixa mais lento",
+				"efeito": {
+					"chave": "velocidade",
+					"mult": 0.9
+				}
+			},
+			{
+				"texto": "confia demais em quem é gentil",
+				"efeito": {}
+			},
+			{
+				"texto": "orgulho que não deixa pedir ajuda",
+				"efeito": {}
+			},
+			{
+				"texto": "medo de lugares fechados",
+				"efeito": {}
+			},
+			{
+				"texto": "corpo frágil para o tamanho da vontade",
+				"efeito": {
+					"chave": "integridade_max",
+					"mult": 0.85
+				}
+			},
+			{
+				"texto": "só consegue se concentrar em silêncio",
+				"efeito": {}
+			},
+			{
+				"texto": "enxerga mal de longe",
+				"efeito": {}
+			}
+		],
+		"origens_poder": {
+			"nenhum": {
+				"rotulo": "sem poder",
+				"texto": "Não tem poder nenhum — e talvez nunca tenha.",
+				"gera_poder": false
+			},
+			"dom": {
+				"rotulo": "dom de nascença",
+				"texto": "Nasceu com um dom ligado a {nucleo}, ainda pequeno e difícil de controlar.",
+				"gera_poder": true,
+				"forca": [
+					0.22,
+					0.4
+				]
+			},
+			"acidente": {
+				"rotulo": "acidente",
+				"texto": "Ganhou o dom de {nucleo} num acidente em {lugar_origem}; o corpo ainda está se acostumando.",
+				"gera_poder": true,
+				"forca": [
+					0.25,
+					0.45
+				]
+			},
+			"treino": {
+				"rotulo": "treino",
+				"texto": "Aprendeu a manipular {nucleo} com anos de disciplina, não por herança.",
+				"gera_poder": true,
+				"forca": [
+					0.3,
+					0.5
+				],
+				"exige_experiencia": "mentor"
+			},
+			"artefato": {
+				"rotulo": "artefato",
+				"texto": "O poder não é del{e}: vem de {artefato}, que carrega sempre.",
+				"gera_poder": true,
+				"forca": [
+					0.3,
+					0.5
+				],
+				"artefato": true
+			},
+			"antigo": {
+				"rotulo": "antigo",
+				"texto": "O poder de {nucleo} é tão velho quanto ele; perdeu parte dele no sono.",
+				"gera_poder": true,
+				"forca": [
+					0.45,
+					0.8
+				]
+			}
+		},
+		"experiencias": {
+			"catastrofe": {
+				"idade_min": 6,
+				"tragica": false,
+				"textos": [
+					"aos {idade} anos, viu {lugar_origem} passar por uma enchente e ajudou a reconstruir",
+					"aos {idade} anos, atravessou um inverno que matou o gado de metade da região"
+				]
+			},
+			"perda": {
+				"idade_min": 5,
+				"tragica": true,
+				"textos": [
+					"aos {idade} anos, perdeu {parente} num ataque a {lugar_origem}",
+					"aos {idade} anos, viu a casa da família queimar"
+				]
+			},
+			"fuga": {
+				"idade_min": 8,
+				"tragica": false,
+				"textos": [
+					"aos {idade} anos, fugiu de {lugar_origem} com o que cabia nas mãos",
+					"aos {idade} anos, passou um ano escondido nas montanhas"
+				]
+			},
+			"reconstruir": {
+				"idade_min": 12,
+				"tragica": false,
+				"anos": [
+					1,
+					4
+				],
+				"textos": [
+					"passou {anos} anos ajudando a reerguer {lugar_origem}"
+				]
+			},
+			"oficio": {
+				"idade_min": 12,
+				"tragica": false,
+				"anos": [
+					2,
+					12
+				],
+				"textos": [
+					"trabalhou {anos} anos como {oficio}"
+				]
+			},
+			"mentor": {
+				"idade_min": 10,
+				"tragica": false,
+				"anos": [
+					1,
+					6
+				],
+				"treino": true,
+				"textos": [
+					"treinou {anos} anos com {mentor}",
+					"foi aprendiz de {mentor} por {anos} anos"
+				]
+			},
+			"descoberta": {
+				"idade_min": 9,
+				"tragica": false,
+				"textos": [
+					"aos {idade} anos, percebeu que havia algo diferente em si",
+					"aos {idade} anos, fez uma pedra se mexer sem tocar nela"
+				],
+				"poder": true
+			},
+			"comunidade": {
+				"idade_min": 10,
+				"tragica": false,
+				"textos": [
+					"é conhecid{o} em {lugar_origem} por ajudar os vizinhos",
+					"organizou por anos a festa da colheita de {lugar_origem}"
+				]
+			},
+			"expulsao": {
+				"idade_min": 14,
+				"tragica": false,
+				"textos": [
+					"aos {idade} anos, foi expuls{o} de {lugar_origem} por desobedecer o conselho"
+				]
+			},
+			"juramento": {
+				"idade_min": 16,
+				"tragica": false,
+				"textos": [
+					"aos {idade} anos, jurou guardar {lugar_origem}",
+					"jurou nunca abandonar quem estiver sob sua proteção"
+				]
+			},
+			"batalha_antiga": {
+				"idade_min": 18,
+				"tragica": false,
+				"anos": [
+					1,
+					3
+				],
+				"treino": true,
+				"textos": [
+					"serviu {anos} anos na guarda de {lugar_origem} antes desta história começar"
+				]
+			},
+			"sono_longo": {
+				"idade_min": 100,
+				"tragica": false,
+				"textos": [
+					"dormiu por séculos sob {lugar_origem} e acordou num mundo que não reconhece"
+				]
+			},
+			"irmaos": {
+				"idade_min": 8,
+				"idade_max": 17,
+				"tragica": false,
+				"textos": [
+					"cuidou dos irmãos mais novos a partir dos {idade} anos"
+				]
+			}
+		},
+		"oficios": [
+			"ferreiro|ferreira",
+			"pescador|pescadora",
+			"padeiro|padeira",
+			"lenhador|lenhadora",
+			"curandeiro|curandeira",
+			"mercador|mercadora",
+			"pastor|pastora",
+			"carpinteiro|carpinteira",
+			"tecelão|tecelã",
+			"guarda da vila",
+			"barqueiro|barqueira",
+			"escriba",
+			"oleiro|oleira",
+			"caçador|caçadora",
+			"leiteiro|leiteira"
+		],
+		"parentes": [
+			"a mãe",
+			"o pai",
+			"a irmã mais velha",
+			"o irmão",
+			"a avó",
+			"o melhor amigo"
+		],
+		"mentores": [
+			"uma velha guardiã da vila",
+			"um monge que vivia sozinho",
+			"uma ferreira aposentada",
+			"um soldado que perdeu a perna",
+			"um eremita de poucas palavras"
+		],
+		"artefatos": [
+			"um anel de pedra fria",
+			"um medalhão rachado",
+			"um fragmento de cristal que pulsa",
+			"uma pulseira de ferro antigo"
+		],
+		"faccoes": [
+			"Ordem de {nucleo}",
+			"Bando de {lugar}",
+			"Guilda {adjetivo}",
+			"Irmandade de {lugar}",
+			"Companhia {adjetivo}"
+		],
+		"equipamentos": {
+			"faca": {
+				"base": "base:item.espada_simples",
+				"nome": "Faca de {oficio_curto}",
+				"escala": 0.55,
+				"dano": 12,
+				"alcance": 0.6,
+				"local": "mao"
+			},
+			"espada": {
+				"base": "base:item.espada_simples",
+				"nome": "Espada de {lugar_origem}",
+				"escala": 1.0,
+				"dano": 24,
+				"alcance": 1.0,
+				"local": "mao"
+			},
+			"escudo": {
+				"base": "base:item.escudo_redondo",
+				"nome": "Escudo de madeira",
+				"escala": 0.9,
+				"local": "equipado"
+			},
+			"cajado": {
+				"base": "base:item.espada_simples",
+				"nome": "Bastão de treino",
+				"escala": 1.2,
+				"dano": 8,
+				"alcance": 1.3,
+				"tipo_dano": "impacto",
+				"local": "mao",
+				"cores": {
+					"roupa": "#6a4a2a",
+					"detalhe": "#3a2a1a"
+				}
+			},
+			"mochila": {
+				"base": "base:item.mochila_couro",
+				"nome": "Mochila gasta",
+				"local": "equipado"
+			},
+			"pocao": {
+				"base": "base:item.pocao_vital",
+				"nome": "Remédio de ervas",
+				"local": "bolsa"
+			},
+			"ferramenta": {
+				"base": "base:item.espada_simples",
+				"nome": "Ferramenta de {oficio}",
+				"escala": 0.7,
+				"dano": 9,
+				"alcance": 0.7,
+				"tipo_dano": "impacto",
+				"local": "mao",
+				"cores": {
+					"roupa": "#7a7a80",
+					"detalhe": "#5a3a22"
+				}
+			},
+			"amuleto": {
+				"base": "base:item.cristal_vermelho",
+				"nome": "Lembrança de outra era",
+				"local": "bolsa",
+				"sem_consumo": true
+			}
+		},
+		"populacao": {
+			"oficios": [
+				"ferreiro|ferreira",
+				"pescador|pescadora",
+				"padeiro|padeira",
+				"lenhador|lenhadora",
+				"curandeiro|curandeira",
+				"mercador|mercadora",
+				"pastor|pastora",
+				"carpinteiro|carpinteira",
+				"tecelão|tecelã",
+				"guarda da vila",
+				"barqueiro|barqueira",
+				"oleiro|oleira",
+				"leiteiro|leiteira"
+			],
+			"idade": [
+				16,
+				78
+			],
+			"dom_latente": 0.06
+		},
+		"generos": {
+			"m": {
+				"rotulo": "masculino"
+			},
+			"f": {
+				"rotulo": "feminino"
+			}
+		}
+	}
+}

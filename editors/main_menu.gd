@@ -794,6 +794,7 @@ func _play() -> void:
 
 const CREATE := [
 	["Forja de Personagem", "Identidade, proporções, cores, propriedades e poderes.", "res://scenes/forja_personagem.tscn", ""],
+	["Gerador de personagens", "Fichas com passado, desejo, conflito e poder coerente com a origem; família, equipe, vila ou rivais. Você aprova quem entra no universo.", "res://scenes/gerador_personagens.tscn", ""],
 	["Forja de Poderes", "Verbos, aplicações, parâmetros e cor — testando na hora.", "res://scenes/forja_poderes.tscn", ""],
 	["Regras do universo", "Leis, propriedades padrão e estados (queimando, congelado…).", "res://scenes/regras_universo.tscn", ""],
 	["Editor de grafo avançado", "Nós, portas, erros no nó e bancada com trace passo a passo.", "res://scenes/editor_grafo.tscn", ""],

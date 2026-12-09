@@ -912,6 +912,10 @@
 		"biblioteca": {
 			"titulo": "Biblioteca e origem do conteúdo",
 			"texto": "Cada definição tem uma origem: AUTORAL (feita ou importada por você, inclusive cópias suas de exemplos), GERADO (proposto pelo gerador e aceito), POPULAÇÃO (gente comum de um mundo), TESTE (fixture descartável) e EXEMPLO (vem com a FORJA). Exemplos e testes ficam escondidos das listas até você ligar \"Mostrar exemplos\"; o Laboratório sempre mostra todos. Jhon Black e Vilg Bronze são referências autorais. \"Remover testes\" leva para a lixeira só o que é TESTE e seu — fica o que uma criação sua ou um universo salvo usa. Exemplos da FORJA não são apagados (são parte do programa): ficam escondidos."
+		},
+		"gerador_personagens": {
+			"titulo": "Gerador de personagens",
+			"texto": "Antes do poder vem a pessoa: contexto (universo, era, lugar, cultura, espécie), desejo, conflito, valores, personalidade, limitação, passado e origem do poder. Perfis (sobrevivente, aprendiz, guardião, renegado, entidade antiga, pessoa comum) são sementes, não classes. ⟳ refaz um campo (e o que depende dele); 🔒 trava; escrever o nome trava. Problemas (ex.: 18 anos com 200 de experiência) aparecem em amarelo e \"Corrigir\" resolve. Tipos: protagonistas, antagonistas, pessoas comuns, família, equipe, herói e seu antagonista, população de vila, grupos rivais — com vínculos nos dois sentidos. \"Testar no Laboratório\" usa uma cópia. Só \"Aprovar\" grava (origem GERADO ou POPULAÇÃO) e põe no universo, no lugar escolhido; o resto não muda nada. A biografia é PASSADO PROPOSTO; os feitos de verdade só aparecem depois, na crônica. As peças vêm de content/procgen/biografias.json (edite ou amplie em user://forja/procgen)."
 		}
 	},
 	"essenciais_grafo": [

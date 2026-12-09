@@ -89,8 +89,20 @@ func add_instance(def_or_id: Variant, rid: String, pos: Vector3 = Vector3.ZERO, 
 	var w := SimWorld.new(registry, universe_id)
 	var e := w.spawn(d, pos, team, "ia")
 	var rec := w.entity_record(e, true)
+	# Itens iniciais (itens_iniciais) nascem com a instância: viram itens vivos do universo,
+	# com quem os carrega ou no chão ao lado — não se perdem com o mundo temporário.
+	var born: Array = w.items.to_dict() if w.items != null else []
 	w.dispose()
 	var iid := "inst_" + ForjaUUID.v4()
+	for it in born:
+		var ir: Dictionary = it
+		ir.regiao = rid
+		if int(ir.get("portador", 0)) == e.uid:
+			ir.portador_inst = iid
+		ir.portador = 0
+		if ir.has("def_id") and registry.has(str(ir.def_id)) and not ir.has("def"):
+			ir.def = registry.get_def(str(ir.def_id))
+		items()[str(ir.uid)] = ir
 	rec.inst_id = iid
 	rec.regiao = rid
 	rec.sim_ate = now()

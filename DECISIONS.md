@@ -86,3 +86,7 @@ Formato: decisão • motivo • reversível? (custo de reverter)
 82. **Universo vazio copia as regras, não os lugares nem as pessoas.** Sem propriedades padrão e estados a simulação não funciona igual; lugares e personagens são do dono.
 83. **Remover fixtures pergunta aos dados, não ao nome.** Só TESTE do usuário; fica o que uma criação não-teste usa, o que um save usa (varredura de ids nos JSON dos saves) e o que essas usam (fecho). Vai para a lixeira, com o motivo de quem ficou.
 84. **Tirar exemplos de um universo nunca leva o que é seu.** Item seu com um exemplo cai no chão onde ele estava; item de exemplo com alguém seu continua com ele (agora é dele).
+85. **Ficha é rascunho; aprovar é o único ponto que muda o mundo.** Gerar, refazer, travar, corrigir, testar no Laboratório e guardar rascunho não gravam nada. Aprovar valida tudo antes e, se uma gravação falha, desfaz as anteriores.
+86. **Perfis são sementes, não classes**: só mudam pesos e faixas (idade, origens do poder, experiências, potencial, equipamento). Nada obriga tragédia, poder ou papel de herói; pessoas comuns quase nunca têm poder.
+87. **Coerência por dados, não por texto**: experiências têm idade e anos; desejos, conflitos, limitações e experiências declaram se pressupõem poder; a validação lê esses campos. O gênero é só de concordância no texto ({o}, {e}, "pescador|pescadora").
+88. **Itens iniciais nascem com a instância do universo** (antes se perdiam com o mundo temporário de `add_instance`) e o poder de item inicial é concedido na hora.

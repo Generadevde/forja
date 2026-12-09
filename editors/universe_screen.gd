@@ -55,6 +55,9 @@ func _ready() -> void:
 		Forja.goto(SELF, {}))
 	bar.add_child(pick)
 	bar.add_child(Style.button("+ Novo universo vazio", func() -> void: _new_universe_dialog(), 34))
+	bar.add_child(Style.button("Gerar personagens…", func() -> void:
+		session.save()
+		Forja.goto("res://scenes/gerador_personagens.tscn", {"universo": universe_id}), 34))
 	var pad := Control.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(pad)
@@ -255,7 +258,8 @@ func _right_panel() -> void:
 	_right.add_child(Style.title(str(r.get("nome", _region)), 20))
 	var enter := HBoxContainer.new()
 	var who := OptionButton.new()
-	var ids := session.instances_in(_region)
+	# Só quem foi marcado como controlável (fichas aprovadas podem entrar só para viver sozinhas).
+	var ids := session.instances_in(_region).filter(func(x: String) -> bool: return bool(session.instances()[x].get("controlavel", true)))
 	for iid in ids:
 		who.add_item(str(session.instances()[iid].def.get("nome", "?")))
 		if iid == _inst:

@@ -58,7 +58,9 @@ func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exe
 func _initial_items(e: EntityState, d: Dictionary) -> void:
 	for spec in d.get("itens_iniciais", []):
 		var off: Array = spec.get("deslocamento", [0.6, 0, 0.6])
-		var it := items.create(str(spec.get("item", "")), e.position + Vector3(float(off[0]), float(off[1]), float(off[2])))
+		# "item_def": item ainda não gravado (ficha do gerador testada no Laboratório).
+		var src: Variant = spec.get("item_def") if spec.get("item_def") is Dictionary else str(spec.get("item", ""))
+		var it := items.create(src, e.position + Vector3(float(off[0]), float(off[1]), float(off[2])))
 		if it == null:
 			continue
 		var where := str(spec.get("local", "chao"))
@@ -74,6 +76,8 @@ func _initial_items(e: EntityState, d: Dictionary) -> void:
 			it.mao = "mao_d"
 		elif where == "equipado":
 			items.equip(e, it)
+		# Poder concedido pelo item (na mão, equipado ou só carregado) vale desde o começo.
+		items._sync_powers(it)
 
 
 func set_relation(a: int, b: int, kind: String) -> void:

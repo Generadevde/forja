@@ -6,6 +6,7 @@ extends Node3D
 ##   {"encontro": {...}}                         — Batalha épica / Sobrevivência (gerados)
 ##   {"modo": "laboratorio", "jogador": id, "oponentes": [ids], "teste_poder": def}
 ##   {"modo": "laboratorio", "teste_item": def, "voltar": {"cena": path, "nav": {...}}}  (Oficina de Objetos)
+##   {"modo": "laboratorio", "teste_entidade": def, "voltar": {...}}  (Gerador de personagens: ficha não aprovada)
 ##   {"evento": def | id, "assistir": bool}      — Acontecimento (Forja de Eventos)
 ##   {"captura": true, ...}                      — usado pela ferramenta de capturas
 
@@ -136,6 +137,8 @@ func _lab_encounter(nav: Dictionary) -> Dictionary:
 	arena.nome = "Laboratório da Forja"
 	var hero_id := str(nav.get("jogador", "base:entidade.jhon_black"))
 	var hero: Dictionary = reg.get_def(hero_id)
+	if nav.get("teste_entidade") is Dictionary:
+		hero = (nav.teste_entidade as Dictionary).duplicate(true)   # ficha ainda não aprovada: cópia descartável
 	if nav.has("teste_poder"):
 		hero = hero.duplicate(true)
 		hero.poderes = [nav.teste_poder]

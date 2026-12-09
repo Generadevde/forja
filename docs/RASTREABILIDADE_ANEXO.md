@@ -18,7 +18,7 @@ Revisado contra o código em 07/12/2026, versão 0.2.7.
 | 03 | Construção modular, bases, destruição persistente | — (destruição não visual: P-024) | A | Fase 4 | 4 | T14, T15 |
 | 04 | Oficina corporal | Forja de Personagem (proporções, cores) | C | esqueleto (Fase 3) | 3 | — |
 | 04.1 | Origem AUTORAL/GERADO/POPULAÇÃO/TESTE; esconder exemplos; universo vazio | `DefTypes.origin_of`, `ContentRegistry.listed/remove_test_content/ids_in_saves`, `UniverseSession.create_empty/add_region/remove_demo`; Biblioteca e Universo vivo | D (0.3.3) | — | 5 | T01: test_canone |
-| 04.1 | Gerador narrativo de heróis com aprovação | gerador de arquétipos (só poderes/corpo) | A | — | 5 | T02 |
+| 04.1 | Gerador narrativo de heróis com aprovação | `HeroSheetGenerator` + `content/procgen/biografias.json` + tela Gerador de personagens | D (0.3.4; sem IA local de prosa, P-115) | — | 5 | T02: test_gerador_narrativo |
 | 05 | Capacidade/verbos, radial, favoritos | PowerCompiler/VM, roda, aplicações | D | — | 2 | test_operacoes, test_arquetipos |
 | 05 | InteractionRule (frio+água, calor+gelo…) | estados do universo com cancelamentos | C | regras de material | 5 | test_regras_universo |
 | 05 | Confronto de manifestações | massas colidem/redirecionam | C | regras de interação | 5 | T08 |

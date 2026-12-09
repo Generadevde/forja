@@ -85,6 +85,10 @@ func _process(delta: float) -> bool:
 						tid = iid
 				forja.nav = {"universo": {"id": "base:universo.exemplos", "regiao": "ruinas_kael", "controlar": tid}}
 				path = "res://scenes/arena.tscn"
+		elif _scene.begins_with("gerador"):
+			forja.call("tutorial_stop")
+			forja.nav = {}
+			path = "res://scenes/gerador_personagens.tscn"
 		elif _scene in ["universo_vazio", "universo_novo"]:
 			# Anexo 04.1: universo seu, vazio, sem herói de exemplo.
 			var uid := ""
@@ -207,6 +211,21 @@ func _process(delta: float) -> bool:
 		current_scene.set_meta("aberto", true)
 		root.get_node("Forja").call("tutorial_stop")
 		current_scene.call("_show_section", "biblioteca")
+	if _scene.begins_with("gerador") and _t > 0.5 and current_scene != null and current_scene.has_method("_generate") and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		current_scene.set("seed_value", 2026)
+		if _scene.contains(":"):
+			(current_scene.get("opts") as Dictionary).tipo = _scene.split(":")[1]
+			(current_scene.get("opts") as Dictionary).quantidade = 4
+		current_scene.call("_generate")
+		if _scene == "gerador_teste":
+			# A ficha com artefato (se houver) mostra o poder vindo do item.
+			var shs: Array = current_scene.get("sheets")
+			var pick: Dictionary = shs[0]
+			for x in shs:
+				if str(x.campos.origem_poder) == "artefato":
+					pick = x
+			current_scene.call("_test", pick)
 	if _scene == "universo_novo" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		root.get_node("Forja").call("tutorial_stop")

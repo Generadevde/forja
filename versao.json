@@ -1,11 +1,11 @@
 {
-	"versao": "0.3.3",
+	"versao": "0.3.4",
 	"data": "2026-12-09",
 	"notas": [
-		"Cânone autoral (anexo 04.1): cada personagem, poder, item e universo mostra a origem — AUTORAL (seu), GERADO, POPULAÇÃO, TESTE ou EXEMPLO. Jhon Black e Vilg Bronze aparecem como seus.",
-		"Os exemplos da FORJA ficam escondidos das listas, dos seletores e de \"Minhas criações\" (Biblioteca → Mostrar exemplos para ver). O Laboratório continua com todos.",
-		"Universo vivo → \"+ Novo universo vazio\": um universo seu, sem nenhum herói de exemplo, com o primeiro lugar que você escolher. Dá para criar lugares novos e tirar os exemplos de um universo sem tocar no que é seu.",
-		"Biblioteca → \"Remover testes\" leva para a lixeira só o que você marcou como TESTE; fica o que uma criação sua ou um universo salvo usa. Excluir o que é seu agora pede confirmação.",
-		"Forja de Personagem: personagem novo nasce \"Autoral\" e \"Cânone\" (antes vinha marcado como \"Teste\")."
+		"Gerador de personagens (Criar, ou Universo vivo → Gerar personagens…): cada ficha tem passado, desejo, conflito, valores, limitação e um poder que combina com a origem (dom, acidente, treino, artefato…). Perfis são sementes; nem todo mundo tem poder ou tragédia.",
+		"⟳ refaz só um campo (e o que depende dele), 🔒 trava. Problemas como \"18 anos com 200 de experiência\" aparecem e \"Corrigir\" resolve. \"Testar\" leva a ficha ao Laboratório sem gravar nada.",
+		"Gere família, equipe, herói com o seu antagonista, população de uma vila ou dois grupos rivais — com vínculos nos dois sentidos.",
+		"Só \"Aprovar\" grava e põe no universo, no lugar que você escolher, controlável ou só vivendo sozinho. A biografia fica marcada como passado proposto; feitos de verdade só pela crônica.",
+		"Correção: itens iniciais (como a armadura do Vilg) não se perdem mais ao pôr alguém no universo, e o poder de um item carregado vale desde o começo."
 	]
 }
