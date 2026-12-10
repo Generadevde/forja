@@ -86,10 +86,32 @@ static func mix(weights: Dictionary) -> Dictionary:
 
 ## Momentos da cena gravada, em ordem: os sons (o que a simulação fez) mais os que se leem das
 ## poses — abertura, primeiro contato, preparação de poder, mudança de vantagem.
+## Figurantes (torres invocadas, capangas, objetos, civis): aparecem, mas não roubam a cena dos
+## protagonistas — seus momentos pesam menos e eles não viram assunto por estarem "ativos".
+const FIGURANTES := ["estrutura", "invocacao", "lacaio", "objeto", "civil", "alvo"]
+
+
+static func _secondary(pb: CinemaPlayback, aid: String) -> bool:
+	var e: EntityState = pb.actors.get(aid)
+	if e == null:
+		return true
+	for tg in FIGURANTES:
+		if tg in e.tags:
+			return true
+	return false
+
+
 static func moments(pb: CinemaPlayback) -> Array:
 	var out: Array = [{"t": 0.0, "tipo": "abertura", "ator": "", "peso": 2.0}]
-	out.append_array(pb.moments)
+	for m in pb.moments:
+		var mm: Dictionary = m.duplicate()
+		if not str(mm.get("ator", "")).is_empty() and _secondary(pb, str(mm.ator)):
+			mm.peso = float(mm.peso) * 0.5
+		out.append(mm)
 	var ids := pb.actors.keys().filter(func(a: String) -> bool: return pb.actors[a] != null)
+	var mains := ids.filter(func(a: String) -> bool: return not _secondary(pb, a))
+	if mains.size() >= 1:
+		ids = mains
 	var contact := false
 	var charging := {}
 	var leader := ""
@@ -248,6 +270,12 @@ static func _subject(pb: CinemaPlayback, mom: Dictionary, t0: float, t1: float) 
 	for a in pose:
 		var r: Array = pose[a]
 		var act := Vector2(float(r[5]), float(r[7])).length() + (5.0 if r.size() > 10 and float(r[10]) > 0.5 else 0.0)
+		if _secondary(pb, str(a)):
+			act *= 0.05                  # uma torre atirando não vira assunto…
+		elif r.size() <= 9 or float(r[9]) < 0.5:
+			act += 0.6                   # …um protagonista parado, sim
+		else:
+			act = -1.0                   # quem ainda não entrou em cena (oculto) não
 		if act > bv:
 			bv = act
 			best = a

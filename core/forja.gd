@@ -2,7 +2,7 @@ extends Node
 ## Raiz de composição (autoload "Forja"): biblioteca, configurações, sessão e navegação.
 ## Propositalmente fino — lógica de jogo mora nos módulos, não aqui.
 
-const VERSION := "0.7.9"
+const VERSION := "0.8.0"
 const SETTINGS_PATH := "user://forja/configuracoes.json"
 const SESSION_PATH := "user://forja/sessao.json"
 
@@ -37,6 +37,11 @@ const DEFAULT_SETTINGS := {
 	# Ficam no Laboratório de demonstração e voltam às listas quando você liga isto.
 	"mostrar_exemplos": false,
 	"menu_3d": true,                     # cena 3D do menu (desligar = fundo estático)
+	# Replays (Cinema, anexo V §165–167): F7 grava; momentos importantes só se você ligar.
+	"replay_qualidade": "equilibrada",
+	"replay_limite_mb": 300.0,
+	"replay_max_min": 10.0,
+	"replay_momentos": false,
 	"cenario_menu": "camara_cosmica",
 }
 
@@ -47,7 +52,7 @@ const INPUTS := {
 	"favorito_1": [KEY_1], "favorito_2": [KEY_2], "favorito_3": [KEY_3], "favorito_4": [KEY_4], "favorito_5": [KEY_5],
 	"cancelar_poder": [KEY_X], "pausar": [KEY_ESCAPE], "ajuda": [KEY_F1], "trace": [KEY_F3],
 	"salvar_rapido": [KEY_F5], "carregar_rapido": [KEY_F9], "reiniciar": [KEY_F8], "modo_espectador": [KEY_F2],
-	"proximo_poder": [KEY_G], "evento_surpresa": [KEY_F6],
+	"proximo_poder": [KEY_G], "evento_surpresa": [KEY_F6], "gravar_replay": [KEY_F7],
 	"pegar": [KEY_E], "soltar": [KEY_Z], "arremessar_item": [KEY_T], "usar_item": [KEY_U],
 	"inventario": [KEY_I], "cronica": [KEY_K], "mapa": [KEY_M], "depuracao_mundo": [KEY_F4],
 	"voar": [KEY_V],

@@ -1050,8 +1050,35 @@ func _build_config() -> void:
 		Forja.settings["cenario_menu"] = str(cks[i])
 		Forja.save_settings())
 	ForgeCommon.row(right_box, "Cenário do menu", cen, 190)
+	_build_replay_config()
 	_build_keys()
 	right_box.add_child(Style.label("Renderizador atual: %s. Para comparar, rode tools/benchmark.sh." % ProjectSettings.get_setting("rendering/renderer/rendering_method"), 12, Style.TEXT_DIM))
+
+
+## Replays (anexo V §165–167): qualidade, limite de espaço e duração, momentos automáticos.
+func _build_replay_config() -> void:
+	right_box.add_child(Style.title("Replays (Cinema)", 18))
+	var q := OptionButton.new()
+	var qk: Array = ReplayRecorder.QUALIDADES.keys()
+	for k in qk:
+		q.add_item("%s — %d amostras/s" % [ReplayRecorder.QUALIDADES[k].rotulo, int(ReplayRecorder.QUALIDADES[k].hz)])
+		if str(k) == str(Forja.settings.get("replay_qualidade", "equilibrada")):
+			q.select(q.item_count - 1)
+	q.item_selected.connect(func(i: int) -> void:
+		Forja.settings["replay_qualidade"] = str(qk[i])
+		Forja.save_settings())
+	ForgeCommon.row(right_box, "Qualidade da gravação", q, 190)
+	_slider("Espaço para replays (MB)", "replay_limite_mb", 50.0, 4000.0, 50.0)
+	_slider("Gravação mais longa (min)", "replay_max_min", 1.0, 60.0, 1.0)
+	var mom := CheckBox.new()
+	mom.text = "Guardar momentos importantes sozinho (derrotas, grandes impactos, transformações, confrontos — 6 s antes e 4 s depois)"
+	mom.button_pressed = bool(Forja.settings.get("replay_momentos", false))
+	mom.toggled.connect(func(on): Forja.settings["replay_momentos"] = on; Forja.save_settings())
+	right_box.add_child(mom)
+	var used := ReplayStore.total_bytes() / (1024.0 * 1024.0)
+	var info := Style.label("%d gravações, %.1f MB usados. As mais antigas não protegidas saem quando o espaço acaba; abra e proteja as suas no Cinema." % [ReplayStore.list().size(), used], 12, Style.TEXT_DIM)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_box.add_child(info)
 
 
 ## Teclas: clique em "Trocar" e aperte a nova tecla (Esc cancela). Conflitos aparecem em vermelho.

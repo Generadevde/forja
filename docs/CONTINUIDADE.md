@@ -58,9 +58,11 @@ estado, voo e pouso na pose, espaço de cor certo por renderizador. Cinema 2 fei
 (expressões e poses como clipes, objetos e voo de verdade, emoção e gesto na fala, cena narrativa e
 demonstração de poder renderizadas). Cinema 3 feito na 0.7.8: diretor automático (a cena gravada
 vira planos e cortes editáveis por pontos, 6 estilos misturáveis, planos julgados do começo ao fim,
-registro com o porquê, versões diferentes da mesma luta). **Próximo:** Cinema 4 (gravação e
-replay), civilizações e cidades; EG 2 parte 2 (materiais, rosto) quando couber; §232–286 onde forem
-dependência.
+registro com o porquê, versões diferentes da mesma luta). Cinema 4 feito na 0.8.0: F7 grava na
+arena, replay no Cinema sem simular de novo, outro ângulo, momentos importantes opcionais.
+**Próximo:** civilizações e cidades (UV4/PJ5); EG 2 parte 2 (materiais, rosto) quando couber; itens
+respondidos (fase com chão 6.3, nome do planeta 5.1, fixtures 2.3, benchmark 3.4, perfis 3.3, i18n
+9.3, separação de universos 4.6); §232–286 onde forem dependência.
 
 ### Histórico da etapa anterior
 **Forja de Poderes (Anexo VII, §217–231)** — "integração dos personagens e poderes" da ordem
@@ -123,9 +125,10 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.7.7 | Cinema 2: direção de personagens | runtime/cinema/cinema_model.gd, cinema_director.gd, presentation/cinema/cinema_stage.gd, presentation/actor/actor_visual.gd, editors/cinema_studio.gd, tools/cinema_cli.gd |
 | 0.7.8 | Cinema 3: diretor automático | runtime/cinema/auto_director.gd, runtime/cinema/cinema_playback.gd (momentos), editors/cinema_studio.gd (Direção automática), tools/cinema_cli.gd (demo3), runtime/procgen/arena_generator.gd (borda) |
 | 0.7.9 | Revisão: mundos descartados saem da memória (P-163); diretor com ação rápida (P-164) | runtime/world/sim_world.gd (dispose), runtime/cinema/cinema_playback.gd, runtime/cinema/auto_director.gd, tests/test_itens_b.gd |
+| 0.8.0 | Cinema 4: gravação e replay | runtime/cinema/replay_recorder.gd, replay_store.gd, replay_player.gd, cinema_playback.gd (modo replay), cinema_model.gd (replay_scene), presentation/arena/arena.gd (F7, momentos), editors/cinema_studio.gd (Replays), editors/main_menu.gd (Configurações) |
 
 ## Decisões recentes
-DECISIONS.md 101–170 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
+DECISIONS.md 101–175 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
 (posições planetárias em precisão dupla fora do Vector3), 116 (referencial local por face),
 117 (detalhe do terreno não pode vir do ruído de 32 bits em coordenadas globais).
 

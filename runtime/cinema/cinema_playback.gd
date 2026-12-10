@@ -25,6 +25,13 @@ var moments: Array = []              # acontecimentos da cena gravada (§152, §
 var world_created: Callable          # apresentação liga sinais do mundo novo (CinemaStage)
 var world_disposing: Callable
 var _acc := 0.0
+## Cena de REPLAY (§165–167): nada é simulado; os corpos, massas, feixes e campos repetem a
+## gravação e os efeitos gravados são reemitidos. A IA e os poderes não rodam.
+var replay: ReplayPlayer = null
+var replay_warnings := PackedStringArray()
+var _puppets: Dictionary = {}        # uid gravado -> EntityState (boneco)
+var _pmass: Dictionary = {}          # uid gravado -> EnergyMass (boneco)
+var _pbeam: Dictionary = {}          # uid gravado -> PowerBeam (boneco)
 
 
 func _init(reg: ContentRegistry, p_project: Dictionary, scene_index: int = 0) -> void:
@@ -39,12 +46,19 @@ func duration() -> float:
 	return float(scene.get("duracao", 10.0))
 
 
+func is_replay() -> bool:
+	return str((scene.get("fonte", {}) as Dictionary).get("tipo", "")) == "replay"
+
+
 ## Monta (ou remonta) a cena no instante zero.
 func reset() -> void:
 	if world != null:
 		if world_disposing.is_valid():
 			world_disposing.call(world)
 		world.dispose()
+	if is_replay():
+		_reset_replay()
+		return
 	var uid := str(project.get("universo", "base:universo.exemplos"))
 	world = SimWorld.new(registry, uid)
 	if world.universe.is_empty():
@@ -99,6 +113,13 @@ func _clear_of_actors(o: Dictionary) -> bool:
 ## Um passo fixo da timeline (diretor → simulação → fecha clipes → amostra).
 func step_once() -> void:
 	var t1 := t + STEP
+	if replay != null:
+		world.clock.step(STEP)
+		_apply_replay(t, t1)
+		t = t1
+		if t - float(samples[-1].t) >= SAMPLE_DT - 0.0001:
+			_sample()
+		return
 	director.before_step(t, t1)
 	var dt := world.clock.step(STEP)
 	world.step(dt)
@@ -129,6 +150,237 @@ func simulate_to(target: float) -> int:
 		n += 1
 	_acc = 0.0
 	return n
+
+
+# ------------------------------------------------------------------ replay (§165–167)
+
+func _replay_start() -> float:
+	return float((scene.get("fonte", {}) as Dictionary).get("inicio", 0.0))
+
+
+func _reset_replay() -> void:
+	var src: Dictionary = scene.fonte
+	replay = ReplayStore.player(str(src.get("replay", "")))
+	var uid := str(project.get("universo", "base:universo.exemplos"))
+	if replay != null and not str(replay.header.get("universo", "")).is_empty():
+		uid = str(replay.header.universo)
+	world = SimWorld.new(registry, uid)
+	if world.universe.is_empty():
+		world = SimWorld.new(registry)
+	world.sound.enabled = false
+	arena = replay.arena().duplicate(true) if replay != null else {}
+	world.arena_radius = float(arena.get("raio", 1.0e9)) - 0.8 if arena.has("raio") else 1.0e9
+	if arena.has("obstaculos"):
+		for c in ArenaGenerator.colliders(arena):
+			world.statics.append(c)
+	if world_created.is_valid():
+		world_created.call(world)
+	moments.clear()
+	actors.clear()
+	_puppets.clear()
+	_pmass.clear()
+	_pbeam.clear()
+	replay_warnings = PackedStringArray()
+	t = 0.0
+	_acc = 0.0
+	samples.clear()
+	if replay == null:
+		replay_warnings.append("a gravação desta cena não foi encontrada")
+		_sample()
+		return
+	replay_warnings = replay.compat(registry, ReplayRecorder._forja_version())
+	var by_uid := {}
+	for a in scene.get("atores", []):
+		by_uid[int(a.get("replay_uid", 0))] = str(a.id)
+	for ruid in replay.entity_ids():
+		var aid := str(by_uid.get(ruid, ""))
+		var e := _spawn_puppet(ruid)
+		if e != null and not aid.is_empty():
+			e.memory.cinema_ator = aid
+			actors[aid] = e
+	for a in scene.get("atores", []):
+		if not actors.has(str(a.id)):
+			actors[str(a.id)] = null
+	_collect_replay_moments()
+	_apply_replay(-1.0, 0.0)
+	_sample()
+
+
+func _spawn_puppet(ruid: int) -> EntityState:
+	var d := replay.def_of(ruid).duplicate(true)
+	if d.is_empty():
+		return null
+	d.erase("itens_iniciais")              # itens ainda não são gravados (PROBLEMAS)
+	var info := replay.entity(ruid)
+	var row := replay.first_pose(ruid)
+	var p := Vector3(float(row[0]), float(row[1]), float(row[2])) if row.size() >= 3 else Vector3.ZERO
+	var e := world.spawn(d, p, int(info.get("equipe", 0)), "nenhum")
+	if e == null:
+		return null
+	e.nome = str(info.get("nome", e.nome))
+	e.memory.replay_uid = ruid
+	_puppets[ruid] = e
+	return e
+
+
+## Os acontecimentos gravados viram os momentos do diretor automático (mesmos pesos).
+func _collect_replay_moments() -> void:
+	var t0 := _replay_start()
+	var t1 := t0 + duration()
+	for ev in replay.events_between(t0 - 0.0001, t1):
+		var who := ""
+		match str(ev.k):
+			"som":
+				var kind := str(ev.natureza)
+				if not PESO_MOMENTO.has(kind):
+					continue
+				var a: EntityState = _puppets.get(int(ev.get("autor", 0)))
+				if a != null:
+					who = str(a.memory.get("cinema_ator", ""))
+				moments.append({"t": float(ev.t) - t0, "tipo": kind, "ator": who, "pos": _v3(ev.pos),
+					"peso": float(PESO_MOMENTO[kind]) + maxf(float(ev.db) - 90.0, 0.0) / 20.0})
+			"derrota":
+				var d: EntityState = _puppets.get(int(ev.get("u", 0)))
+				if d != null:
+					who = str(d.memory.get("cinema_ator", ""))
+				moments.append({"t": float(ev.t) - t0, "tipo": "derrota", "ator": who, "pos": _v3(ev.pos), "peso": 5.0})
+	moments.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.t) < float(b.t))
+
+
+static func _v3(a: Variant) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2])) if a is Array and (a as Array).size() >= 3 else Vector3.ZERO
+
+
+## Põe o mundo no estado gravado em `t1` (tempo da cena) e reemite os efeitos de (t0, t1].
+func _apply_replay(t0: float, t1: float) -> void:
+	var base := _replay_start()
+	var ta := base + t1
+	for ruid in _puppets:
+		var e: EntityState = _puppets[ruid]
+		var r := replay.pose(int(ruid), ta)
+		if r.is_empty():
+			e.memory.cinema_oculto = true
+			continue
+		if int(r[9]) == 0:
+			e.memory.erase("cinema_oculto")
+		else:
+			e.memory.cinema_oculto = true
+		e.position = Vector3(float(r[0]), float(r[1]), float(r[2]))
+		var f := Vector3(float(r[3]), 0.0, float(r[4]))
+		if f.length() > 0.01:
+			e.facing = f.normalized()
+		e.velocity = Vector3(float(r[5]), float(r[6]), float(r[7]))
+		e.on_ground = int(r[8]) == 1
+		if e.props.has("integridade"):
+			e.props.set_base("integridade", float(r[11]) * e.props.max_value("integridade"))
+		var st := "ativo"
+		for k in ReplayRecorder.ESTADO_COD:
+			if int(ReplayRecorder.ESTADO_COD[k]) == int(r[12]):
+				st = k
+		if e.state != st:
+			e.state = st
+			world.entity_changed.emit(e)
+		e.flying = int(r[13]) == 1
+		e.strike_timer = float(r[14])
+		e.strike_combo = int(r[15])
+		e.hurt_timer = float(r[16])
+		e.dash_timer = float(r[17])
+		var pw := e.power()
+		if pw != null:
+			pw.channel = {"replay": true} if r.size() > 18 and int(r[18]) == 1 else {}
+			pw.held_mass = null
+	_replay_masses(ta)
+	_replay_beams(ta)
+	_replay_fields(ta)
+	if t0 >= 0.0:
+		for ev in replay.events_between(base + t0, ta):
+			if str(ev.k) == "fx":
+				_replay_fx(ev)
+
+
+func _replay_masses(ta: float) -> void:
+	var live := replay.masses_at(ta)
+	for k in live:
+		var rec: Dictionary = live[k]
+		var row: Array = rec.linha
+		var m: EnergyMass = _pmass.get(k)
+		if m == null:
+			m = EnergyMass.new()
+			m.uid = int(k)
+			m.shape = str(rec.forma)
+			m.color = Color.html(str(rec.cor))
+			m.amount = 1.0
+			m.replay_attrs = {"visual": str(rec.visual), "raio_base": float(row[9]), "raio_mult": 1.0, "energia_referencia": 1.0}
+			m.owner = _puppets.get(int(rec.dono))
+			_pmass[k] = m
+			world.masses.append(m)
+			world.mass_added.emit(m)
+		m.position = Vector3(float(row[0]), float(row[1]), float(row[2]))
+		m.velocity = Vector3(float(row[3]), float(row[4]), float(row[5]))
+		var o := Vector3(float(row[6]), float(row[7]), float(row[8]))
+		if o.length() > 0.01:
+			m.orient = o.normalized()
+		m.replay_attrs.raio_base = float(row[9])
+		m.state = ReplayRecorder.MASSA_ESTADOS[clampi(int(row[10]), 0, ReplayRecorder.MASSA_ESTADOS.size() - 1)]
+		if m.state == "na_mao" and m.owner != null and m.owner.power() != null:
+			m.owner.power().held_mass = m          # a pose de segurar vem da massa na mão
+	for k in _pmass.keys():
+		if not live.has(k):
+			var gone: EnergyMass = _pmass[k]
+			_pmass.erase(k)
+			gone.removed = true
+			world.masses.erase(gone)
+			world.mass_removed.emit(gone, "replay")
+
+
+func _replay_beams(ta: float) -> void:
+	var seen := {}
+	for b in replay.beams_at(ta):
+		var u := int(b.u)
+		seen[u] = true
+		var pb: PowerBeam = _pbeam.get(u)
+		if pb == null:
+			pb = PowerBeam.new()
+			pb.uid = u
+			pb.color = Color.html(str(b.cor))
+			pb.owner = _puppets.get(int(b.dono))
+			_pbeam[u] = pb
+			world.beams.list.append(pb)
+		var path: Array[Vector3] = []
+		var flat: Array = b.p
+		for i in range(0, flat.size() - 2, 3):
+			path.append(Vector3(float(flat[i]), float(flat[i + 1]), float(flat[i + 2])))
+		pb.path = path
+		if not path.is_empty():
+			pb.origin = path[0]
+			pb.end = path[-1]
+		pb.width = float(b.w)
+		pb.hit_kind = str(b.get("h", ""))
+		pb.alive = true
+	for u in _pbeam.keys():
+		if not seen.has(u):
+			var gone: PowerBeam = _pbeam[u]
+			gone.alive = false
+			world.beams.list.erase(gone)
+			_pbeam.erase(u)
+
+
+func _replay_fields(ta: float) -> void:
+	world.effects.fields.clear()
+	for f in replay.fields_at(ta):
+		world.effects.fields.append({"uid": int(f.u), "dono": _puppets.get(int(f.get("dono", 0))), "poder": null, "centro": _v3(f.c), "raio": float(f.r),
+			"forca": 0.0, "restante": 1.0, "modo": str(f.modo), "estado": str(f.get("estado", "")), "cor": Color.html(str(f.cor)),
+			"filtro": "nenhum", "afeta_massas": false, "seguir": "", "direcao": Vector3.DOWN, "escala_tempo": 1.0, "estado_t": 0.0})
+
+
+## Reemite um efeito gravado com os ids traduzidos para os bonecos.
+func _replay_fx(ev: Dictionary) -> void:
+	var ex: Dictionary = (ev.get("x", {}) as Dictionary).duplicate()
+	for key in ["dono", "alvo", "a", "b"]:
+		if ex.has(key):
+			var p: EntityState = _puppets.get(int(ex[key]))
+			ex[key] = p.uid if p != null else 0
+	world.bus.fx.emit(str(ev.tipo), _v3(ev.pos), float(ev.esc), Color.html(str(ev.cor)), ex)
 
 
 func _sample() -> void:
@@ -206,6 +458,9 @@ func _on_defeated_moment(target: EntityState, _src: EntityState) -> void:
 ## Solta o mundo e quebra a referência circular com o diretor de atores (sem isso, cada
 ## reprodução descartada ficava presa na memória até o programa fechar).
 func dispose() -> void:
+	_puppets.clear()
+	_pmass.clear()
+	_pbeam.clear()
 	if world != null:
 		if world_disposing.is_valid():
 			world_disposing.call(world)

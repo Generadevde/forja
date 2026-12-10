@@ -10,7 +10,7 @@ const LABELS := {
 	"favorito_1": "Aplicação 1", "favorito_2": "Aplicação 2", "favorito_3": "Aplicação 3", "favorito_4": "Aplicação 4",
 	"favorito_5": "Aplicação 5", "cancelar_poder": "Cancelar canal", "pausar": "Pausar", "ajuda": "Ajuda",
 	"trace": "Trace do poder", "salvar_rapido": "Salvar instante", "carregar_rapido": "Carregar instante",
-	"reiniciar": "Reiniciar", "modo_espectador": "Espectador", "proximo_poder": "Próximo poder", "evento_surpresa": "Acontecimento surpresa",
+	"reiniciar": "Reiniciar", "modo_espectador": "Espectador", "proximo_poder": "Próximo poder", "evento_surpresa": "Acontecimento surpresa", "gravar_replay": "Gravar replay (liga/desliga)",
 	"pegar": "Pegar item", "soltar": "Soltar item", "arremessar_item": "Arremessar item", "usar_item": "Usar/consumir item",
 	"inventario": "Inventário", "cronica": "Crônica dos personagens", "mapa": "Mapa do mundo", "depuracao_mundo": "Painel de chunks (mundo)",
 	"voar": "Voar (liga/desliga; saltar sobe, esquivar desce, correr = turbo)",

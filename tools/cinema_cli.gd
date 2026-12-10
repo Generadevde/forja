@@ -44,6 +44,24 @@ func _init() -> void:
 		print("direção %s: %d planos" % [dres.estilo, (dres.planos as Array).size()])
 		for l in dres.registro:
 			print("  %5.1f s  %s" % [float(l.t), l.motivo])
+	elif src.begins_with("demo4"):
+		# Etapa 4: a gravação mais recente (ou "demo4:<id>:estilo") vira uma cena de replay — nada é
+		# simulado de novo — e o diretor automático escolhe os planos no estilo pedido.
+		var parts := src.split(":")
+		var reps := ReplayStore.list()
+		var rid := str(parts[1]) if parts.size() > 2 else (str(reps[0].id) if not reps.is_empty() else "")
+		var est4 := str(parts[-1]) if parts.size() > 1 else "anime"
+		var player := ReplayStore.player(rid)
+		if player == null:
+			printerr("nenhuma gravação encontrada (grave uma na arena com F7)")
+			quit(1)
+			return
+		p = CinemaModel.new_project(nome)
+		CinemaModel.replay_scene(p, rid, player)
+		var r4 := AutoDirector.direct_scene(reg, p, 0, AutoDirector.ESTILOS.get(est4, AutoDirector.ESTILOS.anime), 1)
+		print("replay %s (%.1f s, %s): direção %s, %d planos" % [rid, player.duration(), ", ".join(player.compat(reg, "")), r4.estilo, (r4.planos as Array).size()])
+		for l in r4.registro:
+			print("  %5.1f s  %s" % [float(l.t), l.motivo])
 	elif src.ends_with(".json"):
 		var r := AtomicFile.read_json(src)
 		p = r.data if r.ok else {}

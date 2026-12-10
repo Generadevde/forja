@@ -452,13 +452,19 @@ func _build_left() -> void:
 		_dirty = true
 		_load_scene()
 		_say("Cena nova pelo assistente: tudo nela é editável.", Style.OK), 30))
+	_build_replays_box()
 	ForgeCommon.section(_left, "Elenco desta cena")
 	for a in _scene().get("atores", []):
 		var ad: Dictionary = a
 		var b2 := Style.button("%s  (equipe %d)" % [ad.nome, int(ad.get("equipe", 0))], func() -> void: _select("ator", "", str(ad.id)), 28)
 		b2.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_left.add_child(b2)
+	if _is_replay_scene():
+		var rn := Style.label("Cena de replay: o elenco é quem estava na gravação.", 12, Style.TEXT_DIM)
+		rn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_left.add_child(rn)
 	var pick := OptionButton.new()
+	pick.visible = not _is_replay_scene()
 	var chars := Forja.listed("entidade")
 	for d in chars:
 		if "objeto" in d.get("tags", []) or "alvo" in d.get("tags", []):
@@ -466,7 +472,7 @@ func _build_left() -> void:
 		pick.add_item(Forja.registry.label_with_origin(d))
 		pick.set_item_metadata(pick.item_count - 1, str(d.id))
 	_left.add_child(pick)
-	_left.add_child(Style.button("+ Pôr na cena", func() -> void:
+	var put := Style.button("+ Pôr na cena", func() -> void:
 		if pick.item_count == 0:
 			return
 		_checkpoint()
@@ -475,7 +481,9 @@ func _build_left() -> void:
 		var a := CinemaModel.add_actor(project, _scene(), d, Vector3(n * 2.0, 0, 0), 0, 0.0)
 		_after_edit()
 		_select("ator", "", str(a.id))
-		_say("%s entrou na cena (cópia congelada na produção)." % a.nome, Style.OK), 30))
+		_say("%s entrou na cena (cópia congelada na produção)." % a.nome, Style.OK), 30)
+	put.visible = not _is_replay_scene()
+	_left.add_child(put)
 	ForgeCommon.section(_left, "Acrescentar no cursor")
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -509,6 +517,59 @@ func _build_left() -> void:
 			_checkpoint()
 			CinemaModel.refresh_cast(project, Forja.registry, str(od.def))
 			_after_edit(), 26))
+
+
+func _is_replay_scene() -> bool:
+	return str((_scene().get("fonte", {}) as Dictionary).get("tipo", "")) == "replay"
+
+
+## Replays gravados nas arenas (§165–167): virar cena, proteger do limite de espaço, excluir.
+func _build_replays_box() -> void:
+	ForgeCommon.section(_left, "Replays gravados")
+	var reps := ReplayStore.list()
+	if reps.is_empty():
+		var l := Style.label("Nada gravado ainda. Numa arena, F7 grava; ou ligue \"momentos importantes\" nas Configurações.", 12, Style.TEXT_DIM)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_left.add_child(l)
+		return
+	var rp := OptionButton.new()
+	for r in reps:
+		rp.add_item("%s%s  •  %.0f s" % ["[protegido] " if bool(r.get("protegido", false)) else "", r.titulo, float(r.duracao)])
+		rp.set_item_metadata(rp.item_count - 1, r)
+		rp.set_item_tooltip(rp.item_count - 1, "%s\n%s\nQualidade: %s • %.1f MB • FORJA %s" % [", ".join(r.get("participantes", [])), str(r.criado).replace("T", " "),
+			str(r.qualidade), float(r.bytes) / 1048576.0, str(r.versao_forja)])
+	_left.add_child(rp)
+	_left.add_child(Style.button("+ Cena com este replay", func() -> void:
+		var r: Dictionary = rp.get_item_metadata(rp.selected)
+		var player := ReplayStore.player(str(r.id))
+		if player == null or not player.ok():
+			_say("Não deu para abrir essa gravação (arquivo ausente ou de uma versão mais nova).", Style.WARN)
+			return
+		_checkpoint()
+		CinemaModel.replay_scene(project, str(r.id), player)
+		scene_idx = (project.cenas as Array).size() - 1
+		_dirty = true
+		_load_scene()
+		var warn := player.compat(Forja.registry, Forja.VERSION)
+		_say("Cena com o acontecimento gravado: nada é simulado de novo — escolha câmeras, cortes ou \"Dirigir esta cena\"." + ("" if warn.is_empty() else " Avisos: " + "; ".join(warn)), Style.OK if warn.is_empty() else Style.WARN), 30))
+	var row := HBoxContainer.new()
+	row.add_child(Style.button("Proteger / liberar", func() -> void:
+		var r: Dictionary = rp.get_item_metadata(rp.selected)
+		ReplayStore.set_protected(str(r.id), not bool(r.get("protegido", false)))
+		_say("Protegido: o limite de espaço não apaga esta gravação." if not bool(r.get("protegido", false)) else "Liberado: pode sair quando o espaço acabar.", Style.OK)
+		_build_left(), 26))
+	row.add_child(Style.button("Excluir…", func() -> void:
+		var r: Dictionary = rp.get_item_metadata(rp.selected)
+		var dlg := ConfirmationDialog.new()
+		dlg.dialog_text = "Excluir a gravação \"%s\"? Cenas que a usam ficam sem imagem." % r.titulo
+		dlg.ok_button_text = "Excluir"
+		add_child(dlg)
+		dlg.confirmed.connect(func() -> void:
+			ReplayStore.delete(str(r.id))
+			_say("Gravação excluída.", Style.TEXT_DIM)
+			_build_left())
+		dlg.popup_centered(), 26))
+	_left.add_child(row)
 
 
 func _scene_defs() -> Array:
@@ -1021,6 +1082,38 @@ func _inspect_actor(a: Dictionary) -> void:
 	_right.add_child(Style.button("Tirar da cena", _delete_selected, 28))
 
 
+## Cena de replay: de onde vem, avisos de versão/definição, trecho usado da gravação.
+func _replay_inspector(sc: Dictionary) -> void:
+	var src: Dictionary = sc.fonte
+	var info := Style.label("Replay: %s\nGravado em %s (FORJA %s). O que se vê é o que aconteceu: nada é simulado de novo." % [src.get("titulo", ""),
+		str(src.get("gravado_em", "")).replace("T", " "), src.get("versao_forja", "?")], 12, Style.GOLD)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_right.add_child(info)
+	var player := ReplayStore.player(str(src.get("replay", "")))
+	if player == null:
+		_right.add_child(Style.label("A gravação não foi encontrada.", 12, Style.WARN))
+		return
+	for w in player.compat(Forja.registry, Forja.VERSION):
+		var wl := Style.label("• " + w, 12, Style.WARN)
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_right.add_child(wl)
+	var total := player.duration()
+	_num("Começa em (s da gravação)", float(src.inicio), 0.0, maxf(total - 0.5, 0.0), 0.1, func(v: float) -> void:
+		src.inicio = minf(v, float(src.fim) - 0.5)
+		sc.duracao = float(src.fim) - float(src.inicio)
+		_reload_after_trim())
+	_num("Termina em (s da gravação)", float(src.fim), 0.5, total, 0.1, func(v: float) -> void:
+		src.fim = maxf(v, float(src.inicio) + 0.5)
+		sc.duracao = float(src.fim) - float(src.inicio)
+		_reload_after_trim())
+	_right.add_child(Style.label("Duração da cena: %.1f s de %.1f s gravados" % [float(sc.duracao), total], 12, Style.TEXT_DIM))
+
+
+func _reload_after_trim() -> void:
+	_dirty = true
+	_load_scene()
+
+
 ## Diretor automático (§152–154): simula a cena (a luta de verdade), escolhe os planos no estilo
 ## pedido e troca a direção anterior. Gerar de novo com outro estilo = outra versão da mesma cena.
 var _auto_style := "anime"
@@ -1065,13 +1158,16 @@ func _inspect_scene_and_project() -> void:
 	var sc := _scene()
 	ForgeCommon.section(_right, "Cena")
 	_text("Nome da cena", str(sc.nome), func(s: String) -> void: sc.nome = s)
-	_num("Duração (s)", float(sc.duracao), 1.0, 3600.0, 0.5, func(v: float) -> void: sc.duracao = v)
-	var biomas := []
-	for b in CinemaModel.BIOMAS:
-		biomas.append([b, CinemaModel.BIOMA_ROTULO[b]])
-	var cen: Dictionary = sc.cenario
-	_choice("Cenário", biomas, str(cen.get("bioma", "cidade")), func(v: String) -> void: cen.bioma = v)
-	_text("Semente do cenário", str(cen.get("seed", "")), func(s: String) -> void: cen.seed = s)
+	if _is_replay_scene():
+		_replay_inspector(sc)
+	else:
+		_num("Duração (s)", float(sc.duracao), 1.0, 3600.0, 0.5, func(v: float) -> void: sc.duracao = v)
+		var biomas := []
+		for b in CinemaModel.BIOMAS:
+			biomas.append([b, CinemaModel.BIOMA_ROTULO[b]])
+		var cen: Dictionary = sc.cenario
+		_choice("Cenário", biomas, str(cen.get("bioma", "cidade")), func(v: String) -> void: cen.bioma = v)
+		_text("Semente do cenário", str(cen.get("seed", "")), func(s: String) -> void: cen.seed = s)
 	var row := HBoxContainer.new()
 	row.add_child(Style.button("Duplicar cena", func() -> void:
 		_checkpoint()

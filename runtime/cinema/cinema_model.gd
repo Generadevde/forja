@@ -362,11 +362,16 @@ static func validate(p: Dictionary, registry: ContentRegistry = null) -> PackedS
 		if dur <= 0.0 or dur > 3600.0:
 			e.append("%s: duração inválida (%.1f s)" % [where, dur])
 		var cen: Dictionary = sc.get("cenario", {})
+		var is_rep := str((sc.get("fonte", {}) as Dictionary).get("tipo", "")) == "replay"
 		if str(cen.get("tipo", "arena")) == "arena" and not str(cen.get("bioma", "cidade")) in BIOMAS:
 			e.append("%s: cenário desconhecido (%s)" % [where, cen.get("bioma", "")])
+		if is_rep and not ReplayStore.has(str(sc.fonte.get("replay", ""))):
+			e.append("%s: a gravação (replay) não foi encontrada" % where)
 		var actor_ids := {}
 		for a in sc.get("atores", []):
 			actor_ids[str(a.id)] = true
+			if is_rep:
+				continue                   # a definição vem da cópia guardada na gravação
 			var did := str(a.get("def", ""))
 			if not p.get("elenco", {}).has(did) and (registry == null or not registry.has(did)):
 				e.append("%s: o personagem %s não existe mais (nem a cópia congelada)" % [where, a.get("nome", did)])
@@ -398,6 +403,8 @@ static func validate(p: Dictionary, registry: ContentRegistry = null) -> PackedS
 					var ac := str(c.get("acao", ""))
 					if not ACOES.has(ac):
 						e.append("%s: ação desconhecida (%s)" % [cw, ac])
+					elif is_rep and not ac in ["expressao", "pose"]:
+						e.append("%s: numa cena de replay o que aconteceu já está gravado — só expressão e pose valem aqui" % cw)
 					if c.has("alvo_ator") and not str(c.alvo_ator).is_empty() and not actor_ids.has(str(c.alvo_ator)):
 						e.append("%s: alvo ausente da cena" % cw)
 					if ac in ["caminhar_ate", "correr_ate", "voar_ate"] and not c.has("destino") and str(c.get("alvo_ator", "")).is_empty():
@@ -585,6 +592,47 @@ static func template_scene(kind: String, p: Dictionary, defs: Array, bioma: Stri
 				add_actor(p, sc, defs[i], Vector3(i * 2.0 - (defs.size() - 1), 0, 0), 0, 0.0)
 			var cam := add_track(sc, "camera", "Câmera")
 			add_key(cam, {"t": 0.0, "pos": [0.0, 2.2, 7.0], "alvo": [0.0, 1.1, 0.0], "fov": 50.0, "interp": "suave"})
+	add_scene(p, sc)
+	return sc
+
+
+## Cena de REPLAY (§165–167, Etapa 4): o acontecimento gravado, sem simular nada. Elenco = quem
+## aparece na gravação (cada ator fica ligado ao uid gravado; a definição vem da cópia guardada no
+## replay); câmera inicial aberta, seguindo o primeiro participante. Ações de ator não se aplicam
+## (o que aconteceu já está gravado); expressões, poses, falas, textos, luz e câmeras sim.
+static func replay_scene(p: Dictionary, rid: String, rp: ReplayPlayer, inicio: float = 0.0, fim: float = -1.0, nome: String = "") -> Dictionary:
+	var dur := rp.duration()
+	var t1 := dur if fim < 0.0 else clampf(fim, minf(inicio + 0.5, dur), dur)
+	var t0 := clampf(inicio, 0.0, maxf(t1 - 0.5, 0.0))
+	var sc := new_scene(nome if not nome.is_empty() else str(rp.header.get("titulo", "Replay")), maxf(t1 - t0, 1.0))
+	sc.cenario = {"tipo": "replay"}
+	sc.fonte = {"tipo": "replay", "replay": rid, "inicio": t0, "fim": t1, "titulo": str(rp.header.get("titulo", "")),
+		"gravado_em": str(rp.header.get("criado", "")), "versao_forja": str(rp.header.get("versao_forja", ""))}
+	var first := {}
+	for ruid in rp.entity_ids():
+		var info := rp.entity(ruid)
+		if "objeto" in (info.get("tags", []) as Array):
+			continue
+		var row := rp.pose(ruid, t0)
+		if row.is_empty():
+			row = rp.first_pose(ruid)
+		if row.is_empty():
+			continue
+		var f := Vector2(float(row[3]), float(row[4]))
+		var a := {"id": _short_id(), "def": str(info.get("def_id", "")), "nome": str(info.get("nome", "?")), "pos": [float(row[0]), float(row[1]), float(row[2])],
+			"frente_graus": rad_to_deg(atan2(-f.x, -f.y)) if f.length() > 0.01 else 0.0, "equipe": int(info.get("equipe", 0)), "replay_uid": ruid,
+			"altura": float(info.get("altura", 1.8))}
+		(sc.atores as Array).append(a)
+		if first.is_empty():
+			first = a
+	var cam := add_track(sc, "camera", "Câmera")
+	if not first.is_empty():
+		var k := frame_key("geral", CinemaTimeline.v3(first.pos), float(first.altura), float(first.frente_graus), 0.0)
+		k.erase("alvo")
+		k.alvo_ator = str(first.id)
+		k.altura_alvo = 0.6
+		add_key(cam, k)
+	add_track(sc, "texto", "Texto")
 	add_scene(p, sc)
 	return sc
 

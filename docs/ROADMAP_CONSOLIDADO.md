@@ -55,7 +55,7 @@ Documentos (em `docs/especificacoes/`):
    quadros-chave, diálogo completo, objetos, troca de controladores por canal.
 9. **CI 3 — diretor automático** (feito na 0.7.8). Avaliação de planos, estilos (anime, épico, drama,
    documentário, trailer, técnico), direção de batalhas sem mudar o resultado.
-10. **CI 4 — gravação e replay.** Estados, ações, checkpoints, câmeras alternativas; precisa das
+10. **CI 4 — gravação e replay** (feito na 0.8.0, arenas). Estados, ações, checkpoints, câmeras alternativas; precisa das
     coordenadas do PJ (o replay sobrevive à mudança de origem).
 11. **UV 4 + A2 + A3 + PJ 5 — civilizações, organizações, metrópoles.** Governos, economia,
     diplomacia, população coletiva, geração urbana hierárquica e megacidades na esfera.

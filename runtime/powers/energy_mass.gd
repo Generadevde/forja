@@ -28,9 +28,14 @@ var behavior: Dictionary = {}
 var orbit: Dictionary = {}
 ## Traços trocados no caminho (op.alterar_massa): elemento, natureza.
 var override: Dictionary = {}
+## Massa de replay (Cinema, §165): sem poder por trás; a forma vem do que foi gravado
+## (visual, raio_base, raio_mult, energia_referencia). Vazio em massas de verdade.
+var replay_attrs: Dictionary = {}
 
 
 func shape_attr(attr: String, default: Variant = 0.0) -> Variant:
+	if not replay_attrs.is_empty():
+		return replay_attrs.get(attr, default)
 	if power == null:
 		return default
 	var formas: Dictionary = power.def.get("formas", {})
@@ -45,6 +50,8 @@ func radius() -> float:
 	var ref := 20.0
 	if power != null:
 		ref = float(power.def.get("energia_referencia", 20.0))
+	elif not replay_attrs.is_empty():
+		ref = float(replay_attrs.get("energia_referencia", 20.0))
 	return clampf(base * k * pow(maxf(amount, 0.0) / ref, 1.0 / 3.0), 0.06, 6.0)
 
 

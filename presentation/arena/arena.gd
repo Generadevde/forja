@@ -44,6 +44,11 @@ var capture_mode := false
 var wfx: WorldEffectsView
 var presenter: EventPresenter
 var _env: Environment
+## Replays (Cinema, anexo V §165–167): F7 grava a partida; com "momentos importantes" ligado,
+## um buffer circular guarda sozinho o antes e o depois de derrotas, grandes impactos etc.
+var _rec: ReplayRecorder = null
+var _ring: ReplayRecorder = null
+var _rec_label: Label
 
 
 func _ready() -> void:
@@ -181,6 +186,15 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.toast(str(enc.get("premissa", "")), Color.WHITE, 5.0)
 	Forja.save_session({"ultimo": {"tipo": "arena", "nav": _nav_for_restart()}})
+	_rec_label = Style.label("", 15, Color(1, 0.35, 0.35))
+	_rec_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_rec_label.position.y = 58
+	_rec_label.visible = false
+	_ui_layer.add_child(_rec_label)
+	if bool(Forja.settings.get("replay_momentos", false)) and _can_record() and not capture_mode:
+		_ring = ReplayRecorder.new()
+		_ring.start(world, _replay_opts({"anel_s": 12.0, "motivo": "momento"}))
+		_ring.moment_captured.connect(_on_moment_captured)
 
 
 func _lab_encounter(nav: Dictionary) -> Dictionary:
@@ -418,6 +432,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_quick_load()
 	elif event.is_action_pressed("reiniciar"):
 		Forja.goto(ARENA_SCENE, _nav_for_restart())
+	elif event.is_action_pressed("gravar_replay"):
+		_toggle_record()
 	elif event.is_action_pressed("evento_surpresa"):
 		if world.events.active.is_empty() and world.events.generator.is_valid():
 			var ev: Dictionary = world.events.generator.call(randi())
@@ -525,6 +541,7 @@ func _physics_process(delta: float) -> void:
 	var dt := world.clock.step(delta)
 	world.step(dt)
 	runner.tick(dt)
+	_tick_record(dt)
 	if world_mode != null:
 		world_mode.tick(controlled)
 	if planet_mode != null:
@@ -916,7 +933,78 @@ func _keep_seed() -> void:
 	hud.toast("Seed guardada", Style.OK)
 
 
+# ------------------------------------------------------------------ replays
+
+## Por enquanto só nas arenas (o Cinema remonta o cenário da arena; mundo aberto e planeta
+## ainda não têm o terreno gravado — ver PROBLEMAS).
+func _can_record() -> bool:
+	return world_mode == null and planet_mode == null
+
+
+func _replay_opts(extra: Dictionary) -> Dictionary:
+	var o := {"qualidade": str(Forja.settings.get("replay_qualidade", "equilibrada")), "origem": "arena",
+		"titulo": "%s — %s" % [str(enc.get("titulo", "Arena")), Time.get_datetime_string_from_system(false, true).substr(0, 16).replace("T", " ")],
+		"arena": enc.get("arena", {}), "max_s": float(Forja.settings.get("replay_max_min", 10.0)) * 60.0}
+	o.merge(extra, true)
+	return o
+
+
+func _toggle_record() -> void:
+	if not _can_record():
+		hud.toast("Gravação de replay por enquanto só nas arenas (no mundo aberto e no planeta ainda não).", Style.WARN, 3.0)
+		return
+	if _rec == null:
+		_rec = ReplayRecorder.new()
+		_rec.start(world, _replay_opts({}))
+		hud.toast("Gravando replay (F7 para parar). Depois, abra no Cinema e escolha os ângulos.", Style.OK, 2.5)
+	else:
+		_finish_record("")
+
+
+func _finish_record(why: String) -> void:
+	if _rec == null:
+		return
+	var data := _rec.stop() if _rec.recording else _rec.build(0.0, _rec.t)
+	_rec = null
+	_rec_label.visible = false
+	if data.is_empty():
+		return
+	var id := ReplayStore.save(data, "", float(Forja.settings.get("replay_limite_mb", 300.0)))
+	if hud == null or not hud.is_inside_tree():
+		return                           # saindo da arena: guardou, sem aviso
+	if id.is_empty():
+		hud.toast("Falha ao guardar o replay.", Style.WARN, 3.0)
+	else:
+		hud.toast("Replay guardado (%.0f s)%s. Abra no Cinema → Replays." % [float(data.cabecalho.duracao), why], Style.OK, 3.5)
+
+
+func _on_moment_captured(data: Dictionary) -> void:
+	data.cabecalho.titulo = "%s: %s" % [str(enc.get("titulo", "Arena")), str(data.cabecalho.motivo)]
+	var id := ReplayStore.save(data, "", float(Forja.settings.get("replay_limite_mb", 300.0)))
+	if not id.is_empty():
+		hud.toast("Momento guardado: %s" % data.cabecalho.motivo, Style.GOLD, 2.5)
+
+
+func _tick_record(dt: float) -> void:
+	if _ring != null:
+		_ring.tick(dt)
+	if _rec == null:
+		return
+	_rec.tick(dt)
+	if not _rec.recording:
+		_finish_record(" — chegou ao limite de duração")
+		return
+	if Engine.get_physics_frames() % 15 == 0:
+		_rec_label.visible = true
+		var secs := int(_rec.t)
+		_rec_label.text = "● REC %d:%02d" % [secs / 60, secs % 60]
+
+
 func _exit_tree() -> void:
+	if _rec != null:
+		_finish_record("")               # sair da arena não perde a gravação
+	if _ring != null:
+		_ring.stop()
 	if runner:
 		runner.dispose()
 	if world:

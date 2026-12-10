@@ -417,6 +417,17 @@ func _process(delta: float) -> bool:
 				current_scene.call("_select", "clipe", str(tr.id), str(tr.clipes[0].id))
 		if _scene == "cinema_exportar":
 			current_scene.call("_export_dialog")
+		if _scene == "cinema_replay":
+			# Etapa 4: a gravação mais recente da arena vira cena de replay, dirigida no épico.
+			var regr: ContentRegistry = root.get_node("Forja").get("registry")
+			var reps := ReplayStore.list()
+			if not reps.is_empty():
+				var rp := CinemaModel.new_project("Replay da arena")
+				CinemaModel.replay_scene(rp, str(reps[0].id), ReplayStore.player(str(reps[0].id)))
+				AutoDirector.direct_scene(regr, rp, 0, AutoDirector.ESTILOS.epico, 1)
+				current_scene.call("_open_project", rp)
+				current_scene.call("_on_seek", 14.0)
+				current_scene.call("_select", "", "", "")
 		if _scene == "cinema_dirigir":
 			# Etapa 3: uma batalha de verdade dirigida no estilo anime; inspector da cena com o registro.
 			var reg: ContentRegistry = root.get_node("Forja").get("registry")
@@ -459,6 +470,17 @@ func _process(delta: float) -> bool:
 		current_scene.set_meta("bancada", true)
 		current_scene.call("_run_bench")
 		current_scene.call("_step", 3)
+	# Replay (Cinema, etapa 4): FORJA_GRAVAR=1 liga a gravação da arena (F7) logo no começo; a
+	# última captura encerra e guarda.
+	if OS.get_environment("FORJA_GRAVAR") == "1" and _t > 0.5 and current_scene != null and current_scene.has_method("_toggle_record") and not current_scene.has_meta("gravando"):
+		current_scene.set_meta("gravando", true)
+		current_scene.call("_toggle_record")
+		print("gravando replay")
+	if _shot == _times.size() - 1 and _t >= _times[_shot] and current_scene != null and current_scene.has_meta("gravando") and not current_scene.has_meta("gravado"):
+		current_scene.set_meta("gravado", true)
+		current_scene.call("_finish_record", "")
+		var reps := ReplayStore.list()
+		print("replay guardado: ", reps[0].id if not reps.is_empty() else "(nenhum)", " ", reps[0].duracao if not reps.is_empty() else 0.0, " s")
 	if _shot < _times.size() and _t >= _times[_shot]:
 		var img := root.get_viewport().get_texture().get_image()
 		var p := "res://%s_%d.png" % [_out, _shot]

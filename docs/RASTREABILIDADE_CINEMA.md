@@ -43,7 +43,9 @@ Atualizado na versão 0.5.0. Estados: **F** feito e testado • **P** parcial �
 | 159 | Diálogos | falas com quem fala/para quem, olhar; 0.7.7: emoção e gesto durante a fala | P (vozes: CI 5) | 1–2 | test_cinema_direcao |
 | 160–161 | Vozes, sincronização labial | — | D (EG 3 áudio) | 5 | — |
 | 162–164 | Roteiro, storyboard, assistente local | — | A | 6 | — |
-| 165–167 | Gravação e replay | — | A (precisa PJ: origem flutuante) | 4 | — |
+| 165 | Gravação estruturada (três níveis) | 0.8.0: `ReplayRecorder` grava ESTADOS (corpo: posição, frente, velocidade, chão, estado, voo, golpe, dor, investida, integridade, segurando, canal; massas; feixes; campos), acontecimentos (efeitos, sons, derrotas, retornos, formas, estados, entradas e saídas), cenário, cópia das definições, relógio e versão. Histórico compacto = Crônica (já existia); gravação audiovisual direta = exportação do Cinema. Batalha distante resolvida em blocos NÃO tem replay (nada é inventado) | P (itens nas mãos, confrontos de feixes, mundo aberto/planeta: P-165) | 4 | test_cinema_replay |
+| 166 | Arquitetura do replay | híbrida: instantâneo inicial + periódicos (`to_snapshot`), amostras incrementais com chave a cada 1 s, acontecimentos, interpolação, metadados de versão, ids estáveis; o Cinema NÃO roda a simulação de novo (bonecos); avisos de versão/definição que mudou ou sumiu (toca com a cópia gravada); formato mais novo é recusado; compressão ZSTD; 4 qualidades (econômica 10/s … cinematográfica 60/s) | F | 4 | test_replay_no_cinema_repete_sem_simular, test_avisa_quando_o_conteudo_mudou, test_qualidades |
+| 167 | Momentos importantes | buffer circular (opcional, desligado por padrão): derrotas, grandes impactos, transformações, confrontos — 6 s antes e 4 s depois; limite de espaço apaga as mais antigas não protegidas; duração máxima; qualidade nas Configurações | P (regiões/personagens monitorados, abrir pela Crônica: CI 7) | 4 | test_buffer_circular_guarda_antes_e_depois, test_guardar_comprimido_limite_e_protecao |
 | 168 | Documentários a partir da crônica | — | A | 7 | — |
 | 169 | Multidões | — | A (UV 3 população) | 7 | — |
 | 170 | Cenários | arenas geradas por bioma (metrópole, ruínas, floresta…), estilo visual do universo | P (mundo principal, interiores: CI 7) | 1 | captura |
@@ -61,7 +63,7 @@ Atualizado na versão 0.5.0. Estados: **F** feito e testado • **P** parcial �
 | 184 | Arquitetura que coordena sem duplicar | PowerVM, CombatResolver, ItemSystem, UniverseSession continuam autoridades | F | — | revisão de código |
 | 185 | Templates | 5 assistentes | P | 1–6 | — |
 | 186 | Validação com as 7 Esferas | demo com Jhon e Vilg (apresentação, poder, batalha); sem falas nem cânone inventados | P | 1+ | vídeo demo |
-| 187 | Aceitação principal (27 passos) | passos 1–16, 22–27 possíveis; 17–21 (gravar combate jogado, replay, música) dependem de CI 4–5 | P | 1–5 | — |
+| 187 | Aceitação principal (27 passos) | passos 1–19 e 21–27 possíveis (0.8.0: gravar combate na arena com F7, assistir pelo replay, trocar o ângulo); 20 (música) depende da CI 5 | P | 1–5 | — |
 | 190 | Proibições | respeitadas: sem outro projeto Godot, sem duplicar poder/combate/inventário, sem nuvem, sem exportação falsa | — | — | — |
 
 ## Medição real da exportação (aqui, sem GPU)

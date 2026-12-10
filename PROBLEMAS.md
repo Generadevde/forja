@@ -149,6 +149,7 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-033 | baixa | ux | registro de combate | Linhas "(contínuo)" de estados só aparecem a cada 2 s; a última fração de um estado que termina pode não aparecer no registro | Queimando curto | Fechar a soma quando o estado acaba |
 | P-160 | baixa | limite | cinema / diretor automático | O diretor não faz câmera lenta, vibração, grua nem planos subjetivos; obstáculos são aproximações (caixas, cilindros, elipsoides, chão e barranco amostrados); entre duas chaves de um plano que acompanha a câmera pode raspar um canto por um instante | `tools/cinema_cli.gd -- demo3:epico` | Câmera lenta e vibração com a CI 3; testar o segmento entre chaves também |
 | P-161 | baixa | limite | cinema / diretor automático | Estilos de planos longos (técnico, épico, drama) perdem o assunto quando a luta corre muito (6 arenas: ≥77% do tempo à vista nos de plano longo, anime ≥92%) | test_cinema_auto | Planos que acompanham em grua alta; prever o movimento a partir das amostras |
+| P-165 | média | limite | replay (Cinema 4) | O replay ainda não grava itens nas mãos (as cópias tocam sem os itens iniciais), confrontos de feixes (o ponto de choque) nem o terreno do mundo aberto/planeta (F7 só nas arenas); a cena de replay ainda não toca sons (o Cinema não tem áudio — CI 5); momentos não abrem direto pela Crônica | Gravar na arena com F7 e abrir no Cinema → Replays | Gravar itens e confrontos como massas; terreno por semente; áudio na CI 5 |
 
 ## Resolvidos
 

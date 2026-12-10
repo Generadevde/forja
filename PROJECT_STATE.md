@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 10/12/2026 • versão 0.7.9 • Godot 4.7.2
+Atualizado em 10/12/2026 • versão 0.8.0 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,8 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 292 testes, 4682 verificações, 0 falhas)
+### Funciona (com teste automatizado — 300 testes, 4737 verificações, 0 falhas)
+- **Cinema: gravação e replay (0.8.0)**: F7 grava a partida na arena (estados, não comandos), momentos importantes opcionais com buffer circular, replays comprimidos com limite de espaço e proteção, cena de replay no Cinema sem simular de novo, outro ângulo e direção automática sobre o mesmo acontecimento, avisos quando o conteúdo mudou.
 - **Cinema: diretor automático (0.7.8)**: a batalha de verdade dirigida em 6 estilos misturáveis (anime, épico, drama, documentário, trailer, técnico), planos julgados do começo ao fim (obstáculos, corpos, distância, eixo), registro com o porquê, versões diferentes da mesma luta; borda de rochas das arenas fora da área de luta.
 - **Cinema: direção de personagens (0.7.7)**: expressões e poses como clipes, emoção e gesto na fala, objetos e voo de verdade, assistente de cena narrativa.
 - **Corpos com esqueleto (0.7.6)**: malha única por personagem com ossos nomeados, expressões pelo estado, voo/pouso na pose, cor certa em cada renderizador.
