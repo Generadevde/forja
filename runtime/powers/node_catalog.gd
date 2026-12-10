@@ -121,11 +121,26 @@ static func _ensure() -> void:
 	_reg("mat.nao", "Matemática", "NÃO", "Inverte.", {"a": "booleano"}, {"saida": "booleano"})
 	_reg("mat.direcao", "Matemática", "Direção", "Direção normalizada de A para B.", {"de": "posicao", "para": "posicao"}, {"saida": "vetor"})
 	_reg("mat.distancia", "Matemática", "Distância", "Distância entre dois pontos.", {"a": "posicao", "b": "posicao"}, {"saida": "numero"})
+	_reg("mat.potencia", "Matemática", "Potência", "a elevado a b (ex.: dano que cresce ao quadrado com a carga).", {"a": "numero", "b": "numero"}, {"saida": "numero"})
+	_reg("mat.minimo", "Matemática", "Mínimo", "O menor entre a e b.", {"a": "numero", "b": "numero"}, {"saida": "numero"})
+	_reg("mat.maximo", "Matemática", "Máximo", "O maior entre a e b.", {"a": "numero", "b": "numero"}, {"saida": "numero"})
+	_reg("mat.absoluto", "Matemática", "Valor absoluto", "Tira o sinal: |a|.", {"a": "numero"}, {"saida": "numero"})
+	_reg("mat.interpolar", "Matemática", "Interpolar", "Mistura de a até b conforme t (0 = a, 1 = b).", {"a": "numero", "b": "numero", "t": "numero"}, {"saida": "numero"})
+	_reg("mat.aleatorio", "Matemática", "Aleatório", "Número entre mínimo e máximo, do gerador do mundo (repetível com a mesma semente).",
+		{"min": "numero", "max": "numero"}, {"saida": "numero"})
+	_reg("consulta.reserva", "Estado", "Reserva do poder", "Quanto há na reserva deste poder (do portador, do item ou a compartilhada do grupo).",
+		{}, {"saida": "numero", "maximo": "numero"})
+	_reg("consulta.regra", "Estado", "Regra do universo", "Lê um número das regras do universo atual (ex.: gravidade, escala de dano).",
+		{}, {"saida": "numero"}, {"chave": {"tipo": "texto", "padrao": ""}, "padrao": {"tipo": "numero", "padrao": 0.0}})
 	# --- Seleção ------------------------------------------------------------
 	_reg("selecao.esfera", "Seleção", "Seleção em esfera", "Entidades dentro de uma esfera.", {"centro": "posicao", "raio": "numero"}, {"saida": "conjunto"},
 		{"filtro": {"tipo": "enum", "padrao": "outros", "opcoes": ["outros", "inimigos", "aliados", "todos"]}}, false, 3.0)
 	_reg("selecao.cone", "Seleção", "Seleção em cone", "Entidades dentro de um cone a partir de uma origem.", {"origem": "posicao", "direcao": "vetor", "alcance": "numero"}, {"saida": "conjunto"},
 		{"angulo": {"tipo": "numero", "padrao": 35.0}, "filtro": {"tipo": "enum", "padrao": "outros", "opcoes": ["outros", "inimigos", "aliados", "todos"]}}, false, 3.0)
+	_reg("selecao.filtrar", "Seleção", "Filtrar conjunto", "Mantém do conjunto só quem passa no teste: propriedade comparada a um valor e/ou etiqueta.",
+		{"conjunto": "conjunto", "valor": "numero"}, {"saida": "conjunto"},
+		{"chave": {"tipo": "texto", "padrao": ""}, "op": {"tipo": "enum", "padrao": "<", "opcoes": [">", "<", ">=", "<="]},
+		 "fracao": {"tipo": "booleano", "padrao": false}, "etiqueta": {"tipo": "texto", "padrao": ""}}, false, 1.5)
 	_reg("selecao.mais_proximo", "Seleção", "Mais próximo", "A entidade do conjunto mais perto do ponto.", {"conjunto": "conjunto", "ponto": "posicao"}, {"saida": "entidade"})
 	# --- Fluxo --------------------------------------------------------------
 	_reg("fluxo.se", "Fluxo", "Se", "Segue por 'verdadeiro' ou 'falso'.", {"condicao": "booleano"}, {}, {}, true, 0.5)
@@ -158,6 +173,12 @@ static func _ensure() -> void:
 		 "fonte": {"tipo": "texto", "padrao": ""}, "empilhamento": {"tipo": "enum", "padrao": "substituir", "opcoes": PropertySet.STACKING}}, true, 1.5)
 	_reg("op.alterar_propriedade", "Operações", "Alterar propriedade", "Soma um valor à base de uma propriedade (respeita limites).",
 		{"entidade": "entidade", "delta": "numero"}, {"aplicado": "numero"}, {"chave": {"tipo": "texto", "padrao": ""}}, true, 1.0)
+	_reg("op.defesa", "Operações", "Defesa temporária", "Dá aos alvos uma defesa por domínio por um tempo: imune, resistir, vulnerável, absorver, converter, inverter ou refletir um tipo de dano, natureza, elemento ou etiqueta.",
+		{"alvos": "conjunto", "duracao": "numero", "fator": "numero"}, {"aplicados": "numero"},
+		{"dominio": {"tipo": "enum", "padrao": "tipo_dano", "opcoes": ["tipo_dano", "natureza", "elemento", "etiqueta", "todos"]},
+		 "valor": {"tipo": "texto", "padrao": "fogo"}, "efeito": {"tipo": "enum", "padrao": "resistir", "opcoes": DefenseRules.EFEITOS},
+		 "recurso": {"tipo": "texto", "padrao": "energia"}, "para": {"tipo": "texto", "padrao": ""},
+		 "absoluto": {"tipo": "booleano", "padrao": false}, "nome": {"tipo": "texto", "padrao": ""}}, true, 2.5)
 	_reg("op.aplicar_estado", "Operações", "Aplicar estado", "Aplica um estado definido no universo (queimando, congelado, lento…).",
 		{"alvos": "conjunto", "duracao": "numero", "intensidade": "numero"}, {"aplicados": "numero"},
 		{"estado": {"tipo": "texto", "padrao": ""}, "pilhas": {"tipo": "numero", "padrao": 1.0}}, true, 2.0)

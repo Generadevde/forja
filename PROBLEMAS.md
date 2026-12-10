@@ -13,7 +13,6 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-001 | baixa | bug | câmera / cenário | Câmera entra na copa das árvores | Laboratório, encostar numa árvore e girar a câmera | Colisor simples na copa só para a mola da câmera |
 | P-002 | baixa | bug | arena_builder / colisores | Lintel do arco não bloqueia projéteis (só os pilares) | Atirar por cima do arco | Caixa extra no colisor do arco |
 | P-003 | baixa | bug | sim_world (projéteis) | Caixas giradas usam AABB conservadora: projétil bate "antes" da parede | Atirar rente a um bloco girado | Teste contra caixa orientada (OBB) |
-| P-004 | média | limite | combate | Projétil × projétil não colidem (só com muralhas e explosões) | Dois disparos de frente se atravessam | Varredura entre massas em voo com regra de choque por dados |
 | P-005 | média | limite | IA | IA não usa portais de propósito (abre pares perto do alvo, só) | Limiar × qualquer um, assistir | Avaliar "tiro pelo portal" e "atalho" como opções de utilidade |
 | P-007 | baixa | ux | world_effects_view | Anéis de estado empilham em altura sem limite; com muitos estados poluem | Alvo com 4+ estados | Um anel por cor no chão + ícones na barra de vida |
 | P-008 | média | risco | event_presenter (clima) | Clima dos eventos usa ajustes do ambiente; no renderizador de compatibilidade quase não aparece. **Não verificado no Mobile** | Capturas daqui: céu continua claro | Conferir no Mobile; se fraco, tingir céu/neblina/sol diretamente |
@@ -136,6 +135,7 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 
 | # | Data | Problema | Como foi resolvido |
 |---|---|---|---|
+| P-004 | 09/12/2026 | Projétil × projétil não colidiam (dois disparos de frente se atravessavam) | `SimWorld._mass_clashes` varre o movimento relativo das massas em voo (não atravessam nem a 800 m/s relativos) e `PowerInteraction` resolve o choque por regra explícita, reação do universo ou pressão, com motivo registrado (test_poderes_interacao) |
 | P-006 | 07/12/2026 | Dano de estados e regeneração enchiam o registro (1.200+ linhas de "recuperou 1,6" numa luta) e números flutuantes de 0,5 | `CombatResolver._log_amount`: ticks pequenos viram uma linha a cada 2 s por alvo/causa; números só ≥ 5 |
 | P-018 | 07/12/2026 | Em acontecimentos, Vilg surgia sem a armadura (acompanhante) e o retorno dele nunca acontecia | `EventDirector._spawn_role` traz os acompanhantes da definição |
 | P-020 | 07/12/2026 | Resumo da luta contava dano pelo registro limitado a 400 linhas: lutas longas subcontavam | `EncounterRunner` soma pelo sinal `damaged` |

@@ -245,6 +245,51 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			var d := _vec(_a(ins, "para", ctx)) - _vec(_a(ins, "de", ctx))
 			_out(ins, "saida", ctx, d.normalized() if d.length_squared() > 1e-8 else me.aim_dir)
 		"mat.distancia": _out(ins, "saida", ctx, _vec(_a(ins, "a", ctx)).distance_to(_vec(_a(ins, "b", ctx))))
+		"mat.potencia":
+			var r := pow(_num(_a(ins, "a", ctx)), _num(_a(ins, "b", ctx), 1.0))
+			_out(ins, "saida", ctx, r if not (is_nan(r) or is_inf(r)) else 0.0)
+		"mat.minimo": _out(ins, "saida", ctx, minf(_num(_a(ins, "a", ctx)), _num(_a(ins, "b", ctx))))
+		"mat.maximo": _out(ins, "saida", ctx, maxf(_num(_a(ins, "a", ctx)), _num(_a(ins, "b", ctx))))
+		"mat.absoluto": _out(ins, "saida", ctx, absf(_num(_a(ins, "a", ctx))))
+		"mat.interpolar": _out(ins, "saida", ctx, lerpf(_num(_a(ins, "a", ctx)), _num(_a(ins, "b", ctx)), _num(_a(ins, "t", ctx))))
+		"mat.aleatorio":
+			var lo := _num(_a(ins, "min", ctx))
+			var hi := _num(_a(ins, "max", ctx), 1.0)
+			_out(ins, "saida", ctx, w.rng.randf_range(minf(lo, hi), maxf(lo, hi)))
+		"consulta.reserva":
+			var rp := ctx.power.reserve_props(me)
+			var rk := ctx.power.reserve_key()
+			_out(ins, "saida", ctx, rp.num(rk) if rp.has(rk) else 0.0)
+			_out(ins, "maximo", ctx, rp.max_value(rk) if rp.has(rk) else 0.0)
+		"consulta.regra":
+			_out(ins, "saida", ctx, _num(w.rules.get(str(_p(ins, "chave", ctx)), null), _num(_p(ins, "padrao", ctx))))
+		"selecao.filtrar":
+			var key := str(_p(ins, "chave", ctx))
+			var tag := str(_p(ins, "etiqueta", ctx))
+			var lim := _num(_a(ins, "valor", ctx))
+			var frac := _truthy(_p(ins, "fracao", ctx))
+			var op := str(_p(ins, "op", ctx))
+			var kept: Array[EntityState] = []
+			for t in _entities(_a(ins, "conjunto", ctx)):
+				if not tag.is_empty() and not tag in t.tags:
+					continue
+				if not key.is_empty():
+					if not t.props.has(key):
+						continue
+					var v := t.props.num(key)
+					if frac:
+						v /= maxf(0.0001, t.props.max_value(key))
+					var ok := false
+					match op:
+						">": ok = v > lim
+						"<": ok = v < lim
+						">=": ok = v >= lim
+						"<=": ok = v <= lim
+					if not ok:
+						continue
+				kept.append(t)
+			_out(ins, "saida", ctx, kept)
+			_tr(ctx, ins, {"mantidos": kept.size()}, null)
 		# --- seleção
 		"selecao.esfera":
 			var sel := w.select_sphere(_vec(_a(ins, "centro", ctx), me.center()), _num(_a(ins, "raio", ctx), 1.0), str(_p(ins, "filtro", ctx)), me)
@@ -259,6 +304,33 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			_out(ins, "saida", ctx, _closest(_entities(_a(ins, "conjunto", ctx)), _vec(_a(ins, "ponto", ctx), me.center())))
 		# --- operações
 		"op.criar_massa": _op_criar_massa(ins, ctx)
+		"op.defesa":
+			var dom := str(_p(ins, "dominio", ctx))
+			var val := str(_p(ins, "valor", ctx))
+			var d := {
+				"dominio": {"todos": true} if dom == "todos" else {dom: val},
+				"efeito": str(_p(ins, "efeito", ctx)), "fator": _num(_a(ins, "fator", ctx), 0.5),
+				"recurso": str(_p(ins, "recurso", ctx)), "absoluto": _truthy(_p(ins, "absoluto", ctx)),
+				"restante": _num(_a(ins, "duracao", ctx), 5.0),
+				"fonte": "%s/%s" % [ctx.power.def.get("id", "?"), str(ins.get("no", "?"))],
+				"nome": str(_p(ins, "nome", ctx)) if not str(_p(ins, "nome", ctx)).is_empty() else str(ctx.power.def.get("nome", "defesa")),
+			}
+			var to := str(_p(ins, "para", ctx))
+			if not to.is_empty():
+				d["para"] = to
+			var n := 0
+			for t in _entities(_a(ins, "alvos", ctx)):
+				# Mesma fonte não empilha: renova.
+				var arr: Array = t.memory.get("defesas_temp", [])
+				var keep: Array = []
+				for x in arr:
+					if str(x.get("fonte", "")) != d.fonte:
+						keep.append(x)
+				keep.append(d.duplicate(true))
+				t.memory["defesas_temp"] = keep
+				n += 1
+			_out(ins, "aplicados", ctx, float(n))
+			_tr(ctx, ins, {"defesa": "%s %s:%s" % [d.efeito, dom, val], "aplicados": n}, null if n > 0 else "nenhum alvo")
 		"op.aplicar_estado":
 			var st := str(_p(ins, "estado", ctx))
 			var n := 0
@@ -431,7 +503,7 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			var total := 0.0
 			var q := _num(_a(ins, "quantidade", ctx))
 			for t in _entities(_a(ins, "alvos", ctx)):
-				total += w.combat.damage(t, q, me, str(_p(ins, "tipo_dano", ctx)), "poder:%s/%s" % [ctx.power.def.get("nome", "?"), ctx.verb_id])
+				total += w.combat.damage_from_power(t, q, me, ctx.power.def, str(_p(ins, "tipo_dano", ctx)), "poder:%s/%s" % [ctx.power.def.get("nome", "?"), ctx.verb_id])
 			_out(ins, "total", ctx, total)
 			_tr(ctx, ins, {"pedido": q, "causado": total}, null)
 		"op.empurrar":

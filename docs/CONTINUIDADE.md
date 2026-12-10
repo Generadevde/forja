@@ -20,6 +20,19 @@ por dependência está em `docs/ROADMAP_CONSOLIDADO.md`.
   Cada versão vai para `main` (o ⟳ do jogo baixa dali).
 
 ## Etapa atual
+**Forja de Poderes (Anexo VII, §217–231)** — "integração dos personagens e poderes" da ordem
+mestre. Parte 1 feita na 0.6.0: auditoria (`docs/RASTREABILIDADE_PODERES.md`), `PowerInteraction`
+(choque projétil × projétil/muralha por regra explícita → reação do universo → pressão, com
+motivo), `DefenseRules` (defesas por domínio, dano composto, absolutos), reservas compartilhadas,
+10 nós novos (89 tipos) e `op.defesa`. Próximo, nesta ordem:
+- 0.6.1: confronto de feixes prolongado (§230: `op.feixe`, empurra-empurra pela pressão no ponto
+  de encontro, visual no `WorldEffectsView`) e comportamentos de projétil (§227–228: ricochete,
+  `op.dividir`, retorno ao dono, balística com gravidade, `op.orbitar`).
+- 0.6.2: conjunto de validação de poderes incomuns com nomes genéricos (intangibilidade, mudar
+  de tamanho, absorver poderes, duplicação, controle mental, probabilidade, reflexão, anulação),
+  cada um só em dados ou com a lacuna registrada.
+- Depois volta ao Projeto Júpiter etapa 4 (abaixo).
+
 **Projeto Júpiter, etapa 4 — viagens em escala planetária** (Anexo VI §203–205, §207, §213 itens
 11, 14–15, 19). Feitas: UV 1–2, EG 1, Cinema 0–1 (0.5.0), Júpiter 1 (0.5.1), 2 (0.5.2) e 3
 (0.5.3).

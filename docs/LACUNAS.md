@@ -15,4 +15,4 @@ Cada arquétipo é **só dados**: uma entidade em `content/base/entidades/` e um
 | Regenerador (Raiz Viva) | Cura rápida, Regenerar, Drenar (+ fator de cura passivo e último recurso) | passivo por intervalo após segundos sem dano, reação no instante da derrota (uma vez por luta), dreno | regenerar membros (o corpo ainda não tem partes destrutíveis — Fase 3/4) |
 | Temporal (Ampulheta) | Pulso cronal, Bolha lenta, Acelerar, Instante parado, Retorno | escala de tempo local num único relógio (entidades e massas), retorno de 3 s com escopo restrito ao próprio corpo | voltar o tempo do mundo inteiro; pausa total de outra entidade sem efeito colateral; replay |
 
-Lacunas transversais: choque projétil×projétil; editor de grafo avançado (GraphEdit) ainda não entregue; remapeamento de teclas pela interface; áudio.
+Lacunas transversais: ~~choque projétil×projétil~~ (feito na 0.6.0, `PowerInteraction`); editor de grafo avançado (GraphEdit) ainda não entregue; remapeamento de teclas pela interface; áudio.

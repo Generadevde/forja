@@ -36,6 +36,7 @@ var ground_y := 0.0
 ## Mundo Principal: com terreno, o chão vem dele (em metros locais relativos a `origin`, a posição
 ## global do zero local). Sem terreno (arenas, testes), o chão é plano em ground_y.
 var terrain: GroundSource = null
+var interactions: PowerInteraction          # choque entre poderes e defesas contra manifestações
 var origin := Vector2.ZERO
 var max_active_masses := 120
 var trace_powers := false
@@ -48,6 +49,7 @@ func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exe
 	registry = p_registry
 	bus = EventBus.new(clock)
 	combat = CombatResolver.new(self)
+	interactions = PowerInteraction.new(self)
 	effects = WorldEffects.new(self)
 	status = StatusSystem.new(self)
 	universe = registry.get_def(universe_id) if registry != null else {}
@@ -469,15 +471,63 @@ func step(dt: float) -> void:
 			continue
 		status.tick(e, ldt)
 		e.props.tick(ldt)
+		_tick_temp_defenses(e, ldt)
 		combat.tick_entity(e, ldt)
 		_tick_powers_and_form(e, ldt)
 	effects.tick_after_motion(dt)
 	_tick_masses(dt)
+	for k in shared_pools:
+		(shared_pools[k] as PropertySet).tick(dt)
 	items.tick(dt)
 	evolution.tick(dt)
 	events.tick(dt)
 	for e in entities:
 		e.intent.clear_edges()
+
+
+## Reservas compartilhadas (§223): um PropertySet por chave (escopo + grupo + recurso).
+var shared_pools: Dictionary = {}
+
+
+static func pool_key(cfg: Dictionary, resource: String, caster: EntityState) -> String:
+	var esc := str(cfg.get("escopo", "grupo"))
+	match esc:
+		"equipe": return "equipe:%d:%s" % [caster.team if caster != null else 0, resource]
+		"mundo": return "mundo:%s" % resource
+	return "grupo:%s:%s" % [str(cfg.get("grupo", "comum")), resource]
+
+
+func shared_pool(cfg: Variant, resource: String, caster: EntityState) -> PropertySet:
+	var c: Dictionary = cfg if cfg is Dictionary else {"escopo": "grupo", "grupo": str(cfg)}
+	var key := pool_key(c, resource, caster)
+	if not shared_pools.has(key):
+		var ps := PropertySet.new()
+		var d := {"tipo": "float", "base": float(c.get("inicial", c.get("max", 100.0))), "min": 0.0}
+		if str(c.get("max", "")) == "sem_teto":
+			d["teto"] = "sem_teto"
+		else:
+			d["max"] = float(c.get("max", 100.0))
+		if c.has("regen"):
+			d["regen"] = float(c.regen)
+		ps.define(resource, d)
+		shared_pools[key] = ps
+	return shared_pools[key]
+
+
+## Defesas temporárias (op.defesa): perdem tempo com o relógio da entidade.
+func _tick_temp_defenses(e: EntityState, dt: float) -> void:
+	var arr: Array = e.memory.get("defesas_temp", [])
+	if arr.is_empty():
+		return
+	var keep: Array = []
+	for d in arr:
+		d["restante"] = float(d.get("restante", 0.0)) - dt
+		if float(d.restante) > 0.0:
+			keep.append(d)
+	if keep.is_empty():
+		e.memory.erase("defesas_temp")
+	else:
+		e.memory["defesas_temp"] = keep
 
 
 ## Em repouso: objeto sem controle, no chão, parado, sem estar preso, arremessado ou segurado.
@@ -689,7 +739,7 @@ func detonate_mass(m: EnergyMass, potencia: float, empurrao: float, raio_base: f
 			continue
 		var d: float = t.center().distance_to(pos)
 		var fall := clampf(1.0 - d / R * 0.6, 0.35, 1.0)
-		combat.damage(t, m.amount * potencia * fall, m.owner, "explosao", "poder:%s/detonar" % m.power.def.get("nome", "?"))
+		combat.damage_from_power(t, m.amount * potencia * fall, m.owner, m.power.def, "explosao" if not (m.power.def.get("componentes_dano", {}) as Dictionary).size() else "", "poder:%s/detonar" % m.power.def.get("nome", "?"))
 		var dir: Vector3 = t.center() - pos
 		dir.y = absf(dir.y) + dir.length() * 0.45 + 0.4
 		combat.push(t, dir.normalized() * m.amount * empurrao * fall)
@@ -722,6 +772,7 @@ func _has_entry(p: PowerInstance, verb: String, entry: String) -> bool:
 
 
 func _tick_masses(dt: float) -> void:
+	_mass_clashes(dt)
 	var list := masses.duplicate()
 	for m in list:
 		if m.removed:
@@ -748,6 +799,39 @@ func _tick_masses(dt: float) -> void:
 		if not m.removed:
 			kept.append(m)
 	masses = kept
+
+
+## Projétil contra projétil (e contra manifestação ancorada que não é muralha): varredura do
+## movimento RELATIVO no passo, para não atravessar em velocidades altas (Anexo VII, §229).
+func _mass_clashes(dt: float) -> void:
+	var active: Array[EnergyMass] = []
+	for m in masses:
+		if not m.removed and (m.state == "projetil" or (m.state == "ancorada" and not m.blocks())):
+			active.append(m)
+	if active.size() < 2:
+		return
+	for i in active.size():
+		var a := active[i]
+		if a.removed:
+			continue
+		for j in range(i + 1, active.size()):
+			var b := active[j]
+			if b.removed or a.removed or a.owner == b.owner:
+				continue
+			if a.state != "projetil" and b.state != "projetil":
+				continue
+			var ra := a.radius() + b.radius()
+			var rel := (a.velocity - b.velocity) * dt * effects.mass_time_scale(a)
+			var gap := a.position.distance_to(b.position)
+			if gap > rel.length() + ra + 0.05:
+				continue
+			var t := Sweep.vs_capsule(a.position, a.position + rel, 0.0, b.position, b.position, ra)
+			if t < 0.0 and gap > ra:
+				continue
+			var hit := a.position.lerp(a.position + a.velocity * dt, maxf(t, 0.0))
+			var res := interactions.resolve(a, b, hit)
+			if bool(res.get("ignorar", false)):
+				continue
 
 
 func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
@@ -817,6 +901,11 @@ func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
 	match best.tipo:
 		"entidade":
 			var t: EntityState = best.alvo
+			# Defesa por domínio contra a manifestação (imune, absorver, refletir, desviar).
+			if not DefenseRules.of(t).is_empty():
+				var dres := interactions.on_entity_hit(t, m, hit_pos)
+				if not dres.is_empty():
+					return
 			m.hit_set[t.uid] = true
 			bus.mass_hit.emit(m, t, hit_pos)
 			var handler := m.handler_verb if _has_entry(m.power, m.handler_verb, "acertar") else str(m.power.def.get("verbo_impacto", ""))
@@ -829,6 +918,12 @@ func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
 				remove_mass(m, "impacto")
 		"muralha":
 			var w: EnergyMass = best.massa
+			# Regra explícita (do poder ou do universo) decide antes do desgaste genérico.
+			if not interactions._rule(m, PowerInteraction.traits(m), w, PowerInteraction.traits(w)).is_empty():
+				var rr := interactions.resolve(m, w, hit_pos)
+				if bool(rr.get("ignorar", false)) and not m.removed:
+					m.position = p1
+				return
 			var clash := minf(m.amount, w.amount)
 			m.amount -= clash
 			w.amount -= clash * float(w.shape_attr("absorcao", 0.6))
@@ -1015,7 +1110,16 @@ func to_snapshot() -> Dictionary:
 	return {
 		"tipo_snapshot": "arena", "schema_version": DefTypes.SCHEMA_VERSION, "universo": universe.get("id", ""),
 		"relogio": clock.to_dict(), "entidades": ents, "massas": ms, "itens": items.to_dict(),
+		"reservas_compartilhadas": _pools_to_dict(),
 	}
+
+
+func _pools_to_dict() -> Dictionary:
+	var out := {}
+	for k in shared_pools:
+		var ps: PropertySet = shared_pools[k]
+		out[k] = ps.to_dict()
+	return out
 
 
 func from_snapshot(s: Dictionary) -> PackedStringArray:
@@ -1026,6 +1130,12 @@ func from_snapshot(s: Dictionary) -> PackedStringArray:
 		remove_entity(e)
 	masses.clear()
 	clock.from_dict(s.get("relogio", {}))
+	shared_pools.clear()
+	var pools: Dictionary = s.get("reservas_compartilhadas", {})
+	for k in pools:
+		var ps := PropertySet.new()
+		ps.from_dict(pools[k])
+		shared_pools[str(k)] = ps
 	var by_uid := {}
 	for ed in s.get("entidades", []):
 		var e := restore_entity(ed)

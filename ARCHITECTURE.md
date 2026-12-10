@@ -64,6 +64,11 @@ Pipeline: base → `somar` → `multiplicar` → `sobrescrever` (maior prioridad
 ### Como acrescentar um verbo novo (sem código)
 Crie um JSON `tipo: "grafo"` com nós do catálogo e referencie no poder (`verbos: [{id, nome, grafo}]`). Se faltar uma **operação**, isso é extensão do motor: implemente o nó em `power_vm.gd`, registre em `node_catalog.gd` e o teste `test_catalog_every_node_has_real_implementation` cobra a implementação.
 
+### Confronto e defesas (Anexo VII, 0.6.0)
+- `PowerInteraction` (em `SimWorld.interactions`): traços de uma massa (energia, densidade, estabilidade, natureza, elemento, etiquetas, forma, absoluto) vêm do poder. `_mass_clashes` varre o movimento relativo das massas em voo; o choque segue regra explícita (`interacoes` do poder, por prioridade) → reação do universo (`regras.reacoes`) → pressão. Resultado e motivo em `interactions.log` e na crônica.
+- `DefenseRules`: `defesas` da ficha + `memory.defesas_temp` (op.defesa). `CombatResolver.damage(…, flags)` aplica na ordem converter → imune → inverter → absorver → refletir → resistir/vulnerável e guarda `last_defense` (motivos, indeterminado). `damage_from_power` divide o dano pelos `componentes_dano` do poder.
+- Reserva compartilhada: `PowerInstance.reserve_props` devolve o poço do mundo (`SimWorld.shared_pool`) quando o poder tem `reserva_compartilhada`; os poços regeneram no passo e vão no snapshot.
+
 ## Combate
 
 `CombatResolver` lê as chaves do RuleSet (`propriedade_integridade`, `propriedade_resistencia`, `dano.k_resistencia`, `derrota.limite`, `impulso_max`, `hitstop_mult`, `gravidade`). Derrota por entidade: `morrer`, `incapacitar` (imortal volta), `retorno` com condição genérica (`proximidade_tag`, `propriedade`). Projéteis: varredura segmento×cápsula/caixa/cilindro/chão por tick (sem atravessar a 800 m/s). Choque com muralhas e com explosões.

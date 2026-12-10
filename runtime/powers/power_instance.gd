@@ -100,9 +100,16 @@ func reserve_key() -> String:
 	return str(def.get("reserva", "energia"))
 
 
-## Onde fica a reserva deste poder: no portador (padrão) ou no item que concede o poder.
+## Onde fica a reserva deste poder: no portador (padrão), no item que concede o poder ou numa
+## reserva COMPARTILHADA (§223): `reserva_compartilhada` = {"escopo": "equipe"|"grupo"|"mundo",
+## "grupo": "…", "max": 300, "inicial": 300, "regen": 5} — todos que usam a mesma chave gastam do
+## mesmo poço (um culto que alimenta o mesmo ritual, uma equipe que divide a bateria).
 func reserve_props(caster: EntityState) -> PropertySet:
-	return reserve_owner if reserve_owner != null else caster.props
+	if reserve_owner != null:
+		return reserve_owner
+	if def.has("reserva_compartilhada") and caster != null and world != null:
+		return world.shared_pool(def.reserva_compartilhada, reserve_key(), caster)
+	return caster.props
 
 
 func has_verb(id: String) -> bool:

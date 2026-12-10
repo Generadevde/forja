@@ -29,17 +29,57 @@ func integrity_key() -> String:
 	return str(rule("propriedade_integridade", "integridade"))
 
 
+var last_defense: Dictionary = {}       # último diagnóstico de defesa (para o criador e os testes)
+
+
+## Dano de um poder: as informações do poder (natureza, elemento, etiquetas, absoluto) viajam com
+## o dano, e `componentes_dano` ({"fogo": 0.6, "impacto": 0.4}) divide o golpe por domínio.
+func damage_from_power(t: EntityState, amount: float, src: EntityState, pdef: Dictionary, tipo: String, cause: String) -> float:
+	var flags := {"natureza": str(pdef.get("natureza", "")), "elemento": str(pdef.get("elemento", "")), "etiquetas": pdef.get("tags", []),
+		"poder": str(pdef.get("id", "")), "absoluto": bool(pdef.get("absoluto", false))}
+	var parts: Dictionary = pdef.get("componentes_dano", {})
+	if parts.is_empty() or not tipo.is_empty() and tipo != str(pdef.get("tipo_dano", tipo)):
+		return damage(t, amount, src, tipo if not tipo.is_empty() else str(pdef.get("tipo_dano", "energia")), cause, 0.0, flags)
+	var total_w := 0.0
+	for k in parts:
+		total_w += maxf(float(parts[k]), 0.0)
+	var dealt := 0.0
+	for k in parts:
+		var share := maxf(float(parts[k]), 0.0) / maxf(total_w, 0.0001)
+		dealt += damage(t, amount * share, src, str(k), cause, 0.0, flags)
+	return dealt
+
+
 func resist_key() -> String:
 	return str(rule("propriedade_resistencia", "resistencia"))
 
 
 ## penetration (0–1): fração da resistência ignorada (ex.: estados como queimando).
-func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause: String, penetration: float = 0.0) -> float:
+func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause: String, penetration: float = 0.0, flags: Dictionary = {}) -> float:
 	if t == null or amount <= 0.0 or t.state == "morto":
 		return 0.0
 	var ik := integrity_key()
 	if not t.props.has(ik):
 		return 0.0
+	# Defesas por domínio (Anexo VII, §231): imune, resistir, vulnerável, absorver, converter,
+	# inverter, refletir — só as do domínio deste dano; absolutos pela regra do universo.
+	if not DefenseRules.of(t).is_empty():
+		var info := {"tipo_dano": tipo, "natureza": str(flags.get("natureza", "")), "elemento": str(flags.get("elemento", "")),
+			"etiquetas": flags.get("etiquetas", []), "poder": str(flags.get("poder", "")), "absoluto": bool(flags.get("absoluto", false))}
+		var dr := DefenseRules.apply_to_damage(t, amount, info, src, world.rules)
+		if not (dr.motivos as Array).is_empty():
+			last_defense = {"alvo": t.nome, "tipo": tipo, "motivos": dr.motivos, "indeterminado": dr.indeterminado, "t": world.clock.time}
+			world.bus.record("defesa", t.nome, "%s: %s" % [t.nome, "; ".join(PackedStringArray(dr.motivos))], {"indeterminado": dr.indeterminado})
+		if float(dr.cura) > 0.0:
+			heal(t, float(dr.cura), src, "defesa:inverter")
+		if float(dr.absorvido) > 0.0 and t.props.has(str(dr.get("recurso", "energia"))):
+			t.props.add_base(str(dr.recurso), float(dr.absorvido))
+		if float(dr.refletido) > 0.0 and src != null and src != t and not bool(flags.get("reflexo", false)):
+			damage(src, float(dr.refletido), t, str(dr.tipo), "reflexo:" + cause, 0.0, {"reflexo": true})
+		amount = float(dr.quantidade)
+		tipo = str(dr.tipo)
+		if amount <= 0.0:
+			return 0.0
 	var body_item: ItemInstance = world.items.of_entity(t) if world.items != null and t.memory.has("item_uid") else null
 	if body_item != null:
 		world.items.fire(body_item, "ao_receber_impacto", {"alvo": src, "quantidade": amount})

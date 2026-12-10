@@ -1,10 +1,10 @@
 {
-	"versao": "0.5.3",
+	"versao": "0.6.0",
 	"data": "2026-12-09",
 	"notas": [
-		"Projeto Júpiter, etapa 3: dá para ANDAR no planeta do tamanho de Júpiter. Ao criar o Mundo Principal, escolha \"Planeta\" (agora é o padrão; mundos planos que você já tem continuam iguais e o formato plano segue disponível).",
-		"O chão tem o relevo do planeta (geografia de continentes, colinas, montanhas) com detalhe fino em qualquer lugar, colisão de verdade e árvores; a superfície é montada em segundo plano, em anéis em volta de você.",
-		"Você pode ir tão longe quanto quiser: a cada ~1,5 km a origem da física é trocada sem você perceber, mantendo tudo no lugar (personagens, poderes, campos, câmera). A posição fica salva com precisão de milímetros e você volta exatamente onde parou.",
-		"No planeta: M mostra o globo com a sua posição; F4 abre o painel planetário (coordenadas, face, chunk, altitude, chunks carregados, custo de geração, memória). Ainda faltam lá as cidades, as regiões do universo e os viajantes — continuam no mundo plano por enquanto."
+		"Forja de Poderes (parte 1): poderes agora se enfrentam de verdade. Dois disparos de frente se chocam (mesmo muito rápidos) e o resultado depende da energia, da densidade e da estabilidade de cada um — uma técnica pequena e bem feita pode vencer uma bola grande e instável.",
+		"Cada poder pode ter regras próprias de encontro (absorver energia mas deixar o ataque físico passar, refletir, anular, desviar, fundir, amplificar…) e cada universo pode ter reações (ex.: água apaga fogo). O motivo de cada resultado fica registrado.",
+		"Defesas por domínio na ficha do personagem: imune, resiste, vulnerável, absorve, converte, inverte ou reflete um tipo de dano, natureza, elemento ou etiqueta, com condição opcional. Imune a fogo não é imune ao impacto de uma explosão de fogo. Poderes absolutos contra absolutos seguem a regra do universo (ou dão resultado indeterminado, avisando o criador).",
+		"Reservas compartilhadas (um poço de energia para um grupo, uma equipe ou o mundo inteiro) e 10 nós novos no editor de poderes, entre eles a Defesa temporária."
 	]
 }
