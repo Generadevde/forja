@@ -1,11 +1,9 @@
 {
-	"versao": "0.8.1",
+	"versao": "0.8.2",
 	"data": "2026-12-10",
 	"notas": [
-		"Cidades de verdade no planeta: aldeias, vilas, cidades e METRÓPOLES de milhões de habitantes, com arranha-céus no centro, centro histórico, bairros nobres e periferias, zona industrial, porto quando há água, praças e parques.",
-		"Cada cidade é gerada em camadas (território, distritos, ruas e avenidas, quadras, lotes, prédios e andares) e só a parte perto de você é montada prédio por prédio; de longe aparece a silhueta.",
-		"Prédios com janelas em cada andar (que acendem à noite), lojas com marquise no térreo, telhados de duas águas, cúpulas, arcos; hospitais, escolas, delegacias, estações, universidade, estádio e sede do governo conforme o tamanho da cidade.",
-		"Dá para andar pelas ruas e calçadas e voar entre os prédios — eles têm colisão. O mato do terreno não nasce mais dentro das cidades.",
-		"Ainda não: entrar nos prédios, gente e trânsito nas ruas, destruição e crescimento das cidades (próximas etapas)."
+		"Cidades vivas: agora tem gente andando nas calçadas da cidade em que você está — mais de dia, menos de madrugada, mais no centro que no parque. Com perigo por perto (alguém hostil, uma explosão forte), elas fogem, se abrigam ou pedem ajuda.",
+		"Prédios levam dano de verdade: uma explosão derruba uma casa e mal arranha uma torre; danificado perde os andares de cima, destruído vira entulho. Fica assim — ao voltar à cidade, o que caiu continua caído.",
+		"Calçadas: os prédios agora recuam da rua, deixando a faixa por onde as pessoas andam."
 	]
 }

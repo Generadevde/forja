@@ -66,6 +66,7 @@ var plan: CityPlan
 var detail_m := 700.0               # ladrilhos com prédio por prédio
 var collide_m := 360.0              # ladrilhos com colisão
 var world: SimWorld                 # opcional: caixas para projéteis e mira
+var state: CityState = null         # prédios danificados/destruídos (persistentes)
 var _mat: ShaderMaterial
 var _tiles := {}                    # Vector2i -> {node, body?}
 var _sky := {}                      # supertile (4×4 ladrilhos) -> MeshInstance3D
@@ -243,7 +244,7 @@ func _make_body(t: Vector2i) -> StaticBody3D:
 	body.name = "Colisao_%d_%d" % [t.x, t.y]
 	var key := "cidade:%s:%d:%d" % [plan.id, t.x, t.y]
 	for b in plan.tile(t).edificios:
-		var size := Vector3(float(b.tam[0]), float(b.tam[1]) + float(b.chao_alto) - float(b.base), float(b.tam[2]))
+		var size := Vector3(float(b.tam[0]), _live_height(b) + float(b.chao_alto) - float(b.base), float(b.tam[2]))
 		var center := Vector3(float(b.x), float(b.base) + size.y * 0.5, float(b.z))
 		var cs := CollisionShape3D.new()
 		var box := BoxShape3D.new()
@@ -283,6 +284,23 @@ func set_frame_transform(t: Transform3D) -> void:
 	_focus_tile = Vector2i(999999, 999999)
 
 
+## Prédios mudaram (dano, destruição): redesenha e refaz a colisão dos ladrilhos deles.
+func refresh_buildings(ids: Array) -> void:
+	var tiles := {}
+	for bid in ids:
+		var bl := CityState.block_of(str(bid))
+		var c := plan.block_rect(bl.x, bl.y).get_center()
+		tiles[plan.tile_of(c.x, c.y)] = true
+	for t in tiles:
+		if not _tiles.has(t):
+			continue
+		var had_body: bool = _tiles[t].get("body") != null
+		_drop_tile(t)
+		_build_tile(t, Vector3.ZERO)
+		if had_body:
+			_tiles[t].body = _make_body(t)
+
+
 func clear_statics() -> void:
 	if world == null:
 		return
@@ -298,16 +316,42 @@ func _wall_color(matiz: float, riqueza: float, tower: bool) -> Color:
 	return c.darkened(0.25 * (1.0 - riqueza)).lerp(Color(0.6, 0.58, 0.55), 0.15 * (1.0 - riqueza))
 
 
+## Tamanho que vale agora (destruído = entulho baixo; danificado = andares de cima perdidos).
+func _live_height(b: Dictionary) -> float:
+	var h := float(b.tam[1])
+	if state == null:
+		return h
+	var s := state.state_of(str(b.id))
+	match str(s.get("estado", "")):
+		"destruido":
+			return minf(h, 2.0 + minf(float(b.tam[0]), float(b.tam[2])) * 0.12)
+		"danificado":
+			return maxf(h * (0.45 + 0.55 * float(s.get("integridade", 1.0))), 3.0)
+	return h
+
+
 func _building(st: SurfaceTool, b: Dictionary) -> void:
 	var w := float(b.tam[0])
-	var h := float(b.tam[1])
+	var h := _live_height(b)
 	var d := float(b.tam[2])
 	var base := Vector3(float(b.x), float(b.base), float(b.z))
+	var cond := str(state.state_of(str(b.id)).get("estado", "")) if state != null else ""
+	if cond == "destruido":
+		var rub := Color("#6e6a64")
+		var rng := ProcRng.new(plan.seed_value).sub("entulho:" + str(b.id))
+		for k in 5:
+			var ox := rng.range_f(-w * 0.3, w * 0.3)
+			var oz := rng.range_f(-d * 0.3, d * 0.3)
+			_box(st, base + Vector3(ox, 0.0, oz), w * rng.range_f(0.3, 0.6), h * rng.range_f(0.4, 1.0) + float(b.chao_alto) - float(b.base), d * rng.range_f(0.3, 0.6), rub.darkened(rng.range_f(0.0, 0.3)), 0.0, 0.0)
+		return
 	var tower := str(b.tipo) in ["torre_escritorios", "residencial_alto"]
 	var col := _wall_color(float(b.matiz), float(b.riqueza), tower and str(b.tipo) == "torre_escritorios")
 	if bool(b.marco):
 		col = col.lerp(Color("#efe6d2"), 0.45)
 	var roof := str(b.telhado)
+	if cond == "danificado":
+		col = col.darkened(0.35)
+		roof = "plano"                      # o telhado foi junto com os andares de cima
 	var body_h := h - (1.2 if roof == "duas_aguas" else 0.4)
 	# Paredes começam no chão mais baixo (fundação) — o térreo conta a partir do chão mais alto.
 	var extra := float(b.chao_alto) - float(b.base)

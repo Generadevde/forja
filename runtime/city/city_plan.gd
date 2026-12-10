@@ -16,6 +16,7 @@ const TILE := 256.0
 const RUA := 10.0
 const AVENIDA := 24.0
 const VIA_EXPRESSA := 30.0
+const CALCADA_M := 2.0                 # faixa da calçada dentro da quadra
 
 ## Perfis por tipo de lugar: raio do território, número de distritos, quadra (passo da malha, m),
 ## andares máximos, avenidas radiais e anéis.
@@ -359,10 +360,12 @@ func _block(i: int, j: int, rc: Rect2, out: Dictionary) -> void:
 	out.quadras.append({"i": i, "j": j, "rect": [rc.position.x, rc.position.y, rc.size.x, rc.size.y], "distrito": str(dist.tipo)})
 	var cell := Vector2i(i, j)
 	if landmarks.has(cell):
-		var b := _building(str(landmarks[cell]), rc, dist, rng, "%s:%d:%d:0" % [id, i, j])
+		var b := _building(str(landmarks[cell]), rc.grow(-CALCADA_M), dist, rng, "%s:%d:%d:0" % [id, i, j])
 		if not b.is_empty():
 			out.edificios.append(b)
 		return
+	# Calçada: faixa livre na borda da quadra (gente anda nela; nenhum prédio encosta na rua).
+	rc = rc.grow(-CALCADA_M)
 	var lots: Array = dist.lotes
 	var n := rng.range_i(int(lots[0]), int(lots[1]))
 	var nx := n

@@ -171,3 +171,4 @@ Reações vêm da IA: `ai_state.comportamento` = civil | fugir | abrigar | pedir
 - `presentation/city/city_view.gd` — ladrilhos detalhados (um mesh por ladrilho, shader de fachada), silhueta por supertile refeita só em volta da área detalhada, colisão (StaticBody com caixas exatas + caixas da simulação), noite.
 - `PlanetMode._update_cities` — abre/fecha cidades perto (referencial tangente fixo por lugar), mato fora delas (`PlanetSurfaceView.set_tree_exclusions`); `PlanetPlaces` ganhou a metrópole.
 - `tools/cidade_amostra.gd` — imagens de uma cidade sem o planeta (aérea, do alto, rua; dia/noite).
+- `runtime/city/city_state.gd` (0.8.2) — dano e destruição de prédios por id, gravados por cidade; `runtime/city/city_crowd.gd` — moradores de corpo inteiro nas calçadas da cidade em que o jogador está (controle "cidade", IA civil com perigo). `PlanetMode._on_city_fx` aplica explosões às cidades abertas.

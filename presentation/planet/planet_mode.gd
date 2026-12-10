@@ -50,6 +50,8 @@ var _map_t := 99.0
 var _cities := {}
 var _city_t := 99.0
 var _known_zones := {}
+var _crowd: CityCrowd = null
+var _crowd_city := ""
 var _places: PlanetPlaces = null
 const CIDADE_VER_M := 2500.0          # além do raio da cidade, a partir de onde ela aparece
 
@@ -94,6 +96,7 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	ground = PlanetGround.new(terrain, frame)
 	world.set_terrain(ground, Vector2.ZERO)
 	world.terrain_impact.connect(_on_terrain_impact)
+	world.bus.fx.connect(_on_city_fx)
 	view = PlanetSurfaceView.new()
 	view.name = "SuperficiePlaneta"
 	get_parent().add_child(view)
@@ -246,10 +249,25 @@ func _update_cities(e: EntityState, dt: float) -> void:
 	if not world.weather.is_empty():
 		var enu := WeatherSystem.sun_enu(float(world.weather.get("hora", 12.0)), float(world.weather.get("lat", 35.0)))
 		night = clampf((0.06 - enu.z) / 0.16, 0.0, 1.0)
+	var inside_city := ""
 	for pid in _cities:
 		var v: CityView = _cities[pid].view
-		v.update(v.transform.affine_inverse() * e.position)
+		var lp := v.transform.affine_inverse() * e.position
+		v.update(lp)
 		v.set_night(night)
+		if (_cities[pid].plano as CityPlan).inside(lp.x, lp.z):
+			inside_city = pid
+	# Gente na rua: só na cidade em que você está (anexo II §56).
+	if _crowd != null and _crowd_city != inside_city:
+		_crowd.clear()
+		_crowd = null
+	if _crowd == null and not inside_city.is_empty() and registry != null and registry.has("base:entidade.habitante"):
+		_crowd = CityCrowd.new(world, _cities[inside_city].plano, registry.get_def("base:entidade.habitante"))
+		_crowd_city = inside_city
+	if _crowd != null:
+		var cv: CityView = _cities[_crowd_city].view
+		_crowd.xf = cv.transform
+		_crowd.tick(dt, cv.transform.affine_inverse() * e.position, float(world.weather.get("hora", 12.0)))
 
 
 func _open_city(pl: Dictionary) -> void:
@@ -260,10 +278,31 @@ func _open_city(pl: Dictionary) -> void:
 	var water := func(x: float, z: float) -> bool: return tr.height_dir(PlanetMath.normalized(cf.to_global(Vector3(x, 0.0, z)))) < 1.0
 	var plan := CityPlan.new(pl, ground, water)
 	var v := CityView.new()
+	v.state = CityState.open(store.dir, str(pl.id))
 	get_parent().add_child(v)
 	v.setup(plan, world)
 	v.set_frame_transform(cf.rebase_transform(frame))
 	_cities[str(pl.id)] = {"view": v, "frame": cf, "plano": plan, "dir": pl.dir}
+
+
+## Explosão perto de uma cidade: os prédios levam o dano (e o que caiu fica caído — gravado).
+func _on_city_fx(kind: String, pos: Vector3, scale: float, _color: Color, extra: Dictionary) -> void:
+	if kind != "explosao" or _cities.is_empty():
+		return
+	var energy := float(extra.get("energia", scale * 40.0))
+	for pid in _cities:
+		var cr: Dictionary = _cities[pid]
+		var v: CityView = cr.view
+		var local := v.transform.affine_inverse() * pos
+		if Vector2(local.x, local.z).length() > (cr.plano as CityPlan).raio + scale * 2.0:
+			continue
+		var changed := v.state.apply_blast(cr.plano, local, scale * 1.5, energy)
+		if not changed.is_empty():
+			v.state.save()
+			v.refresh_buildings(changed)
+			var fallen := changed.filter(func(bid: String) -> bool: return str(v.state.state_of(bid).get("estado", "")) == "destruido").size()
+			if fallen > 0:
+				world.bus.record("cidade", (cr.plano as CityPlan).nome, "%d prédio(s) desabaram em %s" % [fallen, (cr.plano as CityPlan).nome], {})
 
 
 func cities_debug() -> String:
