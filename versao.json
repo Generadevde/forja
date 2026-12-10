@@ -1,11 +1,11 @@
 {
-	"versao": "0.9.0",
+	"versao": "0.9.1",
 	"data": "2026-12-10",
 	"notas": [
-		"Vida social e drama (Parte 3, primeira fatia): as pessoas do universo agora sentem umas pelas outras — afeto, atração, confiança, ressentimento e admiração — e isso muda pelo que acontece (salvar, trair, matar um parente, treinar junto, perder um duelo, conviver na mesma cidade).",
-		"Cada um lembra quem fez o quê a quem; rumores andam de pessoa em pessoa e de região em região, e mudam o que quem ouve pensa.",
-		"Desejos sociais nascem disso: cortejar, casar, terminar, proteger quem ama, jurar e cumprir vingança, conspirar, trair por ambição, fazer as pazes. Romance só entre adultos e nunca entre parentes.",
-		"Um narrador procura situações com potencial (rivais na mesma cidade, triângulo amoroso, aprendiz que descobre o segredo do mestre) no ritmo que você escolher: calmo, normal ou novela (painel J, aba Drama). Vinganças podem matar, se você deixar; o herdeiro fica com o que o morto carregava.",
-		"A crônica conta tudo sozinha, com frases-modelo fixadas pela semente do universo, e a biografia de cada um (feitos) se preenche sozinha. Na aba Regiões, 'Povoar com gente comum' traz famílias e vizinhos gerados para a cidade."
+		"Heróis e vilões que surgem da gente comum: acidente, artefato carregado por semanas, dom que acorda no ódio ou no luto, treino extremo, dom herdado dos pais. Herói ou vilão sai da história da pessoa, e a crônica explica como ganhou o poder. Nascem GERADOS (fora do seu cânone): na aba Drama você promove a autoral, apaga ou proíbe.",
+		"Família: casais têm filhos (ou adotam), que crescem ano a ano, herdam o jeito, às vezes o dom e os rancores dos pais. Quem morre deixa o que carregava para o herdeiro. Crianças nunca lutam nem são alvo.",
+		"Artefatos vivem na história: quem achou, quem disputou, como o portador mudou (ambição, orgulho, medo, senso de dever — o amaldiçoado puxa para o lado sombrio) e quem veio de longe atrás dele pelo rumor.",
+		"Mão invisível (painel J): deixe um artefato num lugar, espalhe um rumor, revele um segredo a alguém, provoque um encontro, desperte o dom de alguém. A crônica conta as consequências sem mostrar a sua mão; só você vê, em Crônica → Minhas intervenções.",
+		"O pedido de direção v1 virou a especificação do projeto (docs/PEDIDO_DIRECAO_v1.md), com a rastreabilidade de cada código em docs/RASTREABILIDADE_DIRECAO.md."
 	]
 }

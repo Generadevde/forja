@@ -1,5 +1,7 @@
 # Rastreabilidade — Parte 3: vida social, drama e surgimento de heróis e vilões
 
+> **Substituído** pelo pedido de direção v1: veja `docs/RASTREABILIDADE_DIRECAO.md` (códigos VS, NR, SH, MI, FG, BV). Este arquivo fica como histórico.
+
 Pedido do criador em 10/12/2026 (itens A–J e dois critérios de aceite). Estado de cada item.
 
 | Item | Pedido | Onde | Estado | Teste |

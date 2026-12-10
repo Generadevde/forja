@@ -90,7 +90,7 @@ func instance_of_def(def_id: String) -> String:
 # ------------------------------------------------------------------ criar
 
 ## Coloca um personagem no universo: a instância ganha a SUA cópia da definição.
-func add_instance(def_or_id: Variant, rid: String, pos: Vector3 = Vector3.ZERO, team: int = 0) -> String:
+func add_instance(def_or_id: Variant, rid: String, pos: Vector3 = Vector3.ZERO, team: int = 0, quiet: bool = false) -> String:
 	var d: Dictionary = registry.get_def(str(def_or_id)) if typeof(def_or_id) == TYPE_STRING else def_or_id
 	if d.is_empty() or region(rid).is_empty():
 		return ""
@@ -118,7 +118,8 @@ func add_instance(def_or_id: Variant, rid: String, pos: Vector3 = Vector3.ZERO, 
 	rec.importante = "heroi" in d.get("tags", []) or "vilao" in d.get("tags", []) or bool(d.get("importante", false))
 	rec.origem = registry.origem_de(str(d.get("id", ""))) if registry.has(str(d.get("id", ""))) else DefTypes.origin_of(d, false)
 	instances()[iid] = rec
-	state.add_chronicle({"dia": day(), "tipo": "chegada", "texto": "%s passou a existir em %s" % [d.get("nome", "?"), region(rid).get("nome", rid)]})
+	if not quiet:
+		state.add_chronicle({"dia": day(), "tipo": "chegada", "texto": "%s passou a existir em %s" % [d.get("nome", "?"), region(rid).get("nome", rid)]})
 	return iid
 
 

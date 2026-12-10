@@ -195,8 +195,7 @@ func _discover(w: SimWorld, e: EntityState, days: int, important: bool) -> void:
 			var where := str(s.region(str(s.instances().get(str(e.memory.get("inst_id", "")), {}).get("regiao", ""))).get("nome", ""))
 			w.life.chronicle(e, "artefato" if "artefato" in cats else "item", "%s encontrou %s%s" % [e.nome, it.nome(), (" em " + where) if not where.is_empty() else ""])
 			report.achados.append({"quem": e.nome, "item": it.nome(), "dia": int(_day_now)})
-			if "artefato" in cats:
-				s.state.add_chronicle({"dia": int(_day_now), "tipo": "artefato", "texto": "%s encontrou %s" % [e.nome, it.nome()]})
+			# A crônica do achado (e o rumor) é da vida social, que segue cada item notável.
 			return
 
 

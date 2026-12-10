@@ -29,6 +29,7 @@ const RE := 3
 const AD := 4
 const DEFAULT := [0.0, 0.0, 30.0, 0.0, 0.0]
 const ADULTO := 18.0
+const IDADE_LUTA := 16.0              # abaixo disto é criança: não luta nem é alvo (FG-03)
 const MAX_DIAS_POR_PASSO := 7
 const MEM_MAX := 50
 const FEITOS_MAX := 60
@@ -57,6 +58,12 @@ var _held := {}                       # iid -> [uid] itens que carrega
 var _live := {}
 var _buf: Array = []                  # entradas da crônica deste avanço (ordenadas no fim)
 var _out: Array = []                  # o que aconteceu (para a interface)
+var _cause := ""                      # intervenção sua por trás do que está acontecendo (filtro)
+
+var rise: SocialRise                  # surgimento de heróis e vilões (D)
+var family: SocialFamily              # filhos e gerações (F)
+var items: SocialItems                # artefatos: achar, disputar, mudar quem carrega, vir de longe (J)
+var hand: CreatorHand                 # a sua mão invisível (J)
 
 
 func _init(session: UniverseSession) -> void:
@@ -77,6 +84,10 @@ func _init(session: UniverseSession) -> void:
 		d.semente = absi(hash(s.universe_id)) % 1000003
 	seed_str = str(d.semente)
 	cfg = data()
+	rise = SocialRise.new(self)
+	family = SocialFamily.new(self)
+	items = SocialItems.new(self)
+	hand = CreatorHand.new(self)
 
 
 static func data() -> Dictionary:
@@ -432,6 +443,8 @@ func chron(kind: String, text: String, who: Array, rid: String = "", extra: Dict
 	var e := {"dia": _dia, "relogio": _t, "tipo": kind, "texto": text, "envolvidos": who, "regiao": rid,
 		"peso": int(cfg.get("peso", {}).get(kind, 3)), "social": true}
 	e.merge(extra, true)
+	if not _cause.is_empty() and not e.has("causa"):
+		e.causa = _cause
 	_buf.append(e)
 	_out.append({"tipo": "social", "subtipo": kind, "texto": text, "envolvidos": who, "regiao": rid})
 	return e
@@ -643,6 +656,7 @@ func _step(n: int) -> void:
 		d.idade[iid] = float(d.idade.get(iid, 25.0)) + float(n) / 365.0
 	_live_together(n)
 	_spread_rumors(n)
+	items.step(n)
 	_pursuits()
 	var order := _alive.duplicate()
 	order.sort()
@@ -650,6 +664,8 @@ func _step(n: int) -> void:
 		if _alive_set.has(iid) and iid != s.player_iid():
 			_desires(str(iid), n)
 	_narrator(n)
+	rise.step(n)
+	family.step(n)
 	if (_dia % 7) < n or n >= 7:
 		_decay(7)
 
@@ -729,6 +745,11 @@ func _meet_once(a: String, b: String, ta: Dictionary, m0: float) -> void:
 		remember(a, b, "flerte", "")
 
 
+## Pode entrar numa luta fora da tela (duelo, vingança, emboscada, disputa).
+func can_fight(iid: String) -> bool:
+	return age(iid) >= IDADE_LUTA
+
+
 func romance_ok(a: String, b: String) -> bool:
 	if a == b or not adult(a) or not adult(b) or blood(a, b):
 		return false
@@ -751,7 +772,7 @@ func _decay(n: int) -> void:
 
 
 func _check_rivalry(a: String, b: String, motivo: String) -> void:
-	if bond(a, b) in ["rivais", "namoro", "casal"] or not _alive_set.has(a) or not _alive_set.has(b):
+	if bond(a, b) in ["rivais", "namoro", "casal"] or not _alive_set.has(a) or not _alive_set.has(b) or not can_fight(a) or not can_fight(b):
 		return
 	if value(a, b, "ressentimento") >= 42.0 and value(b, a, "ressentimento") >= 30.0:
 		_set_bond(a, b, "rivais")
@@ -979,6 +1000,8 @@ func _betrayal_found(sc: Dictionary) -> void:
 # ------------------------------------------------------------------ vingança, duelos e mortes
 
 func _avenge(a: String, b: String) -> void:
+	if not can_fight(a) or not can_fight(b):
+		return
 	var jura: Dictionary = d.juras.get(a, {})
 	if str(jura.get("alvo", "")) != b:
 		var why := _grudge_reason(a, b)
@@ -1055,6 +1078,9 @@ func _pursuits() -> void:
 		if s.region(to).is_empty():
 			continue
 		_relocate(str(a), to, str(p.de))
+		if str(p.tipo) == "item":
+			items.arrived(str(a), p)
+			continue
 		var b := str(p.get("alvo", ""))
 		if str(p.tipo) == "vinganca" and _alive_set.has(b) and str(_region_of.get(b, "")) == to and bool(_phys.get(b, false)):
 			var jura: Dictionary = d.juras.get(a, {})
@@ -1084,13 +1110,15 @@ func _relocate(iid: String, rid: String, from: String) -> void:
 ## Enfrentamento fora da tela: força de cada lado com uma margem de acaso; quem protege entra.
 ## kind: "vinganca" | "duelo". Pode matar só na vingança e se as regras deixarem.
 func _confront(a: String, b: String, kind: String, origem: String = "", motivo: String = "") -> Dictionary:
+	if not can_fight(a) or not can_fight(b):
+		return {"vencedor": "", "perdedor": "", "morte": false, "salvo_por": ""}
 	var rid := str(_region_of.get(a, ""))
 	var lugar := place_name(rid)
 	var guard := ""
 	var pr: Dictionary = d.protecoes.get(b, {})
 	if kind == "vinganca" and not pr.is_empty() and int(pr.get("ate", 0)) >= _dia:
 		var g := str(pr.get("por", ""))
-		if g != a and _alive_set.has(g) and str(_region_of.get(g, "")) == rid and bool(_phys.get(g, false)):
+		if g != a and _alive_set.has(g) and str(_region_of.get(g, "")) == rid and bool(_phys.get(g, false)) and can_fight(g):
 			guard = g
 	var sa := strength(a) * rng.randf_range(0.7, 1.3)
 	var sb := (strength(b) + (strength(guard) * 0.8 if not guard.is_empty() else 0.0)) * rng.randf_range(0.7, 1.3)
@@ -1242,6 +1270,9 @@ func _legacy(v: String, rid: String) -> void:
 			if not _held.has(h):
 				_held[h] = []
 			(_held[h] as Array).append(uid)
+		if d.get("itens", {}).has(uid):
+			d.itens[uid].portador = str(it.get("portador_inst", ""))
+			d.itens[uid].desde = _dia
 	_held.erase(v)
 	if h.is_empty() or names.is_empty():
 		return
@@ -1253,6 +1284,8 @@ func _legacy(v: String, rid: String) -> void:
 # ------------------------------------------------------------------ intriga
 
 func _conspire(a: String, b: String) -> void:
+	if not can_fight(a) or not can_fight(b):
+		return
 	for sc in d.segredos:
 		if str(sc.tipo) == "conspiracao" and a in sc.sobre and str(sc.alvo) == b and not bool(sc.revelado):
 			return
@@ -1260,7 +1293,7 @@ func _conspire(a: String, b: String) -> void:
 	var best := 0.0
 	for c in _alive:
 		var cc := str(c)
-		if cc == a or cc == b or cc == s.player_iid() or cc in relatives(b) or bond(cc, b) in ["namoro", "casal"]:
+		if cc == a or cc == b or cc == s.player_iid() or cc in relatives(b) or bond(cc, b) in ["namoro", "casal"] or not can_fight(cc):
 			continue
 		var sc2 := value(cc, b, "ressentimento") + value(cc, a, "afeto") * 0.5 + value(cc, a, "confianca") * 0.3
 		if value(cc, b, "ressentimento") >= 35.0 and value(cc, a, "afeto") >= 20.0 and sc2 > best:
@@ -1302,7 +1335,7 @@ func _due_conspiracies() -> void:
 func _ambush(a: String, c: String, b: String, sc: Dictionary) -> void:
 	var rid := str(_region_of.get(b, ""))
 	var guard := str(d.protecoes.get(b, {}).get("por", ""))
-	if guard.is_empty() or not _alive_set.has(guard) or str(_region_of.get(guard, "")) != rid:
+	if guard.is_empty() or not _alive_set.has(guard) or str(_region_of.get(guard, "")) != rid or not can_fight(guard):
 		guard = ""
 	var sa := (strength(a) + (strength(c) if not c.is_empty() else 0.0)) * rng.randf_range(0.7, 1.3)
 	var sb := (strength(b) + (strength(guard) * 0.8 if not guard.is_empty() else 0.0)) * rng.randf_range(0.7, 1.3) * 1.15
@@ -1372,6 +1405,9 @@ func _take_item(a: String, b: String, uid: String) -> void:
 	(_held[a] as Array).append(uid)
 	_str.erase(a)
 	_str.erase(b)
+	if d.get("itens", {}).has(uid):
+		d.itens[uid].portador = a
+		d.itens[uid].desde = _dia
 
 
 # ------------------------------------------------------------------ narrador
@@ -1453,6 +1489,46 @@ func _situation(kind: String) -> bool:
 					reveal(sc, target, "segredo")
 					return true
 	return false
+
+
+# ================================================================== agora (fora do avanço)
+
+## Para mexer na rede no instante atual (suas intervenções, conversas): prepara o passo de agora.
+func begin_now() -> void:
+	_t = s.now()
+	_dia = s.day()
+	_buf = []
+	_out = []
+	_refresh()
+
+
+func end_now() -> void:
+	_flush()
+
+
+## Tira alguém da rede inteira (quando a pessoa deixa de existir no universo).
+func forget_person(iid: String) -> void:
+	d.sent.erase(iid)
+	for a in d.sent:
+		(d.sent[a] as Dictionary).erase(iid)
+	for k in d.lacos.keys():
+		if iid in str(k).split("|"):
+			d.lacos.erase(k)
+	for x in d.familia:
+		var f: Dictionary = d.familia[x]
+		for key in ["pais", "filhos", "irmaos"]:
+			(f.get(key, []) as Array).erase(iid)
+		if str(f.get("conjuge", "")) == iid:
+			f.conjuge = ""
+	for key in ["familia", "memorias", "feitos", "juras", "idade", "conhecidos", "perseguicoes", "protecoes", "mestres", "tracos", "heranca"]:
+		if d.has(key):
+			(d[key] as Dictionary).erase(iid)
+	for a in d.juras.keys():
+		if str(d.juras[a].get("alvo", "")) == iid:
+			d.juras.erase(a)
+	for a in d.mestres.keys():
+		if str(d.mestres[a]) == iid:
+			d.mestres.erase(a)
 
 
 # ================================================================== para a interface

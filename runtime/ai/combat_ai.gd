@@ -151,8 +151,8 @@ func _pick_target(e: EntityState, w: SimWorld, perception: float, beh: String = 
 			if o != e and o.is_active() and ("civil" in o.tags) and not w.hostile(o.team, e.team):
 				protect.append(o)
 	for o in w.entities:
-		if o == e or not w.hostile(e.team, o.team) or not o.is_active() or "objeto" in o.tags:
-			continue
+		if o == e or not w.hostile(e.team, o.team) or not o.is_active() or "objeto" in o.tags or "crianca" in o.tags:
+			continue                     # criança nunca é alvo de combate (FG-03)
 		var d := o.position.distance_to(e.position)
 		if d > perception:
 			continue

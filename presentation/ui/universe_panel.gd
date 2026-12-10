@@ -48,7 +48,7 @@ func _ready() -> void:
 	var pad := Control.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(pad)
-	for t in [["geral", "Agora"], ["regioes", "Regiões"], ["gente", "Personagens"], ["drama", "Drama"], ["avisos", "Avisos"], ["cronica", "Crônica"]]:
+	for t in [["geral", "Agora"], ["regioes", "Regiões"], ["gente", "Personagens"], ["drama", "Drama"], ["mao", "Mão invisível"], ["avisos", "Avisos"], ["cronica", "Crônica"]]:
 		var tid: String = t[0]
 		var b := Style.button(t[1], func() -> void:
 			_tab = tid
@@ -106,8 +106,9 @@ func _build() -> void:
 		"regioes": _regions()
 		"gente": _people()
 		"drama": _drama()
+		"mao": _hand()
 		"avisos": _notices()
-		"cronica": _chronicle(40)
+		"cronica": _chronicle_tab()
 
 
 func _clock() -> String:
@@ -268,7 +269,33 @@ func _drama() -> void:
 	h2.add_child(Style.button("Vinganças podem matar: %s" % ("sim" if mortes else "não"), func() -> void:
 		sw.set_rule("mortes", not mortes)
 		_build(), 30))
+	var surge := bool(sw.rule("surgimento"))
+	h2.add_child(Style.button("Gente comum pode ganhar poder: %s" % ("sim" if surge else "não (proibido)"), func() -> void:
+		sw.set_rule("surgimento", not surge)
+		_build(), 30))
 	_box.add_child(h2)
+	ForgeCommon.section(_box, "Heróis e vilões que surgiram (GERADOS — fora do seu cânone até você promover)")
+	var risen := sw.rise.list()
+	if risen.is_empty():
+		_lbl("Ninguém ainda.", 12, Style.TEXT_DIM)
+	for e in risen:
+		var who := str(e.iid)
+		_lbl("%s — %s (dia %d, %s)%s%s" % [e.nome, "vilão" if str(e.papel) == "vilao" else "herói", int(e.dia), uw.where_text(who), " • autoral" if bool(e.autoral) else "", " • morto" if bool(e.morto) else ""], 13, Style.GOLD if str(e.papel) == "heroi" else Style.WARN)
+		_lbl("   " + str(e.texto), 12, Style.TEXT_DIM)
+		if bool(e.autoral):
+			continue
+		var hb := HBoxContainer.new()
+		hb.add_child(Style.button("Promover a autoral", func() -> void:
+			var r := sw.rise.promote(who)
+			_say(("%s agora é seu (autoral)." % sw.nome(who)) if bool(r.ok) else "Não deu: %s" % str(r.erro), Style.GOLD if bool(r.ok) else Style.WARN)
+			_build(), 28))
+		hb.add_child(Style.button("Apagar…", func() -> void:
+			Style.confirm(self, "Apagar %s do universo? A ficha e o poder gerados saem da biblioteca (o que %s carregava fica no chão). Não dá para desfazer." % [sw.nome(who), sw.nome(who)], "Apagar", func() -> void:
+				uw.presence.unload_all()
+				var r2 := sw.rise.erase(who)
+				_say("Apagado." if bool(r2.ok) else "Não deu: %s" % str(r2.erro), Style.GOLD if bool(r2.ok) else Style.WARN)
+				_build()), 28))
+		_box.add_child(hb)
 	ForgeCommon.section(_box, "Juras de vingança")
 	var any := false
 	for a in sw.d.juras:
@@ -302,6 +329,145 @@ func _drama() -> void:
 	recent.reverse()
 	for r in recent:
 		_lbl("“%s” — %d pessoa(s) sabem, em %d lugar(es)" % [str(r.texto), (r.conhecem as Dictionary).size(), (r.regioes as Dictionary).size()], 12, Style.TEXT_DIM)
+
+
+# ------------------------------------------------------------------ Mão invisível (Parte 3, J)
+
+var _only_hand := false
+
+
+func _opt(pairs: Array) -> OptionButton:
+	var o := OptionButton.new()
+	for p in pairs:
+		o.add_item(str(p[0]))
+		o.set_item_metadata(o.item_count - 1, p[1])
+	return o
+
+
+func _people_pairs(filter: Callable = Callable()) -> Array:
+	var s := uw.session
+	var out := []
+	for iid in s.instances():
+		var rec: Dictionary = s.instances()[iid]
+		if str(rec.get("estado", "")) == "morto" or str(iid) == uw.player_iid:
+			continue
+		if filter.is_valid() and not bool(filter.call(str(iid))):
+			continue
+		out.append(["%s (%s)" % [str(rec.get("def", {}).get("nome", "?")), uw.where_text(str(iid))], str(iid)])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return str(a[0]) < str(b[0]))
+	return out
+
+
+func _region_pairs() -> Array:
+	return uw.session.regions().map(func(r: Dictionary) -> Array: return [str(r.get("nome", r.id)), str(r.id)])
+
+
+func _hand() -> void:
+	var s := uw.session
+	var sw := s.social()
+	_lbl("Você mexe no universo sem aparecer. A crônica conta o que acontece depois — nunca a sua mão (só você vê, na Crônica, em \"minhas intervenções\").", 12, Style.TEXT_DIM)
+	var go := func(r: Dictionary, okmsg: String) -> void:
+		uw.presence.unload_all()
+		_say(okmsg if bool(r.get("ok", false)) else "Não deu: %s" % str(r.get("erro", "")), Style.GOLD if bool(r.get("ok", false)) else Style.WARN)
+		_build()
+	# Deixar um artefato
+	ForgeCommon.section(_box, "Deixar um artefato num lugar")
+	var arts := []
+	for d in s.registry.list("item"):
+		if "artefato" in d.get("categorias", []) or not (d.get("poderes", []) as Array).is_empty():
+			arts.append([str(d.get("nome", d.id)), str(d.id)])
+	var h1 := HBoxContainer.new()
+	var oa := _opt(arts)
+	var orr := _opt(_region_pairs())
+	h1.add_child(oa)
+	h1.add_child(Style.label(" em ", 13, Style.TEXT))
+	h1.add_child(orr)
+	h1.add_child(Style.accent_button("Deixar lá", func() -> void:
+		if oa.item_count == 0 or orr.item_count == 0:
+			return
+		go.call(sw.hand.place_item(str(oa.get_item_metadata(oa.selected)), str(orr.get_item_metadata(orr.selected))), "Está lá, largado. Alguém vai achar."), 30))
+	_box.add_child(h1)
+	# Espalhar um rumor
+	ForgeCommon.section(_box, "Espalhar um rumor")
+	var h2 := HBoxContainer.new()
+	var op := _opt(_people_pairs())
+	var ok := _opt(CreatorHand.RUMOR_TIPOS.keys().filter(func(k: String) -> bool: return k != "boato").map(func(k: String) -> Array: return [str(CreatorHand.RUMOR_TIPOS[k]), k]))
+	h2.add_child(Style.label("dizem que ", 13, Style.TEXT))
+	h2.add_child(op)
+	h2.add_child(ok)
+	h2.add_child(Style.accent_button("Espalhar", func() -> void:
+		if op.item_count == 0:
+			return
+		go.call(sw.hand.spread_rumor(str(op.get_item_metadata(op.selected)), str(ok.get_item_metadata(ok.selected))), "O rumor começou a correr."), 30))
+	_box.add_child(h2)
+	# Revelar um segredo
+	ForgeCommon.section(_box, "Revelar um segredo a alguém")
+	var secs := (sw.d.segredos as Array).filter(func(x: Dictionary) -> bool: return not bool(x.get("revelado", false)))
+	if secs.is_empty():
+		_lbl("Nenhum segredo agora.", 12, Style.TEXT_DIM)
+	else:
+		var h3 := HBoxContainer.new()
+		var osc := _opt(secs.map(func(x: Dictionary) -> Array: return ["%s %s" % [sw.nome(str(x.sobre[0])), str(x.texto)], str(x.id)]))
+		var ot := _opt(_people_pairs())
+		h3.add_child(osc)
+		h3.add_child(Style.label(" para ", 13, Style.TEXT))
+		h3.add_child(ot)
+		h3.add_child(Style.accent_button("Revelar", func() -> void:
+			go.call(sw.hand.reveal_secret(str(osc.get_item_metadata(osc.selected)), str(ot.get_item_metadata(ot.selected))), "Agora sabe."), 30))
+		_box.add_child(h3)
+	# Provocar um encontro
+	ForgeCommon.section(_box, "Provocar um encontro")
+	var h4 := HBoxContainer.new()
+	var o1 := _opt(_people_pairs())
+	var o2 := _opt(_people_pairs())
+	if o2.item_count > 1:
+		o2.selected = 1
+	h4.add_child(o1)
+	h4.add_child(Style.label(" e ", 13, Style.TEXT))
+	h4.add_child(o2)
+	h4.add_child(Style.accent_button("Fazer se encontrarem", func() -> void:
+		if o1.item_count == 0:
+			return
+		go.call(sw.hand.provoke_meeting(str(o1.get_item_metadata(o1.selected)), str(o2.get_item_metadata(o2.selected))), "Os caminhos se cruzaram."), 30))
+	_box.add_child(h4)
+	# Despertar o dom
+	ForgeCommon.section(_box, "Despertar o dom de uma pessoa comum")
+	var h5 := HBoxContainer.new()
+	var oc := _opt(_people_pairs(func(iid: String) -> bool: return sw.rise.commoner(iid)))
+	h5.add_child(oc)
+	h5.add_child(Style.accent_button("Despertar", func() -> void:
+		if oc.item_count == 0:
+			return
+		var who := str(oc.get_item_metadata(oc.selected))
+		var r := sw.hand.awaken(who)
+		go.call(r, "%s despertou — %s" % [sw.nome(who), str(r.get("texto", ""))]), 30))
+	_box.add_child(h5)
+
+
+func _chronicle_tab() -> void:
+	var h := HBoxContainer.new()
+	h.add_child((Style.button if _only_hand else Style.accent_button).call("Tudo", func() -> void:
+		_only_hand = false
+		_build(), 28))
+	h.add_child((Style.accent_button if _only_hand else Style.button).call("Minhas intervenções", func() -> void:
+		_only_hand = true
+		_build(), 28))
+	_box.add_child(h)
+	if not _only_hand:
+		_chronicle(40)
+		return
+	var hist := uw.session.social().hand.history()
+	if hist.is_empty():
+		_lbl("Nenhuma intervenção sua ainda (aba Mão invisível).", 12, Style.TEXT_DIM)
+	for e in hist:
+		_lbl("dia %d — %s" % [int(e.dia), str(e.texto)], 13, Style.GOLD)
+		var cons: Array = e.consequencias
+		if cons.is_empty():
+			_lbl("   (nada ainda)", 12, Style.TEXT_DIM)
+		for c in cons.slice(0, 12):
+			_lbl("   → dia %d — %s" % [int(c.get("dia", 0)), str(c.get("texto", ""))], 12, Style.TEXT_DIM)
+		if cons.size() > 12:
+			_lbl("   … e mais %d" % (cons.size() - 12), 12, Style.TEXT_DIM)
 
 
 # ------------------------------------------------------------------ Avisos (P-104)

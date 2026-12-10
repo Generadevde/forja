@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 10/12/2026 • versão 0.9.0 • Godot 4.7.2
+Atualizado em 10/12/2026 • versão 0.9.1 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,9 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 342 testes, 5223 verificações, 0 falhas)
+### Funciona (com teste automatizado — 349 testes, 5460 verificações, 0 falhas)
+- **Pedido de direção v1** (10/12/2026) é a especificação: `docs/PEDIDO_DIRECAO_v1.md`; o status de cada código está em `docs/RASTREABILIDADE_DIRECAO.md`. Ordem: Etapa 1 (Meu Universo) em fechamento.
+- **Heróis e vilões que surgem, família e mão invisível (0.9.1, base adiantada das Etapas 5–6)** — gente comum ganha poder sozinha (acidente, artefato, dom no ódio ou no luto, treino, herança) e vira herói ou vilão pela própria história, com a origem na crônica; GERADO, com promover/apagar/proibir; casais têm filhos que crescem e herdam jeito, dom e rancores; herança; crianças fora das lutas; artefatos achados, disputados, que mudam quem carrega e atraem gente de longe; mão invisível com o filtro "minhas intervenções".
 - **Vida social e drama, fatia 1 (0.9.0)** — sentimentos entre as pessoas do universo (afeto, atração, confiança, ressentimento, admiração) que mudam pelo que acontece e pela convivência; memória de quem fez o quê; rumores entre pessoas e regiões; desejos sociais (cortejar, casar, terminar, proteger quem ama, vingar-se, conspirar, trair por ambição, reconciliar); narrador no ritmo calmo/normal/novela (rivais na mesma cidade, triângulo, segredo do mestre, segredos descobertos); duelos, vinganças, emboscadas, mortes (se a regra deixar) e herança fora da tela; crônica por frases-modelo fixas pela semente; feitos que se escrevem sozinhos; aba Drama no painel J (ritmo, juras, casais e rivalidades, segredos, rumores) e laços/feitos na aba Personagens; "Povoar com gente comum".
 - **Nova história (0.8.8)** — no Início: ideia (frase → título e resumo), herói e vilão (biblioteca ou Forja de Personagem, que volta para a história), acontecimento (duelo, emboscada ou chegada do céu, numa cidade do universo no planeta, com ou sem gente comum; ajustável na Forja de Eventos no modo simples), viver (no Meu Universo como a instância do herói; o Cinema grava) e filmar (produção do Cinema com direção automática; o capítulo vai para a crônica). Pular e voltar etapas.
 - **Meu Universo (0.8.7)** — universo vivo e planeta numa coisa só: uma porta no menu que sempre abre no planeta; você é uma instância do universo (o que pega, aprende ou perde fica na história); quem mora numa região aparece quando você chega à cidade dela; o tempo corre enquanto você anda (×20: viagens, treinos, disputas, descobertas e decisões de partir, com resumo na crônica); painel J dentro do mundo (passar o tempo, regiões com "ir direto" ou "viajar", personagens, mandar viajar, trocar de personagem, aprovar técnicas, fichas mudadas, crônica); itens largados ficam soltos no planeta; mundos planos antigos abrem no planeta sem perder nada.

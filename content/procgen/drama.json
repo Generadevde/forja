@@ -2,9 +2,21 @@
 	"versao": 1,
 	"descricao": "Vida social e drama (Parte 3): frases-modelo da crônica e dos feitos, peso de cada acontecimento, o que cada acontecimento faz com os sentimentos e o ritmo do narrador. Tudo dado; a escolha da frase é fixa pela semente do universo.",
 	"frequencias": {
-		"calmo": {"rotulo": "calmo", "fator": 0.45, "texto": "pouca coisa acontece; as relações mudam devagar"},
-		"normal": {"rotulo": "normal", "fator": 1.0, "texto": "o ritmo de uma vida com altos e baixos"},
-		"novela": {"rotulo": "novela", "fator": 2.2, "texto": "romances, intrigas e vinganças o tempo todo"}
+		"calmo": {
+			"rotulo": "calmo",
+			"fator": 0.45,
+			"texto": "pouca coisa acontece; as relações mudam devagar"
+		},
+		"normal": {
+			"rotulo": "normal",
+			"fator": 1.0,
+			"texto": "o ritmo de uma vida com altos e baixos"
+		},
+		"novela": {
+			"rotulo": "novela",
+			"fator": 2.2,
+			"texto": "romances, intrigas e vinganças o tempo todo"
+		}
 	},
 	"sentimentos": {
 		"afeto": "afeto",
@@ -14,51 +26,245 @@
 		"admiracao": "admiração"
 	},
 	"vinculos_iniciais": {
-		"pai": {"afeto": 75, "confianca": 75, "admiracao": 25},
-		"mae": {"afeto": 75, "confianca": 75, "admiracao": 25},
-		"filho": {"afeto": 70, "confianca": 70, "admiracao": 30},
-		"irmao": {"afeto": 60, "confianca": 60},
-		"companheiro": {"afeto": 45, "confianca": 60, "admiracao": 25},
-		"lider": {"afeto": 30, "confianca": 55},
-		"membro": {"afeto": 30, "confianca": 55, "admiracao": 40},
-		"rival": {"ressentimento": 35, "admiracao": 35},
-		"nemesis": {"ressentimento": 70},
-		"vizinho": {"afeto": 22, "confianca": 45},
-		"mestre": {"afeto": 35, "confianca": 60, "admiracao": 50},
-		"aprendiz": {"afeto": 35, "confianca": 50}
+		"pai": {
+			"afeto": 75,
+			"confianca": 75,
+			"admiracao": 25
+		},
+		"mae": {
+			"afeto": 75,
+			"confianca": 75,
+			"admiracao": 25
+		},
+		"filho": {
+			"afeto": 70,
+			"confianca": 70,
+			"admiracao": 30
+		},
+		"irmao": {
+			"afeto": 60,
+			"confianca": 60
+		},
+		"companheiro": {
+			"afeto": 45,
+			"confianca": 60,
+			"admiracao": 25
+		},
+		"lider": {
+			"afeto": 30,
+			"confianca": 55
+		},
+		"membro": {
+			"afeto": 30,
+			"confianca": 55,
+			"admiracao": 40
+		},
+		"rival": {
+			"ressentimento": 35,
+			"admiracao": 35
+		},
+		"nemesis": {
+			"ressentimento": 70
+		},
+		"vizinho": {
+			"afeto": 22,
+			"confianca": 45
+		},
+		"mestre": {
+			"afeto": 35,
+			"confianca": 60,
+			"admiracao": 50
+		},
+		"aprendiz": {
+			"afeto": 35,
+			"confianca": 50
+		}
 	},
 	"eventos": {
-		"salvar": {"alvo_para_autor": {"afeto": 25, "confianca": 25, "admiracao": 20}},
-		"trair": {"alvo_para_autor": {"confianca": -60, "ressentimento": 55, "afeto": -30}},
-		"matar_parente": {"alvo_para_autor": {"ressentimento": 85, "afeto": -50, "confianca": -50}},
-		"treinar_junto": {"ambos": {"afeto": 3, "confianca": 3, "admiracao": 2}},
-		"perder_duelo": {"autor_para_alvo": {"ressentimento": 16, "admiracao": 8}, "alvo_para_autor": {"admiracao": -4}},
-		"humilhar": {"autor_para_alvo": {"ressentimento": 26, "admiracao": 4}},
-		"recusa": {"autor_para_alvo": {"afeto": -8, "atracao": -10, "ressentimento": 6}},
-		"namoro": {"ambos": {"afeto": 15, "confianca": 10, "atracao": 8}},
-		"casamento": {"ambos": {"afeto": 10, "confianca": 15}},
-		"ciume": {"autor_para_alvo": {"ressentimento": 25, "confianca": -10}},
-		"reconciliar": {"ambos": {"ressentimento": -35, "confianca": 15, "afeto": 8}},
-		"segredo_revelado": {"autor_para_alvo": {"confianca": -40, "ressentimento": 25, "admiracao": -20}},
-		"proteger": {"alvo_para_autor": {"afeto": 8, "confianca": 10}}
+		"salvar": {
+			"alvo_para_autor": {
+				"afeto": 25,
+				"confianca": 25,
+				"admiracao": 20
+			}
+		},
+		"trair": {
+			"alvo_para_autor": {
+				"confianca": -60,
+				"ressentimento": 55,
+				"afeto": -30
+			}
+		},
+		"matar_parente": {
+			"alvo_para_autor": {
+				"ressentimento": 85,
+				"afeto": -50,
+				"confianca": -50
+			}
+		},
+		"treinar_junto": {
+			"ambos": {
+				"afeto": 3,
+				"confianca": 3,
+				"admiracao": 2
+			}
+		},
+		"perder_duelo": {
+			"autor_para_alvo": {
+				"ressentimento": 16,
+				"admiracao": 8
+			},
+			"alvo_para_autor": {
+				"admiracao": -4
+			}
+		},
+		"humilhar": {
+			"autor_para_alvo": {
+				"ressentimento": 26,
+				"admiracao": 4
+			}
+		},
+		"recusa": {
+			"autor_para_alvo": {
+				"afeto": -8,
+				"atracao": -10,
+				"ressentimento": 6
+			}
+		},
+		"namoro": {
+			"ambos": {
+				"afeto": 15,
+				"confianca": 10,
+				"atracao": 8
+			}
+		},
+		"casamento": {
+			"ambos": {
+				"afeto": 10,
+				"confianca": 15
+			}
+		},
+		"ciume": {
+			"autor_para_alvo": {
+				"ressentimento": 25,
+				"confianca": -10
+			}
+		},
+		"reconciliar": {
+			"ambos": {
+				"ressentimento": -35,
+				"confianca": 15,
+				"afeto": 8
+			}
+		},
+		"segredo_revelado": {
+			"autor_para_alvo": {
+				"confianca": -40,
+				"ressentimento": 25,
+				"admiracao": -20
+			}
+		},
+		"proteger": {
+			"alvo_para_autor": {
+				"afeto": 8,
+				"confianca": 10
+			}
+		}
 	},
 	"rumores": {
-		"traicao": {"sobre_primeiro": {"confianca": -10}, "dias": 150, "peso": 1.2},
-		"heroismo": {"sobre_primeiro": {"admiracao": 10, "afeto": 3}, "dias": 150, "peso": 1.0},
-		"morte": {"sobre_primeiro": {"ressentimento": 6, "confianca": -8}, "dias": 200, "peso": 1.4},
-		"romance": {"dias": 60, "peso": 0.6},
-		"vinganca": {"sobre_primeiro": {"admiracao": 3, "confianca": -4}, "dias": 120, "peso": 1.0},
-		"duelo": {"sobre_primeiro": {"admiracao": 4}, "dias": 60, "peso": 0.7},
-		"segredo": {"sobre_primeiro": {"confianca": -12}, "dias": 150, "peso": 1.1},
-		"artefato": {"dias": 240, "peso": 1.5},
-		"poder": {"sobre_primeiro": {"admiracao": 6}, "dias": 240, "peso": 1.4},
-		"boato": {"dias": 90, "peso": 0.8}
+		"traicao": {
+			"sobre_primeiro": {
+				"confianca": -10
+			},
+			"dias": 150,
+			"peso": 1.2
+		},
+		"heroismo": {
+			"sobre_primeiro": {
+				"admiracao": 10,
+				"afeto": 3
+			},
+			"dias": 150,
+			"peso": 1.0
+		},
+		"morte": {
+			"sobre_primeiro": {
+				"ressentimento": 6,
+				"confianca": -8
+			},
+			"dias": 200,
+			"peso": 1.4
+		},
+		"romance": {
+			"dias": 60,
+			"peso": 0.6
+		},
+		"vinganca": {
+			"sobre_primeiro": {
+				"admiracao": 3,
+				"confianca": -4
+			},
+			"dias": 120,
+			"peso": 1.0
+		},
+		"duelo": {
+			"sobre_primeiro": {
+				"admiracao": 4
+			},
+			"dias": 60,
+			"peso": 0.7
+		},
+		"segredo": {
+			"sobre_primeiro": {
+				"confianca": -12
+			},
+			"dias": 150,
+			"peso": 1.1
+		},
+		"artefato": {
+			"dias": 240,
+			"peso": 1.5
+		},
+		"poder": {
+			"sobre_primeiro": {
+				"admiracao": 6
+			},
+			"dias": 240,
+			"peso": 1.4
+		},
+		"boato": {
+			"dias": 90,
+			"peso": 0.8
+		}
 	},
 	"peso": {
-		"morte": 10, "surgimento": 9, "vinganca": 8, "traicao": 7, "casamento": 6, "nascimento": 6, "salvamento": 6,
-		"achado": 6, "heranca": 5, "romance": 5, "rivalidade": 5, "jura": 5, "segredo": 5, "disputa_item": 5,
-		"perseguicao": 4, "mudanca": 4, "ciume": 4, "reconciliacao": 4, "emboscada": 6, "protecao": 3, "duelo": 3,
-		"recusa": 2, "promessa": 5, "recrutamento": 5, "conversa": 3
+		"morte": 10,
+		"surgimento": 9,
+		"vinganca": 8,
+		"traicao": 7,
+		"casamento": 6,
+		"nascimento": 6,
+		"salvamento": 6,
+		"achado": 6,
+		"heranca": 5,
+		"romance": 5,
+		"rivalidade": 5,
+		"jura": 5,
+		"segredo": 5,
+		"disputa_item": 5,
+		"perseguicao": 4,
+		"mudanca": 4,
+		"ciume": 4,
+		"reconciliacao": 4,
+		"emboscada": 6,
+		"protecao": 3,
+		"duelo": 3,
+		"recusa": 2,
+		"promessa": 5,
+		"recrutamento": 5,
+		"conversa": 3,
+		"encontro": 3,
+		"artefato": 6
 	},
 	"frases": {
 		"romance": [
@@ -154,13 +360,76 @@
 		"perseguicao": [
 			"{a} partiu de {de} para {lugar} atrás de {b}{motivo}.",
 			"{a} saiu de {de}: vai a {lugar} procurar {b}{motivo}."
+		],
+		"achado": [
+			"{a} achou {item} em {lugar}.",
+			"Em {lugar}, {a} encontrou {item}.",
+			"{item} estava largado em {lugar} — agora está com {a}."
+		],
+		"disputa_item": [
+			"{a} desafiou {b} por {item} em {lugar} e {resultado}.",
+			"Em {lugar}, {a} tentou tomar {item} de {b}: {resultado}.",
+			"{a} quis {item} e foi tirar a limpo com {b} em {lugar} — {resultado}."
+		],
+		"perseguicao_item": [
+			"O rumor de {item} chegou a {de}: {a} partiu para {lugar} atrás dele.",
+			"{a} saiu de {de} rumo a {lugar}, atrás de {item}."
+		],
+		"chegada_item": [
+			"{a} chegou a {lugar} vindo de {de}, atrás de {item}.",
+			"Vindo de longe ({de}), {a} apareceu em {lugar} procurando {item}."
+		],
+		"mudanca_ambicao": [
+			"Desde que {fonte}, {a} quer sempre mais.",
+			"{a} mudou desde que {fonte}: a ambição cresceu."
+		],
+		"mudanca_orgulho": [
+			"Desde que {fonte}, o orgulho subiu à cabeça de {a}.",
+			"{a} anda diferente desde que {fonte}: ninguém mais está à altura."
+		],
+		"mudanca_medo": [
+			"Desde que {fonte}, {a} vive com medo de perder o que tem.",
+			"{a} mudou desde que {fonte}: desconfia de todos, com medo."
+		],
+		"mudanca_dever": [
+			"Desde que {fonte}, {a} sente que precisa proteger os outros.",
+			"{a} mudou desde que {fonte}: agora se sente responsável por quem é mais fraco."
+		],
+		"mudanca_sombra": [
+			"Desde que {fonte}, algo sombrio cresce por dentro de {a}.",
+			"{a} já não é a mesma pessoa desde que {fonte}: há algo sombrio ali."
+		],
+		"nascimento": [
+			"{a} e {b} tiveram um bebê em {lugar}: {c}.",
+			"Nasceu {c}, de {a} e {b}, em {lugar}.",
+			"A família de {a} e {b} cresceu: {c} nasceu em {lugar}."
+		],
+		"adocao": [
+			"{a} e {b} adotaram {c}, em {lugar}.",
+			"{c} ganhou uma família em {lugar}: a de {a} e {b}."
+		],
+		"encontro": [
+			"{a} e {b} se encontraram em {lugar}.",
+			"Os caminhos de {a} e {b} se cruzaram em {lugar}."
 		]
 	},
 	"resultados": {
-		"venceu": ["venceu", "ganhou a luta", "levou a melhor"],
-		"perdeu": ["perdeu", "perdeu a luta", "levou a pior"],
-		"matou": ["acabou com a vida de {b}"],
-		"salvo": ["{c} apareceu e salvou {b}"]
+		"venceu": [
+			"venceu",
+			"ganhou a luta",
+			"levou a melhor"
+		],
+		"perdeu": [
+			"perdeu",
+			"perdeu a luta",
+			"levou a pior"
+		],
+		"matou": [
+			"acabou com a vida de {b}"
+		],
+		"salvo": [
+			"{c} apareceu e salvou {b}"
+		]
 	},
 	"segredos": {
 		"conspiracao": "conspira com {c} contra {b}",
@@ -186,6 +455,16 @@
 		"morreu": "Morreu pelas mãos de {b}",
 		"rival": "Virou rival de {b}",
 		"recusado": "Ouviu um não de {b}",
-		"descobriu": "Descobriu o segredo de {b}"
+		"descobriu": "Descobriu o segredo de {b}",
+		"achou": "Achou {b}",
+		"ganhou_poder": "Ganhou poder: {b} ({origem})",
+		"teve_filho": "Teve um bebê: {b}",
+		"adotou": "Adotou {b}",
+		"partiu_atras": "Partiu atrás de {b}",
+		"mudou_ambicao": "Mudou desde que {b}: mais ambição",
+		"mudou_orgulho": "Mudou desde que {b}: mais orgulho",
+		"mudou_medo": "Mudou desde que {b}: mais medo",
+		"mudou_dever": "Mudou desde que {b}: mais senso de dever",
+		"mudou_sombra": "Mudou desde que {b}: algo sombrio"
 	}
 }
