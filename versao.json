@@ -1,9 +1,10 @@
 {
-	"versao": "0.5.2",
+	"versao": "0.5.3",
 	"data": "2026-12-09",
 	"notas": [
-		"Projeto Júpiter, etapa 2: o planeta ganhou geografia de verdade — mais de cem continentes, oceanos maiores que a Terra inteira, cordilheiras de até 10 km, fossas de 11 km, clima por latitude e altitude e dez biomas, sempre iguais para a mesma seed.",
-		"Novo Mapa planetário (Jogar → Mundo Principal → \"Mapa planetário\"): gire o globo, aproxime do planeta ao continente, à região e ao território, troque a camada (biomas, relevo, temperatura, umidade, oceanos), clique num ponto para ver latitude, longitude, elevação, bioma e clima, e meça distâncias pela superfície.",
-		"Compare tamanhos: Júpiter, Terra e um mundo pequeno. O detalhe é montado em segundo plano, sem travar a tela. Andar na superfície da esfera vem na próxima etapa."
+		"Projeto Júpiter, etapa 3: dá para ANDAR no planeta do tamanho de Júpiter. Ao criar o Mundo Principal, escolha \"Planeta\" (agora é o padrão; mundos planos que você já tem continuam iguais e o formato plano segue disponível).",
+		"O chão tem o relevo do planeta (geografia de continentes, colinas, montanhas) com detalhe fino em qualquer lugar, colisão de verdade e árvores; a superfície é montada em segundo plano, em anéis em volta de você.",
+		"Você pode ir tão longe quanto quiser: a cada ~1,5 km a origem da física é trocada sem você perceber, mantendo tudo no lugar (personagens, poderes, campos, câmera). A posição fica salva com precisão de milímetros e você volta exatamente onde parou.",
+		"No planeta: M mostra o globo com a sua posição; F4 abre o painel planetário (coordenadas, face, chunk, altitude, chunks carregados, custo de geração, memória). Ainda faltam lá as cidades, as regiões do universo e os viajantes — continuam no mundo plano por enquanto."
 	]
 }

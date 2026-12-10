@@ -1,5 +1,5 @@
 class_name TerrainGenerator
-extends RefCounted
+extends GroundSource
 ## Terreno contínuo do Mundo Principal (Era dos Universos Vivos, §05). Determinístico pela seed e
 ## por camadas, da escala grande para a pequena: continente → elevação (planícies, colinas,
 ## cordilheiras) → rios → clima (temperatura pela latitude e altitude, umidade) → bioma → cor.
@@ -18,7 +18,6 @@ const COR := {
 
 var seed_value := 0
 var chunks_per_axis := 512
-var half := 65536.0
 var edits := {}            # chave do chunk -> [alterações] (cada uma registrada em todo chunk que toca)
 var _cont := FastNoiseLite.new()
 var _mask := FastNoiseLite.new()

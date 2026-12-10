@@ -145,15 +145,28 @@ func biome(d: PackedFloat64Array, elev: float = NAN) -> String:
 		elev = elevation(d)
 	if elev < 0.0:
 		return "oceano"
-	var t := temperature(d, elev)
-	var hum := humidity(d)
-	if _volc.get_noise_3dv(_p(d)) > 0.78 and elev > 600.0:
+	return biome_from(elev, climate(d))
+
+
+## Clima de um lugar, sem a altitude: {t0: temperatura ao nível do mar, umidade, costa, vulcao}.
+## Varia em centenas de km — um chunk inteiro usa o mesmo (a altura de cada ponto faz o resto).
+func climate(d: PackedFloat64Array) -> Dictionary:
+	return {"t0": temperature(d, 0.0), "umidade": humidity(d), "costa": continental(d), "vulcao": _volc.get_noise_3dv(_p(d))}
+
+
+## Bioma pela altura do ponto e pelo clima do lugar.
+func biome_from(elev: float, cl: Dictionary) -> String:
+	if elev < 0.0:
+		return "oceano"
+	var t := float(cl.t0) - maxf(elev, 0.0) * 0.0065
+	var hum := float(cl.umidade)
+	if float(cl.vulcao) > 0.78 and elev > 600.0:
 		return "vulcanico"
 	if elev > 4200.0:
 		return "neve" if t < 2.0 else "montanha"
 	if elev > 2400.0:
 		return "montanha"
-	if elev < 60.0 and continental(d) < 0.012:
+	if elev < 60.0 and float(cl.costa) < 0.012:
 		return "praia"
 	if t < -8.0:
 		return "geleira"

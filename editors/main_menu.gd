@@ -611,24 +611,33 @@ func _build_world_entry(heroes: OptionButton) -> void:
 			preset.select(preset.item_count - 1)
 	var seed_le := LineEdit.new()
 	seed_le.placeholder_text = "seed (vazio = do universo)"
+	# Formato (Anexo VI): planeta do tamanho de Júpiter por padrão; o plano continua como opção.
+	var fmt := OptionButton.new()
+	fmt.add_item("Planeta — tamanho de Júpiter (69.911 km de raio)")
+	fmt.add_item("Plano — formato opcional (8 a 262 km de lado)")
 	if exists:
 		var st := WorldStore.open(uid)
-		var info := Style.label("Universo: %s  •  mundo %s, seed %d  •  %d chunk(s) alterado(s)" % [uname, WorldCoords.PRESET_ROTULO.get(str(st.meta.tamanho), ""), int(st.meta.seed), (st.meta.get("chunks_alterados", []) as Array).size()], 13, Style.TEXT_DIM)
+		var desc := "planeta do tamanho de Júpiter" if st.is_planet() else "plano %s" % WorldCoords.PRESET_ROTULO.get(str(st.meta.tamanho), "")
+		var info := Style.label("Universo: %s  •  mundo %s, seed %d  •  %d chunk(s) alterado(s)" % [uname, desc, int(st.meta.seed), (st.meta.get("chunks_alterados", []) as Array).size()], 13, Style.TEXT_DIM)
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		right_box.add_child(info)
 	else:
-		right_box.add_child(Style.label("Universo: %s — o Mundo Principal ainda não existe. Escolha o tamanho (espaço disponível; nada é gerado antes de ser visto)." % uname, 13, Style.TEXT_DIM))
-		_row("Tamanho", preset)
+		right_box.add_child(Style.label("Universo: %s — o Mundo Principal ainda não existe. Escolha o formato (nada é gerado antes de ser visto)." % uname, 13, Style.TEXT_DIM))
+		_row("Formato", fmt)
+		_row("Tamanho (plano)", preset)
 		_row("Seed", seed_le)
+		fmt.item_selected.connect(func(i: int) -> void: preset.disabled = i == 0)
+		preset.disabled = true
 	right_box.add_child(Style.accent_button("ENTRAR NO MUNDO PRINCIPAL" if exists else "CRIAR E ENTRAR", func():
 		var hid: String = _opts.heroi_id if not str(_opts.heroi_id).is_empty() else "base:entidade.jhon_black"
 		var mn := {"universo": uid, "jogador": hid}
 		if not exists:
 			mn.tamanho = str(pks[preset.selected])
 			mn.seed = int(seed_le.text) if seed_le.text.strip_edges().is_valid_int() else 0
-			WorldStore.open(uid, "user://forja/universos", int(mn.seed), str(mn.tamanho)).save_meta()
+			mn.formato = "planeta" if fmt.selected == 0 else "plano"
+			WorldStore.open(uid, "user://forja/universos", int(mn.seed), str(mn.tamanho), str(mn.formato)).save_meta()
 		Forja.goto(ARENA, {"mundo": mn})))
-	var keys := Style.label("No mundo: M mapa • F4 painel de chunks • F5 salvar posição • Esc pausa (salvar e voltar).", 12, Style.TEXT_DIM)
+	var keys := Style.label("No mundo: M mapa (no planeta, o globo) • F4 painel de chunks/planetário • F5 salvar posição • Esc pausa (salvar e voltar).", 12, Style.TEXT_DIM)
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_box.add_child(keys)
 	# Projeto Júpiter: o planeta do tamanho de Júpiter já existe como mapa (a superfície jogável na

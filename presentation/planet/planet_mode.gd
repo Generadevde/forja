@@ -1,0 +1,220 @@
+class_name PlanetMode
+extends Node3D
+## Mundo Principal no PLANETA (Anexo VI, etapa 3 do Projeto Júpiter). Mesmo papel do WorldMode
+## (o mundo plano continua existindo como formato opcional): monta o chão e a superfície em
+## volta do jogador, troca a origem flutuante quando ele se afasta (tudo vai junto: corpos,
+## projéteis, campos, câmera, efeitos), salva a posição em coordenadas de alta precisão e mostra
+## o painel de depuração planetária (F4, §212) e o globo com a sua posição (M).
+
+signal rebased(t: Transform3D)
+
+const REBASE_M := 1536.0
+
+var store: WorldStore
+var world: SimWorld
+var terrain: PlanetTerrain
+var ground: PlanetGround
+var frame: LocalFrame
+var view: PlanetSurfaceView
+var hud: ForjaHUD
+var who := ""
+var universe_id := ""
+var rebases := 0
+var _ui_layer: CanvasLayer
+var _debug: Label
+var _map: Control
+var _map_vp: SubViewport
+var _map_cam: Camera3D
+var _map_globe: GlobeView
+var _map_marker: MeshInstance3D
+var _gen_ms := 0.0
+
+
+## Encontro do mundo planetário: onde parou (coordenada salva) ou um começo em terra firme.
+static func encounter(s: WorldStore, nav: Dictionary, registry: ContentRegistry) -> Dictionary:
+	var hero_id := str(nav.get("jogador", "base:entidade.jhon_black"))
+	var hero := registry.get_def(hero_id)
+	if hero.is_empty():
+		hero = registry.get_def("base:entidade.jhon_black")
+	var key := "def:" + str(hero.get("id", ""))
+	var t := s.planet
+	var coord: PlanetCoord
+	var fr: LocalFrame
+	if s.has_planet_position(key):
+		var p: Dictionary = s.meta.posicoes[key]
+		coord = PlanetCoord.from_dict(p.planeta)
+		fr = LocalFrame.at_global_aligned(t.spec, coord.to_global(t.spec), PlanetMath.of(p.get("ex", [1.0, 0.0, 0.0])))
+	else:
+		coord = t.find_spawn(t.start_direction())
+		fr = LocalFrame.at_coord(t.spec, coord)
+	var g := PlanetGround.new(t, fr)
+	var y := g.surface_at(0.0, 0.0) + 0.3
+	var ll := coord.lat_lon(t.spec)
+	return {"forja_encontro": 1, "seed": 0, "modo": "mundo", "titulo": "Mundo Principal (planeta)",
+		"premissa": "%.3f° %s, %.3f° %s • M: globo • F4: painel planetário • Esc: salvar posição" % [absf(ll[0]), "N" if ll[0] >= 0.0 else "S", absf(ll[1]), "L" if ll[1] >= 0.0 else "O"],
+		"arena": {"raio": 1.0e9, "spawns": [[0.0, y, 0.0]], "cores": {"ceu_topo": "#3d78c6", "ceu_horizonte": "#cfe0ea", "neblina": "#c8d8e2", "sol": "#fff1dc"},
+			"sol": {"altura": 48.0, "azimute": 35.0}},
+		"jogador": {"def": hero, "pos": [0.0, y, 0.0], "equipe": 0},
+		"aliados": [], "inimigos": [], "objetos": [], "itens": [], "objetivo": {"tipo": "livre", "texto": "Mundo Principal (planeta) • M globo • F4 painel"},
+		"escala": "super", "mundo": {"formato": "planeta", "quem": key, "universo": str(nav.get("universo", "")), "frame": fr.to_dict()}, "opcoes": nav}
+
+
+## Antes do primeiro corpo: o chão da simulação e o anel físico já montado.
+func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
+	store = s
+	world = w
+	terrain = s.planet
+	who = str(enc.mundo.quem)
+	universe_id = str(enc.mundo.universo)
+	frame = LocalFrame.from_dict(terrain.spec, enc.mundo.frame)
+	ground = PlanetGround.new(terrain, frame)
+	world.set_terrain(ground, Vector2.ZERO)
+	view = PlanetSurfaceView.new()
+	view.name = "SuperficiePlaneta"
+	get_parent().add_child(view)
+	view.setup(terrain, ground, frame)
+	var t0 := Time.get_ticks_usec()
+	view.prime(Vector3.ZERO)
+	_gen_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	if not FileAccess.file_exists(store.dir.path_join("mundo.json")):
+		store.save_meta()
+
+
+func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
+	_ui_layer = ui_layer
+	hud = p_hud
+	_debug = Style.label("", 12, Style.TEXT)
+	_debug.position = Vector2(214, 152)
+	_debug.visible = false
+	_debug.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_debug.add_theme_constant_override("shadow_offset_x", 1)
+	_debug.add_theme_constant_override("shadow_offset_y", 1)
+	ui_layer.add_child(_debug)
+
+
+func tick(e: EntityState) -> void:
+	if e == null or view == null:
+		return
+	view.update(e.position)
+	# Origem flutuante: longe demais da origem física, tudo vai para um referencial novo.
+	var nf := frame.maybe_rebase(e.position, REBASE_M)
+	if nf != null:
+		var t := frame.rebase_transform(nf)
+		world.rebase(t)
+		frame = nf
+		ground.set_frame(nf)
+		view.rebase(nf)
+		rebases += 1
+		rebased.emit(t)
+	if _debug != null and _debug.visible:
+		_debug.text = debug_text(e)
+	if _map != null and _map.visible:
+		_update_map(e)
+
+
+## Painel de depuração planetária (§212): o custo real de cada parte.
+func debug_text(e: EntityState) -> String:
+	var spec := terrain.spec
+	var g := frame.to_global(e.position)
+	var c := PlanetCoord.from_global(spec, g)
+	var ll := c.lat_lon(spec)
+	var st := view.stats
+	var n_edit := 0
+	for k in terrain.edits:
+		n_edit += 1
+	return "Planeta: raio %s km • face %s • chunk %s, %s (+%.1f, %.1f m)\n%.6f°, %.6f° • altitude %.1f m (chão %.1f m)\nLocal: %.1f, %.1f, %.1f • distância da origem física %.0f m • trocas de origem %d\nNível da quadtree do chunk: %d • chunks possíveis: %s • alterados: %d\nCarregados: %d físicos, %d visuais, %d intermediários • fila %d • tarefas %d\nGeração: %.0f ms por chunk (thread) • plano dos anéis %.1f ms • primeiro anel %.0f ms\nGrades físicas no chão: %d • consultas ao chão: %d\nEntidades ativas: %d • RAM estática %.0f MB • %d FPS (%.1f ms)" % [
+		PlanetSpec._thousands(roundi(spec.radius() / 1000.0)), PlanetMath.FACE_ROTULO[c.face], PlanetSpec._thousands(c.i), PlanetSpec._thousands(c.j), c.x, c.z,
+		ll[0], ll[1], c.h, ground.altitude_at(e.position.x, e.position.z),
+		e.position.x, e.position.y, e.position.z, e.position.length(), rebases,
+		spec.chunk_level(), PlanetSpec._thousands(spec.chunk_capacity()), n_edit,
+		int(st.fisico), int(st.visual), int(st.intermediario), int(st.fila), view._tasks.size(),
+		float(st.ms_ultimo), float(st.plano_ms), _gen_ms, ground.grid_count(), ground.queries,
+		world.entities.size(), OS.get_static_memory_usage() / 1048576.0, Engine.get_frames_per_second(), 1000.0 / maxf(Engine.get_frames_per_second(), 1.0)]
+
+
+func toggle_debug() -> void:
+	if _debug != null:
+		_debug.visible = not _debug.visible
+
+
+func save_position(e: EntityState) -> Error:
+	if e == null:
+		return ERR_INVALID_DATA
+	var c := PlanetCoord.from_global(terrain.spec, frame.to_global(e.position))
+	return store.save_planet_position(who, c, frame.ex, frame.dir_to_global(e.facing), {"universo": universe_id})
+
+
+## Alteração do terreno pelo jogo (cratera etc.): grava, refaz o chão e os chunks tocados.
+func edit_terrain_at(local: Vector3, tipo: String, raio: float, valor: float) -> Error:
+	var d := PlanetMath.normalized(frame.to_global(local))
+	var err := store.edit_terrain({"tipo": tipo, "centro": PlanetMath.to_array(d), "raio": raio, "valor": valor})
+	var keys: Array = store.meta.get("ultimas_chaves", [])
+	ground.invalidate(keys)
+	view.refresh(keys)
+	return err
+
+
+# ------------------------------------------------------------------ globo (M)
+
+func toggle_map(e: EntityState) -> void:
+	if _map == null:
+		_map = PanelContainer.new()
+		_map.add_theme_stylebox_override("panel", Style.box(Color(0.03, 0.025, 0.05, 0.94), Style.LINE, 1, 8, 6))
+		_map.set_anchors_preset(Control.PRESET_CENTER)
+		_map.custom_minimum_size = Vector2(560, 560)
+		_map.position = Vector2(-280, -280)
+		_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var vb := VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_map.add_child(vb)
+		vb.add_child(Style.label("Você está aqui (marca vermelha) • M fecha", 14, Style.TEXT))
+		var svc := SubViewportContainer.new()
+		svc.stretch = true
+		svc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(svc)
+		_map_vp = SubViewport.new()
+		_map_vp.own_world_3d = true
+		svc.add_child(_map_vp)
+		var env := WorldEnvironment.new()
+		var en := Environment.new()
+		en.background_mode = Environment.BG_COLOR
+		en.background_color = Color("#06050a")
+		en.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		en.ambient_light_color = Color(0.55, 0.55, 0.62)
+		en.ambient_light_energy = 0.9
+		env.environment = en
+		_map_vp.add_child(env)
+		_map_cam = Camera3D.new()
+		_map_cam.fov = 45.0
+		_map_cam.far = 20000.0
+		_map_vp.add_child(_map_cam)
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-30, -35, 0)
+		_map_cam.add_child(sun)
+		_map_globe = GlobeView.new()
+		_map_vp.add_child(_map_globe)
+		_map_globe.setup(terrain.gen)
+		_map_globe.max_level = 9
+		_map_marker = MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 1.0
+		sm.height = 2.0
+		_map_marker.mesh = sm
+		_map_marker.material_override = Style.glow_mat(Style.ACCENT, 3.0)
+		_map_vp.add_child(_map_marker)
+		_ui_layer.add_child(_map)
+		_update_map(e)
+		return
+	_map.visible = not _map.visible
+
+
+func _update_map(e: EntityState) -> void:
+	var d := PlanetMath.normalized(frame.to_global(e.position))
+	var up := Vector3(d[0], d[1], d[2])
+	var alt := terrain.spec.radius() * 0.9
+	_map_cam.position = up * GlobeView.VIEW_R * (1.0 + alt / terrain.spec.radius())
+	_map_cam.look_at(Vector3.ZERO, Vector3.UP if absf(up.y) < 0.98 else Vector3.FORWARD)
+	_map_globe.update_view(d, alt)
+	_map_marker.position = up * GlobeView.VIEW_R * 1.002
+	_map_marker.scale = Vector3.ONE * 9.0

@@ -35,7 +35,7 @@ var arena_radius := 38.0
 var ground_y := 0.0
 ## Mundo Principal: com terreno, o chão vem dele (em metros locais relativos a `origin`, a posição
 ## global do zero local). Sem terreno (arenas, testes), o chão é plano em ground_y.
-var terrain: TerrainGenerator = null
+var terrain: GroundSource = null
 var origin := Vector2.ZERO
 var max_active_masses := 120
 var trace_powers := false
@@ -106,10 +106,55 @@ func ground_at(x: float, z: float) -> float:
 	return terrain.surface_at(origin.x + x, origin.y + z)
 
 
-func set_terrain(t: TerrainGenerator, origin_global: Vector2) -> void:
+func set_terrain(t: GroundSource, origin_global: Vector2) -> void:
 	terrain = t
 	origin = origin_global
 	arena_radius = 1.0e9          # sem borda de arena: o limite é o do mundo
+
+
+## Origem flutuante (planeta): leva TUDO o que tem posição para o novo referencial com a mesma
+## transformação rígida — corpos, velocidades, olhares, investidas, projéteis de energia, campos,
+## portais, histórico de retorno no tempo e o que a vida própria lembra de lugares. A posição
+## verdadeira no planeta não muda (Anexo VI, §195).
+func rebase(t: Transform3D) -> void:
+	var b := t.basis
+	for e in entities:
+		e.position = t * e.position
+		e.prev_position = t * e.prev_position
+		e.velocity = b * e.velocity
+		e.facing = (b * e.facing).normalized()
+		e.aim_dir = (b * e.aim_dir).normalized()
+		if e.aim_point != Vector3.ZERO:
+			e.aim_point = t * e.aim_point
+		e.dash_dir = b * e.dash_dir
+		e.intent.aim_dir = b * e.intent.aim_dir
+		if e.intent.aim_point != Vector3.ZERO:
+			e.intent.aim_point = t * e.intent.aim_point
+		if e.charge.has("dir"):
+			e.charge.dir = b * (e.charge.dir as Vector3)
+		for h in e.history:
+			h.pos = t * (h.pos as Vector3)
+			h.vel = b * (h.vel as Vector3)
+		if e.body != null and is_instance_valid(e.body):
+			(e.body as Node3D).global_position = e.position
+		if not e.life.is_empty():
+			for group in ["itens", "lugares"]:
+				var known: Dictionary = e.life.get("conhecido", {}).get(group, {})
+				for k in known:
+					var p: Array = known[k].get("pos", [])
+					if p.size() == 3:
+						var q := t * Vector3(float(p[0]), float(p[1]), float(p[2]))
+						known[k].pos = [q.x, q.y, q.z]
+	for m in masses:
+		m.position = t * m.position
+		m.velocity = b * m.velocity
+		m.orient = (b * m.orient).normalized()
+		if m.steer_target is Vector3:
+			m.steer_target = t * (m.steer_target as Vector3)
+	effects.rebase(t)
+	spatial.clear()
+	for e in entities:
+		spatial.insert(e)
 
 
 func to_global(p: Vector3) -> Vector3:

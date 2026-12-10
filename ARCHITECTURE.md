@@ -113,4 +113,9 @@ Reações vêm da IA: `ai_state.comportamento` = civil | fugir | abrigar | pedir
 - `runtime/planet/local_frame.gd` — referencial local da física (origem flutuante), "para cima" e gravidade radial em cada ponto, transformação de troca de origem.
 - `runtime/planet/planet_generator.gd` — geografia macro (agrupamento, continentes com mar calibrado, cordilheiras, colinas, vulcões, clima, biomas) e cores das camadas do mapa.
 - `presentation/planet/globe_view.gd` + `editors/planet_map_screen.gd` (`scenes/planeta.tscn`) — globo com LOD por quadtree e o mapa planetário.
+- `runtime/planet/precise_noise.gd` — Perlin 3D em precisão dupla (rede de inteiros de 64 bits).
+- `runtime/planet/planet_terrain.gd` — altura da superfície (macro em rede fixa + detalhe + alterações por chunk), grades de chunk, entrada em terra firme.
+- `runtime/world/ground_source.gd` + `runtime/planet/planet_ground.gd` — o chão que o `SimWorld` consulta (plano ou planeta, mesma triangulação da malha).
+- `runtime/world/sim_world.gd: rebase(t)` e `world_effects.gd: rebase(t)` — origem flutuante na simulação.
+- `presentation/planet/planet_surface_view.gd` — anéis de chunks em threads no referencial atual; `presentation/planet/planet_mode.gd` — o Mundo Principal no planeta (entrar, trocar origem, salvar posição, F4, globo no M).
 - Matriz e plano de migração: `docs/RASTREABILIDADE_JUPITER.md`.

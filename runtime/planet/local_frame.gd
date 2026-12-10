@@ -33,6 +33,18 @@ static func at_global(p_spec: PlanetSpec, p: PackedFloat64Array, alt: float = 0.
 	return fr
 
 
+## Referencial com o eixo x o mais parecido possível com `ref_ex` (transporte paralelo): ao
+## trocar a origem andando, os eixos quase não giram — a câmera e as direções não dão saltos,
+## nem ao cruzar a aresta entre duas faces.
+static func at_global_aligned(p_spec: PlanetSpec, p: PackedFloat64Array, ref_ex: PackedFloat64Array, alt: float = 0.0) -> LocalFrame:
+	var fr := at_global(p_spec, p, alt)
+	var ex := PlanetMath.mad(ref_ex, fr.ey, -PlanetMath.dot(ref_ex, fr.ey))
+	if PlanetMath.length(ex) > 1e-6:
+		fr.ex = PlanetMath.normalized(ex)
+		fr.ez = PlanetMath.cross(fr.ex, fr.ey)
+	return fr
+
+
 static func at_coord(p_spec: PlanetSpec, c: PlanetCoord, alt: float = 0.0) -> LocalFrame:
 	return at_global(p_spec, c.to_global(p_spec), alt)
 
@@ -94,13 +106,15 @@ func rebase_transform(other: LocalFrame) -> Transform3D:
 func maybe_rebase(focus: Vector3, limite: float = 2048.0) -> LocalFrame:
 	if Vector2(focus.x, focus.z).length() < limite and absf(focus.y) < limite * 4.0:
 		return null
-	return LocalFrame.at_global(spec, to_global(focus), 0.0)
+	return LocalFrame.at_global_aligned(spec, to_global(focus), ex, 0.0)
 
 
 func to_dict() -> Dictionary:
-	return {"origem": PlanetMath.to_array(origin), "face": face}
+	return {"origem": PlanetMath.to_array(origin), "face": face, "ex": PlanetMath.to_array(ex)}
 
 
 static func from_dict(p_spec: PlanetSpec, d: Dictionary) -> LocalFrame:
 	var o := PlanetMath.of(d.get("origem", [0.0, p_spec.radius(), 0.0]))
+	if d.has("ex"):
+		return at_global_aligned(p_spec, o, PlanetMath.of(d.ex), PlanetMath.length(o) - p_spec.radius())
 	return at_global(p_spec, o, PlanetMath.length(o) - p_spec.radius())

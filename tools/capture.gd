@@ -105,7 +105,11 @@ func _process(delta: float) -> bool:
 			forja.call("tutorial_stop")
 			var sd := int(_scene.split(":")[1]) if _scene.contains(":") else 2026
 			var uni_id := "base:universo.exemplos" if _scene.begins_with("mundo_viagem") else "teste:captura_mundo_%d" % sd
-			forja.nav = {"mundo": {"universo": uni_id, "jogador": "base:entidade.jhon_black", "seed": sd, "tamanho": "epico"}, "captura": true}
+			var fmt := "plano"
+			if _scene.begins_with("mundoplaneta"):
+				uni_id = "teste:captura_planeta_%d" % sd
+				fmt = "planeta"
+			forja.nav = {"mundo": {"universo": uni_id, "jogador": "base:entidade.jhon_black", "seed": sd, "tamanho": "epico", "formato": fmt}, "captura": true}
 			path = "res://scenes/arena.tscn"
 		elif _scene.begins_with("gerador"):
 			forja.call("tutorial_stop")
@@ -257,7 +261,31 @@ func _process(delta: float) -> bool:
 		var rig: CameraRig = current_scene.get("rig")
 		if OS.get_environment("FORJA_ALTO") == "1":
 			rig.distance = 60.0
-	if _scene.begins_with("mundo") and OS.get_environment("FORJA_TELE") == "1" and _t > 1.2 and current_scene != null and not current_scene.has_meta("tele"):
+	if _scene.begins_with("mundoplaneta") and _t > 0.4 and current_scene != null and current_scene.get("planet_mode") != null and not current_scene.has_meta("pdbg"):
+		current_scene.set_meta("pdbg", true)
+		var pm: Node = current_scene.get("planet_mode")
+		pm.call("toggle_debug")
+		if OS.get_environment("FORJA_MAPA") == "1":
+			pm.call("toggle_map", current_scene.get("controlled"))
+		if OS.get_environment("FORJA_ALTO") == "1":
+			(current_scene.get("rig") as CameraRig).distance = 60.0
+	if _scene.begins_with("mundoplaneta") and OS.get_environment("FORJA_TELE") == "1" and _t > 1.2 and current_scene != null and not current_scene.has_meta("ptele"):
+		current_scene.set_meta("ptele", true)
+		var ce2: EntityState = current_scene.get("controlled")
+		var wd2: SimWorld = current_scene.get("world")
+		ce2.position += Vector3(1800, 0, 600)
+		ce2.position.y = wd2.ground_at(ce2.position.x, ce2.position.z) + 1.0
+		if ce2.body != null:
+			(ce2.body as Node3D).global_position = ce2.position
+	if _scene.begins_with("mundoplaneta") and _t > 2.0 and current_scene != null and current_scene.get("planet_mode") != null and not current_scene.has_meta("pinfo"):
+		current_scene.set_meta("pinfo", true)
+		print("planeta: ", (current_scene.get("planet_mode") as Node).call("debug_text", current_scene.get("controlled")))
+		var sv: Node = (current_scene.get("planet_mode") as Node).get("view")
+		for ch in sv.get_children().slice(0, 2):
+			var n3 := ch as Node3D
+			var mi3 := n3.get_child(0) as MeshInstance3D
+			print("chunk ", n3.name, " pos ", n3.global_position, " basis ", n3.global_basis, " aabb ", mi3.get_aabb(), " vis ", n3.is_visible_in_tree())
+	if _scene.begins_with("mundo") and not _scene.begins_with("mundoplaneta") and OS.get_environment("FORJA_TELE") == "1" and _t > 1.2 and current_scene != null and not current_scene.has_meta("tele"):
 		current_scene.set_meta("tele", true)
 		var ce: EntityState = current_scene.get("controlled")
 		var wd: SimWorld = current_scene.get("world")

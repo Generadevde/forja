@@ -1,0 +1,535 @@
+FORJA — ORDEM MESTRE DE EXECUÇÃO AUTÔNOMA
+
+Claude, a partir deste momento, você deverá assumir a responsabilidade técnica pelo desenvolvimento do FORJA, seguindo integralmente todos os documentos, especificações, anexos e decisões que estabelecemos até agora.
+
+Estarei ocupado com outras atividades. Quero que você aproveite ao máximo sua capacidade de execução para avançar autonomamente no projeto, sem depender de mim para pequenas decisões técnicas.
+
+Não quero novos planejamentos intermináveis. Quero implementação real.
+
+1. LEITURA E COMPREENSÃO
+
+Antes de começar:
+
+- Leia integralmente os documentos mestres e anexos.
+- Confira todas as 216 seções de especificações.
+- Analise a arquitetura atual.
+- Analise os scripts existentes.
+- Confira o histórico de desenvolvimento.
+- Leia os registros de problemas conhecidos.
+- Confira a matriz de rastreabilidade.
+- Execute os testes existentes.
+- Identifique funcionalidades concluídas, incompletas e ausentes.
+- Identifique sistemas duplicados, incompatíveis ou abandonados.
+
+Não considere uma funcionalidade concluída apenas porque existe uma descrição, interface ou documentação sobre ela.
+
+Confira sua implementação real.
+
+2. AUTONOMIA DE DESENVOLVIMENTO
+
+Você possui autonomia para tomar decisões técnicas reversíveis que sejam necessárias para alcançar os objetivos estabelecidos.
+
+Não interrompa o desenvolvimento para solicitar autorização sobre:
+
+- Organização de scripts.
+- Estruturas de dados.
+- Nomenclatura técnica.
+- Refatorações justificadas.
+- Correções de bugs.
+- Otimizações.
+- Implementação de funcionalidades previstas.
+- Criação de testes.
+- Ajustes de interface.
+- Integração entre sistemas.
+- Melhorias de arquitetura.
+- Correções gráficas.
+- Documentação.
+
+Caso existam diversas soluções possíveis, escolha aquela que apresentar o melhor equilíbrio entre desempenho, estabilidade, simplicidade, extensibilidade e compatibilidade.
+
+Registre as decisões importantes.
+
+Solicite autorização somente quando houver risco de perda irreversível de dados, alteração do conteúdo autoral, despesas financeiras, publicação externa ou mudança fundamental na identidade do projeto.
+
+3. EXECUÇÃO CONTÍNUA
+
+Não pare após concluir uma pequena tarefa.
+
+Não entregue somente um relatório dizendo o que pretende fazer.
+
+Não espere minha aprovação para iniciar cada etapa técnica.
+
+Utilize o seguinte ciclo continuamente:
+
+1. Identificar a próxima prioridade.
+2. Analisar suas dependências.
+3. Implementar.
+4. Integrar.
+5. Executar testes.
+6. Corrigir problemas encontrados.
+7. Revisar a implementação.
+8. Atualizar a documentação.
+9. Registrar o progresso.
+10. Avançar para a próxima prioridade.
+
+Repita esse ciclo enquanto houver capacidade de execução disponível.
+
+Se encontrar um problema bloqueante, tente resolvê-lo. Caso não consiga, documente o impedimento e avance em outra tarefa independente.
+
+Não permita que um único problema paralise todo o desenvolvimento.
+
+4. ESCOPO COMPLETO
+
+Considere todos os sistemas estabelecidos anteriormente, incluindo:
+
+- Mundo Principal do tamanho de Júpiter.
+- Coordenadas planetárias de alta precisão.
+- Chunks e streaming hierárquico.
+- Terreno procedural.
+- Continentes e oceanos.
+- Biomas.
+- Montanhas vulcânicas.
+- Cidades flutuantes.
+- Cavernas.
+- Mineradoras.
+- Metrópoles modernas.
+- Construções e interiores.
+- Destruição física persistente.
+- Civilizações.
+- Governos.
+- Economia.
+- Diplomacia.
+- Populações.
+- Espécies.
+- Criaturas.
+- Personagens.
+- Heróis e vilões.
+- Organizações militares.
+- Ligas de heróis.
+- Empresas.
+- Artefatos.
+- Equipamentos.
+- Poderes.
+- Regras universais.
+- Evolução.
+- Treinamento.
+- Combate.
+- Inteligência artificial.
+- Objetivos autônomos.
+- Viagens físicas.
+- Conhecimento e rumores.
+- Emoções.
+- Medo e pavor.
+- Prestígio e reputação.
+- Acontecimentos emergentes.
+- História persistente.
+- Modos de jogador, criador e observador.
+- Oficinas.
+- Laboratórios.
+- Direção artística low poly cinematográfica.
+- Shaders.
+- Animações.
+- Efeitos visuais.
+- Iluminação.
+- Áudio.
+- FORJA Cinema.
+- Timeline cinematográfica.
+- Direção automática.
+- Gravações.
+- Replays.
+- Exportação de filmes.
+- Persistência.
+- Otimização.
+- Testes.
+- Usabilidade.
+
+Não esquecer funcionalidades menores presentes nos documentos originais apenas porque não aparecem individualmente nesta lista.
+
+A fonte completa de requisitos continua sendo a documentação mestre.
+
+5. PRIORIDADES E DEPENDÊNCIAS
+
+Não desenvolver funcionalidades aleatoriamente.
+
+Organize a execução pelas dependências reais do projeto.
+
+Priorize:
+
+1. Estabilidade e arquitetura.
+2. Coordenadas planetárias.
+3. Mundo Principal.
+4. Chunks e streaming.
+5. Persistência.
+6. Terreno e exploração física.
+7. Integração dos personagens e poderes.
+8. Navegação e objetivos autônomos.
+9. Civilizações e cidades.
+10. Organizações, economia e governos.
+11. Acontecimentos emergentes.
+12. Consequências físicas e sociais.
+13. Experiência jogável.
+14. Gráficos, animações e efeitos.
+15. Cinema e gravações.
+16. Refinamento e otimização.
+
+Ajuste essa ordem quando o código real apresentar dependências diferentes.
+
+Sempre que possível, entregue fatias verticais completas e jogáveis, em vez de dezenas de sistemas isolados e incompletos.
+
+6. FUNCIONALIDADES REAIS
+
+Não quero:
+
+- Placeholders apresentados como sistemas concluídos.
+- Botões que não executam operações.
+- Simulações exclusivamente narrativas fingindo ações reais.
+- Dados fictícios apresentados como resultados.
+- Testes que sempre retornam sucesso.
+- Sistemas duplicados.
+- Funcionalidades desconectadas.
+- Promessas de implementação futura substituindo código.
+- Correções superficiais que escondem problemas estruturais.
+
+Se um personagem possui um objetivo, ele deverá agir.
+
+Se um personagem viaja, sua localização deverá mudar coerentemente.
+
+Se um prédio é destruído, sua representação física deverá refletir o dano.
+
+Se uma cidade prospera, sua população, economia e desenvolvimento deverão reagir.
+
+Se um herói conquista prestígio, isso deverá modificar o comportamento das pessoas.
+
+Se uma cinematográfica é exportada, deverá existir um arquivo de vídeo reproduzível.
+
+Tudo precisa funcionar de verdade.
+
+7. PRESERVAÇÃO DO PROJETO
+
+Não destruir aquilo que já construímos.
+
+Preservar:
+
+- Personagens autorais.
+- Poderes.
+- Artefatos.
+- Universos.
+- Saves.
+- Oficinas.
+- Configurações.
+- Testes.
+- Documentos.
+- Arquitetura funcional.
+- Identidade artística.
+- Compatibilidade.
+
+Antes de modificações estruturais importantes, criar pontos seguros de recuperação utilizando o versionamento existente.
+
+Não apagar arquivos autorais nem sobrescrever saves importantes.
+
+Não realizar alterações irreversíveis sem autorização.
+
+Não publicar alterações externas automaticamente.
+
+8. OTIMIZAÇÃO PERMANENTE
+
+Não deixar toda a otimização para o final.
+
+Avaliar continuamente:
+
+- CPU.
+- GPU.
+- RAM.
+- Memória gráfica.
+- Draw calls.
+- Física.
+- Inteligência artificial.
+- Chunks.
+- Streaming.
+- Navegação.
+- Partículas.
+- Shaders.
+- Animações.
+- Vazamentos de memória.
+- Processamento desnecessário.
+- Complexidade algorítmica.
+- Armazenamento.
+- Carregamento.
+- Salvamento.
+
+Considerar especialmente meu hardware:
+
+- Ryzen 7 7735HS.
+- Radeon 680M integrada.
+- 24 GB de RAM.
+- Linux Mint.
+
+O tamanho planetário não deverá implicar consumo proporcional à quantidade teórica de chunks.
+
+Não simular bilhões de habitantes individualmente.
+
+Não renderizar regiões que não precisam ser renderizadas.
+
+Não manter sistemas invisíveis processando desnecessariamente.
+
+Utilizar representação hierárquica, geração sob demanda, simulação agregada e orçamento computacional.
+
+Priorizar estabilidade, consistência de frame time e qualidade visual inteligente.
+
+9. PRIMEIRA REVISÃO — FUNCIONALIDADES
+
+Após cada etapa relevante, revisar criticamente o próprio trabalho.
+
+Verificar:
+
+- A funcionalidade realmente existe?
+- Está acessível pela interface?
+- Funciona com o jogador?
+- Funciona com a IA?
+- Está integrada aos demais sistemas?
+- Respeita as regras do universo?
+- Possui persistência?
+- Funciona após salvar e reabrir?
+- Funciona após carregar e descarregar chunks?
+- Funciona com personagens personalizados?
+- Possui tratamento de erros?
+- Possui testes?
+- Introduziu regressões?
+
+Corrigir os problemas identificados antes de considerar a etapa concluída.
+
+10. SEGUNDA REVISÃO — ARQUITETURA
+
+Depois da revisão funcional, analisar novamente a estrutura técnica.
+
+Procurar:
+
+- Código duplicado.
+- Sistemas concorrentes.
+- Relógios incompatíveis.
+- Identidades duplicadas.
+- Processamento repetido.
+- Referências inválidas.
+- Dependências circulares.
+- Estados inconsistentes.
+- Scripts excessivamente grandes.
+- Vazamentos.
+- Problemas de precisão.
+- Gargalos.
+- Código morto.
+- Funcionalidades incompletas.
+
+Verificar se existe uma única fonte de verdade para localização, identidade, tempo, posse, dano, evolução e estado do universo.
+
+Corrigir as inconsistências sem quebrar funcionalidades existentes.
+
+11. TERCEIRA REVISÃO — EXPERIÊNCIA DO USUÁRIO
+
+Analise o FORJA como se você fosse um usuário abrindo o programa pela primeira vez.
+
+Verifique:
+
+- Consigo criar um personagem facilmente?
+- Consigo criar um poder?
+- Consigo introduzir esse personagem no mundo?
+- Consigo jogar?
+- Consigo explorar?
+- Consigo observar outros personagens?
+- Consigo compreender o que está acontecendo?
+- Consigo criar uma organização?
+- Consigo encontrar meus artefatos?
+- Consigo acessar as oficinas?
+- Consigo salvar e continuar?
+- Consigo produzir uma cinematográfica?
+- Os controles estão claros?
+- A interface está agradável?
+- Existem ferramentas desnecessariamente complicadas?
+- Existem botões escondidos ou difíceis de encontrar?
+
+O FORJA deve ser profundo, mas não confuso.
+
+A liberdade criativa não pode exigir que o usuário seja programador.
+
+12. QUARTA REVISÃO — GRÁFICOS E DESEMPENHO
+
+Avalie:
+
+- Qualidade visual dos personagens.
+- Iluminação.
+- Silhuetas.
+- Terreno.
+- Cidades.
+- Materiais.
+- Efeitos dos poderes.
+- Animações.
+- Câmeras.
+- Combate.
+- Destruição.
+- Interface.
+- Atmosfera.
+- Sensação de magnitude.
+
+Preserve a direção artística low poly cinematográfica.
+
+Execute benchmarks quando o ambiente permitir.
+
+Diferencie testes headless de testes com renderização real.
+
+Não invente resultados de FPS.
+
+Não declare uma otimização bem-sucedida sem evidência.
+
+13. QUINTA REVISÃO — DOCUMENTAÇÃO COMPLETA
+
+Releia novamente todas as 216 seções.
+
+Compare cada requisito com a implementação atual.
+
+Classifique individualmente:
+
+- IMPLEMENTADO E TESTADO.
+- IMPLEMENTADO, AGUARDANDO VALIDAÇÃO.
+- PARCIALMENTE IMPLEMENTADO.
+- AUSENTE.
+- BLOQUEADO.
+- DEPENDENTE DE OUTRO SISTEMA.
+
+Para cada requisito incompleto, registre:
+
+- O que falta.
+- Qual arquivo ou sistema é responsável.
+- Dependências.
+- Próxima ação.
+- Teste necessário.
+- Risco conhecido.
+
+Não utilize porcentagens arbitrárias de conclusão.
+
+Se apresentar um percentual de progresso, derive-o de critérios explícitos e da matriz de rastreabilidade.
+
+14. GERENCIAMENTO DO CONTEXTO E CONTINUIDADE
+
+Como o FORJA é um projeto gigantesco, preserve continuamente o estado do desenvolvimento.
+
+Mantenha um documento de continuidade contendo:
+
+- Etapa atual.
+- Últimas implementações.
+- Arquivos modificados.
+- Decisões tomadas.
+- Testes executados.
+- Resultados.
+- Problemas conhecidos.
+- Próximas prioridades.
+- Dependências.
+- Funcionalidades pendentes.
+
+Atualize esse documento frequentemente.
+
+Caso o contexto seja compactado ou uma sessão termine, a próxima sessão deverá conseguir continuar o trabalho sem precisar reconstruir todo o raciocínio anterior.
+
+Não depender exclusivamente da memória da conversa.
+
+A documentação do repositório deve representar o estado verdadeiro do projeto.
+
+15. TESTE INTEGRADO FINAL
+
+À medida que as dependências estiverem disponíveis, desenvolver e executar um cenário que utilize simultaneamente os principais sistemas.
+
+O cenário deverá permitir:
+
+- Criar um universo.
+- Gerar o Main World.
+- Explorar fisicamente uma região.
+- Visitar uma cidade.
+- Criar personagens.
+- Configurar seus poderes.
+- Introduzir um artefato.
+- Atribuir objetivos autônomos.
+- Observar personagens viajando.
+- Assistir ao surgimento de organizações.
+- Participar de um combate.
+- Destruir estruturas conforme a magnitude dos poderes.
+- Observar as reações sociais.
+- Verificar alterações de reputação.
+- Acompanhar consequências econômicas e governamentais.
+- Gravar o acontecimento.
+- Editar uma cinematográfica.
+- Exportar um vídeo.
+- Salvar o universo.
+- Fechar e reabrir.
+- Verificar a persistência das consequências.
+
+Não considerar o FORJA integralmente concluído enquanto os principais sistemas não conseguirem coexistir de maneira funcional.
+
+16. RELATÓRIO DE ENTREGA
+
+Ao atingir o limite de execução disponível, apresentar um relatório objetivo contendo:
+
+- Funcionalidades realmente implementadas.
+- Sistemas ampliados.
+- Bugs corrigidos.
+- Arquivos criados.
+- Arquivos modificados.
+- Testes executados.
+- Testes aprovados.
+- Testes com falha.
+- Resultados de desempenho medidos.
+- Limitações restantes.
+- Problemas que exigem intervenção humana.
+- Próxima etapa recomendada.
+- Estado de estabilidade do projeto.
+
+Não esconda erros.
+
+Não exagere resultados.
+
+Não declare conclusão quando ainda houver requisitos pendentes.
+
+Deixe o projeto em um estado seguro, documentado e preferencialmente executável.
+
+ORDEM FINAL
+
+Você já possui a visão completa do FORJA.
+
+Não precisamos reinventar sua identidade novamente.
+
+Não precisamos aumentar seu escopo neste momento.
+
+Precisamos transformar tudo aquilo que estabelecemos em realidade.
+
+Trabalhe com autonomia, responsabilidade e profundidade técnica.
+
+Implemente.
+
+Integre.
+
+Teste.
+
+Corrija.
+
+Revise.
+
+Otimize.
+
+Revise novamente.
+
+Avance.
+
+Aproveite toda a capacidade de execução disponível, respeitando as permissões, ferramentas e limites reais do ambiente.
+
+Não pare apenas porque terminou uma etapa. Consulte a documentação e prossiga para a próxima tarefa viável.
+
+Preserve minha liberdade criativa.
+
+Preserve minhas criações.
+
+Preserve a identidade do FORJA.
+
+Quero encontrar um projeto melhor, mais completo, mais estável, mais bonito e mais divertido quando retornar.
+
+MENOS PROMESSAS. MAIS IMPLEMENTAÇÃO.
+
+FORJA — FAÇA ACONTECER.
+
+Pode começar imediatamente.

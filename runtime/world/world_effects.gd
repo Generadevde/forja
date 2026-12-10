@@ -123,6 +123,24 @@ func apply_mass_forces(m: EnergyMass, dt: float) -> void:
 
 # ------------------------------------------------------------------ portais
 
+## Origem flutuante: campos, portais e extremidades pendentes vão junto (SimWorld.rebase).
+func rebase(t: Transform3D) -> void:
+	for f in fields:
+		if f.get("centro") is Vector3:
+			f.centro = t * (f.centro as Vector3)
+		if f.get("direcao") is Vector3:
+			f.direcao = t.basis * (f.direcao as Vector3)
+	for p in portals:
+		for side in ["a", "b"]:
+			var end: Dictionary = p[side]
+			end.pos = t * (end.pos as Vector3)
+			end.n = (t.basis * (end.n as Vector3)).normalized()
+	for k in pending_portal:
+		var end2: Dictionary = pending_portal[k]
+		end2.pos = t * (end2.pos as Vector3)
+		end2.n = (t.basis * (end2.n as Vector3)).normalized()
+
+
 func open_portal(owner: EntityState, pos: Vector3, normal: Vector3, raio: float, duracao: float) -> bool:
 	var n := Vector3(normal.x, 0.0, normal.z)
 	n = n.normalized() if n.length_squared() > 0.001 else Vector3.FORWARD

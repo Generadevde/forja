@@ -1,6 +1,6 @@
 # Projeto Júpiter (Anexo VI, §192–216) — matriz e plano de migração
 
-Atualizado na versão 0.5.2. Estados: **F** feito e testado • **P** parcial • **A** ausente
+Atualizado na versão 0.5.3. Estados: **F** feito e testado • **P** parcial • **A** ausente
 (etapa futura).
 
 ## Números oficiais (medidos pelo código, `PlanetSpec.jupiter()`)
@@ -24,22 +24,23 @@ Atualizado na versão 0.5.2. Estados: **F** feito e testado • **P** parcial �
 | 193 | Sem grade plana: esfera cúbica + quadtree + streaming local + origem flutuante | `PlanetMath` (equiangular), `PlanetQuadtree` (nós por chave de 64 bits, seleção por distância) | P (streaming e origem flutuante no jogo: etapa 3) | 1–3 | test_esfera_cubica_ida_e_volta, test_quadtree_e_vizinhos_entre_faces |
 | 193 | Continuidade entre faces, travessia dos polos | vizinhos atravessam arestas; rotas pelo polo sem salto | F (na matemática) | 1 | test_travessia_dos_polos |
 | 194 | Hierarquia geográfica independente da técnica | — | A | 2, 5 | — |
-| 195 | Coordenadas de alta precisão (face, chunk em 64 bits, local, altitude), origem flutuante preservando corpos, velocidades e câmeras | `PlanetCoord`, `LocalFrame.rebase_transform/maybe_rebase` | P (aplicar no `SimWorld`, projéteis, campos, portais, câmera e replays: etapa 3 / Cinema 4) | 1, 3 | test_coordenadas_milimetricas_em_qualquer_lugar, test_origem_flutuante_preserva_tudo |
-| 196 | Curvatura, "para cima" local, gravidade radial com valor das regras, regiões de gravidade diferente | `LocalFrame.up_at/gravity_at` | P (o `MotionController` ainda usa −Y; regiões especiais: etapa 7) | 1, 3 | test_referencial_local_e_gravidade_radial |
+| 195 | Coordenadas de alta precisão (face, chunk em 64 bits, local, altitude), origem flutuante preservando corpos, velocidades e câmeras | `PlanetCoord`, `LocalFrame` (referencial alinhado ao anterior na troca); `SimWorld.rebase` leva corpos, velocidades, olhares, investidas, projéteis de energia, campos, portais, histórico de retorno no tempo e lugares lembrados pela vida própria; a arena leva câmera, visuais e efeitos soltos | P (replays do Cinema: CI 4) | 1, 3 | test_origem_flutuante_preserva_tudo, test_caminhada_longa_com_troca_de_origem |
+| 196 | Curvatura, "para cima" local, gravidade radial com valor das regras, regiões de gravidade diferente | `LocalFrame.up_at/gravity_at`; na superfície, o "para cima" da física é o radial do ponto da origem atual (renovado a cada ~1,5 km: desvio máximo 0,0013°), o chão desenhado tem a curvatura de verdade | P (regiões de gravidade especial: etapa 7) | 1, 3 | test_referencial_local_e_gravidade_radial |
 | 197 | Gerador planetário determinístico em camadas, sem gerar o local para achar continentes | `PlanetGenerator`: agrupamento planetário → continentes (mar calibrado pela proporção de oceanos) → cordilheiras nas bordas de placas → colinas → vulcões → clima (latitude, altitude, litoral) → biomas; função da direção, sem costura entre faces | P (hidrografia, geologia, recursos, fenômenos, civilizações: etapas 3–7) | 2 | test_planeta_geografia |
 | 198 | Diversidade geográfica colossal | 319 massas de terra (114 continentes com mais de ~9 milhões de km²), oceanos maiores que a Terra, relevo de −11 km a +10 km, 10 biomas | P (cavernas, mares subterrâneos, continentes suspensos, regiões especiais: etapa 7) | 2 | test_oceanos_continentes_e_relevo |
 | 199–200 | Civilizações, megacidades | — | A | 5 | — |
 | 201 | Simulação multiescala (níveis 0–5) | níveis A/C atuais (corpo inteiro × dado) | A (no planeta) | UV 3 | — |
-| 202 | Streaming adaptativo com orçamentos | `ChunkStreamer` do mundo plano (camadas, histerese, orçamento) | A (no planeta) | 3 | — |
+| 202 | Streaming adaptativo com orçamentos | `PlanetSurfaceView`: anéis por distância real (físico 32 com colisão, visual 16, intermediário 8), histerese, até 6 tarefas em threads, orçamento de 5 ms por quadro para aplicar, descarregar o que sai, anel físico pronto antes do primeiro corpo; detalhe do terreno por nível (lod) | P (por velocidade/trajetória/altitude e pooling: etapa 4) | 3 | test_streaming_nao_cresce_com_a_viagem (91–94 chunks em 20 km) |
 | 203–204 | Altitudes e velocidades extremas | — | A | 4 | — |
 | 205 | Viagens autônomas planetárias | viagens a pé com rota e motivo no mundo plano (0.4.3); `PlanetMath.slerp` para rotas geodésicas | P | 4 | test_viagens |
 | 206 | Destruição em escala | — | A | 7 | — |
 | 207 | Mapa planetário interativo | `GlobeView` (malhas por nó da quadtree em threads, troca sem buracos, normais sem linha entre malhas) + tela "Mapa planetário": zoom planeta → continente → região → território → local, camadas biomas/relevo/temperatura/umidade/oceanos, ponto escolhido (lat/lon, face, chunk, elevação, bioma, clima), medir distância | P (camadas de civilizações, personagens, rotas, chunks ativos; agrupamento de marcadores: etapas 4–6) | 2 | test_malhas_do_globo_sem_frestas, capturas `planeta` |
-| 208 | Persistência esparsa | `PlanetCoord.to_dict`, chaves de chunk de 64 bits; `WorldStore` esparso do mundo plano | P | 3 | test_coordenadas (JSON) |
+| 208 | Persistência esparsa | `WorldStore` com formato "planeta": seed + especificação, posição em `PlanetCoord` + eixo do referencial, alterações por chave de chunk de 64 bits (valem em chunks nunca carregados) | P (índice espacial/SQLite quando o volume justificar) | 3 | test_mundo_planeta_salva_e_reabre, test_cratera_em_chunk_nunca_carregado |
 | 209–210 | História e Cinema planetários | — | A | 6, 8 | — |
 | 211 | Memória não proporcional à área | nada é alocado por chunk; quadtree inteira em 444 nós com detalhe de chunk sob o olho | P | 1+ | test_quadtree (444 folhas) |
-| 212 | Painel de depuração planetária | F4 do mundo plano | A (no planeta) | 3 | — |
-| 213 | Testes de aceitação planetária | itens 1, 12, 13, 23 (na matemática) e volta ao planeta em passos de 10 km | P | 1–8 | test_volta_ao_redor_do_planeta |
+| 212 | Painel de depuração planetária | F4 no planeta: face, chunk, lat/lon, altitude, local, distância da origem, trocas, nível da quadtree, chunks possíveis/alterados/carregados por anel, fila, tarefas, tempo de geração, grades do chão, consultas, entidades, RAM, FPS | P (memória gráfica, fronteiras visuais de LOD) | 3 | captura `mundoplaneta` |
+| 213 | Testes de aceitação planetária | 1–10 (criar, ver, escolher região, superfície, terreno, personagem, explorar, atravessar chunks, trocar origem), 12–13 (faces, polos — na matemática), 16–18 (alteração, voltar, persistência), 22–23 (reabrir, coordenadas); faltam voo (11), viagem intercontinental (14–15, 19), acontecimento regional (20–21), memória medida na máquina (24), Cinema planetário (25) | P | 1–8 | test_planeta_* |
+| 197 (detalhe) | Relevo local sem degraus em qualquer ponto | `PreciseNoise` (Perlin em rede de inteiros de 64 bits) + `PlanetTerrain` (macro numa rede fixa por chunk + detalhe + alterações), grades que casam na borda entre chunks e entre faces | F | 3 | test_ruido_preciso_em_qualquer_lugar, test_grades_casam_na_borda |
 
 ## Plano de migração (§216)
 

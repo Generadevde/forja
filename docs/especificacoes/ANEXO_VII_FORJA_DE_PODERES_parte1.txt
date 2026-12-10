@@ -1,0 +1,907 @@
+FORJA | ANEXO VII
+
+EXPANSÃO SUPREMA DA FORJA DE PODERES
+
+PROJETO: INFINITAS POSSIBILIDADES
+
+Claude, este documento representa uma expansão fundamental do FORJA e deverá ser incorporado integralmente aos documentos mestres anteriores e à Ordem Mestre de Execução Autônoma.
+
+Não abandone, interrompa ou substitua o planejamento anterior.
+
+Integre esta expansão à matriz de rastreabilidade, respeitando as dependências técnicas e a ordem correta de implementação.
+
+A Forja de Poderes é um dos sistemas mais importantes de todo o projeto.
+
+O Main World, os personagens, as civilizações, os combates, as organizações, as histórias e as cinematográficas dependem diretamente da liberdade proporcionada por esse sistema.
+
+Não quero simplesmente adicionar centenas de habilidades prontas.
+
+Quero desenvolver uma linguagem universal de criação de poderes, capaz de representar fenômenos físicos, sobrenaturais, mentais, espirituais, dimensionais, temporais, conceituais e existenciais.
+
+Quero que o usuário possa imaginar um poder e encontrar, dentro do FORJA, ferramentas suficientes para construí-lo.
+
+O sistema deverá possuir profundidade de programação visual, mas facilidade suficiente para ser utilizado por alguém que não sabe programar.
+
+---
+
+217. AUDITORIA COMPLETA DO SISTEMA ATUAL
+
+Antes de implementar novos módulos, realizar uma auditoria profunda de toda a Forja de Poderes existente.
+
+Investigar:
+
+- PowerVM.
+- Editor de grafos.
+- Registro de nós.
+- Tipos de portas.
+- Sistema de atributos.
+- Recursos.
+- Eventos.
+- Gatilhos.
+- Estados.
+- Efeitos.
+- Projéteis.
+- Campos.
+- Invocações.
+- Transformações.
+- Evolução.
+- Maestria.
+- Combate.
+- Inteligência artificial.
+- Integração física.
+- Persistência.
+- Interface.
+- Efeitos visuais.
+- Animações.
+- Testes existentes.
+- LACUNAS.md.
+- PROBLEMAS.md.
+- Documentos mestres.
+- Matriz de rastreabilidade.
+
+Identificar exatamente quais funcionalidades existem e quais estão incompletas.
+
+Conferir o código real, não apenas a documentação.
+
+Preservar todas as funcionalidades úteis existentes.
+
+Não reconstruir a PowerVM do zero sem evidência concreta de necessidade.
+
+Caso sejam necessárias alterações estruturais, preservar compatibilidade e oferecer migração para poderes antigos.
+
+Não duplicar sistemas simplesmente porque foram solicitados novamente neste documento.
+
+---
+
+218. FILOSOFIA FUNDAMENTAL DOS PODERES
+
+Abandonar qualquer dependência estrutural de classes fixas de poderes.
+
+Um poder não deverá ser obrigatoriamente classificado como magia, habilidade, feitiço, ataque, encantamento ou superpoder.
+
+Essas classificações poderão existir como categorias autorais, mas não deverão limitar sua construção.
+
+Todo poder deverá ser interpretado como um conjunto de regras capazes de alterar estados, entidades, propriedades ou fenômenos.
+
+Estruturar poderes através dos seguintes componentes:
+
+- Origem.
+- Fonte.
+- Natureza.
+- Domínio.
+- Manifestação.
+- Comportamento.
+- Condições.
+- Alvos.
+- Alcance.
+- Magnitude.
+- Custo.
+- Duração.
+- Controle.
+- Restrições.
+- Consequências.
+- Interações.
+- Evolução.
+- Identidade visual.
+- Identidade sonora.
+- Regras especiais.
+
+O usuário deverá poder combinar esses componentes livremente, respeitando apenas as regras estabelecidas pelo universo.
+
+Não impor mana obrigatória.
+
+Não impor cooldown obrigatório.
+
+Não impor dano obrigatório.
+
+Não impor níveis fixos.
+
+Não impor elementos predefinidos como única possibilidade.
+
+Permitir poderes completamente passivos, permanentes, condicionais, conscientes, hereditários, evolutivos e dependentes de acontecimentos externos.
+
+---
+
+219. PODERES FUNDAMENTAIS E TÉCNICAS DERIVADAS
+
+Diferenciar claramente um poder fundamental de suas aplicações.
+
+Exemplo:
+
+Poder fundamental: Energia Vermelha.
+
+Técnicas possíveis:
+
+- Revestimento corporal.
+- Reforço muscular.
+- Projéteis.
+- Espadas energéticas.
+- Barreiras.
+- Explosões.
+- Propulsão.
+- Voo.
+- Campos de energia.
+- Ondas de impacto.
+- Construtos.
+- Transformações.
+- Técnicas de magnitude continental.
+
+O personagem não deverá necessariamente adquirir esses poderes como habilidades independentes.
+
+Eles poderão ser manifestações derivadas de uma mesma natureza energética.
+
+Estrutura proposta:
+
+Poder fundamental → Propriedades → Operações → Técnicas → Variações → Evoluções.
+
+Permitir compartilhar parâmetros entre técnicas.
+
+Se a energia fundamental de um personagem se tornar mais poderosa, as técnicas dependentes poderão evoluir proporcionalmente conforme suas próprias regras.
+
+Uma técnica poderá combinar diferentes poderes fundamentais.
+
+Permitir que técnicas sejam:
+
+- Aprendidas.
+- Ensinadas.
+- Inventadas.
+- Copiadas.
+- Adaptadas.
+- Esquecidas.
+- Seladas.
+- Roubadas.
+- Transmitidas.
+- Aperfeiçoadas.
+- Herdadas.
+
+Preservar a distinção entre possuir um poder e saber utilizá-lo.
+
+---
+
+220. ARQUITETURA UNIVERSAL DA POWERVM
+
+Expandir a máquina virtual de poderes para funcionar como uma verdadeira linguagem de programação visual de fenômenos.
+
+Separar conceitualmente:
+
+1. Definição autoral do poder.
+2. Grafo de execução.
+3. Instância ativa.
+4. Contexto de execução.
+5. Resolução de alvos.
+6. Avaliação das condições.
+7. Resolução das interações.
+8. Aplicação dos efeitos.
+9. Consequências.
+10. Registro histórico.
+11. Apresentação audiovisual.
+12. Persistência.
+
+Não acoplar diretamente efeitos visuais à lógica fundamental.
+
+Um poder deverá poder funcionar:
+
+- Em combate físico local.
+- Em uma simulação distante.
+- Em testes headless.
+- Em cinematográficas.
+- Em eventos automatizados.
+- Durante processamento histórico.
+
+Quando possível, utilizar operações compartilhadas entre execução física e execução agregada.
+
+Definir um contrato comum de efeito que descreva:
+
+- Autor.
+- Origem.
+- Alvo.
+- Tipo de operação.
+- Magnitude.
+- Escopo.
+- Momento de aplicação.
+- Condições.
+- Resultado.
+- Consequências secundárias.
+- Identificador causal.
+
+Evitar que diferentes sistemas apliquem a mesma consequência mais de uma vez.
+
+Não utilizar execução arbitrária de código fornecido por grafos autorais.
+
+Os nós deverão executar operações registradas, validadas e controladas pela arquitetura.
+
+---
+
+221. SISTEMA DE NÓS EXPANDIDO
+
+Criar uma biblioteca extensível de nós.
+
+Não estabelecer um número artificial como objetivo principal.
+
+A qualidade e capacidade de combinação dos nós são mais importantes que a quantidade.
+
+Organizar os nós nas seguintes famílias:
+
+Execução
+
+- Entrada.
+- Sequência.
+- Ramificação.
+- Seleção.
+- Paralelismo controlado.
+- Repetição.
+- Temporizador.
+- Atraso.
+- Interrupção.
+- Cancelamento.
+- Execução condicional.
+- Subgrafo.
+- Retorno.
+- Evento.
+- Agendamento.
+- Estado persistente.
+
+Matemática
+
+- Soma.
+- Subtração.
+- Multiplicação.
+- Divisão.
+- Potência.
+- Raiz.
+- Logaritmo.
+- Limites.
+- Interpolação.
+- Curvas.
+- Vetores.
+- Operações matriciais necessárias.
+- Distância.
+- Ângulo.
+- Probabilidade.
+- Comparação.
+- Conversão de unidades.
+
+Entidades
+
+- Localizar entidade.
+- Identificar proprietário.
+- Selecionar alvo.
+- Selecionar grupo.
+- Encontrar aliados.
+- Encontrar inimigos.
+- Encontrar entidades por propriedade.
+- Verificar existência.
+- Verificar identidade.
+- Verificar vínculo.
+- Verificar localização.
+
+Propriedades
+
+- Ler atributo.
+- Alterar atributo.
+- Multiplicar atributo.
+- Trocar atributos.
+- Copiar propriedade.
+- Remover propriedade.
+- Transferir propriedade.
+- Aplicar modificador.
+- Bloquear modificador.
+- Consultar histórico.
+- Restaurar propriedade.
+
+Fenômenos
+
+- Criar projétil.
+- Criar campo.
+- Criar construto.
+- Criar matéria.
+- Transformar matéria.
+- Aplicar força.
+- Alterar gravidade.
+- Alterar temperatura.
+- Alterar movimento.
+- Alterar percepção.
+- Alterar tempo.
+- Criar portal.
+- Alterar estado dimensional.
+- Manifestar entidade.
+- Transferir energia.
+
+Regras
+
+- Verificar condição.
+- Impor restrição.
+- Definir exceção.
+- Alterar regra local.
+- Criar vínculo causal.
+- Estabelecer imunidade.
+- Definir autoridade.
+- Verificar compatibilidade.
+- Resolver conflito.
+- Aplicar consequência condicional.
+
+Evolução
+
+- Registrar experiência.
+- Modificar maestria.
+- Desbloquear técnica.
+- Alterar potencial.
+- Desenvolver resistência.
+- Criar mutação.
+- Adaptar comportamento.
+- Adicionar condição evolutiva.
+- Transformar manifestação.
+
+Implementar portas tipadas.
+
+Impedir conexões incompatíveis.
+
+Fornecer mensagens claras explicando por que uma conexão não é válida.
+
+Permitir conversões explícitas e seguras entre tipos compatíveis.
+
+Detectar ciclos inválidos, referências ausentes e grafos incompletos antes da execução.
+
+---
+
+222. TIPOS DE DADOS UNIVERSAIS
+
+Expandir os tipos de dados utilizados pelos grafos.
+
+Suportar, conforme necessário:
+
+- Número.
+- Booleano.
+- Texto.
+- Vetor.
+- Rotação.
+- Transformação.
+- Cor.
+- Curva.
+- Tempo.
+- Distância.
+- Velocidade.
+- Energia.
+- Massa.
+- Temperatura.
+- Entidade.
+- Grupo de entidades.
+- Poder.
+- Técnica.
+- Recurso.
+- Estado.
+- Efeito.
+- Material.
+- Espécie.
+- Organização.
+- Civilização.
+- Região.
+- Planeta.
+- Universo.
+- Dimensão.
+- Posição global.
+- Condição.
+- Regra.
+- Vínculo.
+- Memória.
+- Conceito autoral.
+- Evento.
+- Identificador persistente.
+
+Diferenciar unidades físicas de números genéricos quando isso for importante.
+
+Não permitir operações matemáticas inválidas passarem silenciosamente.
+
+Tratar divisão por zero, overflow, NaN, infinito numérico e referências inválidas.
+
+Uma propriedade marcada como narrativamente infinita não deverá ser armazenada obrigatoriamente como infinito de ponto flutuante.
+
+Utilizar representações explícitas para propriedades ilimitadas, absolutas ou não mensuráveis.
+
+---
+
+223. FONTES DE PODER PERSONALIZÁVEIS
+
+Criar um sistema de fontes energéticas e recursos completamente autorais.
+
+O usuário poderá criar:
+
+- Mana.
+- Ki.
+- Energia espiritual.
+- Energia cósmica.
+- Energia vermelha.
+- Energia solar.
+- Energia sombria.
+- Energia divina.
+- Energia vital.
+- Energia temporal.
+- Energia gravitacional.
+- Energia dimensional.
+- Energia emocional.
+- Energia baseada em medo.
+- Energia baseada em fé.
+- Energia baseada em conhecimento.
+- Energia proveniente de artefatos.
+- Recursos sem natureza energética convencional.
+
+Cada fonte poderá possuir:
+
+- Capacidade.
+- Quantidade atual.
+- Regeneração.
+- Densidade.
+- Pureza.
+- Estabilidade.
+- Afinidade.
+- Frequência.
+- Compatibilidade.
+- Contaminação.
+- Condições de obtenção.
+- Condições de perda.
+- Origem.
+- Destino.
+- Regras de transformação.
+
+Permitir recursos ilimitados por definição autoral.
+
+Permitir poderes que não consomem recursos.
+
+Permitir recursos compartilhados por organizações, linhagens, artefatos ou civilizações.
+
+Exemplo:
+
+Os membros de uma ordem compartilham uma reserva energética coletiva.
+
+Quando um membro utiliza energia, o restante da ordem é afetado conforme suas regras.
+
+Não implementar esse exemplo como exceção hardcoded.
+
+Construí-lo utilizando operações genéricas reutilizáveis.
+
+---
+
+224. ELEMENTOS, MATÉRIA E SUBSTÂNCIAS
+
+Expandir os elementos tradicionais e permitir a criação de substâncias totalmente personalizadas.
+
+Exemplos:
+
+- Fogo.
+- Água.
+- Gelo.
+- Terra.
+- Metal.
+- Madeira.
+- Eletricidade.
+- Plasma.
+- Luz.
+- Escuridão.
+- Som.
+- Vibração.
+- Cristal.
+- Areia.
+- Vapor.
+- Veneno.
+- Radiação fictícia.
+- Antimatéria fictícia.
+- Matéria espiritual.
+- Matéria dimensional.
+- Energia solidificada.
+- Substâncias inexistentes no mundo real.
+
+Cada substância poderá possuir:
+
+- Densidade.
+- Resistência.
+- Condutividade.
+- Elasticidade.
+- Temperatura.
+- Viscosidade.
+- Inflamabilidade.
+- Estado físico.
+- Estabilidade.
+- Afinidade energética.
+- Toxicidade simulada.
+- Capacidade de transformação.
+- Reações personalizadas.
+
+Permitir interações como:
+
+- Água extinguindo fogo.
+- Calor derretendo gelo.
+- Eletricidade propagando-se em materiais condutores.
+- Vibração desestabilizando estruturas.
+- Energia fundindo minerais.
+- Cristais armazenando poderes.
+- Substâncias reagindo para produzir novos materiais.
+
+Essas interações deverão ser configuráveis.
+
+Não assumir que todos os universos seguem as mesmas leis químicas ou físicas.
+
+Utilizar modelos simplificados para garantir desempenho, sem exigir simulação molecular ou fluidodinâmica completa.
+
+---
+
+225. MANIPULAÇÃO FÍSICA
+
+Desenvolver operações relacionadas a propriedades físicas.
+
+Permitir manipulação de:
+
+- Massa.
+- Peso.
+- Inércia.
+- Densidade.
+- Elasticidade.
+- Atrito.
+- Aceleração.
+- Velocidade.
+- Momentum.
+- Rotação.
+- Pressão.
+- Temperatura.
+- Vibração.
+- Frequência.
+- Som.
+- Gravidade.
+- Magnetismo.
+- Luz.
+- Impulsos.
+- Trajetórias.
+
+Exemplos de técnicas possíveis:
+
+- Aumentar a massa aparente de um golpe.
+- Eliminar o atrito de uma superfície.
+- Alterar a inércia de um objeto.
+- Criar vibrações capazes de atravessar materiais.
+- Desviar objetos em movimento.
+- Converter impacto recebido em energia.
+- Transferir momentum entre entidades.
+- Criar zonas com propriedades físicas diferentes.
+
+Quando uma propriedade não puder ser representada diretamente pelo motor físico, implementar uma aproximação controlada e documentada.
+
+Não utilizar alterações visuais como substituto silencioso de efeitos físicos.
+
+---
+
+226. GRAVIDADE, TELECINESE E CAMPOS DE FORÇA
+
+Expandir profundamente os sistemas gravitacionais.
+
+Permitir:
+
+- Atração.
+- Repulsão.
+- Levitação.
+- Gravidade radial.
+- Gravidade direcional.
+- Gravidade invertida.
+- Gravidade personalizada por entidade.
+- Centros gravitacionais móveis.
+- Campos gravitacionais.
+- Compressão.
+- Redução gravitacional.
+- Transferência gravitacional.
+- Órbitas.
+- Estabilização orbital.
+
+Implementar telecinese capaz de manipular múltiplos objetos simultaneamente, respeitando as regras do poder e o orçamento computacional.
+
+Permitir controle de:
+
+- Posição.
+- Rotação.
+- Velocidade.
+- Trajetória.
+- Formação.
+- Distância.
+- Orientação.
+- Força aplicada.
+
+Exemplos:
+
+- Erguer dezenas de pedras.
+- Formar um escudo de destroços.
+- Manter objetos orbitando um personagem.
+- Manipular armas remotamente.
+- Sustentar uma cidade flutuante.
+- Alterar a trajetória de projéteis.
+- Imobilizar criaturas.
+
+Campos de força deverão possuir propriedades próprias, incluindo permeabilidade seletiva, resistência, absorção e reflexão.
+
+Utilizar índices espaciais para localizar alvos.
+
+Não consultar todas as entidades do universo a cada frame.
+
+---
+
+227. GEOMETRIA DOS PODERES
+
+Expandir as formas possíveis de manifestação.
+
+Permitir:
+
+- Esfera.
+- Cone.
+- Raio.
+- Cilindro.
+- Cápsula.
+- Cubo.
+- Plano.
+- Parede.
+- Anel.
+- Arco.
+- Espiral.
+- Onda.
+- Linha.
+- Polígono.
+- Malha personalizada.
+- Volume procedural.
+- Campo irregular.
+- Zona móvel.
+- Zona vinculada a entidade.
+- Zona definida por trajetória.
+- Região geográfica.
+- Território político.
+- Volume dimensional.
+
+Permitir que formas mudem durante a execução.
+
+Exemplo:
+
+Uma esfera energética é disparada, transforma-se em vários projéteis, forma um anel ao redor do alvo e posteriormente converge.
+
+Permitir trajetória:
+
+- Linear.
+- Balística.
+- Curva.
+- Bézier.
+- Perseguidora.
+- Orbital.
+- Aleatória controlada.
+- Personalizada por nós.
+- Vinculada ao movimento do alvo.
+
+Separar geometria visual, geometria de colisão e geometria de efeito.
+
+Elas poderão coincidir ou possuir comportamentos diferentes conforme a configuração autoral.
+
+---
+
+228. PROJÉTEIS E MANIFESTAÇÕES PERSISTENTES
+
+Projéteis não deverão ser apenas ataques que desaparecem ao atingir um alvo.
+
+Permitir:
+
+- Penetração.
+- Ricochete.
+- Divisão.
+- Multiplicação.
+- Fusão.
+- Perseguição.
+- Mudança de elemento.
+- Mudança de velocidade.
+- Mudança de trajetória.
+- Detonação remota.
+- Detonação condicional.
+- Retorno ao usuário.
+- Captura.
+- Reflexão.
+- Absorção.
+- Desvio.
+- Transferência entre dimensões.
+- Interação com portais.
+- Interação com campos.
+
+Criar manifestações persistentes:
+
+- Armadilhas.
+- Orbes.
+- Sentinelas.
+- Barreiras.
+- Selos.
+- Totens.
+- Espadas flutuantes.
+- Tempestades.
+- Fontes energéticas.
+- Anomalias.
+- Entidades artificiais.
+
+Permitir que permaneçam ativas após o criador deixar a região.
+
+Registrar estado persistente quando descarregadas.
+
+Não manter física detalhada de manifestações distantes sem necessidade.
+
+Resolver interações distantes através dos modelos de simulação apropriados.
+
+---
+
+229. CONFRONTO ENTRE PODERES
+
+Implementar um sistema universal de interação entre manifestações.
+
+Atualmente, poderes não deverão ser tratados apenas como operações independentes que atingem personagens.
+
+Eles deverão conseguir afetar uns aos outros.
+
+Interações possíveis:
+
+- Colisão.
+- Bloqueio.
+- Desvio.
+- Reflexão.
+- Absorção.
+- Anulação.
+- Dissipação.
+- Fusão.
+- Fragmentação.
+- Amplificação.
+- Redução.
+- Transformação.
+- Conversão.
+- Contaminação.
+- Selamento.
+- Neutralização.
+- Transferência.
+- Captura.
+
+Criar um Interaction Resolver integrado à PowerVM.
+
+Avaliar propriedades relevantes:
+
+- Magnitude.
+- Densidade.
+- Estabilidade.
+- Compatibilidade.
+- Velocidade.
+- Vetor de impacto.
+- Controle.
+- Maestria.
+- Autoridade.
+- Resistência.
+- Natureza.
+- Afinidade.
+- Regras especiais.
+- Condições ambientais.
+
+Não definir o vencedor exclusivamente por um número de poder.
+
+Uma técnica pequena poderá vencer uma técnica muito maior caso possua uma propriedade específica que permita essa interação.
+
+Exemplo:
+
+Um campo de absorção pode neutralizar determinados raios energéticos, mas ser incapaz de absorver um ataque físico.
+
+Permitir regras explícitas de interação.
+
+Permitir combinações emergentes quando nenhuma regra especial substituir as operações genéricas.
+
+Registrar o motivo pelo qual determinado poder venceu, perdeu ou sofreu transformação.
+
+---
+
+230. CONFRONTOS ENERGÉTICOS PROLONGADOS
+
+Implementar confrontos contínuos entre manifestações compatíveis.
+
+Exemplo clássico:
+
+Dois personagens disparam feixes energéticos um contra o outro.
+
+Quando os feixes colidem:
+
+- Criar uma região de confronto.
+- Avaliar continuamente suas propriedades.
+- Calcular a pressão exercida por cada lado.
+- Permitir alteração de intensidade.
+- Permitir reforço do ataque.
+- Permitir redução de energia.
+- Permitir instabilidade.
+- Permitir deslocamento do ponto de confronto.
+- Permitir interferência externa.
+- Permitir ruptura.
+- Permitir explosão resultante.
+
+O confronto poderá terminar por:
+
+- Superioridade energética.
+- Exaustão.
+- Perda de concentração.
+- Falha de estabilidade.
+- Interrupção externa.
+- Incompatibilidade.
+- Anulação.
+- Absorção.
+- Transformação.
+- Desvio.
+
+Permitir que um terceiro personagem interfira.
+
+Permitir que o terreno seja afetado.
+
+Permitir consequências como ondas de choque, crateras e deslocamento de objetos quando configuradas.
+
+Visualmente, representar o confronto com partículas, iluminação, distorções, impacto, som e câmera.
+
+Manter a lógica independente da apresentação audiovisual.
+
+---
+
+231. RESISTÊNCIAS, IMUNIDADES E ABSOLUTOS
+
+Criar um sistema de resistências baseado em propriedades, condições e domínios.
+
+Exemplos:
+
+- Resistência física.
+- Resistência energética.
+- Resistência térmica.
+- Resistência gravitacional.
+- Resistência mental.
+- Resistência espiritual.
+- Resistência temporal.
+- Resistência dimensional.
+- Resistência à transformação.
+- Resistência à absorção.
+- Resistência à anulação.
+- Resistência existencial.
+- Resistência conceitual.
+
+Permitir:
+
+- Resistência parcial.
+- Resistência adaptativa.
+- Resistência temporária.
+- Resistência condicional.
+- Imunidade.
+- Imunidade seletiva.
+- Resistência crescente.
+- Vulnerabilidade.
+- Inversão de efeito.
+- Conversão de dano.
+
+Uma imunidade deverá especificar exatamente seu domínio.
+
+Exemplo:
+
+Ser imune ao fogo não deverá tornar automaticamente alguém imune ao impacto de uma explosão produzida pelo fogo.
+
+Permitir absolutos autorais, mas definir seu escopo e exceções.
+
+Quando dois absolutos incompatíveis entrarem em conflito, utilizar regras explícitas de precedência, autoridade ou resolução estabelecidas pelo universo.
+
+Não resolver conflitos contraditórios aleatoriamente ou pela ordem de criação dos objetos.
+
+Permitir resultados de conflito indeterminado quando as regras não fornecerem uma solução coerente.
+
+Exibir diagnóstico para o criador.
+
+-

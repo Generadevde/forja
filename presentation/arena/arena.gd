@@ -30,7 +30,8 @@ var _inv_panel: InventoryPanel
 var enc_nav_cache: Dictionary = {}      # nav do laboratório (item em teste, para onde voltar)
 var session: UniverseSession            # universo vivo (nav "universo"): a região carregada
 var _universe_nav: Dictionary = {}
-var world_mode: WorldMode = null        # Mundo Principal (terreno contínuo, chunks)
+var world_mode: WorldMode = null        # Mundo Principal plano (terreno contínuo, chunks)
+var planet_mode: PlanetMode = null      # Mundo Principal no planeta (Projeto Júpiter)
 var _world_store: WorldStore = null
 var _result_panel: Control
 var _prev_rmb := false
@@ -52,8 +53,8 @@ func _ready() -> void:
 		enc = _universe_encounter(_universe_nav)
 	if enc.is_empty() and nav.get("mundo") is Dictionary:
 		var mn: Dictionary = nav.mundo
-		_world_store = WorldStore.open(str(mn.get("universo", "base:universo.exemplos")), "user://forja/universos", int(mn.get("seed", 0)), str(mn.get("tamanho", "epico")))
-		enc = WorldMode.encounter(_world_store, mn, Forja.registry)
+		_world_store = WorldStore.open(str(mn.get("universo", "base:universo.exemplos")), "user://forja/universos", int(mn.get("seed", 0)), str(mn.get("tamanho", "epico")), str(mn.get("formato", "plano")))
+		enc = PlanetMode.encounter(_world_store, mn, Forja.registry) if _world_store.is_planet() else WorldMode.encounter(_world_store, mn, Forja.registry)
 	if enc.is_empty() and nav.has("evento"):
 		var ev: Variant = nav.evento
 		var def: Dictionary = ev if typeof(ev) == TYPE_DICTIONARY else Forja.registry.get_def(str(ev))
@@ -79,8 +80,9 @@ func _ready() -> void:
 		ar.estilo = est
 	var built: Dictionary
 	if _world_store != null:
-		var o: Array = enc.mundo.origem
-		world.set_terrain(_world_store.terrain, Vector2(float(o[0]), float(o[1])))
+		if not _world_store.is_planet():
+			var o: Array = enc.mundo.origem
+			world.set_terrain(_world_store.terrain, Vector2(float(o[0]), float(o[1])))
 		built = ArenaBuilder.environment(self, enc.get("arena", {}), true)
 	else:
 		built = ArenaBuilder.build(self, enc.get("arena", {}))
@@ -100,7 +102,13 @@ func _ready() -> void:
 	vfx.shake_cb = rig.add_shake
 	runner = EncounterRunner.new()
 	var watch := bool(nav.get("assistir", false))
-	if _world_store != null:
+	if _world_store != null and _world_store.is_planet():
+		# Planeta: chão da simulação e anel físico prontos antes do primeiro corpo.
+		planet_mode = PlanetMode.new()
+		add_child(planet_mode)
+		world.arena_radius = 1.0e9
+		planet_mode.prepare(_world_store, world, enc)
+	elif _world_store != null:
 		# O terreno do núcleo físico existe antes do primeiro corpo cair nele.
 		world_mode = WorldMode.new()
 		add_child(world_mode)
@@ -118,6 +126,9 @@ func _ready() -> void:
 	hud.cam = rig.cam
 	if world_mode != null:
 		world_mode.hud = hud
+	if planet_mode != null:
+		planet_mode.setup_ui(_ui_layer, hud)
+		planet_mode.rebased.connect(_on_rebased)
 	presenter = EventPresenter.new()
 	add_child(presenter)
 	presenter.setup(world, hud, rig, _env, self)
@@ -273,6 +284,19 @@ func _nav_for_restart() -> Dictionary:
 
 # ------------------------------------------------------------------ atores
 
+## Origem flutuante (planeta): a câmera, os visuais e os efeitos soltos vão junto, sem salto.
+func _on_rebased(t: Transform3D) -> void:
+	rig.global_transform = t * rig.global_transform
+	for a in actors.values():
+		var vis: Node3D = a.visual
+		if is_instance_valid(vis):
+			vis.global_transform = t * vis.global_transform
+	for root in [vfx, wfx]:
+		for c in (root as Node).get_children():
+			if c is Node3D:
+				(c as Node3D).global_transform = t * (c as Node3D).global_transform
+
+
 func _on_entity_added(e: EntityState) -> void:
 	var body := CharacterBody3D.new()
 	body.collision_layer = 2
@@ -371,6 +395,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		world_mode.toggle_map(controlled)
 	elif world_mode != null and event.is_action_pressed("depuracao_mundo"):
 		world_mode.toggle_debug()
+	elif planet_mode != null and event.is_action_pressed("mapa"):
+		planet_mode.toggle_map(controlled)
+	elif planet_mode != null and event.is_action_pressed("depuracao_mundo"):
+		planet_mode.toggle_debug()
 	elif event.is_action_pressed("carregar_rapido"):
 		_quick_load()
 	elif event.is_action_pressed("reiniciar"):
@@ -480,6 +508,8 @@ func _physics_process(delta: float) -> void:
 	runner.tick(dt)
 	if world_mode != null:
 		world_mode.tick(controlled)
+	if planet_mode != null:
+		planet_mode.tick(controlled)
 	if runner.status != "em_andamento" and not _result_shown and not capture_mode:
 		_show_result()
 	hud.lock_target = rig.lock_target
@@ -569,6 +599,10 @@ func _toggle_spectator() -> void:
 
 
 func _quick_save() -> void:
+	if planet_mode != null:
+		var e3 := planet_mode.save_position(controlled)
+		hud.toast("Posição salva no planeta" if e3 == OK else "Falha ao salvar a posição: %s" % error_string(e3), Style.OK if e3 == OK else Style.WARN, 1.8)
+		return
 	if world_mode != null:
 		var e2 := world_mode.save_position(controlled)
 		hud.toast("Posição salva no Mundo Principal" if e2 == OK else "Falha ao salvar a posição: %s" % error_string(e2), Style.OK if e2 == OK else Style.WARN, 1.8)
@@ -654,10 +688,13 @@ func _make_pause() -> Control:
 	if int(enc.get("seed", 0)) != 0:
 		v.add_child(Style.label("Seed %d" % int(enc.seed), 12, Style.TEXT_DIM))
 	v.add_child(Style.accent_button("Continuar", _toggle_pause))
-	if world_mode != null:
+	if world_mode != null or planet_mode != null:
 		v.add_child(Style.button("Salvar posição (F5)", _quick_save))
 		v.add_child(Style.button("Salvar posição e voltar ao menu", func():
-			world_mode.save_position(controlled)
+			if planet_mode != null:
+				planet_mode.save_position(controlled)
+			else:
+				world_mode.save_position(controlled)
 			Forja.goto(MENU_SCENE)))
 	else:
 		v.add_child(Style.button("Reiniciar (mesma seed)", func(): Forja.goto(ARENA_SCENE, _nav_for_restart())))

@@ -28,7 +28,9 @@ static func open(reg: ContentRegistry, p_universe_id: String, root: String = "us
 	s.state.data["universo"] = p_universe_id
 	# Com Mundo Principal, as viagens seguem o terreno de verdade.
 	if WorldStore.exists(p_universe_id, root):
-		s.attach_world(WorldStore.open(p_universe_id, root))
+		var ws := WorldStore.open(p_universe_id, root)
+		if not ws.is_planet():          # no planeta as rotas são da etapa 4 (por ora, distância estimada)
+			s.attach_world(ws)
 	return s
 
 
