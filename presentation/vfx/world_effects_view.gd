@@ -215,8 +215,17 @@ func _sync_held_items() -> void:
 			add_child(node)
 			_held_items[uid] = node
 		var p := it.portador
-		node.global_position = p.socket(it.mao if not it.mao.is_empty() else "mao_d") + Vector3(0, -0.15, 0)
-		node.rotation.y = atan2(-p.facing.x, -p.facing.z)
+		var av := ActorVisual.of(p)
+		if av != null and it.props.has("dano") and (it.mao.is_empty() or it.mao == "mao_d"):
+			av.armed_until = av.clock() + 0.4       # tem arma na mão agora: o golpe é de espada
+		if av != null and av.hero != null and av.hero.visible:
+			# Corpo novo: o item vai na mão de verdade (osso da mão), com o cabo ao longo dos dedos.
+			var hb := av.hero.bone_global("hand_l" if it.mao == "mao_e" else "hand_r")
+			node.global_transform = Transform3D(hb.basis.orthonormalized() * Basis.from_euler(Vector3(0.0, 0.0, -PI * 0.5 if it.mao != "mao_e" else PI * 0.5)), hb.origin + hb.basis.orthonormalized().y * 0.08).scaled_local(Vector3.ONE * 0.8 * maxf(0.4, p.height / 1.8))
+		else:
+			node.global_position = p.socket(it.mao if not it.mao.is_empty() else "mao_d") + Vector3(0, -0.15, 0)
+			node.rotation = Vector3(0, atan2(-p.facing.x, -p.facing.z), 0)
+			node.scale = Vector3.ONE * 0.8
 	for uid in _held_items.keys():
 		if not seen.has(uid):
 			(_held_items[uid] as Node).queue_free()

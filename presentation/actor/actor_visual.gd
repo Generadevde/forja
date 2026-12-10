@@ -61,6 +61,38 @@ const EXPRESSOES := {
 	"concentracao": {"giro": 0.2, "alt": -0.003, "boca_l": 0.85, "boca_a": 1.0, "postura": 0.02},
 }
 var baked: Dictionary = {}             # {skeleton, mesh_instance, material, bones…} (BodyBaker)
+var hero: HeroBody = null              # corpo feito por artista (pedido de personagens); null = corpo de blocos
+var armed_until := -1.0                # até quando "tem arma na mão" vale (quem desenha os itens renova): muda o golpe
+var armed: bool:
+	get: return armed_until > _t
+
+
+func clock() -> float:
+	return _t
+
+var use_hero := OS.get_environment("FORJA_CORPO_ANTIGO") != "1"
+var _old_built := false                # o corpo de blocos (substituto de longe) já foi montado
+var _lod_t := 0.0
+var _far := false
+var _strike_prev := 0.0
+const LOD_LONGE := 55.0                # além disto o personagem usa o corpo leve (uma malha só)
+static var _by_uid: Dictionary = {}    # uid da entidade -> ActorVisual (quem desenha itens acha a mão)
+
+
+## O visual de uma entidade que está na cena agora (ou null).
+static func of(ent: EntityState) -> ActorVisual:
+	if ent == null:
+		return null
+	var v: Variant = _by_uid.get(ent.uid)
+	if v == null or not is_instance_valid(v) or (v as ActorVisual).e != ent:
+		return null
+	return v
+
+
+func _exit_tree() -> void:
+	if e != null and _by_uid.get(e.uid) == self:
+		_by_uid.erase(e.uid)
+
 var _weak: Dictionary = {}             # partes do titã que aparecem no corpo: id -> marcador
 var _glow_now := 1.0
 var preview_pose := "idle"
@@ -98,6 +130,20 @@ func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
 	_body_root = Node3D.new()
 	_body_root.name = "pose"
 	add_child(_body_root)
+	hero = null
+	_old_built = false
+	_far = false
+	if entity != null:
+		_by_uid[entity.uid] = self
+	# Humanoide (e colosso, que é um bípede): o corpo feito por artista, se os modelos estão no projeto.
+	if _form == "humanoide" and use_hero and not bool(corpo.get("corpo_antigo", false)) and HeroBody.available():
+		var hb := HeroBody.new()
+		hb.name = "heroi"
+		add_child(hb)
+		if hb.build(corpo, entity.def if entity != null else {"identidade": {"genero": str(corpo.get("base", ""))}}):
+			hero = hb
+		else:
+			hb.queue_free()
 	var real_size := _form in OBJECT_FORMS
 	var creature := _form in CreatureBuilder.FORMS
 	match _form:
@@ -109,11 +155,14 @@ func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
 				_build_object(_form, corpo, cores)
 			elif creature:
 				CreatureBuilder.build(self, _form, corpo, cores)
+			elif hero != null:
+				_build_aura()              # o corpo de blocos só é montado se o personagem ficar longe
 			else:
 				_build_humanoid(cores)
+				_old_built = true
 	var s := 1.0 if real_size else (float(corpo.get("altura", 1.0)) if creature else float(corpo.get("altura", 1.8)) / 1.8)
 	_body_root.scale = Vector3.ONE * s
-	baked = BodyBaker.bake(self, _body_root, glow_mats) if bake_body else {}
+	baked = BodyBaker.bake(self, _body_root, glow_mats) if bake_body and hero == null else {}
 	# Titã (Etapa 7, TI-03): os pontos fracos brilham no corpo; parte quebrada apaga.
 	_weak.clear()
 	if entity != null and entity.def.has("tita"):
@@ -434,7 +483,12 @@ func _animate_all(delta: float) -> void:
 		aura.emitting = coat > 2.0 or (channel and pw.active_verb == "revestir")
 	match _form:
 		"humanoide":
-			_animate_humanoid(delta)
+			if hero != null:
+				_lod(delta)
+			if hero != null and not _far:
+				_animate_hero(delta)
+			else:
+				_animate_humanoid(delta)
 		"quadrupede", "alado", "serpente", "multipede", "amorfo":
 			var stp := 1.0 - e.strike_timer / CombatResolver.STRIKE_TIME if e.strike_timer > 0.0 else 0.0
 			CreatureBuilder.animate(self, _form, delta, {"t": _t, "phase": phase, "spd": _spd_s, "strike": stp,
@@ -447,6 +501,95 @@ func _animate_all(delta: float) -> void:
 		_:
 			var down := e.state == "morto"
 			_body_root.rotation.z = lerpf(_body_root.rotation.z, 1.4 if down else (sin(_t * 30.0) * 0.06 * e.hurt_timer * 4.0), clampf(delta * 6.0, 0.0, 1.0))
+
+
+# ------------------------------------------------------------------ corpo feito por artista
+
+## Longe da câmera o personagem troca para o corpo leve (o de blocos, uma malha só): um personagem
+## vestido passa de 25 mil triângulos, e uma multidão deles pesa.
+func _lod(delta: float) -> void:
+	_lod_t -= delta
+	if _lod_t > 0.0:
+		return
+	_lod_t = 0.4
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var far := cam != null and cam.global_position.distance_to(global_position) > LOD_LONGE * maxf(1.0, e.height / 1.8)
+	if far == _far:
+		return
+	_far = far
+	if far and not _old_built:
+		_old_built = true
+		_build_humanoid(corpo.get("cores", {}))
+		_body_root.scale = Vector3.ONE * float(corpo.get("altura", 1.8)) / 1.8
+		baked = BodyBaker.bake(self, _body_root, glow_mats) if bake_body else {}
+	hero.visible = not far
+	if hero.player != null:
+		hero.player.active = not far
+	_body_root.visible = far or baked.is_empty()
+	if not baked.is_empty():
+		(baked.mesh_instance as Node3D).visible = far
+	for wid in _weak:
+		(_weak[wid] as Node3D).visible = true
+
+
+const GOLPES_MAO := ["Punch_Jab", "Punch_Cross", "Melee_Hook"]
+const GOLPES_ARMA := ["Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C"]
+
+
+## Escolhe a animação pelo estado real do personagem (a simulação manda; aqui só se mostra).
+func _animate_hero(delta: float) -> void:
+	var down := not e.is_active()
+	var hv := Vector2(e.velocity.x, e.velocity.z).length()
+	var air := not e.on_ground and e.position.y > 0.05
+	var pw := e.power()
+	var channel := pw != null and not pw.channel.is_empty()
+	var tilt := 0.0
+	# Golpe: começa junto com o golpe da simulação e dura o mesmo tempo.
+	if e.strike_timer > _strike_prev + 0.01 and not down:
+		var set: Array = GOLPES_ARMA if armed else GOLPES_MAO
+		var nm := str(set[e.strike_combo % set.size()])
+		if hero.has(nm):
+			hero.restart(nm, clampf(hero.player.get_animation(nm).length / (CombatResolver.STRIKE_TIME * 1.9), 0.8, 3.5))
+	_strike_prev = e.strike_timer
+	if down:
+		hero.play("Death01")
+	elif e.strike_timer > 0.0 or (hero.current() in GOLPES_ARMA + GOLPES_MAO and hero.player.is_playing()):
+		pass
+	elif e.hurt_timer > 0.1:
+		hero.play("Hit_Chest", 1.4, 0.05)
+	elif e.dash_timer > 0.0:
+		hero.play("Roll", 1.6, 0.05)
+	elif e.flying:
+		hero.play("NinjaJump_Idle")
+		tilt = -clampf(Vector3(e.velocity.x, 0.0, e.velocity.z).length() / 18.0, 0.0, 1.0) * 1.25
+	elif air:
+		hero.play("Jump")
+	elif channel:
+		hero.play("Spell_Simple_Idle")
+	elif hv > 0.35:
+		if hv < 2.4:
+			hero.play("Walk")
+			hero.player.speed_scale = clampf(hv / 1.45, 0.5, 1.8)
+		elif hv < 7.5:
+			hero.play("Jog_Fwd")
+			hero.player.speed_scale = clampf(hv / 4.2, 0.7, 1.7)
+		else:
+			hero.play("Sprint")
+			hero.player.speed_scale = clampf(hv / 8.0, 0.8, 1.8)
+	else:
+		hero.play("Idle_Talking" if bool(e.memory.get("conversando", false)) else ("Sword_Idle" if armed else "Idle"))
+	# Voando para a frente o corpo deita no ar (pose de herói).
+	hero.rotation.x = lerp_angle(hero.rotation.x, tilt, clampf(delta * 6.0, 0.0, 1.0))
+	# Rosto.
+	var heard: Dictionary = e.memory.get("ouviu", {})
+	if not heard.is_empty() and float(heard.get("t", -1.0)) > _startle_seen:
+		_startle_seen = float(heard.get("t", -1.0))
+		if float(heard.get("nivel", 0.0)) > SoundWorld.LOUD_DB:
+			_startle = 1.2
+	_startle = maxf(_startle - delta, 0.0)
+	expression = preview_expression if not preview_expression.is_empty() else expression_for(e, _startle > 0.0)
+	var x: Dictionary = EXPRESSOES.get(expression, EXPRESSOES.neutra)
+	hero.set_expression(float(x.giro), float(x.alt), 1.0 + (float(x.boca_a) - 1.0) * 0.08 - maxf(0.0, float(x.giro)) * 0.35, false, delta * 10.0)
 
 
 func _rx(name: String, v: float, k: float, delta: float) -> void:
@@ -667,6 +810,17 @@ func _animate_humanoid(delta: float) -> void:
 
 ## Pose de vitrine nas Forjas (sem simulação).
 func _animate_preview(delta: float) -> void:
+	if hero != null:
+		# Vitrine das Forjas: parado respirando, ou a sequência de golpes.
+		if preview_pose == "acao":
+			var seq := ["Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Punch_Jab", "Punch_Cross"]
+			if not hero.player.is_playing() or not hero.current() in seq:
+				hero.restart(str(seq[int(_t / 1.2) % seq.size()]))
+		else:
+			hero.play(preview_pose if hero.has(preview_pose) else "Idle")
+		var px: Dictionary = EXPRESSOES.get(preview_expression if not preview_expression.is_empty() else "neutra", EXPRESSOES.neutra)
+		hero.set_expression(float(px.giro), float(px.alt), 1.0 + (float(px.boca_a) - 1.0) * 0.08 - maxf(0.0, float(px.giro)) * 0.35, false, delta * 10.0)
+		return
 	if _form in CreatureBuilder.FORMS:
 		phase += delta * (4.0 if preview_pose == "acao" else 0.0)
 		var stp := fmod(_t, 1.6) / 0.5 if preview_pose == "acao" and fmod(_t, 1.6) < 0.5 else 0.0
