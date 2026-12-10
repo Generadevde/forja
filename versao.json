@@ -1,13 +1,15 @@
 {
-	"versao": "0.9.13",
+	"versao": "0.9.14",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 4 (vida social e conversa) aprovada na conferência final da revisão independente; últimos restos corrigidos (o recruta que troca de lado fica do lado que escolheu; cortejar quem mal conhece você é 'não').",
-		"Etapa 5 — Narrador, novos heróis e vilões, mão invisível.",
-		"Narrador: procura situações com potencial (triângulo amoroso, aprendiz perto do segredo do mestre, rivais na mesma cidade, ressentimento com chance de poder, artefato perto de alguém ambicioso). Cada uma vira um fio e, quando amadurece, um acontecimento. Se você está no lugar, o confronto acontece na sua frente.",
-		"Painel J → Drama → Narrador: quantas situações por região, ligar e desligar padrões, e criar o seu padrão (nome, o que procurar, o que pode acontecer).",
-		"Surgimento de heróis e vilões agora tem quatro níveis (nunca, raro, normal, comum; padrão: raro), uma origem nova (pacto), e quem surge pode mudar de lado ao longo da vida. O poder muda quem o recebe.",
-		"Vilões fazem planos (dominar a cidade, pegar um artefato, vingar-se) que viram fios; heróis do lugar reagem e podem libertar a cidade.",
-		"Mão invisível: você escolhe espalhar um rumor falso (inventado) ou verdadeiro (algo que aconteceu). A fama de alguém poderoso traz gente de outras regiões."
+		"Etapa 6 — Família, gerações, biografia e grupos.",
+		"Casais têm filhos (regra por universo: nenhum, poucos, normal, muitos). O filho herda aparência, parte da personalidade, às vezes o dom ou o potencial, e os rancores da família — e aos 16 pode agir por eles.",
+		"Crianças crescem e viram adultas com objetivos próprios. Gente velha morre de velhice (os seus personagens, não). A herança passa: artefatos, seguidores, títulos e lideranças; parentes ambiciosos podem disputar.",
+		"Painel J → Personagens → 'Ficha de …': árvore genealógica e biografia viva (o que a pessoa viveu aqui, em ordem, com 'ver na crônica'). O passado proposto pelo gerador fica à parte. Para os seus personagens é 'vida neste universo': a ficha que você escreveu não muda.",
+		"Grupos com agenda: ordem de heróis, culto, gangue, guilda, família nobre, escola de luta. Surgem sozinhos, recrutam, expulsam, racham, conspiram, entram em guerra e podem ser declarados fora da lei. Segredo que vaza vira fio.",
+		"Painel J → Drama → Grupos: ver todos (com os segredos), criar o seu (fica na biblioteca) e pôr no universo. Pela conversa (F → Grupo…): entrar, fundar, chamar alguém ou trair o grupo.",
+		"Painel J → Agora: passar 1 ano e 10 anos de uma vez.",
+		"Universos longos ficaram estáveis: vinganças têm intervalo e fim, artefatos não mudam de dono todo mês, chega gente nova quando a cidade esvazia, e o dia do universo calcula bem mais rápido.",
+		"Correções da revisão independente da Etapa 5: duelo do narrador não deixa ninguém preso na equipe do duelo (nem ao salvar), sem vencedor inventado quando você sai de perto, dom pelo luto só por quem morreu de verdade, criança nunca é alvo de jura, plano ou despertar, e 'raro' ficou raro."
 	]
 }

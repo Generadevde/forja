@@ -9,11 +9,11 @@ extends RefCounted
 ##   snapshot = SaveSnapshot
 
 const SCHEMA_VERSION := 1
-const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote", "estilo_visual", "cinematica"]
+const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote", "estilo_visual", "cinematica", "grupo"]
 const TIPO_PASTA := {
 	"universo": "universos", "entidade": "entidades", "poder": "poderes",
 	"grafo": "grafos", "evento": "eventos", "item": "itens", "snapshot": "snapshots", "pacote": "pacotes",
-	"estilo_visual": "estilos", "cinematica": "cinema",
+	"estilo_visual": "estilos", "cinematica": "cinema", "grupo": "grupos",
 }
 ## Origem de uma definição (anexo 04.1). Quem a fez — não a situação na história ("canon").
 ##   autoral   — feita ou importada por você (inclui cópias suas de exemplos)

@@ -54,13 +54,33 @@ static func user_patterns() -> Array:
 	var p: Variant = JSON.parse_string(f.get_as_text())
 	if typeof(p) != TYPE_DICTIONARY:
 		return []
-	return ((p as Dictionary).get("padroes", []) as Array).filter(func(x: Variant) -> bool: return typeof(x) == TYPE_DICTIONARY and validate(x).is_empty())
+	var list: Variant = (p as Dictionary).get("padroes", [])
+	if typeof(list) != TYPE_ARRAY:
+		return []
+	var out := []
+	for x in list:
+		# Arquivo mexido à mão: o que não está inteiro é ignorado (nunca derruba o narrador).
+		if typeof(x) != TYPE_DICTIONARY or not validate(x).is_empty() or str((x as Dictionary).get("id", "")).is_empty():
+			continue
+		var q: Dictionary = (x as Dictionary).duplicate(true)
+		var am: Variant = q.get("amadurece")
+		if typeof(am) != TYPE_ARRAY or (am as Array).is_empty() or not (typeof(am[0]) in [TYPE_INT, TYPE_FLOAT]):
+			q.amadurece = [10, 30]
+		if typeof(q.get("titulo")) != TYPE_ARRAY or (q.titulo as Array).is_empty():
+			q.titulo = ["%s: {a} e {b}" % str(q.nome)]
+		if typeof(q.get("muda")) != TYPE_STRING:
+			q.muda = ""
+		q.origem = "seu"
+		out.append(q)
+	return out
 
 
 ## O que está errado num padrão ("" se está certo).
 static func validate(p: Dictionary) -> String:
-	if str(p.get("nome", "")).strip_edges().is_empty():
+	if typeof(p.get("nome", "")) != TYPE_STRING or str(p.get("nome", "")).strip_edges().is_empty():
 		return "o padrão precisa de um nome"
+	if typeof(p.get("condicao", {})) != TYPE_DICTIONARY:
+		return "condição desconhecida"
 	var c: Dictionary = p.get("condicao", {}) if typeof(p.get("condicao", {})) == TYPE_DICTIONARY else {}
 	if not (cfg().get("condicoes", {}) as Dictionary).has(str(c.get("tipo", ""))):
 		return "condição desconhecida"
@@ -335,14 +355,40 @@ func _close(sit: Dictionary, outcome: String, how: String) -> void:
 
 
 ## A situação ainda existe? (as pessoas vivas, no mesmo lugar quando o padrão pede, o item lá)
+## Conferência direta, sem varrer a cidade inteira de novo.
 func still_valid(sit: Dictionary) -> bool:
 	var p := pattern(str(sit.padrao))
 	if p.is_empty():
 		return false
-	var key := str(sit.chave)
-	for c in candidates(p):
-		if _key(str(p.id), c) == key:
-			return true
+	var a := str(sit.a)
+	var b := str(sit.b)
+	var c := str(sit.get("c", ""))
+	var c0: Dictionary = p.get("condicao", {})
+	match str(c0.get("tipo", "")):
+		"triangulo":
+			return _ok(a) and _ok(b) and sw._alive_set.has(c) and sw.bond(a, b) in ["namoro", "casal"] and not _same_place(a, b).is_empty() \
+				and str(sw._region_of.get(c, "")) == str(sw._region_of.get(b, "")) and sw.value(c, b, "atracao") >= float(c0.get("atracao", 65)) - 15.0
+		"segredo_mestre":
+			if not (sw._alive_set.has(a) and sw._alive_set.has(b)) or str(sw.d.mestres.get(a, "")) != b:
+				return false
+			return sw.secrets_of(b).any(func(sc: Dictionary) -> bool: return not (sc.conhecem as Dictionary).has(a))
+		"rivais":
+			return _ok(a) and _ok(b) and sw.bond(a, b) == "rivais" and not _same_place(a, b).is_empty()
+		"rancor_poder":
+			return _ok(a) and sw._alive_set.has(b) and sw.rise.commoner(a) and sw.value(a, b, "ressentimento") >= float(c0.get("ressentimento", 70)) - 15.0
+		"artefato_ambicioso":
+			var it: Dictionary = sw.s.items().get(str(sit.get("item", "")), {})
+			if it.is_empty() or not _ok(a):
+				return false
+			var h := str(it.get("portador_inst", ""))
+			if h == a or h != b:
+				return false
+			var where := str(sw._region_of.get(h, "")) if not h.is_empty() else str(it.get("regiao", ""))
+			return where == str(sw._region_of.get(a, ""))
+		"sentimento":
+			if not (_ok(a) and _ok(b)) or sw.value(a, b, str(c0.get("sentimento", "ressentimento"))) < float(c0.get("minimo", 60)) - 15.0:
+				return false
+			return not bool(c0.get("mesma_cidade", true)) or not _same_place(a, b).is_empty()
 	return false
 
 
@@ -500,8 +546,7 @@ func _do(sit: Dictionary, ev: String) -> bool:
 			var h := str(sw.s.items().get(uid2, {}).get("portador_inst", ""))
 			if h.is_empty() or h == a or not (_ok(a) and _ok(h)) or not (bool(phys.call(a)) and bool(phys.call(h))) or str(sw._region_of.get(a, "")) != str(sw._region_of.get(h, "")):
 				return false
-			sw.items.dispute(a, h, uid2)
-			return true
+			return sw.items.dispute(a, h, uid2)
 		"rumor":
 			if not sw._alive_set.has(b):
 				return false

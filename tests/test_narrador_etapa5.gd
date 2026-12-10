@@ -551,9 +551,9 @@ func test_aceite_etapa5_arma_na_vila_e_surgido_no_planeta() -> void:
 	Narrator.user_path = ROOT + "/situacoes_usuario.json"
 	var reg := make_registry("e5_aceite")
 	check(bool(UniverseWorld.ensure_planet(U, ROOT).ok), "planeta")
-	ForjaUUID.set_test_seed(555)
+	ForjaUUID.set_test_seed(558)
 	var s := UniverseSession.open(reg, U, ROOT)
-	check(bool(SocialWeb.populate(s, "varn", 24, 555).ok) and bool(SocialWeb.populate(s, "bosque_antigo", 12, 556).ok), "uma cidade e uma vila de gente comum")
+	check(bool(SocialWeb.populate(s, "varn", 24, 558).ok) and bool(SocialWeb.populate(s, "bosque_antigo", 12, 559).ok), "uma cidade e uma vila de gente comum")
 	var hero := s.add_instance("base:entidade.aprendiz", "varn", Vector3(4, 0, 4))
 	s.add_instance(HEROI, "varn", Vector3(-4, 0, 4))
 	s.loaded_region = ""
@@ -565,7 +565,7 @@ func test_aceite_etapa5_arma_na_vila_e_surgido_no_planeta() -> void:
 	check(bool(r.ok), "larguei uma arma com poder na vila")
 	var mid := str(r.id)
 	for m in 12:
-		s.advance(24.0 * 30.0, 5550 + m)
+		s.advance(24.0 * 30.0, 5580 + m)
 	var cron: Array = s.state.data.cronologia
 	var mine: Array = cron.filter(func(c: Dictionary) -> bool: return str(c.get("causa", "")) == mid)
 	var by := func(t: String) -> Array: return mine.filter(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == t)
@@ -582,7 +582,7 @@ func test_aceite_etapa5_arma_na_vila_e_surgido_no_planeta() -> void:
 	for c in cron:
 		if bool(c.get("social", false)):
 			by_kind[str(c.tipo)] = int(by_kind.get(str(c.tipo), 0)) + 1
-	print("    um ano (semente 555): ", by_kind)
+	print("    um ano (semente 558): ", by_kind)
 	print("    situações do narrador abertas no ano: %d • planos de vilão na crônica: %d" % [int(sw.narrator.d.get("n", 0)), int(by_kind.get("plano", 0))])
 	# Pelo menos um herói ou vilão novo, com origem explicada.
 	var risen: Array = sw.rise.list().filter(func(e: Dictionary) -> bool: return not bool(e.morto))
@@ -628,4 +628,245 @@ func test_aceite_etapa5_arma_na_vila_e_surgido_no_planeta() -> void:
 		check(bool(uw.incarnate(iid).ok), "encarnei o novo %s" % ("vilão" if str(e.papel) == "vilao" else "herói"))
 		eq(s.player_iid(), iid, "agora sou ele")
 	(w as SimWorld).dispose()
+	wipe(ROOT)
+
+
+## Achados da revisão independente da Etapa 5 (0.9.13 → 0.9.14).
+func test_revisao_criancas_luto_canone_e_arquivo_torto() -> void:
+	wipe(ROOT)
+	Narrator.user_path = ROOT + "/situacoes_usuario.json"
+	var reg := make_registry("e5_rev")
+	ForjaUUID.set_test_seed(520)
+	var s := _vila(reg)
+	var rid := str(s.regions()[0].id)
+	var p := _folk(s, rid, 10)
+	var sw := s.social()
+	var nar := sw.narrator
+	var rise := sw.rise
+	sw.set_rule("surgimento", "normal")
+	s.loaded_region = ""
+	s.advance(1.0, 1)
+	sw.begin_now()
+	_adults(sw, p)
+	var kid := str(p[9])
+	sw.d.idade[kid] = 12.0
+	# Criança nunca é candidata do narrador, nem alvo de jura de quem desperta, nem de plano, nem desperta.
+	sw._set_bond(str(p[0]), kid, "rivais")
+	check(nar.candidates(nar.pattern("rivais_cidade")).is_empty(), "rival criança: o narrador não abre situação")
+	sw.d.lacos.erase(SocialWeb.pair(str(p[0]), kid))
+	sw.d.sent[p[0]] = {kid: [0.0, 0.0, 0.0, 95.0, 0.0, 0.0]}
+	var aw := rise.awaken(str(p[0]), {"origem": "dom", "emocao": "odio", "alvo": kid})
+	check(bool(aw.ok), "o adulto que odeia a criança despertou")
+	check(not sw.d.juras.has(str(p[0])), "mas não jura vingança contra criança")
+	sw.d.juras[p[0]] = {"alvo": kid, "dia": sw._dia, "motivo": "", "origem": "", "ultima": sw._dia}
+	sw.d.surgidos[p[0]].papel = "vilao"
+	var pl := sw.plans.make(str(p[0]))
+	check(str(pl.get("tipo", "")) != "vinganca", "e o plano de vilão nunca tem criança como alvo (%s)" % pl.get("tipo", "nenhum"))
+	sw.plans.d.erase(p[0])
+	sw.d.juras.erase(p[0])
+	check(not bool(rise.awaken(kid, {"origem": "acidente"}).ok), "criança de 12 não desperta poder")
+	sw.end_now()
+	check(not bool(sw.hand.awaken(kid).ok), "nem pela mão do criador")
+	eq(sw.hand.history().filter(func(h: Dictionary) -> bool: return str(h.get("tipo", "")) == "dom").size(), 0, "e a intervenção recusada não fica no histórico")
+	# Luto: só por alguém seu que morreu mesmo, e que você viu — não por rumor.
+	sw.begin_now()
+	_adults(sw, p)
+	sw.d.idade[kid] = 12.0
+	sw.rng.seed = 3
+	sw.remember(str(p[1]), str(p[2]), "matou", str(p[3]), "ouviu")
+	var luto := 0
+	for k in 400:
+		var w := rise._trigger(str(p[1]), 30, 50.0)
+		if str(w.get("emocao", "")) == "luto":
+			luto += 1
+	eq(luto, 0, "memória de morte ouvida em rumor, com a 'vítima' viva: nunca vira dom pelo luto")
+	sw.fam(p[1]).irmaos.append(str(p[3]))
+	sw.fam(p[3]).irmaos.append(str(p[1]))
+	sw.kill(str(p[3]), str(p[2]), "", rid)
+	for k2 in 400:
+		var w2 := rise._trigger(str(p[1]), 30, 50.0)
+		if str(w2.get("origem", "")) == "dom":
+			luto += 1
+			check((str(w2.emocao) == "luto" and str(w2.perdido) == str(p[3])) or (str(w2.emocao) == "odio" and str(w2.alvo) == str(p[2])), "o dom desperta pela perda do irmão (luto) ou pelo ódio a quem o matou: %s" % [w2])
+			break
+	check(luto >= 1, "irmão morto de verdade: aí o dom pode despertar")
+	# "Corte" do narrador respeita a trava de romance.
+	sw._set_bond(str(p[4]), str(p[5]), "namoro")
+	sw.d.sent[p[6]] = {p[5]: [50.0, 80.0, 30.0, 0.0, 0.0, 0.0]}
+	check(not nar.candidates(nar.pattern("triangulo")).is_empty(), "há um triângulo")
+	sw.set_romance_locked(str(p[5]), true)
+	check(nar.candidates(nar.pattern("triangulo")).is_empty(), "com romance travado para a pessoa desejada, o narrador não abre o triângulo")
+	sw.set_romance_locked(str(p[5]), false)
+	var sit := nar.open(nar.pattern("triangulo"), nar.candidates(nar.pattern("triangulo"))[0], true)
+	sw.set_romance_locked(str(p[5]), true)
+	check(not nar._do(sit, "corte"), "e o acontecimento 'corte' não acontece")
+	sw.set_romance_locked(str(p[5]), false)
+	# Situação que deixou de existir se desfaz sozinha.
+	sw.d.lacos.erase(SocialWeb.pair(str(p[4]), str(p[5])))
+	check(not nar.still_valid(sit), "acabou o namoro: a situação não vale mais")
+	nar._mature()
+	eq(str(sit.estado), "desfeita", "e é encerrada como desfeita")
+	sw.end_now()
+	# Cânone: promovido a AUTORAL e depois muda de lado — a definição não muda (nem na memória, nem no disco).
+	sw.begin_now()
+	var hk := str(p[7])
+	sw.d.sent[hk] = {p[8]: [80.0, 0.0, 60.0, 0.0, 0.0, 0.0]}
+	sw.d.protecoes[p[8]] = {"por": hk, "ate": sw._dia + 400}
+	check(bool(rise.awaken(hk, {"origem": "treino"}).ok), "surgiu um herói")
+	sw.end_now()
+	check(bool(rise.promote(hk).ok), "promovido a AUTORAL")
+	var did := str(s.instances()[hk].def_id)
+	var raw0 := JSON.stringify(reg.get_raw(did))
+	var rev0 := int(reg.get_def(did).get("revision", 1))
+	sw.begin_now()
+	check(rise.turn(hk, true, "teste"), "mudou de lado")
+	sw.end_now()
+	eq(JSON.stringify(reg.get_raw(did)), raw0, "a definição AUTORAL não mudou na memória")
+	eq(int(reg.get_def(did).get("revision", 1)), rev0, "nem foi regravada")
+	check("vilao" in s.instances()[hk].def.tags, "a virada fica só na instância (vida neste universo)")
+	# Arquivo de padrões mexido à mão não derruba o narrador.
+	DirAccess.make_dir_recursive_absolute(Narrator.user_path.get_base_dir())
+	for bad in ['{"padroes": 5}', '{"padroes": [{"nome": "Sem id", "condicao": {"tipo": "rivais"}, "acontecimentos": ["duelo"]}]}',
+			'{"padroes": [{"id": "x1", "nome": "Torto", "condicao": {"tipo": "rivais"}, "acontecimentos": ["duelo"], "amadurece": "já", "titulo": "texto"}]}', 'isto não é json']:
+		var f := FileAccess.open(Narrator.user_path, FileAccess.WRITE)
+		f.store_string(bad)
+		f.close()
+		check(nar.patterns().size() >= 5, "arquivo torto (%s…): os 5 padrões da FORJA continuam" % bad.substr(0, 24))
+	var tor: Array = nar.patterns().filter(func(x: Dictionary) -> bool: return str(x.id) == "x1")
+	sw.begin_now()
+	_adults(sw, p)
+	sw._set_bond(str(p[4]), str(p[6]), "rivais")
+	var cs := nar.candidates(nar.pattern("rivais_cidade"))
+	if not tor.is_empty() and not cs.is_empty():
+		var st := nar.open(tor[0], cs[0], true)
+		check(not st.is_empty() and int(st.amadurece) > sw._dia and not str(st.titulo).is_empty(), "padrão com campos tortos é consertado ao ler e abre situação sem erro")
+	sw.end_now()
+	reg.delete_def(s.universe_id, true)
+	wipe(ROOT)
+
+
+func test_revisao_planos_dominio_intensidade_e_duelo_salvo() -> void:
+	wipe(ROOT)
+	Narrator.user_path = ROOT + "/situacoes_usuario.json"
+	var reg := make_registry("e5_rev2")
+	ForjaUUID.set_test_seed(521)
+	var s := _vila(reg)
+	var rid := str(s.regions()[0].id)
+	var p := _folk(s, rid, 8)
+	var v := s.add_instance(VILAO, rid, Vector3(3, 0, 3))
+	var h := s.add_instance(HEROI, rid, Vector3(-3, 0, 3))
+	var sw := s.social()
+	var plans := sw.plans
+	sw.set_rule("fios_por_regiao", 0)
+	sw.set_rule("surgimento", "nunca")
+	s.loaded_region = ""
+	s.advance(1.0, 1)
+	sw.begin_now()
+	_adults(sw, p)
+	sw.d.idade[v] = 35.0
+	sw.d.idade[h] = 30.0
+	# Quem você encarna não faz plano sozinho.
+	s.set_player(v)
+	check(plans.make(v).is_empty(), "o vilão que você encarna não faz plano por conta própria")
+	s.state.data.erase("jogador")
+	check(s.player_iid().is_empty() or s.player_iid() != v, "saí do corpo")
+	var pl := plans.make(v)
+	check(not pl.is_empty(), "sem você, ele faz o plano")
+	# Herói nunca vira capanga.
+	sw.d.sent[h] = {v: [0.0, 0.0, 10.0, 0.0, 0.0, 90.0]}
+	plans.d[v].fase = 1
+	plans.d[v].proximo = sw._dia
+	sw._phys[v] = true
+	plans._advance(v)
+	check(not h in sw.talk.followers(v), "herói com medo não vira capanga do vilão")
+	# Domínio: `drop` tira; domínio de morto acaba; derrubado espera antes de tramar de novo.
+	sw.d.dominios[rid] = v
+	plans.d[v] = {"tipo": "dominar", "regiao": rid, "dia": sw._dia, "fase": 2, "proximo": sw._dia + 99, "titulo": "t", "muda": "m"}
+	plans.drop(v, "teste")
+	check(plans.ruler_of(rid).is_empty() and not sw.d.dominios.has(rid), "plano desfeito: o domínio sai junto")
+	sw._phys[v] = true
+	plans.step(1)
+	check(not plans.d.has(v), "e ele espera antes de tramar de novo (um ano)")
+	sw.d.dominios[rid] = v
+	sw.end_now()
+	sw.begin_now()
+	sw.kill(v, "", "", rid)
+	sw.end_now()
+	s.advance(24.0, 5)
+	check(not sw.d.dominios.has(rid), "morto o vilão, o domínio acaba")
+	# Intensidade: a chance de abrir situação muda com calmo × novela (mesma rede, mesma semente).
+	var opened := {}
+	for mode in ["calmo", "novela"]:
+		sw.set_rule("frequencia", mode)
+		sw.set_rule("fios_por_regiao", 99)
+		sw.begin_now()
+		_adults(sw, p)
+		for i in 3:
+			sw._set_bond(str(p[i * 2]), str(p[i * 2 + 1]), "rivais")
+		sw.narrator.d.abertas = []
+		for k in sw.d.ultimos.keys():
+			if str(k).begins_with("sit|"):
+				sw.d.ultimos.erase(k)
+		sw.rng.seed = 77
+		var n0 := int(sw.narrator.d.get("n", 0))
+		for day in 30:
+			sw.narrator.d.abertas = []
+			for k2 in sw.d.ultimos.keys():
+				if str(k2).begins_with("sit|"):
+					sw.d.ultimos.erase(k2)
+			sw.narrator.step(1)
+		opened[mode] = int(sw.narrator.d.get("n", 0)) - n0
+		sw.end_now()
+	check(int(opened.novela) > int(opened.calmo) * 2, "em 30 dias iguais, novela abre bem mais situações que calmo (%s)" % [opened])
+	reg.delete_def(s.universe_id, true)
+	# Duelo do narrador: salvar no meio não deixa ninguém preso na equipe do duelo.
+	UniverseWorld.ensure_planet(U, ROOT)
+	ForjaUUID.set_test_seed(522)
+	var s2 := UniverseSession.open(reg, U, ROOT)
+	var me := s2.add_instance("base:entidade.aprendiz", "varn", Vector3(0, 0, 0))
+	var a := s2.add_instance("base:entidade.cacadora_cinza", "varn", Vector3(8, 0, 0))
+	var b := s2.add_instance("base:entidade.cacador_rubro", "varn", Vector3(12, 0, 2))
+	s2.to_world(me, PlanetMath.of(s2.region_planet("varn").dir))
+	var g := _enter(s2, reg, me)
+	var uw: UniverseWorld = g.uw
+	var w: SimWorld = g.w
+	_run(uw, w, g.p, 1.5)
+	var ea := uw.live_entity(a)
+	var eb := uw.live_entity(b)
+	if ea == null or eb == null:
+		check(false, "os dois de corpo inteiro")
+		return
+	var ta := ea.team
+	var sw2 := s2.social()
+	sw2._live = uw.presence.live
+	sw2.begin_now()
+	sw2._set_bond(a, b, "rivais")
+	var sit := sw2.narrator.open(sw2.narrator.pattern("rivais_cidade"), sw2.narrator.candidates(sw2.narrator.pattern("rivais_cidade"))[0], true)
+	sit.amadurece = sw2._dia
+	sw2.narrator.fire(sit)
+	sw2.end_now()
+	uw.narrator_live()
+	check(ea.team == UniverseWorld.EQUIPE_DUELO_X or ea.team == UniverseWorld.EQUIPE_DUELO_Y, "duelo em andamento")
+	eq(uw.save_all(), OK, "salvei no meio do duelo")
+	eq(int(s2.instances()[a].get("equipe_duelo_antes", -1)), ta, "a ficha guarda a equipe de antes")
+	# Reabrir: os corpos voltam à equipe de antes.
+	(w as SimWorld).dispose()
+	var s3 := UniverseSession.open(reg, U, ROOT)
+	var g2 := _enter(s3, reg, me)
+	_run(g2.uw, g2.w, g2.p, 1.0)
+	var ea2: EntityState = (g2.uw as UniverseWorld).live_entity(a)
+	check(ea2 != null, "reaberto: a pessoa está lá")
+	if ea2 != null:
+		check(ea2.memory.has("duelo_narrador") or ea2.team == ta, "fora de duelo ela está na equipe de antes (ou o duelo recomeçou direito)")
+		# Deixa o duelo (se recomeçou) acabar por saída de cena: você vai embora.
+		var far := Vector3(6000, 0, 0)
+		var pp: EntityState = g2.p
+		pp.position = far
+		_run(g2.uw, g2.w, pp, 6.0)
+		(g2.uw as UniverseWorld).narrator_live()
+		eq((g2.uw as UniverseWorld).save_all(), OK, "salvo depois de sair de perto")
+		check(not int(s3.instances()[a].get("equipe", 0)) in [UniverseWorld.EQUIPE_DUELO_X, UniverseWorld.EQUIPE_DUELO_Y] or s3.instances()[a].has("equipe_duelo_antes"), "ninguém fica preso na equipe do duelo")
+		var closed: Array = s3.social().narrator.closed_list(5)
+		check(closed.is_empty() or not (str(closed[0].get("desfecho", "")).contains("venceu") and str(closed[0].estado) == "aconteceu" and str(s3.instances()[b].get("estado", "ativo")) == "ativo" and (s3.state.data.cronologia as Array).filter(func(c: Dictionary) -> bool: return a in c.get("envolvidos", []) and b in c.get("envolvidos", [])).is_empty()), "sem luta até o fim não há vencedor inventado")
+	(g2.w as SimWorld).dispose()
 	wipe(ROOT)

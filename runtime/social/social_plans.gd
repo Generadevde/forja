@@ -11,7 +11,7 @@ extends RefCounted
 ## `social.dominios` {região: vilão}.
 
 const FASE_DIAS := [12, 25]           # dias entre uma fase e outra
-const ESPERA := 60                    # dias entre um plano e o próximo do mesmo vilão
+const ESPERA := 365                   # dias entre um plano e o próximo do mesmo vilão
 const REACAO_POR_DIA := 0.035
 const ATRAI_POR_DIA := 0.012
 
@@ -69,7 +69,7 @@ func make(v: String) -> Dictionary:
 	var rid := str(sw._region_of.get(v, ""))
 	var p := {}
 	var jura := str(sw.d.juras.get(v, {}).get("alvo", ""))
-	if not jura.is_empty() and sw._alive_set.has(jura):
+	if not jura.is_empty() and sw._alive_set.has(jura) and sw.can_fight(jura):
 		p = {"tipo": "vinganca", "alvo": jura, "regiao": str(sw._region_of.get(jura, rid))}
 	if p.is_empty():
 		# Um artefato de que ele ouviu falar (ou que está na cidade) e não é dele.
@@ -243,7 +243,7 @@ func _heroes_react(n: int) -> void:
 	for v2 in targets:
 		var vv := str(v2)
 		var rid2 := str(targets[v2])
-		if rid2.is_empty() or not bool(sw._phys.get(vv, false)) or sw._dia - int(sw.d.ultimos.get("reacao|" + vv, -999)) < 30:
+		if rid2.is_empty() or not bool(sw._phys.get(vv, false)) or sw._dia - int(sw.d.ultimos.get("reacao|" + vv, -999)) < 90:
 			continue
 		for h in sw._by_region.get(rid2, []):
 			var hh := str(h)
@@ -266,6 +266,7 @@ func _heroes_react(n: int) -> void:
 							sw.change(str(x), hh, {"admiracao": 12.0, "afeto": 6.0})
 				if d.has(vv):
 					drop(vv, "derrubado", hh)
+				sw.d.ultimos["plano|" + vv] = sw._dia     # derrubado: fica um tempo sem tramar de novo
 				# Quem seguia o vilão por medo se solta.
 				for fw in sw.talk.followers(vv):
 					if bool(sw.d.seguidores[vv][fw].get("medo", false)):
@@ -281,8 +282,8 @@ func _drawn(n: int) -> void:
 		if str(r.tipo) != "poder" or sw._dia - int(r.dia) > 240 or (r.get("sobre", []) as Array).is_empty():
 			continue
 		var subj := str(r.sobre[0])
-		if not sw._alive_set.has(subj) or not bool(sw._phys.get(subj, false)):
-			continue
+		if not sw._alive_set.has(subj) or not bool(sw._phys.get(subj, false)) or not sw.can_fight(subj):
+			continue                     # criança nunca é alvo, nem de quem vem "deter"
 		var there := str(sw._region_of.get(subj, ""))
 		if there.is_empty():
 			continue

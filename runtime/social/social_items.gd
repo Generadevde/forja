@@ -190,6 +190,8 @@ func _drift(n: int) -> void:
 				acc[dim] = nv
 				for lim in LIMIARES:
 					if old < float(lim) and nv >= float(lim):
+						if str(src[0]) == "poder" and float(lim) < float(LIMIARES[LIMIARES.size() - 1]):
+							continue             # o ganho de poder já tem a sua linha; só a mudança completa vira outra
 						if not str(src[3]).is_empty():
 							_with_cause(str(src[3]))
 						sw.chron("mudanca", sw.line("mudanca_" + str(dim), {"a": sw.nome(k), "fonte": str(src[1])}, k + str(dim) + str(lim) + str(src[0])), [k],
@@ -207,14 +209,17 @@ func _covet(n: int) -> void:
 		var h := str(it.get("portador_inst", ""))
 		if it.is_empty() or h.is_empty() or not bool(sw._phys.get(h, false)) or not sw._alive_set.has(h):
 			continue
-		if sw._dia - int(sw.d.ultimos.get("disputa_item|" + str(uid), -999)) < 30:
-			continue
+		if sw._dia - int(sw.d.ultimos.get("disputa_item|" + str(uid), -999)) < 150:
+			continue                     # um artefato não muda de dono todo mês: quem o ganhou respira
 		var rid := str(sw._region_of.get(h, ""))
 		for p in sw._by_region.get(rid, []):
 			var c := str(p)
 			if c == h or not bool(sw._phys.get(c, false)) or not sw.adult(c) or not sw.can_fight(h):
 				continue
-			if sw._dia - int(sw.d.ultimos.get("disputou|" + c, -999)) < 60:
+			# Ninguém do lugar bate num velho por um artefato (só quem já escolheu o lado sombrio): ele o guarda até morrer, e aí vem a herança.
+			if sw.age(h) >= 70.0 and not sw.plans.is_villain(c):
+				continue
+			if sw._dia - int(sw.d.ultimos.get("disputou|" + c, -999)) < 240:
 				continue
 			var sc := covet(c, str(uid))
 			if sc < 0.6:
@@ -225,6 +230,9 @@ func _covet(n: int) -> void:
 
 
 func dispute(c: String, h: String, uid: String) -> bool:
+	# Ninguém bate num velho por um artefato (só quem já escolheu o lado sombrio): ele o guarda até morrer, e aí vem a herança.
+	if sw.age(h) >= 70.0 and not sw.plans.is_villain(c):
+		return false
 	sw.d.ultimos["disputa_item|" + uid] = sw._dia
 	sw.d.ultimos["disputou|" + c] = sw._dia
 	var rid := str(sw._region_of.get(h, ""))

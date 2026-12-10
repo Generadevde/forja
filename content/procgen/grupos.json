@@ -1,0 +1,207 @@
+{
+	"versao": 1,
+	"descricao": "Grupos com agenda (Etapa 6, GR-01 a GR-04): ordem de heróis, culto, gangue, guilda, família nobre, escola de luta. Cada tipo diz o objetivo, quem aceita, os nomes possíveis, os cargos e os segredos que pode ter. Um grupo no universo tem líder, membros, objetivo, rivais, território e segredos.",
+	"max_membros": 8,
+	"max_por_regiao": 3,
+	"surgir_por_semana": 0.025,
+	"tipos": {
+		"ordem_herois": {
+			"rotulo": "ordem de heróis",
+			"objetivo": "proteger",
+			"aceita": "heroi",
+			"cargos": [
+				"mestre da ordem",
+				"membro"
+			],
+			"nomes": [
+				"Ordem de {lugar}",
+				"Guardiões de {lugar}",
+				"Vigília de {lugar}"
+			],
+			"rivais_de": [
+				"culto",
+				"gangue"
+			],
+			"segredos": [
+				"a ordem deixou um inocente morrer para não se expor",
+				"o fundador escondeu que já foi do outro lado"
+			]
+		},
+		"culto": {
+			"rotulo": "culto",
+			"objetivo": "poder",
+			"aceita": "ressentido",
+			"cargos": [
+				"voz do culto",
+				"fiel"
+			],
+			"nomes": [
+				"Filhos da Brasa de {lugar}",
+				"Círculo Velado de {lugar}",
+				"Os que Esperam, de {lugar}"
+			],
+			"rivais_de": [
+				"ordem_herois"
+			],
+			"segredos": [
+				"o culto prepara um pacto que cobra vidas",
+				"o culto guarda um artefato roubado"
+			]
+		},
+		"gangue": {
+			"rotulo": "gangue",
+			"objetivo": "dominar",
+			"aceita": "ambicioso",
+			"cargos": [
+				"chefe",
+				"capanga"
+			],
+			"nomes": [
+				"Mão Pesada de {lugar}",
+				"Os Sem Dono de {lugar}",
+				"Bando do Beco de {lugar}"
+			],
+			"rivais_de": [
+				"ordem_herois",
+				"guilda",
+				"gangue"
+			],
+			"segredos": [
+				"a gangue cobra proteção dos comerciantes",
+				"o chefe entrega os próprios homens quando convém"
+			]
+		},
+		"guilda": {
+			"rotulo": "guilda",
+			"objetivo": "enriquecer",
+			"aceita": "sociavel",
+			"cargos": [
+				"mestre da guilda",
+				"associado"
+			],
+			"nomes": [
+				"Guilda dos Ofícios de {lugar}",
+				"Casa dos Mercadores de {lugar}",
+				"Guilda do Portão de {lugar}"
+			],
+			"rivais_de": [
+				"gangue",
+				"guilda"
+			],
+			"segredos": [
+				"a guilda frauda os pesos e as contas",
+				"a guilda paga para calar um crime"
+			]
+		},
+		"familia_nobre": {
+			"rotulo": "família nobre",
+			"objetivo": "linhagem",
+			"aceita": "parente",
+			"cargos": [
+				"chefe da casa",
+				"da casa"
+			],
+			"nomes": [
+				"Casa {sobrenome}",
+				"Linhagem {sobrenome}",
+				"Os {sobrenome} de {lugar}"
+			],
+			"rivais_de": [
+				"familia_nobre"
+			],
+			"segredos": [
+				"a casa esconde um filho que não é do casal",
+				"a fortuna da casa veio de uma traição"
+			]
+		},
+		"escola_luta": {
+			"rotulo": "escola de luta",
+			"objetivo": "ensinar",
+			"aceita": "disciplinado",
+			"cargos": [
+				"mestre",
+				"aluno"
+			],
+			"nomes": [
+				"Escola do Punho Firme de {lugar}",
+				"Salão de Treino de {lugar}",
+				"Escola do Caminho Reto de {lugar}"
+			],
+			"rivais_de": [
+				"escola_luta"
+			],
+			"segredos": [
+				"o mestre venceu o duelo que o fez famoso com trapaça",
+				"a escola ensina um golpe proibido"
+			]
+		}
+	},
+	"objetivos": {
+		"proteger": "proteger {lugar} de quem ameaça",
+		"poder": "juntar poder, custe o que custar",
+		"dominar": "mandar em {lugar}",
+		"enriquecer": "controlar o comércio de {lugar}",
+		"linhagem": "manter o nome e a herança da casa",
+		"ensinar": "formar os melhores lutadores de {lugar}"
+	},
+	"frases": {
+		"fundou": [
+			"{a} fundou {g} em {lugar} ({tipo}){com}.",
+			"Nasceu em {lugar} {g} ({tipo}), pelas mãos de {a}{com}."
+		],
+		"entrou": [
+			"{a} entrou para {g}.",
+			"{g} ganhou um nome novo: {a}."
+		],
+		"saiu": [
+			"{a} deixou {g}{motivo}.",
+			"{a} não é mais de {g}{motivo}."
+		],
+		"expulsou": [
+			"{g} expulsou {a}{motivo}.",
+			"{l} pôs {a} para fora de {g}{motivo}."
+		],
+		"rachou": [
+			"{g} rachou: {a} saiu levando {n} e fundou {g2}.",
+			"{a} rompeu com {l} e levou {n} de {g}: nasceu {g2}."
+		],
+		"conspira": [
+			"{g} trama contra {g2}.",
+			"Em {g}, só se fala em acabar com {g2}."
+		],
+		"guerra": [
+			"{g} e {g2} estão em guerra em {lugar}.",
+			"Estourou a guerra entre {g} e {g2} em {lugar}."
+		],
+		"guerra_fim": [
+			"A guerra entre {g} e {g2} acabou: {motivo}.",
+			"{g} e {g2} baixaram as armas: {motivo}."
+		],
+		"estado": [
+			"{estado} declarou {g} fora da lei.",
+			"Em {lugar}, {g} agora é caçado pelo governo de {estado}."
+		],
+		"vazou": [
+			"O segredo de {g} vazou{por}: {segredo}.",
+			"Agora todo mundo em {lugar} sabe{por}: {segredo}."
+		],
+		"sucessao": [
+			"Com a morte de {v}, {h} passou a liderar {g}.",
+			"{g} tem novo comando: {h}, no lugar de {v}."
+		],
+		"acabou": [
+			"{g} deixou de existir{motivo}.",
+			"Não sobrou ninguém em {g}{motivo}."
+		],
+		"traiu": [
+			"{a} traiu {g}: contou a {b} o que o grupo escondia.",
+			"{a} entregou o segredo de {g} a {b}."
+		]
+	},
+	"pesos": {
+		"grupo": 6,
+		"racha": 8,
+		"guerra_grupos": 8,
+		"segredo_grupo": 7
+	}
+}

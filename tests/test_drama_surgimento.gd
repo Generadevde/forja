@@ -238,7 +238,7 @@ func test_mao_rumor_segredo_encontro_e_dom() -> void:
 	var r3 := sw.hand.reveal_secret(str(sc.id), b)
 	check(bool(r3.ok) and (sc.conhecem as Dictionary).has(b), "segredo revelado")
 	check(sw.value(b, a, "confianca") < 30.0, "e a confiança caiu")
-	var commons := (p.instancias as Array).filter(func(x: Variant) -> bool: return sw.rise.commoner(str(x)) and str(x) != a)
+	var commons := (p.instancias as Array).filter(func(x: Variant) -> bool: return sw.rise.commoner(str(x)) and str(x) != a and sw.can_fight(str(x)))
 	var c := str(commons[0])
 	var r4 := sw.hand.awaken(c)
 	check(bool(r4.ok) and sw.d.surgidos.has(c), "dom despertado")

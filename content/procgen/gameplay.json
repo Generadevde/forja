@@ -25,7 +25,8 @@
 			"explorar": "Conhecer o mundo além de {lugar}",
 			"sobreviver": "Sobreviver",
 			"superar": "Superar os próprios limites",
-			"viagem": "Chegar a {lugar}"
+			"viagem": "Chegar a {lugar}",
+			"grupo": "Pelo grupo ({grupo}): {objetivo}"
 		},
 		"forca": {
 			"vingar_morte": 98,
@@ -43,7 +44,8 @@
 			"familia": 25,
 			"objetivo_base": 30,
 			"objetivo_prioridade": 30,
-			"viagem": 58
+			"viagem": 58,
+			"grupo": 45
 		}
 	},
 	"manchetes": {
@@ -102,7 +104,8 @@
 			"promessa_cumprida": 5,
 			"promessa_quebrada": 7,
 			"crenca": 2,
-			"ameaca": 3
+			"ameaca": 3,
+			"termino": 5
 		},
 		"bonus": {
 			"importante": 2,
@@ -290,6 +293,20 @@
 				"expira_dias": 120
 			},
 			"plano_vilao": {
+				"titulo": [
+					"{titulo}"
+				],
+				"muda": "{muda}",
+				"expira_dias": 240
+			},
+			"segredo_grupo": {
+				"titulo": [
+					"{titulo}"
+				],
+				"muda": "{muda}",
+				"expira_dias": 120
+			},
+			"guerra_grupos": {
 				"titulo": [
 					"{titulo}"
 				],

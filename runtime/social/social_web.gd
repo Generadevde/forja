@@ -66,6 +66,7 @@ var family: SocialFamily              # filhos e gerações (F)
 var items: SocialItems                # artefatos: achar, disputar, mudar quem carrega, vir de longe (J)
 var hand: CreatorHand                 # a sua mão invisível (J)
 var talk: SocialTalk                  # conversa, recrutas, juramentos e promessas (Etapa 4)
+var groups: SocialGroups              # grupos com agenda (Etapa 6)
 var narrator: Narrator                # situações que viram fios e acontecimentos (Etapa 5)
 var plans: SocialPlans                # planos de vilão, reação dos heróis, quem vem de longe (Etapa 5)
 
@@ -93,6 +94,7 @@ func _init(session: UniverseSession) -> void:
 	items = SocialItems.new(self)
 	hand = CreatorHand.new(self)
 	talk = SocialTalk.new(self)
+	groups = SocialGroups.new(self)
 	narrator = Narrator.new(self)
 	plans = SocialPlans.new(self)
 
@@ -111,12 +113,27 @@ static func data() -> Dictionary:
 
 ## Regras do drama (no estado do universo, não na definição): frequencia (calmo|normal|novela),
 ## mortes (duelos podem matar), surgimento (gente comum pode ganhar poder sozinha).
+const RULE_DEFAULTS := {"filhos": "normal", "frequencia": "normal", "mortes": true, "surgimento": "raro", "morte_encarnado": "definitiva", "romance": "livre", "vida_social_max": 200, "fios_por_regiao": 3}
+
+
 func rule(key: String) -> Variant:
-	var defaults := {"frequencia": "normal", "mortes": true, "surgimento": "raro", "morte_encarnado": "definitiva", "romance": "livre", "vida_social_max": 200, "fios_por_regiao": 3}
-	var from_def: Dictionary = s.universe_def().get("regras", {}).get("drama", {})
 	if (d.regras as Dictionary).has(key):
 		return d.regras[key]
-	return from_def.get(key, defaults.get(key))
+	return _def_rules().get(key, RULE_DEFAULTS.get(key))
+
+
+## As regras de drama da definição do universo, lidas uma vez por passo (resolver a definição a
+## cada pergunta custava a maior parte do tempo do dia).
+var _def_rules_cache: Dictionary = {}
+var _def_rules_ok := false
+var _place_cache: Dictionary = {}
+
+
+func _def_rules() -> Dictionary:
+	if not _def_rules_ok:
+		_def_rules_cache = s.universe_def().get("regras", {}).get("drama", {})
+		_def_rules_ok = true
+	return _def_rules_cache
 
 
 func set_rule(key: String, v: Variant) -> void:
@@ -177,7 +194,7 @@ func event_mult(kind: String) -> float:
 	var mine: Dictionary = d.regras.get("eventos", {})
 	if mine.has(kind):
 		return float(mine[kind])
-	return float(s.universe_def().get("regras", {}).get("drama", {}).get("eventos", {}).get(kind, 1.0))
+	return float(_def_rules().get("eventos", {}).get(kind, 1.0))
 
 
 func set_event_mult(kind: String, x: float) -> void:
@@ -295,6 +312,8 @@ func blood(a: String, b: String) -> bool:
 
 ## Quem está acima ou ao lado na família: pais, avós, irmãos e irmãos dos pais.
 func _kin_up(iid: String) -> Dictionary:
+	if _fast and _kin_cache.has(iid):
+		return _kin_cache[iid]
 	var out := {}
 	var f := fam(iid)
 	for p in f.get("pais", []):
@@ -306,6 +325,8 @@ func _kin_up(iid: String) -> Dictionary:
 			out[str(u)] = true
 	for i in f.get("irmaos", []):
 		out[str(i)] = true
+	if _fast:
+		_kin_cache[iid] = out
 	return out
 
 
@@ -343,7 +364,18 @@ func _set_bond(a: String, b: String, kind: String) -> void:
 		d.lacos[pair(a, b)] = {"tipo": kind, "desde": _dia}
 
 
+var _fast := false                    # dentro de conviver/rumores: traços e parentesco não mudam, vale a memória curta
+var _tr_cache: Dictionary = {}
+var _kin_cache: Dictionary = {}
+
+
 func traits(iid: String) -> Dictionary:
+	if _fast:
+		if not _tr_cache.has(iid):
+			_fast = false
+			_tr_cache[iid] = traits(iid)
+			_fast = true
+		return _tr_cache[iid]
 	var rec: Dictionary = s.instances().get(iid, {})
 	var df: Dictionary = rec.get("def", {})
 	var vida: Dictionary = df.get("vida", {}).get("personalidade", {})
@@ -509,9 +541,16 @@ func deed(iid: String, kind: String, vars: Dictionary = {}) -> void:
 	if not d.feitos.has(iid):
 		d.feitos[iid] = []
 	var f: Array = d.feitos[iid]
-	f.append({"dia": _dia, "tipo": kind, "texto": txt})
+	f.append({"dia": _dia, "relogio": _t, "tipo": kind, "texto": txt})
+	# Cheia a biografia, sai o feito comum mais antigo; os marcantes (herdou, fundou, cresceu…) ficam.
+	var keep: Array = cfg.get("feitos_marcantes", [])
 	while f.size() > FEITOS_MAX:
-		f.pop_front()
+		var drop := 0
+		for i in f.size():
+			if not str(f[i].tipo) in keep:
+				drop = i
+				break
+		f.remove_at(drop)
 
 
 ## Biografia viva: o que a pessoa fez e viveu de verdade (amou, perdeu, venceu, traiu, ganhou poder).
@@ -544,7 +583,11 @@ func pick_text(group: String, sub: String, key: String, vars: Dictionary = {}) -
 
 
 func place_name(rid: String) -> String:
-	return str(s.region(rid).get("nome", rid)) if not rid.is_empty() else "algum lugar"
+	if rid.is_empty():
+		return "algum lugar"
+	if not _place_cache.has(rid):
+		_place_cache[rid] = str(s.region(rid).get("nome", rid))
+	return str(_place_cache[rid])
 
 
 ## Entrada da crônica do universo (escrita no fim do avanço, na ordem dos dias).
@@ -683,10 +726,12 @@ func hear(iid: String, r: Dictionary, ver: int = 0) -> void:
 				change(iid, who, delta)
 		# Acreditar que mataram (ou traíram) alguém seu pesa quase como ter visto.
 		if not target.is_empty() and target != iid and (target in relatives(iid) or value(iid, target, "afeto") >= 55.0):
-			if fato == "matou" and not who in relatives(iid):
+			# Quem vê a pessoa viva na própria cidade não acredita que a mataram.
+			var seen_alive := _alive_set.has(target) and str(_region_of.get(target, "")) == str(_region_of.get(iid, "")) and not str(_region_of.get(iid, "")).is_empty()
+			if fato == "matou" and not who in relatives(iid) and not seen_alive:
 				_apply_event("matar_parente", who, iid, 0.6)
-				if rumor_false(r, ver) and not d.ultimos.has("crenca|" + iid + "|" + str(r.id)):
-					d.ultimos["crenca|" + iid + "|" + str(r.id)] = _dia
+				if rumor_false(r, ver) and not d.ultimos.has("crenca|" + str(r.id)):
+					d.ultimos["crenca|" + str(r.id)] = _dia     # uma linha por rumor falso, não por pessoa que acreditou
 					chron("crenca", line("crenca", {"a": nome(iid), "b": nome(who), "fato": "matou %s" % nome(target)}, iid + str(r.id)), [iid, who], str(_region_of.get(iid, "")), {"falso": true, "rumor": str(r.id)})
 			elif fato == "traiu":
 				_apply_event("trair", who, iid, 0.4)
@@ -713,11 +758,14 @@ func _spread_rumors(n: int) -> void:
 				if (r.conhecem as Dictionary).has(p):
 					knowers.append(p)
 			var k := knowers.size()
+			if k >= people.size():
+				continue                     # todo mundo aqui já sabe
 			var base := clampf(0.05 * peso * (0.7 + 0.3 * f), 0.0, 0.5)
+			var p_hear := 1.0 - pow(1.0 - base, float(maxi(1, k) * n))
 			for p in people:
 				if (r.conhecem as Dictionary).has(p):
 					continue
-				if rng.randf() < 1.0 - pow(1.0 - base, float(maxi(1, k) * n)):
+				if rng.randf() < p_hear:
 					# Ouve de alguém do lugar, na versão que essa pessoa conhece — e às vezes já torta.
 					var ver := int(r.versao_regiao.get(rid, 0))
 					if not knowers.is_empty():
@@ -745,8 +793,9 @@ func _spread_rumors(n: int) -> void:
 					hear(str(there[rng.randi() % there.size()]), r, ver2)
 				var vtxt := str(_versions(r)[ver2].texto)
 				var torto := rumor_false(r, ver2)
-				chron("rumor", line("rumor_torto" if torto else "rumor_chegou", {"lugar": place_name(to), "texto": vtxt}, str(r.id) + to),
-					(r.versoes[ver2].sobre as Array).duplicate(), to, {"rumor": str(r.id), "de": from, "distorcido": torto, "peso": 5 if torto else 4})
+				if torto or str(r.tipo) in ["morte", "poder", "artefato"] or rng.randf() < 0.12:
+					chron("rumor", line("rumor_torto" if torto else "rumor_chegou", {"lugar": place_name(to), "texto": vtxt}, str(r.id) + to),
+					(r.versoes[ver2].sobre as Array).duplicate(), to, {"rumor": str(r.id), "de": from, "distorcido": torto, "peso": 5 if torto else 4, "causa": str(r.get("mao", ""))} if r.has("mao") else {"rumor": str(r.id), "de": from, "distorcido": torto, "peso": 5 if torto else 4})
 
 
 ## No que `iid` acredita por ter ouvido dizer, e o que é verdade (VS-14, para o criador):
@@ -851,6 +900,8 @@ func _flush() -> void:
 
 
 func _refresh() -> void:
+	_def_rules_ok = false
+	_place_cache = {}
 	_alive = []
 	_alive_set = {}
 	_region_of = {}
@@ -887,8 +938,12 @@ func _step(n: int) -> void:
 	_refresh()
 	for iid in _alive:
 		d.idade[iid] = float(d.idade.get(iid, 25.0)) + float(n) / 365.0
+	_fast = true
+	_tr_cache = {}
+	_kin_cache = {}
 	_live_together(n)
 	_spread_rumors(n)
+	_fast = false
 	items.step(n)
 	_pursuits()
 	_due_echoes()
@@ -898,7 +953,10 @@ func _step(n: int) -> void:
 	for iid in order:
 		if _alive_set.has(iid) and iid != s.player_iid() and _full.has(iid):
 			_desires(str(iid), n)
-	_narrator(n)
+	_due_conspiracies()
+	narrator.step(n)
+	plans.step(n)
+	groups.step(n)
 	rise.step(n)
 	family.step(n)
 	if (_dia % 7) < n or n >= 7:
@@ -949,7 +1007,7 @@ func _live_together(n: int) -> void:
 			if str(a) == s.player_iid() or not _full.has(a):
 				continue
 			var ta := traits(str(a))
-			var meets := 2 if n == 1 else 2 + n / 2
+			var meets := 2 if n == 1 else 3
 			for m in meets:
 				var b := _pick_company(str(a), people)
 				if b.is_empty():
@@ -1131,6 +1189,9 @@ func desires(a: String) -> Array:
 				out.append({"tipo": "casar", "alvo": b, "u": 0.95})
 			if bond(a, b) in ["namoro", "casal"] and (float(v[AF]) < 18.0 or float(v[RE]) >= 55.0):
 				out.append({"tipo": "terminar", "alvo": b, "u": 0.7})
+			# Namoro (ainda não é casamento) acaba mais fácil: quando esfria, quando há mágoa, ou quando os dois não combinam.
+			elif bond(a, b) == "namoro" and _dia - bond_since(a, b) >= 30 and (float(v[AF]) < 32.0 or float(v[RE]) >= 30.0 or (compat(a, b) < 0.45 and float(v[AF]) < 80.0)):
+				out.append({"tipo": "terminar", "alvo": b, "u": 0.6})
 			if float(v[RE]) >= 50.0 and float(ta.amb) >= 0.55:
 				out.append({"tipo": "conspirar", "alvo": b, "u": 0.3 * float(ta.amb) + float(v[RE]) / 220.0})
 			if value(b, a, "confianca") >= 55.0 and float(ta.amb) >= 0.6 and _gain(a, b) != "":
@@ -1145,7 +1206,7 @@ func desires(a: String) -> Array:
 			if float(ta.amb) >= 0.6 and (d.juras.has(a) or bool(ta.forte)) and value(b, a, "confianca") >= 55.0 and value(b, a, "admiracao") >= 40.0 \
 					and can_fight(b) and talk.leader_of(b).is_empty() and talk.leader_of(a) != b and talk.followers(a).size() < 3:
 				out.append({"tipo": "recrutar", "alvo": b, "u": 0.4 + 0.2 * float(ta.amb)})
-		if float(v[RE]) >= 70.0 or b == sworn:
+		if (float(v[RE]) >= 70.0 and not gave_up(a, b)) or b == sworn:
 			out.append({"tipo": "vingar", "alvo": b, "u": float(v[RE]) / 100.0 + 0.3 * float(ta.agr) + (0.3 if b == sworn else 0.0) - 0.3 * float(ta.medo) - (float(v[ME]) / 250.0 if v.size() > ME else 0.0)})
 	return out
 
@@ -1203,7 +1264,7 @@ func act(a: String, o: Dictionary) -> void:
 				fam(a).conjuge = ""
 				fam(b).conjuge = ""
 			change(b, a, {"afeto": -15.0, "ressentimento": 18.0})
-			chron("romance", "%s e %s se separaram." % [nome(a), nome(b)], [a, b], rid, {"peso": 3})
+			chron("termino", line("termino", {"a": nome(a), "b": nome(b), "lugar": lugar}, a + b + str(_dia)), [a, b], rid)
 			remember(b, a, "terminou", "")
 		"vingar":
 			_avenge(a, b)
@@ -1318,23 +1379,44 @@ func _betrayal_found(sc: Dictionary) -> void:
 
 # ------------------------------------------------------------------ vingança, duelos e mortes
 
+## Desiste de uma vingança: a jura acaba, a mágoa esfria até deixar de ser grave, e por 3 anos a
+## pessoa não jura de novo contra o mesmo alvo (senão as vinganças de um lugar nunca acabam).
+func give_up(a: String, b: String) -> void:
+	d.juras.erase(a)
+	remember(a, b, "desistiu", "")
+	d.ultimos["desistiu|" + a + "|" + b] = _dia
+	var re := value(a, b, "ressentimento")
+	if re > 60.0:
+		_vec(a, b)[RE] = 60.0
+
+
+func gave_up(a: String, b: String) -> bool:
+	return _dia - int(d.ultimos.get("desistiu|" + a + "|" + b, -99999)) < 1095
+
+
 func _avenge(a: String, b: String) -> void:
 	if not can_fight(a) or not can_fight(b):
 		return
+	if gave_up(a, b) and str(d.juras.get(a, {}).get("alvo", "")) != b:
+		return
 	var jura: Dictionary = d.juras.get(a, {})
 	if str(jura.get("alvo", "")) != b:
+		# Ninguém vive de jurar: entre uma jura e outra passam anos — a não ser que tenham matado alguém seu.
+		var killed_mine := memories(a).any(func(m: Array) -> bool: return str(m[1]) == b and memory_fact(m) == "matou")
+		if not killed_mine and _dia - int(d.ultimos.get("jurou|" + a, -99999)) < int(cfg.get("vinganca", {}).get("entre_juras_dias", 730)):
+			return
+		d.ultimos["jurou|" + a] = _dia
 		var why := _grudge_reason(a, b)
-		d.juras[a] = {"alvo": b, "dia": _dia, "motivo": why, "origem": "rivalidade" if bond(a, b) == "rivais" else "", "ultima": _dia - 50}
+		d.juras[a] = {"alvo": b, "dia": _dia, "motivo": why, "origem": "rivalidade" if bond(a, b) == "rivais" else "", "ultima": _dia - 100}
 		chron("jura", line("jura", {"a": nome(a), "b": nome(b), "motivo": why}, a + b + str(_dia)), [a, b], str(_region_of.get(a, "")))
 		deed(a, "jurou", {"b": nome(b)})
 		remember(a, b, "jurou", "")
 		rumor("vinganca", "%s jurou vingança contra %s" % [nome(a), nome(b)], [a, b], str(_region_of.get(a, "")))
 		return
-	if _dia - int(jura.get("ultima", -999)) < 60:
+	if _dia - int(jura.get("ultima", -999)) < int(cfg.get("vinganca", {}).get("entre_tentativas_dias", 120)):
 		return
 	if int(jura.get("tentativas", 0)) >= 3:
-		d.juras.erase(a)                 # três tentativas: desiste (a mágoa fica)
-		remember(a, b, "desistiu", "")
+		give_up(a, b)                    # três tentativas: desiste (a mágoa fica, mas deixa de ser jura)
 		return
 	var ra := str(_region_of.get(a, ""))
 	var rb := str(_region_of.get(b, ""))
@@ -1450,7 +1532,8 @@ func _confront(a: String, b: String, kind: String, origem: String = "", motivo: 
 	var resultado := ""
 	if a_wins:
 		var hate := value(a, b, "ressentimento")
-		var p_kill := (0.25 + 0.3 * float(traits(a).agr)) if kind == "vinganca" and bool(rule("mortes")) and hate >= 85.0 else 0.0
+		var vc: Dictionary = cfg.get("vinganca", {})
+		var p_kill := (float(vc.get("matar_base", 0.1)) + float(vc.get("matar_agressivo", 0.15)) * float(traits(a).agr)) if kind == "vinganca" and bool(rule("mortes")) and hate >= 85.0 else 0.0
 		if not guard.is_empty():
 			p_kill *= 0.3
 		if rng.randf() < p_kill:
@@ -1459,6 +1542,8 @@ func _confront(a: String, b: String, kind: String, origem: String = "", motivo: 
 		else:
 			resultado = pick_text("resultados", "venceu", a + b + str(_dia))
 			_apply_event("humilhar" if kind == "vinganca" else "perder_duelo", b, a)
+			if kind == "vinganca":
+				change(b, a, {"medo": 15.0})     # quem apanhou de uma vingança pensa duas vezes antes de revidar
 			remember(b, a, "humilhou" if kind == "vinganca" else "duelo_perdeu", "")
 		if kind == "vinganca":
 			change(a, b, {"ressentimento": -45.0})
@@ -1532,19 +1617,41 @@ func kill(v: String, k: String, motivo: String = "", where: String = "", legacy:
 		rumor("morte", "%s matou %s" % [nome(k), nome(v)], [k, v], rid)
 	else:
 		# Sem alguém do universo por trás (queda, bicho, gente de fora): morreu, e pronto.
-		chron("morte", line("morte_so", {"v": nome(v), "lugar": place_name(rid), "motivo": motivo}, v + str(_dia)), [v], rid)
+		if motivo == "velhice":
+			chron("morte", line("morte_velhice", {"v": nome(v), "lugar": place_name(rid), "idade": int(age(v))}, v + str(_dia)), [v], rid, {"velhice": true})
+			deed(v, "morreu_velhice")
+		else:
+			chron("morte", line("morte_so", {"v": nome(v), "lugar": place_name(rid), "motivo": motivo}, v + str(_dia)), [v], rid)
+			deed(v, "morreu", {"b": "ninguém que se saiba"})
 		rumor("morte", "%s morreu em %s" % [nome(v), place_name(rid)], [v], rid)
 	var mourners := relatives(v)
 	for x in d.sent:
 		if _alive_set.has(str(x)) and value(str(x), v, "afeto") >= 55.0 and not str(x) in mourners:
 			mourners.append(str(x))
+	# Os mais próximos sentem o golpe inteiro; os outros, metade (senão cada morte vira dez juras).
+	mourners.sort_custom(func(x: Variant, y: Variant) -> bool:
+		var cx := (1000.0 if str(x) in relatives(v) else 0.0) + value(str(x), v, "afeto")
+		var cy := (1000.0 if str(y) in relatives(v) else 0.0) + value(str(y), v, "afeto")
+		return cx > cy if cx != cy else str(x) < str(y))
+	var full := int(cfg.get("vinganca", {}).get("luto_pleno", 2))
+	var mi := 0
 	for x in mourners:
 		var w := str(x)
 		if w == k or not _alive_set.has(w):
 			continue
+		mi += 1
 		if s.instances().has(k):
-			_apply_event("matar_parente", k, w)
+			_apply_event("matar_parente", k, w, 1.0 if mi <= full else 0.5)
 			remember(w, k, "matou", v)
+			# Filho menor de quem foi morto: o rancor fica guardado para quando crescer (FG-02).
+			if not can_fight(w) and w in fam(v).get("filhos", []):
+				if not d.has("herdado"):
+					d.herdado = {}
+				if not d.herdado.has(w):
+					d.herdado[w] = {"pais": (fam(w).get("pais", []) as Array).duplicate(), "rancores": []}
+				if not k in d.herdado[w].get("rancores", []):
+					(d.herdado[w].rancores as Array).append(k)
+				change(w, k, {"ressentimento": 40.0})
 		deed(w, "perdeu", {"b": nome(v)})
 	for key in d.lacos.keys():
 		if v in str(key).split("|"):
@@ -1557,6 +1664,7 @@ func kill(v: String, k: String, motivo: String = "", where: String = "", legacy:
 	d.protecoes.erase(v)
 	if legacy:
 		_legacy(v, rid)
+	_succession(v, rid)
 
 
 ## Repercussão do que aconteceu de corpo inteiro (GP-10): fica marcada para os dias seguintes.
@@ -1646,8 +1754,7 @@ func live_defeat(w: String, l: String, died: bool, rid: String, legacy: bool = t
 			chron("vinganca", line("vinganca", {"a": nome(l), "b": nome(w), "lugar": lugar, "resultado": pick_text("resultados", "perdeu", key),
 				"motivo": str(jl.get("motivo", ""))}, key), [l, w], rid, {"resultado": "perdeu", "peso": 8, "ao_vivo": true})
 			if int(jl.tentativas) >= 3 and not died:
-				d.juras.erase(l)
-				remember(l, w, "desistiu", "")
+				give_up(l, w)
 		elif not again or died:
 			res.tipo = "duelo"
 			chron("duelo", line("duelo_vivo", {"v": nome(w), "p": nome(l), "lugar": lugar}, key), [w, l], rid, {"ao_vivo": true})
@@ -1725,8 +1832,139 @@ func _legacy(v: String, rid: String) -> void:
 	if h.is_empty() or names.is_empty():
 		return
 	var txt := ", ".join(names)
-	chron("heranca", line("heranca", {"h": nome(h), "v": nome(v), "itens": txt}, v + h), [h, v], str(_region_of.get(h, "")))
+	chron("heranca", line("heranca", {"h": nome(h), "v": nome(v), "itens": txt}, v + h), [h, v], str(_region_of.get(h, "")), {"itens": items.duplicate(), "herdeiro": h, "de": v})
 	deed(h, "herdou", {"b": nome(v), "itens": txt})
+	# Herança disputada (FG-04): outro parente adulto, ambicioso e no mesmo lugar não aceita.
+	for uid in items:
+		if not notable_item(s.items().get(uid, {})):
+			continue
+		var f := fam(v)
+		for c in (f.get("filhos", []) as Array) + (f.get("irmaos", []) as Array):
+			var cc := str(c)
+			if cc == h or not _alive_set.has(cc) or not can_fight(cc) or not can_fight(h) or cc == s.player_iid() or float(traits(cc).amb) < 0.6:
+				continue
+			if str(_region_of.get(cc, "")) != str(_region_of.get(h, "")) or not (bool(_phys.get(cc, false)) and bool(_phys.get(h, false))):
+				continue
+			chron("heranca", line("heranca_disputa", {"c": nome(cc), "h": nome(h), "v": nome(v), "item": self.items.item_name(str(uid))}, cc + h + str(uid)), [cc, h, v], str(_region_of.get(h, "")), {"disputa": true, "item": str(uid)})
+			deed(cc, "disputou_heranca", {"b": nome(v)})
+			change(cc, h, {"ressentimento": 25.0, "confianca": -15.0})
+			self.items.dispute(cc, h, str(uid))
+			break
+		break
+
+
+## O que não é coisa também passa adiante (FG-04): quem seguia o morto segue o herdeiro (se confia
+## nele), e os títulos e lideranças (de grupo, de lugar) vão para quem herda ou para a sucessão.
+func _succession(v: String, rid: String) -> void:
+	var h := heir_of(v)
+	var fol: Dictionary = d.get("seguidores", {}).get(v, {})
+	if not fol.is_empty():
+		var moved := []
+		for f in fol.keys():
+			var ff := str(f)
+			d.juramentos.erase(ff)
+			if not h.is_empty() and ff != h and _alive_set.has(ff) and value(ff, h, "confianca") >= 35.0 and talk.leader_of(h) != ff:
+				if not d.seguidores.has(h):
+					d.seguidores[h] = {}
+				d.seguidores[h][ff] = {"desde": _dia, "motivo": " por herança de %s" % nome(v), "medo": false, "virou": true}
+				moved.append(ff)
+		d.seguidores.erase(v)
+		if not moved.is_empty():
+			chron("sucessao", line("seguidores_herdados", {"v": nome(v), "h": nome(h)}, v + h + "seg"), [h, v] + moved, rid, {"seguidores": moved})
+	for t in (d.get("titulos", {}).get(v, []) as Array).duplicate():
+		if h.is_empty():
+			continue
+		if not d.titulos.has(h):
+			d.titulos[h] = []
+		(d.titulos[h] as Array).append(str(t))
+		chron("sucessao", line("sucessao", {"v": nome(v), "h": nome(h), "titulo": str(t)}, v + h + str(t)), [h, v], rid, {"titulo": str(t)})
+		deed(h, "sucedeu", {"b": nome(v), "titulo": str(t)})
+	d.get("titulos", {}).erase(v)
+	groups.on_death(v, h, rid)
+
+
+## Títulos de alguém (líder de grupo, chefe de família nobre…): texto livre, passam por herança.
+func titles(iid: String) -> Array:
+	return (d.get("titulos", {}).get(iid, []) as Array).duplicate()
+
+
+func add_title(iid: String, t: String) -> void:
+	if not d.has("titulos"):
+		d.titulos = {}
+	if not d.titulos.has(iid):
+		d.titulos[iid] = []
+	if not t in d.titulos[iid]:
+		(d.titulos[iid] as Array).append(t)
+
+
+func remove_title(iid: String, t: String) -> void:
+	if d.get("titulos", {}).has(iid):
+		(d.titulos[iid] as Array).erase(t)
+
+
+# ================================================================== árvore e biografia (FG-05, BV-01 a BV-03)
+
+func _person_row(iid: String) -> Dictionary:
+	var rec: Dictionary = s.instances().get(iid, {})
+	var dead := str(rec.get("estado", "")) == "morto"
+	return {"iid": iid, "nome": nome(iid), "vivo": not dead, "idade": int(age(iid)) if not dead else -1, "existe": not rec.is_empty()}
+
+
+## A árvore genealógica de alguém: avós, pais, irmãos, cônjuge, filhos e netos (quem existe no universo).
+func family_tree(iid: String) -> Dictionary:
+	var f := fam(iid)
+	var out := {"avos": [], "pais": [], "irmaos": [], "conjuge": [], "filhos": [], "netos": []}
+	var ok := func(x: Variant) -> bool: return s.instances().has(str(x))
+	for p in f.get("pais", []):
+		if bool(ok.call(p)):
+			out.pais.append(_person_row(str(p)))
+		for g in fam(str(p)).get("pais", []):
+			if bool(ok.call(g)) and not (out.avos as Array).any(func(r: Dictionary) -> bool: return str(r.iid) == str(g)):
+				out.avos.append(_person_row(str(g)))
+	for i in f.get("irmaos", []):
+		if bool(ok.call(i)):
+			out.irmaos.append(_person_row(str(i)))
+	if bool(ok.call(f.get("conjuge", ""))):
+		out.conjuge.append(_person_row(str(f.conjuge)))
+	for c in f.get("filhos", []):
+		if bool(ok.call(c)):
+			out.filhos.append(_person_row(str(c)))
+		for gc in fam(str(c)).get("filhos", []):
+			if bool(ok.call(gc)):
+				out.netos.append(_person_row(str(gc)))
+	out.herdado = (d.get("herdado", {}).get(iid, {}) as Dictionary).duplicate(true)
+	return out
+
+
+## A biografia viva: o que a pessoa viveu DE VERDADE neste universo, em ordem, cada feito com o
+## índice da entrada da crônica (para o "ver na crônica"). O "passado proposto" do gerador vem
+## separado. Para personagem AUTORAL isto é "vida neste universo": a definição não muda.
+func biography(iid: String) -> Dictionary:
+	var rec: Dictionary = s.instances().get(iid, {})
+	var df: Dictionary = rec.get("def", {})
+	var ident: Dictionary = df.get("identidade", {})
+	var cron: Array = s.state.data.get("cronologia", [])
+	var by_clock := {}
+	for i in cron.size():
+		var c: Dictionary = cron[i]
+		if iid in c.get("envolvidos", []):
+			var k := "%.3f" % float(c.get("relogio", -1.0))
+			if not by_clock.has(k):
+				by_clock[k] = []
+			(by_clock[k] as Array).append(i)
+	var lived := []
+	for f in deeds(iid):
+		var row: Dictionary = (f as Dictionary).duplicate()
+		var hits: Array = by_clock.get("%.3f" % float(f.get("relogio", -2.0)), [])
+		row.cronica = int(hits[0]) if not hits.is_empty() else -1
+		lived.append(row)
+	var autoral := s.instance_origin(iid) == "autoral"
+	var proposed := ""
+	if bool(ident.get("passado_proposto", false)) or str(ident.get("biografia", "")).begins_with("Passado proposto"):
+		proposed = str(ident.get("biografia", ""))
+	return {"nome": nome(iid), "vivido": lived, "passado_proposto": proposed, "experiencias_propostas": (ident.get("experiencias", []) as Array).duplicate(true),
+		"autoral": autoral, "rotulo": "Vida neste universo (a ficha que você escreveu não muda)" if autoral else "O que viveu",
+		"origem_poder": str(ident.get("surgimento", "")), "titulos": titles(iid)}
 
 
 # ------------------------------------------------------------------ intriga
@@ -1870,6 +2108,7 @@ func _narrator(n: int) -> void:
 		_situation("segredo")
 	narrator.step(n)
 	plans.step(n)
+	groups.step(n)
 
 
 func _situation(kind: String) -> bool:
@@ -2102,7 +2341,7 @@ func counts() -> Dictionary:
 
 ## Gente comum numa região (famílias e vizinhos), pelo gerador de fichas: nascem como POPULAÇÃO,
 ## separadas do seu cânone, e entram no universo sem controle. Devolve as instâncias.
-static func populate(sess: UniverseSession, rid: String, n: int, seed_value: int) -> Dictionary:
+static func populate(sess: UniverseSession, rid: String, n: int, seed_value: int, count: bool = true) -> Dictionary:
 	if sess.region(rid).is_empty():
 		return {"ok": false, "erro": "região inexistente"}
 	var g := HeroSheetGenerator.new(sess.registry)
@@ -2123,4 +2362,10 @@ static func populate(sess: UniverseSession, rid: String, n: int, seed_value: int
 		if not bool(r.ok):
 			return {"ok": false, "erro": str(r.get("erro", "")), "instancias": iids}
 		iids.append_array(r.instancias)
+	if count:
+		# Quanta gente o lugar tem "de casa": serve de piso para chegar gente nova quando esvazia.
+		var sd: Dictionary = sess.social().d
+		if not sd.has("povoado"):
+			sd.povoado = {}
+		sd.povoado[rid] = int(sd.povoado.get(rid, 0)) + iids.size()
 	return {"ok": true, "instancias": iids}

@@ -167,7 +167,7 @@ func promise(de: String, para: String, tipo: String, alvo: String = "", item: St
 	var txt := sw._fill(str(spec.get("texto", tipo)), {"tu": sw.nome(para), "x": x, "dias": n})
 	var p := {"id": "prom_%d_%d" % [sw._dia, int(sw.d.get("promessas_n", 0))], "de": de, "para": para, "tipo": tipo, "alvo": alvo, "item": item,
 		"dia": sw._dia, "prazo": sw._dia + n, "estado": "aberta", "texto": txt, "perto": 0, "visto": sw._dia,
-		"derrotas0": int(sw.d.ultimos.get("derrotas|" + alvo + "|" + de, 0))}
+		"derrotas0": int(sw.d.ultimos.get("derrotas|" + alvo + "|" + de, 0)), "quieta": quiet}
 	sw.d.promessas_n = int(sw.d.get("promessas_n", 0)) + 1
 	(sw.d.promessas as Array).append(p)
 	while (sw.d.promessas as Array).size() > 200:
@@ -210,7 +210,8 @@ func _close(p: Dictionary, kept: bool, why: String = "") -> void:
 				recent += 1
 		sw._apply_event("cumprir_promessa", de, para, 1.0 / float(1 + recent))
 		sw.remember(para, de, "cumpriu", "")
-		sw.chron("promessa_cumprida", sw.line("promessa_cumprida", {"a": sw.nome(de), "b": sw.nome(para), "promessa": str(p.texto)}, str(p.id)), [de, para], rid, {"promessa": str(p.id)})
+		if not bool(p.get("quieta", false)):
+			sw.chron("promessa_cumprida", sw.line("promessa_cumprida", {"a": sw.nome(de), "b": sw.nome(para), "promessa": str(p.texto)}, str(p.id)), [de, para], rid, {"promessa": str(p.id)})
 		sw.deed(de, "cumpriu", {"b": sw.nome(para)})
 	else:
 		# Quebrar uma promessa conta como traição (VS-13).
@@ -426,6 +427,20 @@ func options(me: String, other: String) -> Array:
 		if str(s.items()[uid].get("portador_inst", "")) == me:
 			gifts.append({"id": str(uid), "rotulo": sw.items.item_name(str(uid))})
 	add.call("presentear", gifts.slice(0, 8), "" if not gifts.is_empty() else str(why.get("sem_item", "")))
+	# Grupos (GR-04): entrar no dela, fundar um com ela, chamar para o meu, ou trair o meu.
+	var gch := []
+	var g_me := sw.groups.of(me)
+	var g_ot := sw.groups.of(other)
+	if g_me.is_empty() and not g_ot.is_empty():
+		gch.append({"id": "entrar|" + str(g_ot.id), "rotulo": "Pedir para entrar em %s" % str(g_ot.nome)})
+	if g_me.is_empty() and g_ot.is_empty() and not child:
+		for tp in SocialGroups.types():
+			gch.append({"id": "fundar|" + str(tp), "rotulo": "Fundar com esta pessoa: %s" % str(SocialGroups.types()[tp].rotulo)})
+	if not g_me.is_empty() and g_ot.is_empty() and str(g_me.lider) == me and not child:
+		gch.append({"id": "chamar|" + str(g_me.id), "rotulo": "Chamar para %s" % str(g_me.nome)})
+	if not g_me.is_empty() and str(g_ot.get("id", "")) != str(g_me.id) and (g_me.segredos as Array).any(func(sc: Dictionary) -> bool: return not bool(sc.vazou)):
+		gch.append({"id": "trair|" + str(g_me.id), "rotulo": "Trair %s: contar o que o grupo esconde" % str(g_me.nome)})
+	add.call("grupo", gch, "" if not gch.is_empty() else str(why.get("sem_grupo", "")))
 	var mine := promises(me).filter(func(p: Dictionary) -> bool: return str(p.de) == me and str(p.para) == other)
 	add.call("trair", mine.map(func(p: Dictionary) -> Dictionary: return {"id": str(p.id), "rotulo": "quebrar: " + str(p.texto)}), "" if not mine.is_empty() else str(why.get("sem_promessa", "")))
 	return out
@@ -709,6 +724,67 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 				out.item = arg
 				out.efeito = "%s ficou com %s." % [sw.nome(other), vars.x]
 				check_promises()
+		"grupo":
+			var act := arg.get_slice("|", 0)
+			var gid := arg.get_slice("|", 1)
+			var grp := sw.groups
+			match act:
+				"entrar":
+					var g := grp.get_group(gid)
+					if g.is_empty() or not (g.membros as Dictionary).has(other) or not grp.of(me).is_empty():
+						return {"ok": false, "resposta": "Não há esse grupo para entrar."}
+					vars.x = "entrar para %s" % str(g.nome)
+					var lead := str(g.lider)
+					var trust := co if lead == other else maxf(co, sw.value(lead, me, "confianca"))
+					if trust >= 40.0 and re < 30.0 and grp.fits(me, str(g.tipo), lead) and grp.join(gid, me):
+						out.resultado = "sim"
+						out.efeito = "Você agora é de %s (%s). Objetivo do grupo: %s." % [str(g.nome), str(g.rotulo), str(g.objetivo_texto)]
+					else:
+						out.resultado = "nao"
+						out.efeito = "Falta confiança (%d de 40)." % int(trust) if trust < 40.0 else ("Há mágoa no caminho." if re >= 30.0 else "Você não é o tipo de gente que %s aceita (ou o grupo está cheio)." % str(g.nome))
+				"fundar":
+					if not SocialGroups.types().has(gid) or not grp.of(me).is_empty() or not grp.of(other).is_empty():
+						return {"ok": false, "resposta": "Não dá para fundar isso agora."}
+					vars.x = "fundar %s" % str(SocialGroups.types()[gid].rotulo)
+					if co >= 45.0 and af >= 30.0 and re < 30.0 and grp.fits(other, gid, me):
+						var ng := grp.found(gid, me, rid, {"membros": [other], "origem": "voce"})
+						if ng.is_empty():
+							return {"ok": false, "resposta": "Não deu para fundar."}
+						out.resultado = "sim"
+						out.grupo = str(ng.id)
+						out.efeito = "Vocês fundaram %s (%s). Você lidera. Objetivo: %s." % [str(ng.nome), str(ng.rotulo), str(ng.objetivo_texto)]
+					else:
+						out.resultado = "nao"
+						out.efeito = "Falta confiança (%d de 45) ou afeto (%d de 30)." % [int(co), int(af)] if co < 45.0 or af < 30.0 else "Esta pessoa não serve para esse tipo de grupo."
+				"chamar":
+					var g2 := grp.get_group(gid)
+					if g2.is_empty() or str(g2.lider) != me or not grp.of(other).is_empty():
+						return {"ok": false, "resposta": "Não dá para chamar."}
+					vars.x = "você em %s" % str(g2.nome)
+					if co >= 40.0 and re < 30.0 and grp.fits(other, str(g2.tipo), me) and grp.join(gid, other):
+						out.resultado = "sim"
+						out.efeito = "%s entrou para %s." % [sw.nome(other), str(g2.nome)]
+					else:
+						out.resultado = "nao"
+						out.efeito = "Falta confiança (%d de 40)." % int(co) if co < 40.0 else "Não é o tipo de gente que o grupo aceita (ou o grupo está cheio)."
+				"trair":
+					var g3 := grp.get_group(gid)
+					if g3.is_empty() or not (g3.membros as Dictionary).has(me):
+						return {"ok": false, "resposta": "Você não é desse grupo."}
+					vars.x = "o que %s esconde" % str(g3.nome)
+					var sc := grp.leak(g3, me, other)
+					if sc.is_empty():
+						return {"ok": false, "resposta": "Não há mais segredo para contar."}
+					sw.chron("traicao", grp._line("traiu", {"a": sw.nome(me), "g": str(g3.nome), "b": sw.nome(other)}, gid + me + other), [me, other, str(g3.lider)], rid, {"grupo": gid})
+					grp.leave(gid, me, "traiu")
+					sw.deed(me, "traiu", {"b": str(g3.nome)})
+					var og := grp.of(other)
+					if not og.is_empty() and grp.are_rivals(str(og.id), gid):
+						sw.change(other, me, {"confianca": 15.0, "admiracao": 8.0})
+					out.resultado = "trai"
+					out.efeito = "O segredo de %s vazou (virou rumor e fio). Você está fora do grupo e os membros não vão perdoar." % str(g3.nome)
+				_:
+					return {"ok": false, "resposta": "?"}
 		"trair":
 			for p2 in sw.d.promessas:
 				if str(p2.id) == arg and str(p2.de) == me and str(p2.estado) == "aberta":

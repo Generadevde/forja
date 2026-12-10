@@ -91,6 +91,23 @@ func derive() -> Array:
 			out.append({"id": "dominio|" + str(rid_d), "tipo": "plano_vilao", "titulo": "%s manda em %s" % [_nome(ruler), _lugar(str(rid_d))],
 				"muda": "Enquanto ninguém derrubar %s, %s vive com medo. Um herói pode libertar o lugar." % [_nome(ruler), _lugar(str(rid_d))],
 				"envolvidos": [ruler], "lugar": str(rid_d), "lugar_nome": _lugar(str(rid_d)), "urgencia": 3, "sugestoes": [ruler], "fase": 3})
+	# Grupos: segredo que vazou e guerra entre grupos (Etapa 6).
+	for lk in sw.groups.leaked():
+		var g: Dictionary = lk.grupo
+		var sc: Dictionary = lk.segredo
+		var gp: Array = [str(g.lider)] + ([str(sc.por)] if not str(sc.por).is_empty() and _alive(str(sc.por)) else [])
+		out.append({"id": "segredo_grupo|" + str(sc.id), "tipo": "segredo_grupo", "titulo": "O segredo de %s veio à tona: %s" % [str(g.nome), str(sc.texto)],
+			"muda": "Quem é de fora passa a desconfiar; membros podem sair; o grupo pode ir atrás de quem contou.", "envolvidos": gp.filter(func(x: String) -> bool: return _alive(x)),
+			"lugar": str(g.territorio), "lugar_nome": _lugar(str(g.territorio)), "urgencia": 2, "sugestoes": gp.filter(func(x: String) -> bool: return _alive(x) and sw.can_fight(x)), "grupo": str(g.id)})
+	for g2 in sw.groups.active():
+		for og in (g2.guerra as Dictionary).keys():
+			var o: Dictionary = sw.groups.get_group(str(og))
+			if o.is_empty() or str(g2.id) > str(o.id):
+				continue
+			var wp: Array = [str(g2.lider), str(o.lider)]
+			out.append({"id": "guerra_grupos|%s|%s" % [str(g2.id), str(o.id)], "tipo": "guerra_grupos", "titulo": "%s e %s estão em guerra" % [str(g2.nome), str(o.nome)],
+				"muda": "Os membros se enfrentam até um lado ficar sem gente ou os dois se cansarem.", "envolvidos": wp.filter(func(x: String) -> bool: return _alive(x)),
+				"lugar": str(g2.territorio), "lugar_nome": _lugar(str(g2.territorio)), "urgencia": 3, "sugestoes": wp.filter(func(x: String) -> bool: return _alive(x) and sw.can_fight(x))})
 	# Vingança jurada.
 	for a in sd.juras:
 		var b := str(sd.juras[a].get("alvo", ""))

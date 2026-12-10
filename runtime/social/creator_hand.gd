@@ -156,6 +156,9 @@ func awaken(iid: String) -> Dictionary:
 	if not sw.rise.commoner(iid):
 		sw.end_now()
 		return {"ok": false, "erro": "só gente comum (sem poder)"}
+	if sw.age(iid) < SocialRise.IDADE_MIN:
+		sw.end_now()
+		return {"ok": false, "erro": "é criança: o dom só desperta a partir dos %d anos" % int(SocialRise.IDADE_MIN)}
 	var id := _log("dom", "Você despertou o dom de %s." % sw.nome(iid), {"quem": iid})
 	sw._cause = id
 	var r := sw.rise.awaken(iid, {"origem": "mao"})

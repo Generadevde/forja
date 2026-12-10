@@ -177,6 +177,10 @@ func _general() -> void:
 	for t in [["1 hora", 1.0], ["6 horas", 6.0], ["1 dia", 24.0], ["1 semana", 168.0], ["1 mês", 720.0]]:
 		var hours: float = t[1]
 		h.add_child(Style.button(t[0], func() -> void: _advance(hours), 34))
+	h.add_child(Style.button("1 ano", func() -> void: _advance(8760.0), 34))
+	h.add_child(Style.button("10 anos…", func() -> void:
+		Style.confirm(self, "Passar 10 anos de uma vez? Gerações mudam: gente nasce, cresce, morre, grupos surgem e racham. Pode levar alguns minutos, e a tela fica parada enquanto isso.", "Passar 10 anos", func() -> void:
+			_advance(87600.0)), 34))
 	h.add_child(Style.button("Até o próximo acontecimento", func() -> void:
 		var r0 := uw.advance_until_event()
 		_last = r0.get("novos", [])
@@ -475,8 +479,71 @@ func _relations() -> void:
 		_say("%s: romance %s neste universo." % [sw.nome(who_r), "permitido" if locked else "travado (ninguém corteja, e ela não corteja ninguém)"])
 		_build(), 30))
 	_box.add_child(h)
-	_lbl("Relações de %s — %s" % [sw.nome(_rel_iid), uw.where_text(_rel_iid)], 16, Style.GOLD)
+	_lbl("Ficha de %s — %s" % [sw.nome(_rel_iid), uw.where_text(_rel_iid)], 16, Style.GOLD)
+	_family_and_bio(sw, _rel_iid)
 	RelationsView.fill(_box, sw, _rel_iid, _rel_truth)
+
+
+## Árvore genealógica (FG-05), grupo, e a biografia viva (BV-01 a BV-03): o vivido, em ordem, com
+## "ver na crônica"; o passado proposto do gerador vem à parte.
+func _family_and_bio(sw: SocialWeb, iid: String) -> void:
+	var tree := sw.family_tree(iid)
+	ForgeCommon.section(_box, "Árvore genealógica")
+	var any := false
+	for row in [["avos", "Avós"], ["pais", "Pais"], ["irmaos", "Irmãos"], ["conjuge", "Casado(a) com"], ["filhos", "Filhos"], ["netos", "Netos"]]:
+		var list: Array = tree[row[0]]
+		if list.is_empty():
+			continue
+		any = true
+		_lbl("%s: %s" % [row[1], ", ".join(list.map(func(r: Dictionary) -> String: return "%s (%s)" % [str(r.nome), ("%d anos" % int(r.idade)) if bool(r.vivo) else "†"]))], 13)
+	if not any:
+		_lbl("Sem parentes conhecidos neste universo.", 12, Style.TEXT_DIM)
+	var inh: Dictionary = tree.get("herdado", {})
+	if not inh.is_empty():
+		var bits := []
+		if not str(inh.get("corpo_de", "")).is_empty() and uw.session.instances().has(str(inh.corpo_de)):
+			bits.append("a aparência de %s" % sw.nome(str(inh.corpo_de)))
+		if not str(inh.get("dom", "")).is_empty():
+			bits.append("o dom de %s" % sw.nome(str(inh.dom)))
+		if not str(inh.get("potencial", "")).is_empty():
+			bits.append("o potencial de %s" % sw.nome(str(inh.potencial)))
+		var ran: Array = (inh.get("rancores", []) as Array).filter(func(x: Variant) -> bool: return uw.session.instances().has(str(x)))
+		if not ran.is_empty():
+			bits.append("o rancor da família contra %s" % ", ".join(ran.map(func(x: Variant) -> String: return sw.nome(str(x)))))
+		if not bits.is_empty():
+			_lbl("Herdou: " + "; ".join(bits) + ".", 12, Style.GOLD)
+	var g := sw.groups.of(iid)
+	if not g.is_empty():
+		var gd := sw.groups.describe(g, _rel_truth)
+		ForgeCommon.section(_box, "Grupo")
+		_lbl("%s (%s) — %s; líder: %s; objetivo: %s" % [gd.nome, gd.tipo, "lidera" if str(gd.lider) == iid else "membro", gd.lider_nome, gd.objetivo], 13)
+	var bio := sw.biography(iid)
+	ForgeCommon.section(_box, "Biografia — " + str(bio.rotulo))
+	if not (bio.titulos as Array).is_empty():
+		_lbl("Títulos: " + ", ".join(bio.titulos), 13, Style.GOLD)
+	if not str(bio.origem_poder).is_empty():
+		_lbl("Como ganhou o poder: " + str(bio.origem_poder), 12)
+	var lived: Array = bio.vivido
+	if lived.is_empty():
+		_lbl("Ainda não viveu nada digno de nota neste universo.", 12, Style.TEXT_DIM)
+	if lived.size() > 24:
+		_lbl("(os %d feitos mais antigos estão na crônica)" % (lived.size() - 24), 11, Style.TEXT_DIM)
+	for f in lived.slice(maxi(0, lived.size() - 24)):
+		var h := HBoxContainer.new()
+		var idx := int(f.cronica)
+		var l := Style.label("dia %d — %s" % [int(f.dia), str(f.texto)], 12, Style.TEXT)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		h.add_child(l)
+		if idx >= 0:
+			h.add_child(Style.button("ver na crônica", func() -> void:
+				_cron_focus = idx
+				_tab = "cronica"
+				_build(), 22))
+		_box.add_child(h)
+	if not str(bio.passado_proposto).is_empty():
+		ForgeCommon.section(_box, "Passado proposto pelo gerador (antes da simulação — não foi vivido aqui)")
+		_lbl(str(bio.passado_proposto), 12, Style.TEXT_DIM)
 
 
 func _people() -> void:
@@ -485,7 +552,7 @@ func _people() -> void:
 		_relations()
 		return
 	ForgeCommon.section(_box, "Personagens do universo")
-	_lbl("Para conversar com alguém, chegue perto de corpo inteiro e aperte %s. \"Relações\" mostra o que cada pessoa sente, sabe e acredita." % Forja.key_of("conversar"), 12, Style.TEXT_DIM)
+	_lbl("Para conversar com alguém, chegue perto de corpo inteiro e aperte %s. A ficha de cada pessoa mostra a árvore genealógica, a biografia (o que viveu aqui) e o que ela sente, sabe e acredita." % Forja.key_of("conversar"), 12, Style.TEXT_DIM)
 	var rids := []
 	var opts := OptionButton.new()
 	for r in s.regions():
@@ -505,7 +572,7 @@ func _people() -> void:
 			_lbl("   feitos: " + " • ".join(ff.slice(maxi(0, ff.size() - 4)).map(func(f: Dictionary) -> String: return "%s (dia %d)" % [f.texto, int(f.dia)])), 12, Style.TEXT_DIM)
 		var who0 := str(iid)
 		var alive0 := str(rec.get("estado", "ativo")) != "morto"
-		var rb := Style.button("Relações de %s" % str(rec.get("def", {}).get("nome", "?")), func() -> void:
+		var rb := Style.button("Ficha de %s (família, biografia, relações)" % str(rec.get("def", {}).get("nome", "?")), func() -> void:
 			_rel_iid = who0
 			_build(), 26)
 		rb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -765,6 +832,17 @@ func _drama() -> void:
 			_say("Surgimento de heróis e vilões: %s — %s." % [sid3, str(sw.cfg.get("surgimento_regra", {}).get(sid3, {}).get("texto", ""))])
 			_build(), 28))
 	_box.add_child(hs)
+	var hf := HBoxContainer.new()
+	hf.add_child(Style.label("Casais têm filhos: ", 13, Style.TEXT))
+	var fn := sw.family.rate_name()
+	for f4 in ["nenhum", "poucos", "normal", "muitos"]:
+		var fid4: String = f4
+		hf.add_child((Style.accent_button if fid4 == fn else Style.button).call(("● " if fid4 == fn else "") + fid4, func() -> void:
+			sw.set_rule("filhos", fid4)
+			_say("Filhos neste universo: %s — %s." % [fid4, str(sw.cfg.get("filhos_regra", {}).get(fid4, {}).get("texto", ""))])
+			_build(), 28))
+	_box.add_child(hf)
+	_groups_section(sw)
 	_narrator_rules(sw)
 	ForgeCommon.section(_box, "Regras dos sentimentos (deste universo)")
 	var hr := HBoxContainer.new()
@@ -876,6 +954,91 @@ func _drama() -> void:
 	recent.reverse()
 	for r in recent:
 		_lbl("“%s” — %d pessoa(s) sabem, em %d lugar(es)" % [str(r.texto), (r.conhecem as Dictionary).size(), (r.regioes as Dictionary).size()], 12, Style.TEXT_DIM)
+
+
+# ------------------------------------------------------------------ Grupos (Etapa 6)
+
+var _new_grp := {"nome": "", "tipo": "guilda"}
+
+
+## Os grupos do universo (líder, membros, objetivo, rivais, território, segredos — você, criador, vê
+## todos os segredos), os da biblioteca para pôr aqui, e o formulário para criar o seu.
+func _groups_section(sw: SocialWeb) -> void:
+	ForgeCommon.section(_box, "Grupos com agenda")
+	var grp := sw.groups
+	var act := grp.active()
+	if act.is_empty():
+		_lbl("Nenhum grupo ainda. Eles surgem da vida das pessoas — ou você põe um.", 12, Style.TEXT_DIM)
+	for g in act:
+		var d := grp.describe(g, true)
+		_lbl("%s — %s em %s%s • líder: %s • %d membro(s): %s" % [d.nome, d.tipo, d.territorio, " • FORA DA LEI" if bool(d.fora_da_lei) else "", d.lider_nome, (d.membros as Array).size(), ", ".join(d.membros)], 13, Style.GOLD)
+		var extra := "   objetivo: %s" % d.objetivo
+		if not (d.rivais as Array).is_empty():
+			extra += " • rivais: " + ", ".join(d.rivais)
+		if not (d.guerra as Array).is_empty():
+			extra += " • EM GUERRA com " + ", ".join(d.guerra)
+		_lbl(extra, 12, Style.TEXT)
+		if not (d.segredos as Array).is_empty():
+			_lbl("   segredo: " + "; ".join(d.segredos), 12, Style.WARN)
+	var types := SocialGroups.types()
+	var people := _people_pairs(func(iid: String) -> bool: return sw.can_fight(iid) and grp.of(iid).is_empty())
+	var lib: Array = uw.session.registry.list("grupo")
+	if not lib.is_empty() and not people.is_empty():
+		var h := HBoxContainer.new()
+		h.add_child(Style.label("Pôr um grupo da biblioteca: ", 12, Style.TEXT))
+		var og := _opt(lib.map(func(x: Dictionary) -> Array: return ["%s (%s)" % [str(x.nome), str(types.get(str(x.get("tipo_grupo", "")), {}).get("rotulo", "grupo"))], str(x.id)]))
+		var ol := _opt(people)
+		h.add_child(og)
+		h.add_child(Style.label(" liderado por ", 12, Style.TEXT))
+		h.add_child(ol)
+		h.add_child(Style.accent_button("Pôr no universo", func() -> void:
+			var lead := str(ol.get_item_metadata(ol.selected))
+			sw.begin_now()
+			var ng := grp.found_from_def(str(og.get_item_metadata(og.selected)), lead, Ambitions.where_rid(uw.session, lead))
+			sw.end_now()
+			_say(("%s agora existe em %s." % [str(ng.nome), sw.place_name(str(ng.territorio))]) if not ng.is_empty() else "Não deu: a pessoa já é de um grupo, ou não pode liderar.", Style.GOLD if not ng.is_empty() else Style.WARN)
+			_build(), 28))
+		_box.add_child(h)
+	if people.is_empty():
+		return
+	var f := HBoxContainer.new()
+	f.add_child(Style.label("Criar um grupo meu: ", 12, Style.TEXT))
+	var ne := LineEdit.new()
+	ne.placeholder_text = "Nome do grupo"
+	ne.text = str(_new_grp.nome)
+	ne.custom_minimum_size.x = 220
+	ne.text_changed.connect(func(t: String) -> void: _new_grp.nome = t)
+	f.add_child(ne)
+	var ot := _opt(types.keys().map(func(k: String) -> Array: return [str(types[k].rotulo), k]))
+	for i in ot.item_count:
+		if str(ot.get_item_metadata(i)) == str(_new_grp.tipo):
+			ot.selected = i
+	ot.item_selected.connect(func(i2: int) -> void: _new_grp.tipo = str(ot.get_item_metadata(i2)))
+	f.add_child(ot)
+	f.add_child(Style.label(" líder ", 12, Style.TEXT))
+	var ol2 := _opt(people)
+	f.add_child(ol2)
+	f.add_child(Style.accent_button("Criar e pôr no universo", func() -> void:
+		var nm := str(_new_grp.nome).strip_edges()
+		if nm.is_empty():
+			_say("Dê um nome ao grupo.", Style.WARN)
+			return
+		var gd := DefTypes.new_def("grupo", nm)
+		gd.tipo_grupo = str(_new_grp.tipo)
+		gd.objetivo = str(types[str(_new_grp.tipo)].get("objetivo", ""))
+		gd.origem = "autoral"
+		var rs := uw.session.registry.save_def(gd)
+		if not bool(rs.get("ok", false)):
+			_say("Não deu para salvar na biblioteca: %s" % str(rs.get("erro", "")), Style.WARN)
+			return
+		var lead2 := str(ol2.get_item_metadata(ol2.selected))
+		sw.begin_now()
+		var ng2 := grp.found_from_def(str(rs.def.id), lead2, Ambitions.where_rid(uw.session, lead2))
+		sw.end_now()
+		_new_grp = {"nome": "", "tipo": "guilda"}
+		_say(("%s está na sua biblioteca (AUTORAL) e no universo, liderado por %s." % [nm, sw.nome(lead2)]) if not ng2.is_empty() else "Salvo na biblioteca, mas não deu para pôr no universo.", Style.GOLD if not ng2.is_empty() else Style.WARN)
+		_build(), 28))
+	_box.add_child(f)
 
 
 # ------------------------------------------------------------------ Narrador (Etapa 5)

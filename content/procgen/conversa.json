@@ -13,7 +13,8 @@
 		"contar": "Contar rumor ou segredo",
 		"presentear": "Dar um presente",
 		"trair": "Trair",
-		"dispensar": "Dispensar"
+		"dispensar": "Dispensar",
+		"grupo": "Grupo"
 	},
 	"falas": {
 		"perguntar_pessoa": [
@@ -63,6 +64,10 @@
 		"dispensar": [
 			"Daqui em diante cada um segue o seu caminho.",
 			"Você está livre, {tu}. Obrigado."
+		],
+		"grupo": [
+			"Quero falar de {x}.",
+			"Tenho uma proposta: {x}."
 		]
 	},
 	"respostas": {
@@ -239,6 +244,20 @@
 				"Depois de tudo? Está bem.",
 				"Não esperava isso de você."
 			]
+		},
+		"grupo": {
+			"sim": [
+				"Fechado. Pode contar comigo.",
+				"Então estamos juntos nisso."
+			],
+			"nao": [
+				"Não. Ainda não.",
+				"Para isso eu teria de confiar mais em você."
+			],
+			"trai": [
+				"Então é isso que eles escondem...",
+				"Você sabe o que acabou de fazer, não sabe?"
+			]
 		}
 	},
 	"sente": {
@@ -325,6 +344,7 @@
 		"sem_item": "Você não carrega nada para dar.",
 		"sem_promessa": "Você não tem promessa em aberto com esta pessoa.",
 		"sem_artefato": "Não há artefato conhecido para perguntar.",
-		"nao_luta": "Não tem idade para lutar."
+		"nao_luta": "Não tem idade para lutar.",
+		"sem_grupo": "Nada a tratar sobre grupos com esta pessoa agora."
 	}
 }

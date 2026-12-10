@@ -162,9 +162,11 @@ func test_rumor_distorce_e_as_pessoas_agem_pelo_que_acreditam() -> void:
 	sw2.begin_now()
 	var ppl: Array = s2.instances_in(ra)
 	sw2.rumor("heroismo", "%s salvou %s" % [sw2.nome(str(ppl[0])), sw2.nome(str(ppl[1]))], [str(ppl[0]), str(ppl[1])], ra)
+	sw2.rumor("traicao", "%s traiu %s" % [sw2.nome(str(ppl[2])), sw2.nome(str(ppl[3]))], [str(ppl[2]), str(ppl[3])], ra)
+	sw2.rumor("morte", "%s matou %s" % [sw2.nome(str(ppl[4])), sw2.nome(str(ppl[5]))], [str(ppl[4]), str(ppl[5])], ra)
 	sw2.end_now()
 	s2.loaded_region = ""
-	for m in 4:
+	for m in 8:
 		s2.advance(24.0 * 30, 70 + m)
 	var arrived: Array = (s2.state.data.cronologia as Array).filter(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "rumor" and str(c.get("regiao", "")) == rb)
 	check(not arrived.is_empty(), "um rumor de %s chegou a %s e está na crônica: %s" % [ra, rb, str(arrived[0].texto) if not arrived.is_empty() else "—"])
@@ -451,12 +453,12 @@ func test_conversa_ao_vivo_recruta_segue_e_luta_do_seu_lado() -> void:
 func test_aceite_etapa4_um_ano_e_depois_eu_converso() -> void:
 	wipe(ROOT)
 	var reg := make_registry("vs_aceite")
-	ForjaUUID.set_test_seed(404)
+	ForjaUUID.set_test_seed(409)
 	var s := _vila(reg, "Aceite Quatro", 2)
 	var r0 := str(s.regions()[0].id)
 	var r1 := str(s.regions()[1].id)
-	SocialWeb.populate(s, r0, 30, 404)
-	SocialWeb.populate(s, r1, 8, 405)
+	SocialWeb.populate(s, r0, 30, 409)
+	SocialWeb.populate(s, r1, 8, 410)
 	var hero := s.add_instance("base:entidade.aprendiz", r0)
 	var hero2 := s.add_instance("base:entidade.cacadora_cinza", r0, Vector3(4, 0, 0))
 	check(s.instances_in(r0).size() >= 32, "cidade com 30 pessoas comuns e os meus heróis (%d)" % s.instances_in(r0).size())
@@ -466,7 +468,7 @@ func test_aceite_etapa4_um_ano_e_depois_eu_converso() -> void:
 	var by := {}
 	for c in cron:
 		by[str(c.get("tipo", ""))] = int(by.get(str(c.get("tipo", "")), 0)) + 1
-	print("    um ano de vida social (seed 404): ", by)
+	print("    um ano de vida social (semente 409): ", by)
 	var romance := int(by.get("romance", 0)) + int(by.get("casamento", 0))
 	var breakup := int(by.get("termino", 0)) + int(by.get("traicao", 0)) + int(by.get("promessa_quebrada", 0)) + int(by.get("juramento_quebrado", 0))
 	check(romance >= 1, "ao menos um romance na crônica (%d)" % romance)

@@ -387,7 +387,7 @@ func save_region_world(w: SimWorld, rid: String, offset: Vector3) -> Dictionary:
 		rec.inst_id = iid
 		rec.regiao = rid
 		rec.sim_ate = now()
-		for k in ["def_rev", "importante", "origem", "controlavel", "sem_romance"]:
+		for k in ["def_rev", "importante", "origem", "controlavel", "sem_romance", "equipe_duelo_antes"]:
 			if old.has(k):
 				rec[k] = old[k]
 		rec.pos = [e.position.x - offset.x, maxf(0.0, e.position.y - w.ground_at(e.position.x, e.position.z)), e.position.z - offset.z]
@@ -452,6 +452,8 @@ func save_region(w: SimWorld, region_id: String = "") -> void:
 		rec.importante = old.get("importante", false)
 		if old.has("sem_romance"):
 			rec.sem_romance = true
+		if old.has("equipe_duelo_antes"):
+			rec.equipe_duelo_antes = old.equipe_duelo_antes
 		if old.has("origem"):
 			rec.origem = old.origem
 		instances()[iid] = rec
@@ -718,6 +720,12 @@ func ready_body(w: SimWorld, e: EntityState, iid: String) -> void:
 	if e == null:
 		return
 	mark_child(e, iid)
+	# Estava num duelo do narrador quando o universo foi salvo ou você saiu de perto: volta à equipe de antes.
+	var rec0: Dictionary = instances().get(iid, {})
+	if rec0.has("equipe_duelo_antes"):
+		e.team = int(rec0.equipe_duelo_antes)
+		rec0.equipe = int(rec0.equipe_duelo_antes)
+		rec0.erase("equipe_duelo_antes")
 	if e.state == "incapacitado":
 		e.state = "ativo"
 		e.revive_timer = 0.0

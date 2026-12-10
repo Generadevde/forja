@@ -51,6 +51,10 @@ static func of(s: UniverseSession, iid: String, limit: int = -1) -> Array:
 		out.append(e)
 	var alive := func(x: String) -> bool:
 		return s.instances().has(x) and str(s.instances()[x].get("estado", "ativo")) != "morto"
+	# O grupo a que pertence muda o que a pessoa quer (GR-03).
+	var grp := sw.groups.of(iid)
+	if not grp.is_empty():
+		add.call("grupo", {"grupo": str(grp.nome), "objetivo": str(grp.objetivo_texto)}, {"lugar": str(grp.territorio)}, 10.0 if str(grp.lider) == iid else 0.0)
 	# Jura de vingança (e por quem).
 	var jura: Dictionary = d.juras.get(iid, {})
 	var jb := str(jura.get("alvo", ""))

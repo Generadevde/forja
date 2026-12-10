@@ -108,7 +108,7 @@ func sync_player() -> void:
 	rec.regiao = ""
 	rec.mundo = {"dir": PlanetMath.to_array(dir_of(player.position))}
 	rec.sim_ate = session.now()
-	for k in ["def_rev", "importante", "origem", "controlavel", "destino_assumido", "sem_romance"]:
+	for k in ["def_rev", "importante", "origem", "controlavel", "destino_assumido", "sem_romance", "equipe_duelo_antes"]:
 		if old.has(k):
 			rec[k] = old[k]
 	session.instances()[player_iid] = rec
@@ -673,22 +673,46 @@ func narrator_live() -> Array:
 	for sid in _nar_live.keys():
 		var st: Dictionary = _nar_live[sid]
 		var inst: Dictionary = st.inst
-		if not bool(inst.get("fim", false)):
+		# Alguém dos dois saiu da tela (você se afastou): o duelo não aconteceu na sua frente.
+		var gone := false
+		for pr0 in st.corpos:
+			var e0: EntityState = pr0[0]
+			if not is_instance_valid(e0) or not e0 in world.entities:
+				gone = true
+		if not bool(inst.get("fim", false)) and not gone:
 			continue
+		var fallen := false
 		for pair in st.corpos:
 			var e: EntityState = pair[0]
+			var iid2 := str(pair[2])
+			if session.instances().has(iid2):
+				session.instances()[iid2].equipe = int(pair[1])
+				(session.instances()[iid2] as Dictionary).erase("equipe_duelo_antes")
 			if is_instance_valid(e) and e in world.entities:
 				e.team = int(pair[1])
 				e.memory.erase("duelo_narrador")
+				if not e.is_active():
+					fallen = true
+		if not bool(inst.get("fim", false)) and inst in world.events.active:
+			world.events.finish(inst, "impasse")
 		var txt := ""
 		for o in (inst.def as Dictionary).get("desfechos", []):
 			if str(o.id) == str(inst.get("desfecho", "")):
 				txt = str(o.get("texto", ""))
+		sw._live = presence.live
 		sw.begin_now()
-		nar.live_done(str(sid), txt)
+		if gone or (str(inst.get("desfecho", "")) in ["x_vence", "y_vence"] and not fallen):
+			# Sem ninguém caído de verdade não há vencedor: a situação volta a ser resolvida nos dados.
+			for sit0 in nar.pending_live():
+				if str(sit0.id) == str(sid):
+					sit0.estado = "aberta"
+					nar.fire(sit0, true)
+			txt = ""
+		else:
+			nar.live_done(str(sid), txt)
 		sw.end_now()
 		_nar_live.erase(sid)
-		out.append({"tipo": "situacao_fim", "id": str(sid), "texto": txt})
+		out.append({"tipo": "situacao_fim", "id": str(sid), "texto": txt, "ao_vivo": not gone})
 	if not _nar_live.is_empty() or not world.events.active.is_empty():
 		return out
 	for sit in nar.pending_live():
@@ -706,7 +730,10 @@ func narrator_live() -> Array:
 		var def := nar.live_event_def(sit, EQUIPE_DUELO_X, EQUIPE_DUELO_Y)
 		var mid := (ex.position + ey.position) * 0.5
 		def.local.centro = [mid.x, 0.0, mid.z]
-		var corpos := [[ex, ex.team], [ey, ey.team]]
+		var corpos := [[ex, ex.team, str(rv[0])], [ey, ey.team, str(rv[1])]]
+		# A equipe de antes fica gravada na ficha: salvar no meio do duelo (ou sair de perto) não a perde.
+		session.instances()[str(rv[0])].equipe_duelo_antes = ex.team
+		session.instances()[str(rv[1])].equipe_duelo_antes = ey.team
 		ex.team = EQUIPE_DUELO_X
 		ey.team = EQUIPE_DUELO_Y
 		ex.memory.duelo_narrador = true

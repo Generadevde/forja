@@ -353,7 +353,15 @@
 		"dominio": 9,
 		"plano_frustrado": 8,
 		"reacao": 6,
-		"libertacao": 8
+		"libertacao": 8,
+		"maioridade": 2,
+		"sucessao": 6,
+		"grupo": 6,
+		"racha": 8,
+		"guerra_grupos": 8,
+		"segredo_grupo": 7,
+		"morador": 1,
+		"termino": 4
 	},
 	"frases": {
 		"romance": [
@@ -603,7 +611,7 @@
 			"Em {lugar}, ninguém mais olha {a} nos olhos."
 		],
 		"plano_capangas": [
-			"{a} juntou gente em {lugar}: {b} agora obedece.",
+			"{a} juntou gente em {lugar}: {b}.",
 			"{a} já tem quem faça o serviço sujo em {lugar}: {b}."
 		],
 		"plano_dominou": [
@@ -611,7 +619,7 @@
 			"{lugar} tem novo dono: {a}."
 		],
 		"plano_frustrado": [
-			"O plano de {a} acabou: {b} o derrubou em {lugar}.",
+			"O plano de {a} acabou: {b} venceu em {lugar}.",
 			"{b} pôs fim ao que {a} tramava em {lugar}."
 		],
 		"plano_desistiu": [
@@ -620,7 +628,7 @@
 		],
 		"reacao_heroi": [
 			"{b} não aceitou: foi enfrentar {a} em {lugar}.",
-			"{b} decidiu parar {a} antes que {lugar} caísse."
+			"{b} decidiu parar {a} em {lugar}."
 		],
 		"libertou": [
 			"{b} libertou {lugar} de {a}.",
@@ -631,11 +639,11 @@
 			"A fama de {b} chegou a {de}: {a} pegou a estrada para {lugar}."
 		],
 		"atraido_deter": [
-			"{a} soube do que {b} anda fazendo e saiu de {de} para detê-lo em {lugar}.",
+			"{a} soube do que {b} anda fazendo e saiu de {de} para deter {b} em {lugar}.",
 			"As notícias de {lugar} chegaram a {de}: {a} foi atrás de {b}."
 		],
 		"atraido_mestre": [
-			"{a} ouviu falar de {b} e saiu de {de} para aprender com ele em {lugar}.",
+			"{a} ouviu falar de {b} e saiu de {de} para aprender com {b} em {lugar}.",
 			"{a} deixou {de}: quer ser aprendiz de {b}, em {lugar}."
 		],
 		"chegou_poder": [
@@ -661,6 +669,38 @@
 		"mudanca_poder_sombra": [
 			"O pacto cobra: algo sombrio cresce em {a}.",
 			"Desde o pacto, {a} não é mais a mesma pessoa."
+		],
+		"morte_velhice": [
+			"{v} morreu de velhice em {lugar}, aos {idade} anos.",
+			"Aos {idade} anos, {v} morreu em {lugar}. Foi a idade."
+		],
+		"maioridade": [
+			"{a} cresceu: já é gente grande em {lugar}.",
+			"{a}, filh{o} de {pais}, chegou à idade adulta."
+		],
+		"rancor_agiu": [
+			"{a} cresceu ouvindo o nome de {b}. Agora foi cobrar a conta da família{motivo}.",
+			"O rancor que {a} herdou dos pais virou jura: {b} que se cuide{motivo}."
+		],
+		"heranca_disputa": [
+			"{c} não aceitou que {item} ficasse com {h}: a herança de {v} virou briga.",
+			"A herança de {v} dividiu a família: {c} quer {item}, que ficou com {h}."
+		],
+		"sucessao": [
+			"Com a morte de {v}, {h} passou a ser {titulo}.",
+			"{h} herdou de {v} o lugar de {titulo}."
+		],
+		"seguidores_herdados": [
+			"Quem seguia {v} agora segue {h}.",
+			"{h} ficou com os que eram de {v}."
+		],
+		"chegou_morar": [
+			"{a} chegou para morar em {lugar}.",
+			"{lugar} ganhou um morador novo: {a}."
+		],
+		"termino": [
+			"{a} e {b} se separaram.",
+			"Acabou entre {a} e {b}, em {lugar}."
 		]
 	},
 	"resultados": {
@@ -725,7 +765,19 @@
 		"dominou": "Tomou {b}",
 		"frustrado": "Teve o plano desfeito por {b}",
 		"deteve": "Deteve {b}",
-		"pactuou": "Fez um pacto e pagou o preço"
+		"pactuou": "Fez um pacto e pagou o preço",
+		"morreu_velhice": "Morreu de velhice",
+		"cresceu": "Chegou à idade adulta",
+		"agiu_por_rancor": "Jurou vingança contra {b} por um rancor herdado da família",
+		"sucedeu": "Sucedeu {b} como {titulo}",
+		"fundou_grupo": "Fundou {b}",
+		"entrou_grupo": "Entrou para {b}",
+		"saiu_grupo": "Deixou {b}",
+		"expulso_grupo": "Foi expuls{o} de {b}",
+		"rachou_grupo": "Rachou {b} e fundou {c}",
+		"traiu_grupo": "Traiu {b}",
+		"liderou_grupo": "Passou a liderar {b}",
+		"disputou_heranca": "Disputou a herança de {b}"
 	},
 	"eventos_rotulos": {
 		"salvar": "Salvar uma vida",
@@ -805,5 +857,64 @@
 			"fator": 2.5,
 			"texto": "muita gente ganha poder"
 		}
-	}
+	},
+	"filhos_regra": {
+		"nenhum": {
+			"fator": 0.0,
+			"texto": "ninguém tem filhos"
+		},
+		"poucos": {
+			"fator": 0.5,
+			"texto": "um filho de vez em quando"
+		},
+		"normal": {
+			"fator": 1.0,
+			"texto": "um filho a cada 2 ou 3 anos por casal"
+		},
+		"muitos": {
+			"fator": 2.2,
+			"texto": "famílias grandes"
+		}
+	},
+	"velhice": {
+		"a_partir": 66,
+		"por_ano_por_ano": 0.022,
+		"maximo_por_ano": 0.5
+	},
+	"vinganca": {
+		"matar_base": 0.1,
+		"matar_agressivo": 0.15,
+		"luto_pleno": 2,
+		"descricao": "Chance de uma vingança matar (com ódio de 85 ou mais): base + agressividade × fator. Só os 2 mais próximos de quem morreu sentem o golpe inteiro; os outros, metade.",
+		"entre_juras_dias": 730,
+		"entre_tentativas_dias": 120
+	},
+	"moradores": {
+		"piso": 0.7,
+		"intervalo_dias": 45,
+		"descricao": "Quando os adultos vivos de um lugar caem abaixo de 70% do que ele tinha, chega gente nova para morar (no máximo um a cada 45 dias por lugar)."
+	},
+	"feitos_marcantes": [
+		"herdou",
+		"fundou_grupo",
+		"rachou_grupo",
+		"agiu_por_rancor",
+		"cresceu",
+		"casou",
+		"teve_filho",
+		"adotou",
+		"ganhou_poder",
+		"morreu",
+		"morreu_velhice",
+		"dominou",
+		"traiu_grupo",
+		"liderou_grupo",
+		"sucedeu",
+		"matou",
+		"virou_vilao",
+		"virou_heroi",
+		"pactuou",
+		"expulso_grupo",
+		"deteve"
+	]
 }

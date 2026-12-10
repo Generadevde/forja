@@ -8,10 +8,10 @@ extends RefCounted
 ## e continua no universo com o mesmo corpo, a mesma casa (região) e objetivos novos. Você pode
 ## promover a autoral, apagar ou proibir o surgimento nas regras do drama.
 
-const POR_DIA := {"acidente": 0.00016, "artefato": 0.012, "dom_odio": 0.0035, "dom_luto": 0.006, "treino": 0.0012, "pacto": 0.004}
+const POR_DIA := {"acidente": 0.00016, "artefato": 0.03, "dom_odio": 0.0035, "dom_luto": 0.006, "treino": 0.0012, "pacto": 0.004}
 const REVER_LADO_DIAS := 30           # de quanto em quanto tempo a vida de quem surgiu é pesada de novo
 const MARGEM_VIRADA := 0.35           # quanto um lado tem de passar o outro para a pessoa mudar
-const INTERVALO_REGIAO := 90          # dias entre dois surgimentos na mesma região
+const INTERVALO_REGIAO := 240         # dias entre dois surgimentos na mesma região (no "normal"; 600 no "raro")
 const IDADE_MIN := 16.0
 
 var sw: SocialWeb
@@ -71,7 +71,7 @@ func step(n: int) -> void:
 		if sw.d.heranca.has(k) and age >= 14.0:
 			if allowed:
 				awaken(k, {"origem": "heranca", "poder": str(sw.d.heranca[k])})
-			sw.d.heranca.erase(k)
+				sw.d.heranca.erase(k)        # com o surgimento em "nunca" o dom fica guardado: muda a regra, ele desperta
 			continue
 		if not allowed or age < IDADE_MIN:
 			continue
@@ -119,8 +119,12 @@ func _trigger(iid: String, n: int, f: float) -> Dictionary:
 	var mem: Array = sw.memories(iid)
 	for i in range(mem.size() - 1, maxi(-1, mem.size() - 8), -1):
 		var x: Array = mem[i]
-		if str(x[2]) == "matou" and sw._dia - int(x[0]) <= 60 and rng.randf() < _p(POR_DIA.dom_luto, n, f):
-			return {"origem": "dom", "emocao": "luto", "alvo": str(x[1]), "perdido": str(x[3])}
+		# Luto de verdade: alguém SEU (parente ou muito querido) que morreu mesmo — não o que se ouviu num rumor torto.
+		var lost := str(x[3])
+		if SocialWeb.memory_fact(x) == "matou" and SocialWeb.memory_source(x) == "viu" and sw._dia - int(x[0]) <= 60 \
+				and str(sw.s.instances().get(lost, {}).get("estado", "")) == "morto" and (lost in sw.relatives(iid) or sw.value(iid, lost, "afeto") >= 55.0) \
+				and rng.randf() < _p(POR_DIA.dom_luto, n, f):
+			return {"origem": "dom", "emocao": "luto", "alvo": str(x[1]), "perdido": lost}
 	# Treino extremo: quem treina para ser o melhor, com disciplina.
 	var df: Dictionary = sw.s.instances()[iid].get("def", {})
 	var disc := float(df.get("vida", {}).get("personalidade", {}).get("disciplina", 0.4))
@@ -239,6 +243,8 @@ func awaken(iid: String, why: Dictionary) -> Dictionary:
 		return {"ok": false, "erro": "não existe"}
 	if not commoner(iid) and str(why.get("origem", "")) != "heranca":
 		return {"ok": false, "erro": "já tem poder"}
+	if sw.age(iid) < (14.0 if str(why.get("origem", "")) == "heranca" else IDADE_MIN):
+		return {"ok": false, "erro": "é criança: o poder só desperta a partir dos %d anos" % int(IDADE_MIN)}
 	var al := alignment(iid, why)
 	var own_cause := false
 	if sw._cause.is_empty() and str(why.get("item", "")) != "":
@@ -358,8 +364,8 @@ func awaken(iid: String, why: Dictionary) -> Dictionary:
 	sw.rumor("poder", "%s ganhou poder em %s" % [sw.nome(iid), lugar], [iid], str(nd.surgido.regiao))
 	sw._str.erase(iid)
 	_power_changes(iid, str(why.origem))
-	if villain and not str(al.alvo_odio).is_empty() and not sw.d.juras.has(iid) and sw.value(iid, str(al.alvo_odio), "ressentimento") >= 50.0:
-		sw.d.juras[iid] = {"alvo": str(al.alvo_odio), "dia": sw._dia, "motivo": "", "origem": "", "ultima": sw._dia - 50}
+	if villain and not str(al.alvo_odio).is_empty() and not sw.d.juras.has(iid) and sw.can_fight(str(al.alvo_odio)) and sw.can_fight(iid) and sw.value(iid, str(al.alvo_odio), "ressentimento") >= 50.0:
+		sw.d.juras[iid] = {"alvo": str(al.alvo_odio), "dia": sw._dia, "motivo": "", "origem": "", "ultima": sw._dia - 100}
 	if own_cause:
 		sw._cause = ""
 	return {"ok": true, "vilao": villain, "poder": power_id, "def": str(saved.id), "texto": str(ident.surgimento)}
@@ -418,13 +424,14 @@ func turn(iid: String, to_villain: bool, why: String) -> bool:
 	e.papel = "vilao" if to_villain else "heroi"
 	e.virou_dia = sw._dia
 	e.viradas = int(e.get("viradas", 0)) + 1
-	var df: Dictionary = rec.get("def", {})
+	# A instância guarda a SUA cópia da ficha: mexer nela não toca a definição da biblioteca (nem na memória).
+	var df: Dictionary = (rec.get("def", {}) as Dictionary).duplicate(true)
 	var tags: Array = (df.get("tags", []) as Array).duplicate()
 	tags.erase("heroi")
 	tags.erase("vilao")
 	tags.append(str(e.papel))
 	df.tags = tags
-	var su: Dictionary = df.get("surgido", {})
+	var su: Dictionary = (df.get("surgido", {}) as Dictionary).duplicate(true)
 	su.papel = str(e.papel)
 	df.surgido = su
 	rec.def = df
@@ -434,7 +441,7 @@ func turn(iid: String, to_villain: bool, why: String) -> bool:
 		raw.surgido = su
 		var r := sw.s.registry.save_def(raw)
 		if bool(r.get("ok", false)):
-			rec.def = r.def
+			rec.def = (r.def as Dictionary).duplicate(true)
 			rec.def_rev = int(r.def.get("revision", 1))
 	rec.equipe = 2 if to_villain else 0
 	var rid := str(sw._region_of.get(iid, rec.get("regiao", "")))

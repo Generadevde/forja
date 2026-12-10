@@ -18,13 +18,43 @@ func _init(p_sw: SocialWeb) -> void:
 	sw = p_sw
 
 
+## Quantos filhos nascem neste universo (FG-01): regra `filhos` — nenhum, poucos, normal, muitos.
+func rate_name() -> String:
+	var k := str(sw.rule("filhos"))
+	return k if (sw.cfg.get("filhos_regra", {}) as Dictionary).has(k) else "normal"
+
+
+func rate() -> float:
+	return float(sw.cfg.get("filhos_regra", {}).get(rate_name(), {}).get("fator", 1.0))
+
+
 func step(n: int) -> void:
 	_births(n)
 	_grow()
+	_old_age(n)
+	_newcomers()
+
+
+## Velhice: a partir de certa idade a chance de morrer cresce a cada ano (dados em `velhice`).
+func _old_age(n: int) -> void:
+	var vc: Dictionary = sw.cfg.get("velhice", {})
+	var from := float(vc.get("a_partir", 66))
+	for iid in sw._alive.duplicate():
+		var k := str(iid)
+		var age := sw.age(k)
+		if age < from or k == sw.s.player_iid() or not bool(sw._phys.get(k, false)):
+			continue
+		if sw.s.instance_origin(k) == "autoral":
+			continue                     # os seus personagens não morrem de velhice por trás (cânone protegido)
+		var per_year := minf(float(vc.get("maximo_por_ano", 0.5)), (age - from + 1.0) * float(vc.get("por_ano_por_ano", 0.022)))
+		if sw.rng.randf() < 1.0 - pow(1.0 - per_year / 365.0, float(n)):
+			sw.kill(k, "", "velhice", str(sw._region_of.get(k, "")))
 
 
 func _births(n: int) -> void:
-	var f := sqrt(sw.factor())
+	var f := sqrt(sw.factor()) * rate()
+	if f <= 0.0:
+		return
 	for key in sw.d.lacos.keys():
 		var l: Dictionary = sw.d.lacos.get(key, {})
 		if str(l.get("tipo", "")) != "casal":
@@ -116,6 +146,15 @@ func birth(a: String, b: String) -> String:
 		"vida": {"objetivos": [{"tipo": "sobreviver", "prioridade": 1.0}], "personalidade": vida_p, "percepcao": 20},
 		"poderes": [],
 	}
+	# Às vezes o potencial de um dos pais (a curva de evolução dele) passa para o filho.
+	if not adopted:
+		for p0 in [a, b]:
+			var evo: Dictionary = s.instances()[p0].get("def", {}).get("evolucao", {})
+			if not (evo.get("propriedades", {}) as Dictionary).is_empty() and rng.sub("pot:" + p0).chance(0.4):
+				d.evolucao = {"modalidade": str(evo.get("modalidade", "organica")), "propriedades": (evo.propriedades as Dictionary).duplicate(true)}
+				d.potencial_herdado = true
+				d.potencial_de = p0
+				break
 	var r := s.registry.save_def(d)
 	if not bool(r.ok):
 		return ""
@@ -126,6 +165,12 @@ func birth(a: String, b: String) -> String:
 	sw.d.idade[iid] = 0.0
 	sw.d.conhecidos[iid] = sw._dia
 	var fam_c := sw.fam(iid)
+	var inherited := {"pais": [a, b], "adotado": adopted, "corpo_de": a if from_a else b, "personalidade": "a média dos dois, com o jeito próprio", "dom": "", "potencial": "", "rancores": []}
+	if not sw.d.has("herdado"):
+		sw.d.herdado = {}
+	sw.d.herdado[iid] = inherited
+	if bool(d.get("potencial_herdado", false)):
+		inherited.potencial = str(d.potencial_de)
 	for p in [a, b]:
 		SocialWeb._add_unique(fam_c.pais, p)
 		SocialWeb._add_unique(sw.fam(p).filhos, iid)
@@ -142,8 +187,15 @@ func birth(a: String, b: String) -> String:
 				continue
 			var re := sw.value(p, e, "ressentimento")
 			if re >= 55.0:
-				sw.change(iid, e, {"ressentimento": re * 0.4, "confianca": -10.0})
+				# O inimigo jurado (ou odiado de verdade) pesa mais: "o filho do inimigo".
+				var strong := re >= 70.0 or str(sw.d.juras.get(p, {}).get("alvo", "")) == e
+				sw.change(iid, e, {"ressentimento": re * (0.8 if strong else 0.4), "confianca": -10.0})
 				sw.remember(iid, e, "rancor_herdado", p)
+				if not e in inherited.rancores:
+					inherited.rancores.append(e)
+				if not inherited.has("forca"):
+					inherited.forca = {}
+				inherited.forca[e] = maxf(float(inherited.forca.get(e, 0.0)), re * (0.8 if strong else 0.4))
 	for sib in fam_c.irmaos:
 		sw.change(iid, str(sib), {"afeto": 50.0, "confianca": 55.0})
 		sw.change(str(sib), iid, {"afeto": 50.0, "confianca": 55.0})
@@ -156,6 +208,7 @@ func birth(a: String, b: String) -> String:
 			if not pws.is_empty() and rng.sub("dom:" + p).chance(0.35):
 				var pw: Variant = pws[0]
 				sw.d.heranca[iid] = str(pw.get("id", "")) if pw is Dictionary else str(pw)
+				inherited.dom = p
 				break
 	sw._alive.append(iid)
 	sw._alive_set[iid] = true
@@ -190,6 +243,8 @@ func _grow() -> void:
 		if int(sw.d.ultimos.get("cresce|" + k, -1)) >= y:
 			continue
 		sw.d.ultimos["cresce|" + k] = y
+		if y >= 16 and y <= 18 and sw.d.get("herdado", {}).has(k) and not bool(sw.d.herdado[k].get("agiu", false)):
+			_come_of_age(k)
 		var rec: Dictionary = sw.s.instances().get(k, {})
 		var did := str(rec.get("def_id", ""))
 		if rec.is_empty() or not sw.s.registry.has(did) or sw.s.registry.origem_de(did) == "autoral":
@@ -221,8 +276,101 @@ func _grow() -> void:
 			tags.erase("crianca")
 			raw.tags = tags
 			raw.titulo = "gente de %s" % sw.place_name(str(sw._region_of.get(k, "")))
+			# Adulto com ficha completa e objetivos próprios (FG-03), pelo jeito que tem.
+			var vp: Dictionary = raw.get("vida", {}).get("personalidade", {})
+			var goals: Array = []
+			if float(vp.get("ambicao", 0.4)) >= 0.6:
+				goals.append({"tipo": "ficar_mais_forte", "prioridade": 0.8})
+			if float(vp.get("disciplina", 0.4)) >= 0.6:
+				goals.append({"tipo": "superar", "prioridade": 0.6})
+			if float(vp.get("curiosidade", 0.4)) >= 0.6:
+				goals.append({"tipo": "explorar", "prioridade": 0.6})
+			if goals.is_empty() or float(vp.get("independencia", 0.4)) < 0.45:
+				goals.append({"tipo": "proteger", "prioridade": 0.7})
+			goals.append({"tipo": "sobreviver", "prioridade": 0.5})
+			var vida: Dictionary = raw.get("vida", {})
+			vida.objetivos = goals
+			raw.vida = vida
+			var fem := str(raw.get("identidade", {}).get("genero", "")) == "f"
+			var parents: Array = (sw.fam(k).get("pais", []) as Array).filter(func(x: Variant) -> bool: return sw.s.instances().has(str(x))).map(func(x: Variant) -> String: return sw.nome(str(x)))
+			raw.descricao = "%s em %s%s." % ["Nascida e criada" if fem else "Nascido e criado", sw.place_name(str(sw._region_of.get(k, ""))), (", filh%s de %s" % ["a" if fem else "o", " e ".join(parents)]) if not parents.is_empty() else ""]
+			sw.chron("maioridade", sw.line("maioridade", {"a": sw.nome(k), "lugar": sw.place_name(str(sw._region_of.get(k, ""))), "o": "a" if fem else "o", "pais": " e ".join(parents) if not parents.is_empty() else "gente do lugar"}, k + "adulto"), [k], str(sw._region_of.get(k, "")))
+			sw.deed(k, "cresceu")
 		var r := sw.s.registry.save_def(raw)
 		if bool(r.ok):
 			rec.def = r.def
 			rec.def_rev = int(r.def.get("revision", 1))
 			rec.props = ps.to_dict()
+
+
+## Aos 16 quem cresceu com um rancor de família age por ele (FG-02, "o filho do inimigo"): jura
+## vingança contra quem os pais odiavam, ou contra quem matou um deles — se o rancor ainda pesa.
+func _come_of_age(k: String) -> void:
+	if sw.d.juras.has(k) or k == sw.s.player_iid() or not sw.can_fight(k):
+		return
+	var best := ""
+	var bv := 45.0
+	# Os rancores que vieram da família ficam guardados em `herdado` (a memória comum se perde em 16 anos).
+	for e0 in sw.d.get("herdado", {}).get(k, {}).get("rancores", []):
+		var e := str(e0)
+		if not sw._alive_set.has(e) or not sw.can_fight(e) or sw.blood(k, e):
+			continue
+		# Cresceu ouvindo esse nome em casa: o que herdou não se apaga como uma mágoa comum.
+		var re := maxf(sw.value(k, e, "ressentimento"), float(sw.d.herdado[k].get("forca", {}).get(e, 0.0)))
+		if re >= bv:
+			bv = re
+			best = e
+	if best.is_empty():
+		return
+	var n0 := sw._buf.size()
+	if sw.value(k, best, "ressentimento") < bv:
+		sw.change(k, best, {"ressentimento": bv - sw.value(k, best, "ressentimento")})
+	sw._avenge(k, best)
+	if not sw.d.juras.has(k):
+		return
+	sw.d.juras[k].herdado = true
+	sw.d.herdado[k].agiu = true
+	for i in range(n0, sw._buf.size()):
+		sw._buf[i].rancor_herdado = true
+	var rid := str(sw._region_of.get(k, ""))
+	sw.chron("jura", sw.line("rancor_agiu", {"a": sw.nome(k), "b": sw.nome(best), "motivo": str(sw.d.juras[k].get("motivo", ""))}, k + best + "herdado"), [k, best], rid, {"rancor_herdado": true, "peso": 7})
+	sw.deed(k, "agiu_por_rancor", {"b": sw.nome(best)})
+
+
+## Gente nova chega para morar quando um lugar esvazia (mortes, mudanças): sem isso, em décadas a
+## cidade some. Só onde você povoou (`social.povoado`), até o piso (dados em `moradores`).
+func _newcomers() -> void:
+	var mc: Dictionary = sw.cfg.get("moradores", {})
+	# Só chega gente enquanto o universo todo tem menos gente do que tinha (quem se mudou de cidade não conta como falta).
+	var total := 0
+	for k0 in sw.d.get("povoado", {}):
+		total += int(sw.d.povoado[k0])
+	if sw._alive.size() >= total:
+		return
+	for rid in sw.d.get("povoado", {}).keys():
+		var r := str(rid)
+		if sw.s.region(r).is_empty() or sw._live.has(r):
+			continue
+		if sw._dia - int(sw.d.ultimos.get("morador|" + r, -9999)) < int(mc.get("intervalo_dias", 45)):
+			continue
+		var adults := 0
+		for x in sw._by_region.get(r, []):
+			if sw.can_fight(str(x)):
+				adults += 1
+		if float(adults) >= float(sw.d.povoado[rid]) * float(mc.get("piso", 0.7)):
+			continue
+		sw.d.ultimos["morador|" + r] = sw._dia
+		sw.d.moradores_n = int(sw.d.get("moradores_n", 0)) + 1
+		var res := SocialWeb.populate(sw.s, r, 1, absi(hash(sw.seed_str + r + str(sw.d.moradores_n))), false)
+		for iid in res.get("instancias", []):
+			var k := str(iid)
+			sw._meet(k)
+			sw._alive.append(k)
+			sw._alive_set[k] = true
+			sw._region_of[k] = r
+			if not sw._by_region.has(r):
+				sw._by_region[r] = []
+			(sw._by_region[r] as Array).append(k)
+			sw._phys[k] = true
+			sw._full[k] = true
+			sw.chron("morador", sw.line("chegou_morar", {"a": sw.nome(k), "lugar": sw.place_name(r)}, k), [k], r)
