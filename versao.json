@@ -1,14 +1,11 @@
 {
-	"versao": "0.9.9",
+	"versao": "0.9.10",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 3 (Nova história): correções da revisão independente.",
-		"Trocar o herói, o vilão ou o lugar depois de montar o acontecimento remonta ele sozinho — você luta com quem a tela diz.",
-		"'Forja de Personagem…' abre o personagem daquele papel e só troca o elenco se você salvar algo lá.",
-		"A tela avisa e não deixa viver quando herói e vilão são a mesma pessoa, quando alguém foi apagado da biblioteca ou está morto neste universo.",
-		"'Trocar o poder' diz o que faz (o personagem fica só com o poder novo) e pede confirmação; num exemplo, cria a cópia '<nome> (meu)'.",
-		"O vilão passa a morar no universo depois do capítulo.",
-		"A gravação do capítulo fica protegida; viver de novo não repete o capítulo na crônica; filmar de novo troca o mesmo filme.",
-		"Apagar rascunho, escolher o universo da história, biomas do lugar novo corrigidos, e a Forja de Eventos cabe na tela."
+		"Etapa 3 (Nova história) aprovada na conferência final da revisão independente; últimos restos fechados.",
+		"História começada numa versão anterior mantém o acontecimento que já tinha (e o que você ajustou nele).",
+		"Se você ajustou o acontecimento na Forja de Eventos e depois mudou o elenco, o passo 5 avisa que o ajuste se perde.",
+		"Passo 2: papel sem personagem aparece vazio ('— escolha —') e não deixa seguir.",
+		"Personagem morto na cronologia do universo não entra no capítulo, mesmo que exista outra cópia viva."
 	]
 }

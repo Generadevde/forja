@@ -2,9 +2,9 @@
 "arquivos": {
 ".gitignore": "eca75498e539cc891526f8876b4aedbe796e240d6affc4ab6772fc816a940a8e",
 "ARCHITECTURE.md": "4279b36befc32cc0bc2b149e975c22fc38d55e25dff69a0ae056e5b5b27ac6ff",
-"DECISIONS.md": "a5a1893be72e2b6dd8eb7d7e4a2eec6cc862330a1f89decf987bc84152fdfe6a",
-"PROBLEMAS.md": "60e1538afb7a1410d7bf085c8ae840774c4dd0c92ed5d38d0997f2d46ac7bf44",
-"PROJECT_STATE.md": "d9ea02cbc3243aeb844a5042b7ef05ba9280ed975aab8c54443af99e02d8cda5",
+"DECISIONS.md": "df8ab25685a7db6c5b2ce04fe0907ea1b5718959f492b59a250460b716121e77",
+"PROBLEMAS.md": "597f5d8358af50350a3940bf1dc8c6d83fd1a3279b134cfa32107eb6f1434511",
+"PROJECT_STATE.md": "a918abae1c74a1e6c48ae51aa7403aa0037eaef82416efd3ff64e252f7e5ce7c",
 "README.md": "0f46f181f3d7591e1b8858ae0e7f8ba7d33a49ebc7344209e98c623de59dc59c",
 "TESTS.md": "0af1767fc215cd32465bdeafab976a054546ff8a38551c69804325304b0478ac",
 "content/ajuda/ajuda.json": "ed292ed8ed2e5e528ec92d85c85f0016008fab061df7adc5f70966b1ee7ec868",
@@ -128,7 +128,7 @@
 "core/content/universe_rules.gd.uid": "43ac5a50649c88e2534370d44f74dc12d5d05b2e72b058467799a86af669e798",
 "core/event_bus.gd": "1d3d6b8f22de9b44a5d5095f184b33980b1a923cbe5d8d3cd71b1bfbd29d94dd",
 "core/event_bus.gd.uid": "dcb3f3be76014e28108184e3f825c28f3c1026c0ed31346f55b37006d6332840",
-"core/forja.gd": "a1bf6bbe5fe1dff03484337ad3da887260a6e12912760251477c14b927092e57",
+"core/forja.gd": "865cc77bb3378e88043c197f91b56d0bf781bd27a35c453e5085fe01554252ed",
 "core/forja.gd.uid": "727fae1155ff7ab7efc5de78af49d10f1138dcb8991de266c922eff4dbaccf77",
 "core/help/help_index.gd": "b57509c8b19b806d85a8c592e3ea179c1ea8a9142b92c393842a93b6e62e16ef",
 "core/help/help_index.gd.uid": "4c3d51dfef4a641d0601b0a3ab652a9409f6705c3d759c563c5e98f4681116b0",
@@ -147,7 +147,7 @@
 "default_bus_layout.tres": "99661c9ed1ab945c26a26ed5b027344aebdc4c963e44104f0a870c93a1c96fa9",
 "docs/.gdignore": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 "docs/AUDITORIA_ITENS_EVOLUCAO.md": "015572d7efa5cc386d28d8847b462962adcb6195e143d988d5db7c8a13481141",
-"docs/CONTINUIDADE.md": "ab4d1156fc6c3f55eceac7c417183009b129e9767f9b694e5761d88d530c7f59",
+"docs/CONTINUIDADE.md": "6429ab2b12846dfdcd0b26df01aa06276f9bbec9c1c5eda1205327b1bdd64c74",
 "docs/DESEMPENHO.md": "64425168818764b02061651966ab92479e7d868f732ad72c103196a7266f582e",
 "docs/FORJA_documento_mestre_v1.0_original.md": "f371227f3dcf5c9496cf617969a07192c5a4dd28ff6fab3c16c6e3f1f89b91a1",
 "docs/FORJA_documento_mestre_v1.1.md": "d3cd7904c3d31598f0f11c67418f237d97964ea5cd868acd6d3845d9d94caf37",
@@ -160,7 +160,7 @@
 "docs/RASTREABILIDADE_ANEXO.md": "f944c673921200fb05f00544aa6468716e13bca2953b89d92122db79f266a7a0",
 "docs/RASTREABILIDADE_AUDIO.md": "32ec5cb0b5ff3c313f316ba432688f907c10e85789e004dc826d4a3b7c450f85",
 "docs/RASTREABILIDADE_CINEMA.md": "041e11cb9b051e74617ef714381fbd22870ff47a7e40ac4063623f0d84605697",
-"docs/RASTREABILIDADE_DIRECAO.md": "52c87bd1a17c910ee03d03dce38ae55f7e44a68bb8a1d2405b95092dcdaef1a9",
+"docs/RASTREABILIDADE_DIRECAO.md": "7411c7c99676a486bd2c73726a33be61787bbfb33e3c118e9568da659bded9a7",
 "docs/RASTREABILIDADE_DRAMA.md": "25e19f9b10d2d3d7c5b735cdbbf3c207c461aab29b5ea3ded7993bbf5126cdc2",
 "docs/RASTREABILIDADE_JUPITER.md": "ccdd8be7585b5c73312116a14311f4f3dfcb4fa20000672173b8958dc5646f89",
 "docs/RASTREABILIDADE_PODERES.md": "e03ed8029b8137d3904577a1193c386b32ac371ee083cd8df04753ee857ce74f",
@@ -256,7 +256,7 @@
 "editors/power_forge.gd.uid": "0929086956dece79765439a4a5052ce95ce9bcfff9297d00ab6a3603011c4323",
 "editors/power_graph_view.gd": "da77860b52aa54be9e5a73711e1a4330d597986559a4ce4c2b83d943d6de0568",
 "editors/power_graph_view.gd.uid": "97c6d92abce7f41648823915f798667a1d52750c0ec20cd24721b8e3d8766c34",
-"editors/story_wizard.gd": "5addbdfa8b463d43a9bf3f271794119ef552edbd575f7936324d2cc4209d6f4a",
+"editors/story_wizard.gd": "bdba1c6eebb57bcc108cc38711acc07e94d1829a5601e252bac570840c93f72e",
 "editors/story_wizard.gd.uid": "bca81b23fa8d6d1170fd96eea7a5aab67d2ce844a8fcf84bc951084ad648bfce",
 "editors/universe/universe_model.gd": "662701121ce81f5834107568eca5b46a67ccb86164e88a8d9def785cb984f64d",
 "editors/universe/universe_model.gd.uid": "c0a5bbfda64a29b21299fac7bda48d0bee55f4e1593b326fb340f40c87c349ae",
@@ -339,7 +339,7 @@
 "presentation/world/weather_view.gd.uid": "22561c2b7f979f41b32bf02303b6c75a60842e0c5e8e7cd18db898dda7905610",
 "presentation/world/world_mode.gd": "be621c84f9d3982d984267aa00442747325482eae6d9cbbf516403af89ab54db",
 "presentation/world/world_mode.gd.uid": "48e27369a8e5c14b9cc67461fe49422f08b5b9f67cba7cfeb3d9aee083e48a54",
-"project.godot": "9fc4ae9c28c815200ae3799aab9d5ab261b3174ff33b13f39ecf861bd275c139",
+"project.godot": "485ccbfb31d68f18858cd13749c08ff4b57c0c97fc416c01f9d5d4fdd7fda0b9",
 "runtime/ai/combat_ai.gd": "c796ee672ed0de1d435a65be8cb262af83e68ab39468a87504fd7e7303ae86a5",
 "runtime/ai/combat_ai.gd.uid": "f1de7bb920e6b03ee1f6fcf5c756cccc4c622ff9a8f15caee3eb4c60998ac75d",
 "runtime/ai/npc_life.gd": "22f286b7dc84a1504c566729afbb292d47557f4a6325d4164acd07c13a3242ef",
@@ -498,7 +498,7 @@
 "runtime/universe/distant_sim.gd.uid": "1ff86c45f68b6e84f89158721c91186d09976e8e93d6d6da2aacee4f654a8f87",
 "runtime/universe/multiscale.gd": "64c3cb04786054a73b1e053e8a5e1cdc30e26e3331e1547e8a4ff46a247b61e4",
 "runtime/universe/multiscale.gd.uid": "fe6a0e81a135693ce15020f29267ca718dfe48b7252bec3c8aadb1c6bd8701e9",
-"runtime/universe/story_path.gd": "6ecef293dc9b988b0c41513497d7030540d951fbe8371c73695d3588ebc550cd",
+"runtime/universe/story_path.gd": "093116cfddd526709e23f27656f29c29c107073f8e6db03e7d6e89daf4491946",
 "runtime/universe/story_path.gd.uid": "ba3f3135fb8b87885594b7cf0b26f77c66e550c3a846ff1d47c87d8198ec86c2",
 "runtime/universe/universe_session.gd": "2638c7a5f6f159d9c1eb637974fbbc2a086e79c0a7295c5bd0c1a15c2b439944",
 "runtime/universe/universe_session.gd.uid": "0d60d2a2b71d8974778b3b12c644d9d7c71ae55a63255edd5ef2329e674cbfd9",
@@ -607,7 +607,7 @@
 "tests/test_gameplay_etapa2.gd.uid": "b1c9137823c199c2337cb8ee18ed77ae7daffe6afc3960589cc080116d2ae2bb",
 "tests/test_gerador_narrativo.gd": "b0b6cfbdef4029a09b26c66a2b6c2e2bb62eeb421c2d3f9ad49db5e9cb322034",
 "tests/test_gerador_narrativo.gd.uid": "e4a1bf2bad5c41c34887587360ceff98a26c35d21b44b2be649ae4a167f3a220",
-"tests/test_historia_etapa3.gd": "5ce8ee84107703a0d3b187a369cbebfa52660b8a87d95430968e2a90bec8df85",
+"tests/test_historia_etapa3.gd": "01aeca9abcac34694901cb56088864bcd6ed880b3506d37e51024158e36af251",
 "tests/test_historia_etapa3.gd.uid": "17bff56fcd3a4c76b433279632b8da8cf24ad7135771ffcee265dddf760637ee",
 "tests/test_identidade_visual.gd": "e74fea25e0fa5fa510d0286f4e6401cf1dee94b3d4a63c126c1905c63d82aceb",
 "tests/test_identidade_visual.gd.uid": "d52a0c34c1fdd29ae302fe22576467e611a8a6e3cbd73030a53a08ade3a9777e",
@@ -706,7 +706,7 @@
 "tools/testar.sh": "376188ac808aa34bb97b8ef336c26e7383a352bad81632683e1f473eef16e8a1",
 "tools/teste_pacote_real.gd": "19daab4a87e147a81e3e463218770a8a607262e540460bb6fb59e5e931af055a",
 "tools/teste_pacote_real.gd.uid": "f0aaf93bde19875f4ab97500da5280e74dbd045bfa7812d49d2c1f09df399696",
-"versao.json": "7ea3017a5ec9bc97e53bf22b9fec46ac15f3db580ee5e075737fc98a65206165"
+"versao.json": "b0b16033689dbc7164b17cbcfbc076bea08dc8ad338cc37ec87070d6c7fb33de"
 },
 "forja_manifesto": 1,
 "removidos": {
@@ -765,5 +765,5 @@
 "1d7230e6a93fc3664e8d4b6db850e7bc82913d3ddf41f3e54870fbb2c22847a6"
 ]
 },
-"versao": "0.9.9"
+"versao": "0.9.10"
 }

@@ -400,6 +400,18 @@ func test_revisao_e3_elenco_trocado_mortos_reviver_refilmar() -> void:
 	h.regiao = "bosque_antigo"
 	check(StoryPath.event_stale(reg, h), "trocou o lugar: velho de novo")
 	h.regiao = "varn"
+	# História de antes da 0.9.9 (sem a marca): o acontecimento que já existe — e o ajuste feito à mão — fica.
+	var legacy := {"id": "hist_antiga", "titulo": "Antiga", "resumo": "Antiga.", "heroi": "base:entidade.jhon_black", "vilao": "base:entidade.vilg_bronze", "regiao": "varn", "tipo": "duelo", "civis": false, "evento": str(h.evento), "etapa": "viver", "estado": "rascunho"}
+	var rev0 := int(reg.get_def(str(h.evento)).get("revision", 1))
+	check(not StoryPath.event_stale(reg, legacy), "história antiga com acontecimento pronto: não é remontada")
+	check(not bool(StoryPath.ensure_event(s, legacy).refeito) and int(reg.get_def(str(h.evento)).get("revision", 1)) == rev0, "o acontecimento dela fica como estava")
+	# Morto na cronologia do universo (o acontecimento recusaria): não deixa viver, mesmo havendo outra instância viva.
+	s.state.mark_dead("base:entidade.vilg_bronze", {"dia": s.day()})
+	var hl2 := h.duplicate(true)
+	hl2.vilao = "base:entidade.vilg_bronze"
+	s.add_instance("base:entidade.vilg_bronze", "varn")
+	check(Array(StoryPath.cast_problems(s, hl2)).any(func(x: String) -> bool: return x.contains("morreu")), "morto na cronologia: avisa, com ou sem outra instância viva")
+	(s.state.data.mortos as Dictionary).erase("base:entidade.vilg_bronze")
 	# A3/A5: herói == vilão, elenco apagado, morto.
 	var hv := str(h.vilao)
 	h.vilao = h.heroi
@@ -425,6 +437,9 @@ func test_revisao_e3_elenco_trocado_mortos_reviver_refilmar() -> void:
 	# Como criador: quem você encarnava é solto (a IA retoma).
 	h.papel_jogador = "criador"
 	var vil_iid := s.player_iid()
+	s.instances()[vil_iid].controle = "jogador"
+	s.instances()[vil_iid].regiao = ""
+	s.instances()[vil_iid].mundo = {"dir": s.region_planet("varn").dir}
 	var rc := StoryPath.prepare_play(s, h, ROOT)
 	check(rc.has("nav") and bool(rc.nav.criador) and s.player_iid() == "", "só assistir: ninguém encarnado")
 	eq(str(s.instances()[vil_iid].get("controle", "")), "ia", "quem você era foi solto para a IA")
@@ -463,6 +478,8 @@ func test_revisao_e3_elenco_trocado_mortos_reviver_refilmar() -> void:
 	StoryPath.played(s, h, "vitoria", "Jhon Black venceu.", r1)
 	check(bool(ReplayStore.list().filter(func(x: Dictionary) -> bool: return str(x.id) == r1)[0].protegido), "a gravação do capítulo fica protegida do limite de espaço")
 	check(not str(h.get("vilao_inst", "")).is_empty() and s.instances().has(str(h.vilao_inst)), "o vilão está no universo depois do capítulo")
+	StoryPath.played(s, h, "vitoria", "Jhon Black venceu.", r1)
+	eq(s.instances().values().filter(func(x: Dictionary) -> bool: return str(x.get("def_id", "")) == str(h.vilao)).size(), 1, "um vilão só, mesmo vivendo de novo")
 	var f1 := StoryPath.make_film(reg, h, "anime")
 	StoryPath.filmed(s, h, str(f1.id))
 	var f2 := StoryPath.make_film(reg, h, "documentario" if AutoDirector.ESTILOS.has("documentario") else "anime")

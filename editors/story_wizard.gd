@@ -47,6 +47,7 @@ func _ready() -> void:
 			h[str(nav.get("papel", "heroi"))] = str(nav.entidade_criada)
 		if nav.has("evento_editado") and not str(nav.evento_editado).is_empty():
 			h.evento = str(nav.evento_editado)
+			h.evento_ajustado = true         # você mexeu nele na Forja de Eventos
 		step = maxi(0, StoryPath.ETAPAS.find(str(nav.get("etapa", h.get("etapa", "ideia")))))
 		session.save()
 	var root := VBoxContainer.new()
@@ -300,6 +301,9 @@ func _cast() -> void:
 			h[key] = str(ob.get_item_metadata(i))
 			session.save()
 			_build())
+		if str(h.get(key, "")).is_empty():
+			ob.select(-1)                    # nada escolhido: a lista não finge que o primeiro nome está valendo
+			ob.text = "— escolha o %s —" % str(role[1]).to_lower()
 		row.add_child(ob)
 		row.add_child(Style.button("Forja de Personagem…", func() -> void:
 			session.save()
@@ -372,6 +376,9 @@ func _cast() -> void:
 	session.save()
 	_problems()
 	_box.add_child(Style.accent_button("Próximo: o lugar ▶", func() -> void:
+		if str(h.get("heroi", "")).is_empty() or str(h.get("vilao", "")).is_empty():
+			_say("Falta escolher o herói ou o vilão.", Style.WARN)
+			return
 		if str(h.get("heroi", "")) == str(h.get("vilao", "")):
 			_say("Herói e vilão precisam ser personagens diferentes.", Style.WARN)
 			return
@@ -537,7 +544,10 @@ func _live() -> void:
 	if _problems(false):
 		_lbl("Resolva o que está acima antes de viver o capítulo.", 13, Style.TEXT_DIM)
 	elif StoryPath.event_stale(Forja.registry, h):
-		_lbl("O acontecimento será montado agora, com o elenco e o lugar escolhidos (você pulou o passo 4 ou mudou algo depois dele).", 12, Style.TEXT_DIM)
+		if bool(h.get("evento_ajustado", false)):
+			_lbl("⚠ Você ajustou este acontecimento na Forja de Eventos e depois mudou o elenco, o lugar ou o jeito: ao viver, ele será remontado e o ajuste feito à mão se perde. (Para manter o ajuste, volte o que mudou.)", 13, Style.WARN)
+		else:
+			_lbl("O acontecimento será montado agora, com o elenco e o lugar escolhidos (você pulou o passo 4 ou mudou algo depois dele).", 12, Style.TEXT_DIM)
 	if str(h.get("estado", "")) in ["jogado", "filmado"]:
 		_lbl("Viver de novo troca a gravação do capítulo: o filme feito da gravação antiga deixa de ser o do capítulo (continua na biblioteca do Cinema).", 12, Style.TEXT_DIM)
 	_box.add_child(Style.accent_button("▶ Viver o capítulo no Meu Universo" if not str(h.get("estado", "")) in ["jogado", "filmado"] else "▶ Viver de novo", func() -> void:

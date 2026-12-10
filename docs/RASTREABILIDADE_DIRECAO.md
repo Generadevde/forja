@@ -1,7 +1,7 @@
 # Rastreabilidade — Pedido de direção v1 (docs/PEDIDO_DIRECAO_v1.md)
 
 Uma linha por código. **Status:** feito (com teste ou captura que prova), parcial (o que falta está dito), não feito.
-Atualizado na 0.9.9 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
+Atualizado na 0.9.10 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
 
 > As versões 0.9.0 e 0.9.1 foram feitas antes de o pedido chegar, sob o pedido anterior (partes 1–3), e adiantaram partes das Etapas 4, 5 e 6. Nada delas é declarado "feito" antes da vez da etapa e da revisão independente; aqui aparecem como **parcial** com o que existe (DECISIONS 221).
 
@@ -42,7 +42,7 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | GP-13 | feito | planet_mode.gd (`leave_body(watch_rid)`, `_enter_as_creator`), universe_world.gd (`go_to_dir` sem corpo), encounter_runner.gd (o "olhar") | mesmo teste (o olhar vai, o tempo não passa, ninguém encarnado); docs/capturas/etapa2/criador.jpg | — |
 | Aceite E2 | feito | — | tests/test_gameplay_etapa2.gd::test_aceite_etapa2_manchetes_fio_encarnar_resolver_trocar_e_consequencia (semente fixa; 3 execuções seguidas iguais) | Feito pela API no teste (declarado): a morte inicial (`SocialWeb.kill`), a regra "vinganças podem matar" desligada, o golpe que resolve (`combat.damage`), a viagem por `UniverseWorld.go_to` e a recarga do mundo pelo ajudante `_enter` (as telas equivalentes foram conferidas por captura, P-217). Emergem do jogo: a jura, o fio, o desfecho, as repercussões e as manchetes do mês |
 
-## Etapa 3 — Nova história (0.9.9: revisão independente feita, achados corrigidos; aguardando a conferência final dela)
+## Etapa 3 — Nova história (PRONTA na 0.9.10: revisão independente e conferência final feitas — aceite parcial declarado: falta você cronometrar)
 
 | Código | Status | Arquivos | Prova | O que falta |
 |---|---|---|---|---|

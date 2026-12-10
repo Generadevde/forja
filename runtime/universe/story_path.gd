@@ -139,6 +139,9 @@ static func event_signature(h: Dictionary) -> String:
 
 ## O acontecimento ainda é o do elenco, do lugar e do jeito escolhidos agora?
 static func event_stale(reg: ContentRegistry, h: Dictionary) -> bool:
+	# História de antes da 0.9.9 (sem a marca): o acontecimento que ela já tem vale como está.
+	if not h.has("evento_de") and not str(h.get("evento", "")).is_empty() and reg.has(str(h.evento)):
+		h.evento_de = event_signature(h)
 	return str(h.get("evento", "")).is_empty() or not reg.has(str(h.evento)) or str(h.get("evento_de", "")) != event_signature(h)
 
 
@@ -165,7 +168,7 @@ static func cast_problems(s: UniverseSession, h: Dictionary) -> PackedStringArra
 					any = true
 					if str(rec.get("estado", "ativo")) != "morto":
 						alive = true
-			if (any and not alive) or (dead and not alive):
+			if (any and not alive) or dead:
 				out.append("%s morreu neste universo: escolha outro personagem no passo 2 (os mortos não voltam para um capítulo)." % nm)
 	if not str(h.get("heroi", "")).is_empty() and str(h.get("heroi", "")) == str(h.get("vilao", "")):
 		out.append("Herói e vilão são o mesmo personagem: escolha dois diferentes no passo 2.")
@@ -189,6 +192,7 @@ static func ensure_event(s: UniverseSession, h: Dictionary) -> Dictionary:
 	# (A validação da Forja de Eventos é da camada de edição: os três jeitos de `build_event` são
 	# conferidos por ela nos testes, e o assistente valida quando você monta no passo 4.)
 	var keep := str(h.get("etapa", ""))
+	h.erase("evento_ajustado")           # remontado: o ajuste feito à mão na Forja de Eventos não vale mais
 	var r := save_event(reg, h, d)
 	if not keep.is_empty():
 		h.etapa = keep
