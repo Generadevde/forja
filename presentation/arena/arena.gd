@@ -147,6 +147,7 @@ func _ready() -> void:
 		world_mode.hud = hud
 	if planet_mode != null:
 		planet_mode.setup_ui(_ui_layer, hud)
+		hud.universe_mode = planet_mode.uw != null
 		planet_mode.cam = rig.cam
 		planet_mode.env = _env
 		planet_mode.rebased.connect(_on_rebased)
@@ -242,7 +243,7 @@ func _universe_encounter(u: Dictionary) -> Dictionary:
 	arena.nome = str(r.get("nome", rid))
 	return {"forja_encontro": 1, "seed": 0, "modo": "universo", "titulo": str(r.get("nome", rid)),
 		"premissa": "%s — dia %d. Laboratório: nada aqui muda o universo (a vida dele é no Meu Universo)." % [r.get("nome", rid), s.day()],
-		"arena": arena, "lei": {}, "aliados": [], "inimigos": [], "objetos": [], "itens": [], "objetivo": {"tipo": "livre", "texto": "Universo vivo • Esc: salvar e voltar"},
+		"arena": arena, "lei": {}, "aliados": [], "inimigos": [], "objetos": [], "itens": [], "objetivo": {"tipo": "livre", "texto": "Laboratório da região • Esc: voltar (nada aqui muda o universo)"},
 		"escala": "super", "opcoes": {}}
 
 
@@ -451,9 +452,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif planet_mode != null and planet_mode.uw != null and event.is_action_pressed("painel_universo"):
 		_open_universe_panel()
 	elif event.is_action_pressed("carregar_rapido"):
-		_quick_load()
+		if _in_my_universe():
+			hud.toast("No Meu Universo não há instante para carregar: tudo o que acontece vale (F5 salva o universo).", Style.TEXT_DIM, 3.0)
+		else:
+			_quick_load()
 	elif event.is_action_pressed("reiniciar"):
-		Forja.goto(ARENA_SCENE, _nav_for_restart())
+		if _in_my_universe():
+			hud.toast("No Meu Universo não se reinicia: o universo é contínuo.", Style.TEXT_DIM, 3.0)
+		else:
+			Forja.goto(ARENA_SCENE, _nav_for_restart())
 	elif event.is_action_pressed("gravar_replay"):
 		_toggle_record()
 	elif event.is_action_pressed("evento_surpresa"):
@@ -801,11 +808,16 @@ func _open_rest() -> void:
 			var r := planet_mode.rest(hours)
 			close.call()
 			if bool(r.get("ok", false)):
-				hud.toast("%s. Agora é dia %d — %d acontecimento(s) na crônica (J para ver)." % ["Dormiu" if str(r.tipo) == "dormiu" else "Acampou", planet_mode.session.day(), (r.get("novos", []) as Array).size()], Style.GOLD, 4.0)
+				hud.toast("%s. Agora é dia %d — %d acontecimento(s) na crônica (%s para ver)." % ["Dormiu" if str(r.tipo) == "dormiu" else "Acampou", planet_mode.session.day(), (r.get("novos", []) as Array).size(), Forja.key_of("painel_universo")], Style.GOLD, 4.0)
 			else:
 				hud.toast(str(r.get("erro", "não deu")), Style.WARN, 2.5), 34))
 	v.add_child(Style.button("Cancelar", close, 30))
 	_ui_layer.add_child(root)
+
+
+## Meu Universo (planeta com universo): F8 e F9 não valem — instante salvo e reinício são da arena.
+func _in_my_universe() -> bool:
+	return planet_mode != null and planet_mode.uw != null
 
 
 ## Fechar o jogo no Meu Universo salva sozinho (MU-09).
@@ -862,7 +874,7 @@ func _make_pause() -> Control:
 		v.add_child(Style.label("Seed %d" % int(enc.seed), 12, Style.TEXT_DIM))
 	v.add_child(Style.accent_button("Continuar", _toggle_pause))
 	if planet_mode != null and planet_mode.uw != null:
-		v.add_child(Style.button("Painel do universo (J)", func() -> void:
+		v.add_child(Style.button("Painel do universo (%s)" % Forja.key_of("painel_universo"), func() -> void:
 			_toggle_pause()
 			_open_universe_panel()))
 	if world_mode != null or planet_mode != null:

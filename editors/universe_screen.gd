@@ -65,6 +65,7 @@ func _ready() -> void:
 	bar.add_child(Style.accent_button("Salvar", func() -> void:
 		var err := session.save()
 		_say("Universo salvo." if err == OK else "Falha ao salvar: %s" % error_string(err), Style.OK if err == OK else Style.WARN), 34))
+	ForgeCommon.back_button(bar)
 	bar.add_child(Style.button("Ajuda (F1)", func() -> void: HelpCenter.open(self, "universo_vivo"), 34))
 	bar.add_child(Style.button("Voltar", func() -> void: Forja.goto(MENU), 34))
 	root.add_child(bar)

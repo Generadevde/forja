@@ -214,6 +214,14 @@ func test_mundo_plano_antigo_abre_no_planeta_sem_perder_nada() -> void:
 	flat.save_meta()
 	var s := UniverseSession.open(reg, U, ROOT)
 	var iid := s.add_instance("base:entidade.aprendiz", "varn")
+	var walker := s.add_instance("base:entidade.habitante", "varn")
+	var sword := s.place_item("base:item.espada_simples", "varn", Vector3(2, 0, 1))
+	s.items()[sword].portador_inst = iid
+	s.items()[sword].estado = "inventario"
+	s.state.add_chronicle({"dia": s.day(), "tipo": "teste", "texto": "algo que aconteceu antes"})
+	var tr := s.start_travel(walker, "bosque_antigo", "visitar")
+	check(bool(tr.ok), "alguém na estrada antes da migração")
+	var chron_n := (s.state.data.cronologia as Array).size()
 	eq(s.save(), OK, "universo com mundo plano")
 	var r := UniverseWorld.ensure_planet(U, ROOT)
 	check(bool(r.ok) and bool(r.migrado), "o mundo plano foi guardado e nasceu o planeta")
@@ -224,6 +232,9 @@ func test_mundo_plano_antigo_abre_no_planeta_sem_perder_nada() -> void:
 	check(FileAccess.file_exists(old_dir.path_join("mundo.json")), "o mundo plano antigo continua no disco (%s)" % old_dir)
 	var s2 := UniverseSession.open(reg, U, ROOT)
 	check(s2.instances().has(iid) and str(s2.instances()[iid].regiao) == "varn", "as instâncias não mudaram")
+	eq(str(s2.items()[sword].get("portador_inst", "")), iid, "os itens também (a espada continua com quem tinha)")
+	eq((s2.state.data.cronologia as Array).size(), chron_n, "a crônica inteira continua")
+	check(s2.instances()[walker].has("viagem") and str(s2.instances()[walker].viagem.para) == "bosque_antigo", "quem estava na estrada continua viajando")
 	check(not s2.region_planet("varn").is_empty(), "as regiões ganharam lugar no planeta")
 	var again := UniverseWorld.ensure_planet(U, ROOT)
 	check(bool(again.ok) and not bool(again.migrado) and not bool(again.criado), "abrir de novo não mexe em nada")
@@ -259,6 +270,7 @@ func test_mandar_viajar_e_trocar_de_personagem() -> void:
 ## de quem carrega: ele me dá), passo 1 dia, vejo na crônica o que os outros fizeram, salvo, reabro
 ## e está tudo igual — sem nenhuma tela separada.
 func test_aceite_etapa1_pelo_mapa_e_item_de_um_morador() -> void:
+	ForjaUUID.set_test_seed(11)                 # seed fixa (pedido de direção, revisão final)
 	var reg := make_registry()
 	var s := _session(reg)
 	var me := s.add_instance("base:entidade.aprendiz", "varn", Vector3(2, 0, 2))
@@ -275,7 +287,12 @@ func test_aceite_etapa1_pelo_mapa_e_item_de_um_morador() -> void:
 	var p := _spawn_player(w, s, me, Vector3(0, (m.g as PlanetGround).surface_at(0.0, 0.0) + 0.2, 0))
 	uw.attach_player(p, me)
 	_run(uw, w, p, 1.0)
-	# Pelo mapa: o mapa chama o mesmo caminho (PlanetMode.go_region → UniverseWorld.go_to), viajando.
+	# Pelo mapa: os destinos do mapa (os mesmos que o PlanetMode mostra no globo e na lista) e o
+	# mesmo caminho do botão "Viajar até lá" (PlanetMode.go_region → UniverseWorld.go_to).
+	var dests := uw.map_destinations(p.position)
+	var bosque := dests.filter(func(t: Dictionary) -> bool: return str(t.tipo) == "regiao" and str(t.rid) == "bosque_antigo")
+	check(bosque.size() == 1, "o Bosque Antigo está no mapa")
+	check(dests.any(func(t: Dictionary) -> bool: return str(t.tipo) == "lugar"), "e lugares do planeta também")
 	var t0 := s.now()
 	var trip := uw.trip("bosque_antigo", p.position)
 	check(bool(trip.ok) and float(trip.horas) > 0.0, "o mapa calcula a viagem (%s)" % trip)
@@ -395,6 +412,90 @@ func test_pedir_artefato_sem_intimidade_recusa() -> void:
 	check(str(p.memory.get("item_msg", "")).contains("não quis"), "recusou: %s" % p.memory.get("item_msg", ""))
 	check(w.items.items[staff].portador != p, "o cajado continua com ele")
 	check(s.social().memories(owner).any(func(x: Array) -> bool: return str(x[2]) == "recusou"), "e lembra que você pediu")
+	w.dispose()
+	wipe(ROOT)
+
+
+## O mapa também leva a um lugar que não é região; a vida de perto segue a escala; save contínuo.
+func test_mapa_lugar_escala_da_vida_e_save_continuo() -> void:
+	var reg := make_registry()
+	var s := _session(reg)
+	var me := s.add_instance("base:entidade.aprendiz", "varn", Vector3(2, 0, 2))
+	var m := _world(s, reg, "varn")
+	var w: SimWorld = m.w
+	var uw := UniverseWorld.new(s, w, m.fr)
+	var p := _spawn_player(w, s, me, Vector3(0, (m.g as PlanetGround).surface_at(0.0, 0.0) + 0.2, 0))
+	uw.attach_player(p, me)
+	_run(uw, w, p, 0.5)
+	near(w.life_minutes_per_second, 1.0, 0.001, "×60: a vida de perto anda 1 min por segundo")
+	uw.set_base_scale(120.0)
+	_run(uw, w, p, 0.2)
+	near(w.life_minutes_per_second, 2.0, 0.001, "×120: 2 min por segundo")
+	var places := uw.map_destinations(p.position).filter(func(t: Dictionary) -> bool: return str(t.tipo) == "lugar")
+	check(not places.is_empty(), "há lugares no mapa")
+	if not places.is_empty():
+		var pl: Dictionary = places[0]
+		var r := uw.go_to_dir(pl.dir, str(pl.nome), p.position, s.planet, "teste", false)
+		check(bool(r.ok), "foi direto até %s" % pl.nome)
+		near(PlanetMath.angle(PlanetMath.of(s.instances()[me].mundo.dir), pl.dir) * s.planet.planet.spec.radius(), 0.0, 1.0, "você está no lugar")
+	var due := 0
+	for k in 10:
+		if uw.autosave_due(40.0):
+			due += 1
+	eq(due, 1, "save sozinho a cada 5 min de jogo (400 s → uma vez)")
+	w.dispose()
+	wipe(ROOT)
+
+
+## Realidade alternativa de verdade: um universo novo, com o estado e o planeta de hoje; o original não muda.
+func test_realidade_alternativa_e_um_universo_novo() -> void:
+	var reg := make_registry()
+	var s := _session(reg)
+	var me := s.add_instance("base:entidade.aprendiz", "varn")
+	eq(s.save(), OK, "salvo")
+	var r := s.fork_universe("Sem a guerra", ROOT)
+	check(bool(r.ok), "criou (%s)" % r)
+	check(reg.has(str(r.id)) and str(reg.get_def(str(r.id)).nome).contains("Sem a guerra"), "está na biblioteca (aparece no seletor)")
+	var alt := UniverseSession.open(reg, str(r.id), ROOT)
+	check(alt.instances().has(me) and alt.day() == s.day(), "com as mesmas pessoas e o mesmo dia")
+	check(alt.planet != null and alt.planet.is_planet() and int(alt.planet.meta.seed) == int(s.planet.meta.seed), "e o mesmo planeta")
+	alt.loaded_region = ""
+	alt.advance(24.0 * 30, 3)
+	var s2 := UniverseSession.open(reg, U, ROOT)
+	eq(s2.day(), s.day(), "o original não andou")
+	check(alt.day() > s2.day(), "a realidade andou sozinha")
+	wipe(ROOT)
+
+
+## MU-01: uma porta só no menu — "Meu Universo"; "Universo vivo" e "Mundo Principal" não são mais entradas.
+func test_menu_tem_uma_porta_so() -> void:
+	var script: GDScript = load("res://editors/main_menu.gd")
+	check(script != null, "menu carregou")
+	var modes: Array = script.get_script_constant_map().get("MODES", [])
+	var ids := modes.map(func(m: Array) -> String: return str(m[0]))
+	check("meu" in ids, "Meu Universo é um modo de jogo (%s)" % [ids])
+	check(not "vivo" in ids and not "mundo" in ids, "Universo vivo e Mundo Principal não são mais portas")
+	var names := modes.map(func(m: Array) -> String: return str(m[1]))
+	check(not names.any(func(n: String) -> bool: return n.contains("Universo vivo") or n.contains("Mundo Principal")), "nem pelo nome")
+
+
+## MU-06: um acontecimento em andamento perto (mesmo sem luta) também deixa o tempo em 1:1 (P-195).
+func test_acontecimento_em_andamento_deixa_o_tempo_1_para_1() -> void:
+	var reg := make_registry()
+	var s := _session(reg)
+	var me := s.add_instance("base:entidade.aprendiz", "varn", Vector3(2, 0, 2))
+	var m := _world(s, reg, "varn")
+	var w: SimWorld = m.w
+	var uw := UniverseWorld.new(s, w, m.fr)
+	var p := _spawn_player(w, s, me, Vector3(0, (m.g as PlanetGround).surface_at(0.0, 0.0) + 0.2, 0))
+	uw.attach_player(p, me)
+	_run(uw, w, p, 1.0)
+	check(not uw.in_action(), "calmo: acelerado")
+	w.events.start({"id": "teste:anuncio", "tipo": "evento", "nome": "Anúncio na praça", "duracao": 6.0, "desfecho_tempo": "fim",
+		"participantes": [], "inicio": ["a"], "etapas": [{"id": "a", "acoes": [{"acao": "anunciar", "texto": "Atenção, todos."}]}],
+		"desfechos": [{"id": "fim", "texto": "Acabou."}]})
+	_run(uw, w, p, 1.0)
+	check(uw.in_action() and is_equal_approx(uw.scale_now(), 1.0), "com o acontecimento em andamento: 1:1")
 	w.dispose()
 	wipe(ROOT)
 

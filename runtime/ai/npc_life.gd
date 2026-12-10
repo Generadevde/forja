@@ -61,6 +61,8 @@ func to_dict(e: EntityState) -> Dictionary:
 
 
 func minutes_per_second() -> float:
+	if w.life_minutes_per_second >= 0.0:
+		return w.life_minutes_per_second          # Meu Universo: a vida de perto segue a escala do tempo
 	return float(w.rules.get("vida", {}).get("minutos_por_segundo", 1.0))
 
 

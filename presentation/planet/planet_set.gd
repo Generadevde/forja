@@ -5,28 +5,21 @@ extends RefCounted
 ## que estavam abertas): o mesmo chão (PlanetGround) para a simulação da cena e a mesma superfície e
 ## cidades para a tela. As posições da gravação são desse referencial.
 
-static var _terrains := {}
-
-
+## O chão (dados) vem de `PlanetReplayGround` (runtime/); aqui só a parte de tela.
 static func has_planet(ar: Dictionary) -> bool:
-	return ar.has("planeta") and (ar.planeta as Dictionary).has("frame")
+	return PlanetReplayGround.has_planet(ar)
 
 
 static func terrain_of(ar: Dictionary) -> PlanetTerrain:
-	var pl: Dictionary = ar.planeta
-	var key := "%d|%s" % [int(pl.get("seed", 1)), JSON.stringify(pl.get("spec", {}))]
-	if not _terrains.has(key):
-		_terrains[key] = PlanetTerrain.new(PlanetSpec.new(pl.get("spec", {})), int(pl.get("seed", 1)))
-	return _terrains[key]
+	return PlanetReplayGround.terrain_of(ar)
 
 
 static func frame_of(ar: Dictionary, t: PlanetTerrain) -> LocalFrame:
-	return LocalFrame.from_dict(t.spec, ar.planeta.frame)
+	return PlanetReplayGround.frame_of(ar, t)
 
 
 static func ground_of(ar: Dictionary) -> PlanetGround:
-	var t := terrain_of(ar)
-	return PlanetGround.new(t, frame_of(ar, t))
+	return PlanetReplayGround.ground_of(ar)
 
 
 ## Superfície (anel perto montado na hora) e cidades, dentro de `parent`.

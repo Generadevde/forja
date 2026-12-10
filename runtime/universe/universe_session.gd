@@ -1171,6 +1171,44 @@ func make_variant(iid: String, nome: String) -> Dictionary:
 	return d if r.ok else {}
 
 
+## Realidade alternativa de verdade: um universo novo na biblioteca (a definição copiada, "X —
+## nome"), o estado de hoje (instâncias, itens, crônica, vida social…) e o planeta com o que mudou
+## nele. Abre pelo seletor do Meu Universo como qualquer universo; o original não muda.
+func fork_universe(nome: String, root: String = "user://forja/universos") -> Dictionary:
+	var n := nome.strip_edges()
+	if n.is_empty():
+		return {"ok": false, "erro": "dê um nome à realidade"}
+	var src := registry.get_def(universe_id)
+	var d := registry.duplicate_def(universe_id, "%s — %s" % [str(src.get("nome", universe_id)), n])
+	if d.is_empty():
+		return {"ok": false, "erro": "universo sem definição"}
+	d.realidade_de = universe_id
+	d.realidade_dia = day()
+	var r := registry.save_def(d)
+	if not bool(r.ok):
+		return {"ok": false, "erro": str(r.get("erro", ""))}
+	var new_id := str(d.id)
+	var alt := fork(new_id, root)
+	var err := alt.save()
+	if err != OK:
+		return {"ok": false, "erro": error_string(err)}
+	var wsrc := ProjectSettings.globalize_path(WorldStore.dir_for(universe_id, root))
+	if DirAccess.dir_exists_absolute(wsrc):
+		_copy_dir(wsrc, ProjectSettings.globalize_path(WorldStore.dir_for(new_id, root)))
+	return {"ok": true, "id": new_id, "nome": str(d.nome)}
+
+
+static func _copy_dir(src: String, dst: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dst)
+	var dir := DirAccess.open(src)
+	if dir == null:
+		return
+	for f in dir.get_files():
+		DirAccess.copy_absolute(src.path_join(f), dst.path_join(f))
+	for sub in dir.get_directories():
+		_copy_dir(src.path_join(sub), dst.path_join(sub))
+
+
 ## Realidade alternativa: cópia completa do universo com ancestralidade. O original não muda.
 func fork(new_universe_id: String, root: String = "user://forja/universos") -> UniverseSession:
 	var s := UniverseSession.new()

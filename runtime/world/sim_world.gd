@@ -762,6 +762,8 @@ func _item_intents(e: EntityState, it: ControlIntent) -> void:
 ## bolsa). Quem decide é `ask_rule` (o Meu Universo pergunta à vida social); sem regra, dá o que
 ## não é artefato nem item com poder. Devolve a mensagem ("" se não há ninguém a quem pedir).
 var ask_rule: Callable = Callable()
+## Minutos de vida (NpcLife) por segundo de jogo; negativo = a regra `vida.minutos_por_segundo`.
+var life_minutes_per_second := -1.0
 
 
 func _ask_for_item(e: EntityState) -> String:

@@ -57,6 +57,7 @@ func _ready() -> void:
 	var pad := Control.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(pad)
+	ForgeCommon.back_button(bar)
 	bar.add_child(Style.button("Ajuda (F1)", func() -> void: HelpCenter.open(self, "gerador_personagens"), 34))
 	bar.add_child(Style.button("Universo", func() -> void: Forja.goto(UNIVERSE, {}), 34))
 	bar.add_child(Style.button("Menu", func() -> void: Forja.goto(MENU), 34))

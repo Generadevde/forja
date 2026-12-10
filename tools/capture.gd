@@ -443,6 +443,42 @@ func _process(delta: float) -> bool:
 			var tg: Array = pmm.get("_map_targets")
 			if tg.size() > 1:
 				pmm.call("_map_select", tg[1])
+	# FORJA_MAPA=1: aos 7 s, clica no globo em cima de cada destino e confere qual foi escolhido.
+	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_MAPA") == "1" and _t > 7.0 and current_scene != null and not current_scene.has_meta("pclique"):
+		current_scene.set_meta("pclique", true)
+		var pmc = current_scene.get("planet_mode")
+		if pmc != null and pmc.get("_map_cam") != null:
+			var cam3: Camera3D = pmc.get("_map_cam")
+			var ok_clicks := 0
+			var tried := 0
+			for t in (pmc.get("_map_targets") as Array):
+				var gp: Vector3 = pmc.call("_globe_point", t.dir, pmc.call("_lift", 0.03))
+				if cam3.is_position_behind(gp):
+					continue
+				var sp := cam3.unproject_position(gp)
+				if sp.x < 0 or sp.y < 0 or sp.x > 540 or sp.y > 400:
+					continue
+				tried += 1
+				var evc := InputEventMouseButton.new()
+				evc.button_index = MOUSE_BUTTON_LEFT
+				evc.pressed = true
+				evc.position = sp
+				pmc.call("_on_map_input", evc)
+				if str((pmc.get("_map_pick") as Dictionary).get("nome", "")) == str(t.nome):
+					ok_clicks += 1
+			print("clique no globo: %d de %d destinos visíveis escolhidos pelo clique" % [ok_clicks, tried])
+	# FORJA_F9=1 no Meu Universo: aos 4 s aperta F9 e F8 (não podem carregar instante nem reiniciar).
+	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_F9") == "1" and _t > 4.0 and current_scene != null and not current_scene.has_meta("pf9"):
+		current_scene.set_meta("pf9", true)
+		var wd9: SimWorld = current_scene.get("world")
+		var n0 := wd9.entities.size()
+		var c0 = current_scene.get("controlled")
+		for act in ["carregar_rapido", "reiniciar"]:
+			var ea := InputEventAction.new()
+			ea.action = act
+			ea.pressed = true
+			current_scene.call("_unhandled_input", ea)
+		print("F9/F8 no Meu Universo: entidades %d → %d, mesmo corpo: %s, mesma cena: %s" % [n0, wd9.entities.size(), current_scene.get("controlled") == c0, is_instance_valid(current_scene)])
 	# FORJA_DESCANSO=1: aos 4 s abre o "descansar" (B).
 	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_DESCANSO") == "1" and _t > 4.0 and current_scene != null and not current_scene.has_meta("pdesc"):
 		current_scene.set_meta("pdesc", true)

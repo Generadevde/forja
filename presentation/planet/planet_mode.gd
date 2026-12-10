@@ -104,7 +104,7 @@ static func encounter(s: WorldStore, nav: Dictionary, registry: ContentRegistry)
 		"arena": {"raio": 1.0e9, "spawns": [[0.0, y, 0.0]], "cores": {"ceu_topo": "#3d78c6", "ceu_horizonte": "#cfe0ea", "neblina": "#c8d8e2", "sol": "#fff1dc"},
 			"sol": {"altura": 48.0, "azimute": 35.0}},
 		"jogador": {"def": hero, "pos": [0.0, y, 0.0], "equipe": 0} if rec.is_empty() else {"def": hero, "registro": rec, "inst": iid, "pos": [0.0, y, 0.0], "equipe": int(rec.get("equipe", 0))},
-		"aliados": [], "inimigos": [], "objetos": [], "itens": [], "objetivo": {"tipo": "livre", "texto": "Meu Universo • J painel do universo • M globo • K crônica" if not rec.is_empty() else "Mundo Principal (planeta) • M globo • F4 painel"},
+		"aliados": [], "inimigos": [], "objetos": [], "itens": [], "objetivo": {"tipo": "livre", "texto": ("Meu Universo • %s painel do universo • %s mapa • %s crônica daqui • %s descansar" % [Forja.key_of("painel_universo"), Forja.key_of("mapa"), Forja.key_of("cronica"), Forja.key_of("descansar")]) if not rec.is_empty() else "Mundo Principal (planeta) • M globo • F4 painel"},
 		"escala": "super", "mundo": {"formato": "planeta", "quem": key, "inst": iid if not rec.is_empty() else "", "universo": str(nav.get("universo", "")), "frame": fr.to_dict()}, "opcoes": nav}
 
 
@@ -168,8 +168,8 @@ func attach_player(e: EntityState, iid: String) -> void:
 		var outd := session.outdated().size()
 		var pend := uw.pending_all().size()
 		if outd + pend > 0:
-			hud.toast("%s%s — J abre o painel do universo" % [("%d técnica(s) esperando aprovação" % pend) if pend > 0 else "",
-				(("; " if pend > 0 else "") + "%d personagem(ns) com a ficha mudada na biblioteca" % outd) if outd > 0 else ""], Style.GOLD, 5.0)
+			hud.toast("%s%s — %s abre o painel do universo" % [("%d técnica(s) esperando aprovação" % pend) if pend > 0 else "",
+				(("; " if pend > 0 else "") + "%d personagem(ns) com a ficha mudada na biblioteca" % outd) if outd > 0 else "", Forja.key_of("painel_universo")], Style.GOLD, 5.0)
 
 
 func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
@@ -206,8 +206,6 @@ func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
 
 
 var _scale_lbl: Label
-var _autosave_t := 0.0
-const AUTOSAVE_S := 300.0             # save contínuo (MU-09): a cada 5 min de jogo, além do F5 e da saída
 
 
 func scale_text() -> String:
@@ -274,9 +272,7 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 			_scale_lbl.visible = true
 			_scale_lbl.text = scale_text()
 			_scale_lbl.add_theme_color_override("font_color", Style.GOLD if uw.in_action() else Style.TEXT_DIM)
-		_autosave_t += dt
-		if _autosave_t >= AUTOSAVE_S and uw.player != null:
-			_autosave_t = 0.0
+		if uw.autosave_due(dt) and uw.player != null:
 			if save_position(uw.player) == OK and hud != null:
 				hud.toast("Universo salvo sozinho (dia %d)" % session.day(), Style.TEXT_DIM, 1.5)
 		_far_t += dt
@@ -553,7 +549,7 @@ func _on_universe_event(ev: Dictionary) -> void:
 		"partiu":
 			hud.toast("%s partiu para %s" % [ev.nome, session.region(str(ev.para)).get("nome", ev.para)], TRAVEL_COLOR, 3.0)
 		"tecnica":
-			hud.toast("%s descobriu \"%s\" — J para aprovar" % [ev.nome, ev.tecnica], Style.GOLD, 4.0)
+			hud.toast("%s descobriu \"%s\" — %s para aprovar" % [ev.nome, ev.tecnica, Forja.key_of("painel_universo")], Style.GOLD, 4.0)
 		"regiao_avancou":
 			hud.toast("Um dia se passou em %s" % session.region(str(ev.regiao)).get("nome", ev.regiao), Style.TEXT_DIM, 2.0)
 		"viajante":
@@ -679,7 +675,14 @@ func toggle_map(e: EntityState) -> void:
 		var vb := VBoxContainer.new()
 		vb.custom_minimum_size = Vector2(540, 0)
 		hb.add_child(vb)
-		vb.add_child(Style.label("Você (vermelho) • regiões (dourado) • lugares (branco) • viajantes (azul) • M fecha", 13, Style.TEXT))
+		var top := HBoxContainer.new()
+		top.add_child(Style.label("Você (vermelho) • regiões (dourado) • lugares (branco) • viajantes (azul) • roda: zoom", 13, Style.TEXT))
+		top.add_child(Style.button("+", func() -> void: _map_zoom(0.6), 26))
+		top.add_child(Style.button("−", func() -> void: _map_zoom(1.0 / 0.6), 26))
+		top.add_child(Style.button("planeta", func() -> void:
+			_map_alt = terrain.spec.radius() * 0.9
+			_map_t = 99.0, 26))
+		vb.add_child(top)
 		var svc := SubViewportContainer.new()
 		svc.stretch = true
 		svc.custom_minimum_size = Vector2(540, 400)
@@ -746,12 +749,14 @@ func toggle_map(e: EntityState) -> void:
 		_map_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(_map_rows)
 		_ui_layer.add_child(_map)
-		_update_map(e)
 		_fill_map_rows(e)
+		_map_fit()
+		_update_map(e)
 		return
 	_map.visible = not _map.visible
 	if _map.visible:
 		_fill_map_rows(e)
+		_map_fit()
 
 
 var _map_sel: Label
@@ -766,37 +771,12 @@ func map_open() -> bool:
 	return _map != null and _map.visible
 
 
-## Regiões do universo e lugares do planeta perto de você (os mais perto primeiro).
+## Regiões do universo e lugares do planeta perto de você (os mais perto primeiro) — a conta é do
+## `UniverseWorld.map_destinations` (runtime), aqui só se mostra.
 func map_destinations(e: EntityState, max_places: int = 10) -> Array:
-	var out := []
-	var here := PlanetMath.normalized(frame.to_global(e.position))
-	var R := terrain.spec.radius()
-	if session != null:
-		for r in session.regions():
-			var pl := session.region_planet(str(r.id))
-			if pl.is_empty():
-				continue
-			var d := PlanetMath.of(pl.dir)
-			out.append({"tipo": "regiao", "rid": str(r.id), "nome": str(r.get("nome", r.id)), "dir": d, "km": PlanetMath.angle(here, d) * R / 1000.0,
-				"rotulo": str(pl.get("tipo", ""))})
-	var places := session.planet_places() if session != null else null
-	if places != null:
-		var taken := {}
-		for o in out:
-			taken[str(o.nome)] = true
-		var anchors := out.map(func(o: Dictionary) -> PackedFloat64Array: return o.dir)
-		var ps: Array = places.near(here, 600000.0, 600)
-		ps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return PlanetMath.angle(here, PlanetMath.of(a.dir)) < PlanetMath.angle(here, PlanetMath.of(b.dir)))
-		for pl2 in ps:
-			if out.size() >= max_places + session.regions().size() or taken.has(str(pl2.get("nome", ""))):
-				continue
-			var d2 := PlanetMath.of(pl2.dir)
-			if anchors.any(func(a: PackedFloat64Array) -> bool: return PlanetMath.angle(a, d2) * R < 1500.0):
-				continue                 # o lugar onde uma região do universo mora aparece como a região
-			out.append({"tipo": "lugar", "rid": "", "nome": str(pl2.get("nome", "?")), "dir": d2, "km": PlanetMath.angle(here, d2) * R / 1000.0,
-				"rotulo": str(PlanetPlaces.TIPOS.get(str(pl2.get("tipo", "")), {}).get("rotulo", pl2.get("tipo", "")))})
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.km) < float(b.km))
-	return out
+	if uw == null:
+		return []
+	return uw.map_destinations(e.position, max_places)
 
 
 func _fill_map_rows(e: EntityState) -> void:
@@ -825,15 +805,57 @@ func _map_select(t: Dictionary) -> void:
 	_map_go_travel.disabled = uw == null
 
 
-## Clique no globo: o marcador mais perto do clique (até 22 px) é escolhido.
+var _map_alt := -1.0
+
+
+## Começa perto o bastante para os destinos mais próximos se separarem no globo (clique funciona).
+func _map_fit() -> void:
+	var far := 3.0
+	for t in _map_targets.slice(0, 8):
+		far = maxf(far, float(t.km))
+	_map_alt = clampf(far * 1000.0 * 2.6, 4000.0, terrain.spec.radius() * 0.9)
+	_map_t = 99.0
+
+
+func _map_zoom(f: float) -> void:
+	_map_alt = clampf((_map_alt if _map_alt > 0.0 else terrain.spec.radius() * 0.9) * f, 2000.0, terrain.spec.radius() * 0.9)
+	_map_t = 99.0
+
+
+## Marcadores do mesmo tamanho na tela em qualquer zoom (fração da distância da câmera ao chão).
+func _mark_size(f: float) -> float:
+	var alt := _map_alt if _map_alt > 0.0 else terrain.spec.radius() * 0.9
+	return GlobeView.VIEW_R * alt / terrain.spec.radius() * f
+
+
+## Altura dos marcadores sobre o globo: uma fração da altura da câmera (nunca acima dela).
+func _lift(f: float) -> float:
+	var alt := _map_alt if _map_alt > 0.0 else terrain.spec.radius() * 0.9
+	return 1.0 + alt / terrain.spec.radius() * f
+
+
+func _mark_k() -> float:
+	var alt := _map_alt if _map_alt > 0.0 else terrain.spec.radius() * 0.9
+	return clampf(alt / (terrain.spec.radius() * 0.9), 0.00002, 1.0)
+
+
+## Clique no globo: o marcador mais perto do clique (até 22 px) é escolhido; a roda aproxima.
 func _on_map_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+		var bi := (ev as InputEventMouseButton).button_index
+		if bi == MOUSE_BUTTON_WHEEL_UP:
+			_map_zoom(0.8)
+			return
+		if bi == MOUSE_BUTTON_WHEEL_DOWN:
+			_map_zoom(1.25)
+			return
 	if not (ev is InputEventMouseButton) or not (ev as InputEventMouseButton).pressed or (ev as InputEventMouseButton).button_index != MOUSE_BUTTON_LEFT:
 		return
 	var p := (ev as InputEventMouseButton).position
 	var best := {}
 	var bd := 22.0
 	for t in _map_targets:
-		var gp := _globe_point(t.dir, 1.002)
+		var gp := _globe_point(t.dir, _lift(0.03))
 		if _map_cam.is_position_behind(gp):
 			continue
 		var sp := _map_cam.unproject_position(gp)
@@ -874,12 +896,18 @@ func go_dir(d: PackedFloat64Array, nome: String, travel: bool) -> Dictionary:
 func _update_map(e: EntityState) -> void:
 	var d := PlanetMath.normalized(frame.to_global(e.position))
 	var up := Vector3(d[0], d[1], d[2])
-	var alt := terrain.spec.radius() * 0.9
+	var alt := _map_alt if _map_alt > 0.0 else terrain.spec.radius() * 0.9
 	_map_cam.position = up * GlobeView.VIEW_R * (1.0 + alt / terrain.spec.radius())
 	_map_cam.look_at(Vector3.ZERO, Vector3.UP if absf(up.y) < 0.98 else Vector3.FORWARD)
+	# De perto, o relevo exagerado (bom para ver o planeta inteiro) passaria da câmera: achata.
+	var k := _mark_k()
+	var ex := clampf(30.0 * sqrt(k), 0.2, 30.0)
+	if absf(_map_globe.exaggeration - ex) > 0.05 * ex:
+		_map_globe.set_exaggeration(ex)
+	_map_globe.max_level = 9 if k > 0.05 else (12 if k > 0.002 else 14)
 	_map_globe.update_view(d, alt)
-	_map_marker.position = up * GlobeView.VIEW_R * 1.002
-	_map_marker.scale = Vector3.ONE * 9.0
+	_map_marker.position = up * GlobeView.VIEW_R * _lift(0.04)
+	_map_marker.scale = Vector3.ONE * _mark_size(0.024)
 	_map_t += get_physics_process_delta_time()
 	if _map_t >= 1.0:
 		_map_t = 0.0
@@ -905,8 +933,8 @@ func _draw_universe_on_map() -> void:
 		var mk := MeshInstance3D.new()
 		mk.mesh = sm
 		mk.material_override = gold
-		mk.position = _globe_point(PlanetMath.of(pl.dir), 1.002)
-		mk.scale = Vector3.ONE * 6.0
+		mk.position = _globe_point(PlanetMath.of(pl.dir), _lift(0.03))
+		mk.scale = Vector3.ONE * _mark_size(0.018)
 		_map_marks.add_child(mk)
 	var white := Style.glow_mat(Color(0.9, 0.9, 0.95), 1.2)
 	for t in _map_targets:
@@ -915,8 +943,8 @@ func _draw_universe_on_map() -> void:
 		var mp := MeshInstance3D.new()
 		mp.mesh = sm
 		mp.material_override = white
-		mp.position = _globe_point(t.dir, 1.002)
-		mp.scale = Vector3.ONE * 3.5
+		mp.position = _globe_point(t.dir, _lift(0.03))
+		mp.scale = Vector3.ONE * _mark_size(0.011)
 		_map_marks.add_child(mp)
 	var lines := []
 	for iid in session.travelers():
@@ -927,15 +955,15 @@ func _draw_universe_on_map() -> void:
 		var mk2 := MeshInstance3D.new()
 		mk2.mesh = sm
 		mk2.material_override = blue
-		mk2.position = _globe_point(session.planet_dir(str(iid)), 1.004)
-		mk2.scale = Vector3.ONE * 7.0
+		mk2.position = _globe_point(session.planet_dir(str(iid)), _lift(0.05))
+		mk2.scale = Vector3.ONE * _mark_size(0.02)
 		_map_marks.add_child(mk2)
 		var im := ImmediateMesh.new()
 		im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, blue)
 		var L := float(v.comprimento)
 		var n := clampi(int(L / 400000.0), 8, 160)
 		for k in n + 1:
-			im.surface_add_vertex(_globe_point(PlanetRoute.point_at(terrain.spec, v.rota, L * k / n).dir, 1.003))
+			im.surface_add_vertex(_globe_point(PlanetRoute.point_at(terrain.spec, v.rota, L * k / n).dir, _lift(0.02)))
 		im.surface_end()
 		var mi := MeshInstance3D.new()
 		mi.mesh = im

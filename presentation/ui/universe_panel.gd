@@ -55,9 +55,9 @@ func _ready() -> void:
 			_tab = tid
 			_build(), 32)
 		top.add_child(b)
-	top.add_child(Style.button("Mapa (M)", func() -> void: _short("mapa"), 32))
-	top.add_child(Style.button("Crônica daqui (K)", func() -> void: _short("cronica"), 32))
-	top.add_child(Style.button("Fechar (J)", close, 32))
+	top.add_child(Style.button("Mapa (%s)" % Forja.key_of("mapa"), func() -> void: _short("mapa"), 32))
+	top.add_child(Style.button("Crônica daqui (%s)" % Forja.key_of("cronica"), func() -> void: _short("cronica"), 32))
+	top.add_child(Style.button("Fechar (%s)" % Forja.key_of("painel_universo"), close, 32))
 	v.add_child(top)
 	_status = Style.label("", 13, Style.GOLD)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -155,6 +155,11 @@ func _general() -> void:
 	for t in [["1 hora", 1.0], ["6 horas", 6.0], ["1 dia", 24.0], ["1 semana", 168.0], ["1 mês", 720.0]]:
 		var hours: float = t[1]
 		h.add_child(Style.button(t[0], func() -> void: _advance(hours), 34))
+	h.add_child(Style.button("Até o próximo acontecimento", func() -> void:
+		var r0 := uw.advance_until_event()
+		_last = r0.get("novos", [])
+		_say("Passaram %d dia(s) até o próximo acontecimento agendado. Agora é dia %d." % [int(r0.get("dias", 0)), uw.session.day()] if int(r0.get("dias", 0)) > 0 else "Nenhum acontecimento agendado (passou nada).")
+		_build(), 34))
 	_box.add_child(h)
 	var hs := HBoxContainer.new()
 	hs.add_child(Style.label("Enquanto você anda, fora de ação: ", 13, Style.TEXT))
@@ -163,9 +168,9 @@ func _general() -> void:
 		var lab := "1:1" if xx == 1.0 else "×%d" % int(xx)
 		hs.add_child((Style.accent_button if is_equal_approx(uw.time_scale, xx) else Style.button).call(lab, func() -> void:
 			uw.set_base_scale(xx)
-			_say("Fora de ação o tempo corre %s (um dia em %s de jogo). Em combate e em conversa, sempre 1:1." % [lab, UniverseSession.duration_text(24.0 / xx)])
+			_say("Fora de ação o tempo corre %s (um dia em %s de jogo). Em combate e com alguém hostil por perto, sempre 1:1." % [lab, UniverseSession.duration_text(24.0 / xx)])
 			_build(), 30))
-	hs.add_child(Style.button("Descansar (B)…", func() -> void: _short("descansar"), 30))
+	hs.add_child(Style.button("Descansar (%s)…" % Forja.key_of("descansar"), func() -> void: _short("descansar"), 30))
 	_box.add_child(hs)
 	if not _last.is_empty():
 		ForgeCommon.section(_box, "Enquanto isso")
@@ -209,6 +214,9 @@ func _region_row(r: Dictionary, compact: bool = false) -> void:
 	_lbl(line, 14, Style.GOLD if bool(r.aqui) else Style.TEXT)
 	var who := (r.gente as Array).map(func(g: Dictionary) -> String: return str(g.nome) + ((" (%s)" % g.atividade) if not str(g.atividade).is_empty() else ""))
 	_lbl("   " + (", ".join(who) if not who.is_empty() else "ninguém do universo mora aqui agora"), 12, Style.TEXT_DIM)
+	var pop: Dictionary = uw.session.state.data.get("populacao", {}).get(rid, {})
+	if not pop.is_empty():
+		_lbl("   %s habitantes • %s • comida %d%% • segurança %d%%" % [PlanetSpec._thousands(int(pop.get("populacao", 0))), str(pop.get("estado", "")), int(float(pop.get("comida", 1.0)) * 100), int(float(pop.get("seguranca", 1.0)) * 100)], 12, Style.TEXT_DIM)
 	var hp := HBoxContainer.new()
 	if not compact:
 		_box.add_child(hp)
@@ -220,7 +228,14 @@ func _region_row(r: Dictionary, compact: bool = false) -> void:
 		return
 	var h := HBoxContainer.new()
 	h.add_child(Style.button("Ir direto (criador)", func() -> void: _go(rid, false), 30))
-	h.add_child(Style.button("Viajar até lá (o tempo passa)", func() -> void: _go(rid, true), 30))
+	var tr := uw.trip(rid, _focus()) if not compact else {}
+	var tlabel := ("Viajar até lá (%s, %s)" % [UniverseSession.duration_text(float(tr.horas)), tr.meio]) if bool(tr.get("ok", false)) else "Viajar até lá (o tempo passa)"
+	h.add_child(Style.button(tlabel, func() -> void:
+		var t2 := uw.trip(rid, _focus())
+		if bool(t2.get("ok", false)) and float(t2.horas) > 24.0 * 7.0:
+			Style.confirm(self, "A viagem até %s leva %s (%s): esse tempo passa para todo mundo. Viajar mesmo assim?" % [r.nome, UniverseSession.duration_text(float(t2.horas)), t2.meio], "Viajar", func() -> void: _go(rid, true))
+		else:
+			_go(rid, true), 30))
 	_box.add_child(h)
 
 
@@ -318,12 +333,18 @@ func _create() -> void:
 	h1.add_child(oe)
 	h1.add_child(Style.label(" em ", 13, Style.TEXT))
 	h1.add_child(orr)
+	var team := SpinBox.new()
+	team.min_value = 0
+	team.max_value = 9
+	team.prefix = "equipe"
+	team.custom_minimum_size.x = 110
+	h1.add_child(team)
 	h1.add_child(Style.accent_button("Pôr", func() -> void:
 		if oe.item_count == 0 or orr.item_count == 0:
 			return
 		uw.presence.unload_all()
 		var a := randf() * TAU
-		var iid := s.add_instance(str(oe.get_item_metadata(oe.selected)), str(orr.get_item_metadata(orr.selected)), Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 12.0))
+		var iid := s.add_instance(str(oe.get_item_metadata(oe.selected)), str(orr.get_item_metadata(orr.selected)), Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 12.0), int(team.value))
 		_say(("%s passou a morar em %s (cópia própria da definição)." % [s.instances()[iid].def.get("nome", "?"), orr.get_item_text(orr.selected)]) if not iid.is_empty() else "Não deu.", Style.GOLD if not iid.is_empty() else Style.WARN)
 		_build(), 30))
 	_box.add_child(h1)
@@ -371,23 +392,30 @@ func _create() -> void:
 		var v := s.make_variant(who, nome)
 		_say(("Variante \"%s\" salva na biblioteca (autoral)." % nome) if not v.is_empty() else "Não deu.", Style.GOLD if not v.is_empty() else Style.WARN), 30))
 	_box.add_child(h3)
-	ForgeCommon.section(_box, "Realidade alternativa (cópia do universo a partir de hoje; o original não muda)")
+	ForgeCommon.section(_box, "Realidade alternativa (um universo novo, cópia deste a partir de hoje; o original não muda)")
 	var h4 := HBoxContainer.new()
 	var rn := LineEdit.new()
 	rn.placeholder_text = "nome da nova realidade"
 	rn.custom_minimum_size.x = 260
 	h4.add_child(rn)
-	h4.add_child(Style.accent_button("Criar cópia", func() -> void:
-		var nome2 := rn.text.strip_edges()
-		if nome2.is_empty():
-			return
-		if uw.save_all() != OK:
+	h4.add_child(Style.accent_button("Criar a realidade", func() -> void:
+		if pm.save_position(uw.player) != OK:
 			_say("Não salvou o universo antes da cópia.", Style.WARN)
 			return
-		var alt := s.fork(s.universe_id + "_" + nome2.to_lower().replace(" ", "_"), "user://forja/universos")
-		var err := alt.save()
-		_say(("Realidade \"%s\" criada a partir do dia %d." % [nome2, s.day()]) if err == OK else "Falha: %s" % error_string(err), Style.GOLD if err == OK else Style.WARN), 30))
+		var fr := s.fork_universe(rn.text, "user://forja/universos")
+		if not bool(fr.ok):
+			_say("Não deu: %s" % str(fr.get("erro", "")), Style.WARN)
+			return
+		_alt_id = str(fr.id)
+		_say("Realidade \"%s\" criada a partir do dia %d. Ela aparece no seletor do Meu Universo; dá para ir agora." % [str(fr.nome), s.day()])
+		_build(), 30))
 	_box.add_child(h4)
+	if not _alt_id.is_empty() and Forja.registry.has(_alt_id):
+		var alt_id := _alt_id
+		_box.add_child(Style.button("Ir para \"%s\" agora (você continua sendo você lá)" % str(Forja.registry.get_def(alt_id).get("nome", alt_id)), func() -> void:
+			Forja.settings["universo_principal"] = alt_id
+			Forja.save_settings()
+			Forja.goto(ARENA, {"mundo": {"universo": alt_id, "inst": uw.player_iid}}), 30))
 	ForgeCommon.section(_box, "Estilo visual do universo")
 	if Forja.registry.is_base(s.universe_id):
 		_lbl("O universo de exemplos é só leitura: crie um universo seu para escolher o estilo.", 12, Style.TEXT_DIM)
@@ -408,10 +436,53 @@ func _create() -> void:
 			var r := Forja.registry.save_def(raw)
 			_say("Estilo: %s (vale da próxima vez que o mundo for montado — ao trocar de região ou reabrir)." % os.get_item_text(os.selected) if r.ok else "Não salvou: %s" % r.erro, Style.GOLD if r.ok else Style.WARN), 30))
 		_box.add_child(h5)
+	ForgeCommon.section(_box, "Lugar novo no universo")
+	if Forja.registry.is_base(s.universe_id):
+		_lbl("O universo de exemplos é só leitura: lugares novos só em universos seus.", 12, Style.TEXT_DIM)
+	else:
+		var h6 := HBoxContainer.new()
+		var ln := LineEdit.new()
+		ln.placeholder_text = "nome do lugar"
+		ln.custom_minimum_size.x = 220
+		h6.add_child(ln)
+		var ob := _opt([["cidade", "cidade"], ["bosque", "bosque"], ["ruínas", "ruinas"], ["deserto", "deserto"], ["geleira", "geleira"]])
+		h6.add_child(ob)
+		h6.add_child(Style.accent_button("Criar lugar", func() -> void:
+			var rr := s.add_region(ln.text, str(ob.get_item_metadata(ob.selected)))
+			_say(("Lugar criado: %s (mora numa cidade do planeta; veja no mapa)." % ln.text.strip_edges()) if bool(rr.ok) else str(rr.get("erro", "não deu")), Style.GOLD if bool(rr.ok) else Style.WARN)
+			_build(), 30))
+		_box.add_child(h6)
+	ForgeCommon.section(_box, "Organizações do universo")
+	var orgs := []
+	for oid in Organizations.all(s.state.data):
+		var o: Dictionary = Organizations.all(s.state.data)[oid]
+		if Organizations.active(o) and Organizations.member_count(o) > 0:
+			orgs.append(o)
+	orgs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Organizations.member_count(a) > Organizations.member_count(b))
+	if orgs.is_empty():
+		_lbl("Nenhuma com membros do universo ainda (surgem sozinhas pelo que acontece).", 12, Style.TEXT_DIM)
+	for o in orgs.slice(0, 8):
+		var names := {}
+		for iid in o.membros:
+			names[iid] = str(s.instances().get(iid, {}).get("def", {}).get("nome", iid))
+		_lbl("%s — %s, %d membro(s), prestígio %d%%" % [o.nome, o.rotulo, Organizations.member_count(o), int(float(o.prestigio) * 100)], 13, Style.TEXT)
+		_lbl("   " + s.organizations().describe(o, names), 12, Style.TEXT_DIM)
 	ForgeCommon.section(_box, "Mais")
-	_box.add_child(Style.button("Gerenciar o universo (tela completa: organizações, lugares novos) — salva antes", func() -> void:
-		if uw.save_all() == OK:
-			Forja.goto(MANAGE, {}), 30))
+	var dc := s.demo_count()
+	if int(dc.get("personagens", 0)) + int(dc.get("itens", 0)) > 0:
+		_box.add_child(Style.button("Tirar exemplos deste universo (%d personagem(ns), %d item(ns))…" % [int(dc.personagens), int(dc.itens)], func() -> void:
+			Style.confirm(self, "Tirar os exemplos e testes deste universo? O que é seu fica (item seu que um exemplo carregava cai no chão).", "Tirar", func() -> void:
+				uw.presence.unload_all()
+				var rd := s.remove_demo()
+				_say("Saíram: %s." % (", ".join(rd.personagens) if not (rd.personagens as PackedStringArray).is_empty() else "só itens"))
+				_build()), 30))
+	var back := {"cena": ARENA, "nav": {"mundo": pm.nav}, "rotulo": "vida no Meu Universo"}
+	_box.add_child(Style.button("Gerador de personagens (volta aqui) — salva antes", func() -> void:
+		if pm.save_position(uw.player) == OK:
+			Forja.goto("res://scenes/gerador_personagens.tscn", {"universo": s.universe_id, "voltar": back}), 30))
+	_box.add_child(Style.button("Gerenciar o universo (tela completa; volta aqui) — salva antes", func() -> void:
+		if pm.save_position(uw.player) == OK:
+			Forja.goto(MANAGE, {"voltar": back}), 30))
 
 
 # ------------------------------------------------------------------ Drama (Parte 3)
@@ -500,6 +571,7 @@ func _drama() -> void:
 # ------------------------------------------------------------------ Mão invisível (Parte 3, J)
 
 var _only_hand := false
+var _alt_id := ""
 
 
 func _opt(pairs: Array) -> OptionButton:

@@ -503,10 +503,18 @@ const MODES := [
 	["sobrevivencia", "Sobrevivência", "Ondas crescentes geradas por seed. Quanto você aguenta?", ""],
 	["laboratorio", "Laboratório", "Arena de teste e demonstração, sem objetivo: seus personagens e todos os exemplos da FORJA. Nada aqui entra no seu universo.", ""],
 	["acontecimentos", "Acontecimentos", "Eventos da biblioteca ou gerados: viva, assista ou troque de personagem. As consequências ficam na cronologia.", ""],
-	["meu", "Meu Universo", "Um universo só: o planeta, as cidades das regiões, quem vive nelas e o tempo que corre enquanto você anda. Você entra como um personagem do universo — o que ele pega, aprende ou perde fica na história. No mundo: J painel do universo (tempo, regiões, viagens, pôr e criar, drama, técnicas), M mapa (clique e vá), K crônica daqui, B descansar, E pegar ou pedir a quem está perto. Salva sozinho.", ""],
+	["meu", "Meu Universo", "Um universo só: o planeta, as cidades das regiões, quem vive nelas e o tempo que corre enquanto você anda. Você entra como um personagem do universo — o que ele pega, aprende ou perde fica na história. No mundo: {painel_universo} painel do universo (tempo, regiões, viagens, pôr e criar, drama, técnicas), {mapa} mapa (clique e vá), {cronica} crônica daqui, {descansar} descansar, {pegar} pegar ou pedir a quem está perto. Salva sozinho.", ""],
 	["campanha", "Campanha procedural", "Conflitos e capítulos encadeados.", "Fase 6"],
 	["universo", "Universo aleatório", "Leis, povos e história gerados do zero.", "Fase 6"],
 ]
+
+
+## Troca {ação} pela tecla de agora (se o jogador trocou as teclas, o texto acompanha).
+func _keys_text(t: String) -> String:
+	var out := t
+	for a in Forja.INPUTS:
+		out = out.replace("{%s}" % a, Forja.key_of(str(a)))
+	return out
 
 
 func _build_play() -> void:
@@ -515,9 +523,9 @@ func _build_play() -> void:
 	modes.columns = 2
 	right_box.add_child(modes)
 	for m in MODES:
-		var b := Style.button("%s%s" % [m[1], ("  (%s)" % m[3]) if not str(m[3]).is_empty() else ""], func(): _mode = m[0]; _show_section("jogar"), 40)
-		b.custom_minimum_size.x = 214
-		b.tooltip_text = m[2] + ("\nAinda não implementado — entra na %s do roteiro." % m[3] if not str(m[3]).is_empty() else "")
+		var b := Style.button(str(m[1]), func(): _mode = m[0]; _show_section("jogar"), 40)
+		b.custom_minimum_size.x = 200
+		b.tooltip_text = _keys_text(str(m[2])) + ("\nAinda não implementado — entra na %s do roteiro." % m[3] if not str(m[3]).is_empty() else "")
 		b.disabled = not str(m[3]).is_empty()
 		if m[0] == _mode:
 			b.add_theme_stylebox_override("normal", Style.box(Style.ACCENT_DIM, Style.ACCENT, 2, 8, 10))
@@ -525,7 +533,7 @@ func _build_play() -> void:
 	var desc := ""
 	for m in MODES:
 		if m[0] == _mode:
-			desc = m[2]
+			desc = _keys_text(str(m[2]))
 	var desc_l := Style.label(desc, 13, Style.TEXT_DIM)
 	desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_box.add_child(desc_l)

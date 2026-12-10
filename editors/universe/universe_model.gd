@@ -4,14 +4,7 @@ extends RefCounted
 ## e ESTADOS (queimando, congelado…) com modificadores, dano contínuo, impedimentos,
 ## cancelamentos e transformação por pilhas. Edita o mesmo JSON que o StatusSystem lê.
 
-const RULES := [
-	{"caminho": "gravidade", "rotulo": "Gravidade", "min": 0.0, "max": 200.0},
-	{"caminho": "dano.k_resistencia", "rotulo": "Peso da resistência (maior = resistência vale menos)", "min": 1.0, "max": 10000.0},
-	{"caminho": "impulso_max", "rotulo": "Empurrão máximo", "min": 0.0, "max": 1000.0},
-	{"caminho": "impulso_golpe", "rotulo": "Empurrão dos golpes", "min": 0.0, "max": 20.0},
-	{"caminho": "hitstop_mult", "rotulo": "Congelamento no impacto (×)", "min": 0.0, "max": 10.0},
-	{"caminho": "derrota.limite", "rotulo": "Integridade de derrota", "min": -1.0e6, "max": 1.0e6},
-]
+const RULES := UniverseRules.LEIS        # as leis editáveis (core/content/universe_rules.gd)
 const BLOCKS := ["mover", "golpe", "poder"]
 const STACKING := ["renovar", "somar", "manter"]
 

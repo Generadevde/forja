@@ -2,7 +2,7 @@ extends Node
 ## Raiz de composição (autoload "Forja"): biblioteca, configurações, sessão e navegação.
 ## Propositalmente fino — lógica de jogo mora nos módulos, não aqui.
 
-const VERSION := "0.9.2"
+const VERSION := "0.9.3"
 const SETTINGS_PATH := "user://forja/configuracoes.json"
 const SESSION_PATH := "user://forja/sessao.json"
 
@@ -98,6 +98,12 @@ func _setup_inputs() -> void:
 ## Teclas atuais (padrão + trocas salvas). A interface de Configurações usa isto.
 func bindings() -> Dictionary:
 	return KeyBindings.merged(INPUTS, settings.get("teclas", {}))
+
+
+## A tecla de agora de uma ação (a primeira, se houver várias), para os textos da tela.
+func key_of(action: String) -> String:
+	var keys: Array = bindings().get(action, [])
+	return KeyBindings.key_name(int(keys[0])) if not keys.is_empty() else "—"
 
 
 func set_binding(action: String, keys: Array) -> void:

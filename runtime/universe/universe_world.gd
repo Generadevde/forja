@@ -247,9 +247,11 @@ func tick(dt: float, focus: Vector3) -> Array:
 	_look_danger += dt
 	if _look_danger >= 0.5:
 		_look_danger = 0.0
-		if _danger_near():
+		# Perigo perto ou um acontecimento em andamento aqui (mesmo sem luta): 1:1.
+		if _danger_near() or (world.events != null and not world.events.active.is_empty()):
 			_calm = 0.0
 	var sc := scale_now()
+	world.life_minutes_per_second = sc / 60.0     # quem vive de corpo inteiro segue o mesmo relógio
 	var out := presence.tick(dt, focus, sc)
 	out.append_array(multiscale.tick(dt, dir_of(focus), presence.bodies, presence.live))
 	# A cada hora do universo, quem tem motivo decide partir (P-126/P-153).
@@ -303,6 +305,69 @@ func populate(rid: String, n: int) -> Dictionary:
 	sync_player()
 	presence.unload_all()
 	return SocialWeb.populate(session, rid, n, absi(hash("%s|%s|%d" % [session.universe_id, rid, session.instances().size()])))
+
+
+## Destinos do mapa: as regiões do universo e os lugares do planeta mais perto de `focus` (sem
+## repetir o lugar onde uma região mora), cada um com tipo, nome, rótulo, ponto e distância.
+func map_destinations(focus: Vector3, max_places: int = 10) -> Array:
+	var out := []
+	var here := dir_of(focus)
+	var R := session.planet.planet.spec.radius()
+	for r in session.regions():
+		var pl := session.region_planet(str(r.id))
+		if pl.is_empty():
+			continue
+		var d := PlanetMath.of(pl.dir)
+		out.append({"tipo": "regiao", "rid": str(r.id), "nome": str(r.get("nome", r.id)), "dir": d, "km": PlanetMath.angle(here, d) * R / 1000.0,
+			"rotulo": str(pl.get("tipo", ""))})
+	var places := session.planet_places()
+	if places != null:
+		var anchors := out.map(func(o: Dictionary) -> PackedFloat64Array: return o.dir)
+		var ps: Array = places.near(here, 600000.0, 600)
+		ps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return PlanetMath.angle(here, PlanetMath.of(a.dir)) < PlanetMath.angle(here, PlanetMath.of(b.dir)))
+		var added := 0
+		for pl2 in ps:
+			if added >= max_places:
+				break
+			var d2 := PlanetMath.of(pl2.dir)
+			if anchors.any(func(a: PackedFloat64Array) -> bool: return PlanetMath.angle(a, d2) * R < 1500.0):
+				continue                 # o lugar onde uma região do universo mora aparece como a região
+			out.append({"tipo": "lugar", "rid": "", "nome": str(pl2.get("nome", "?")), "dir": d2, "km": PlanetMath.angle(here, d2) * R / 1000.0,
+				"rotulo": str(PlanetPlaces.TIPOS.get(str(pl2.get("tipo", "")), {}).get("rotulo", pl2.get("tipo", "")))})
+			added += 1
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.km) < float(b.km))
+	return out
+
+
+## Save contínuo: a cada AUTOSAVE_S segundos de jogo (quem chama grava tudo quando der true).
+const AUTOSAVE_S := 300.0
+var _autosave_t := 0.0
+
+
+func autosave_due(dt: float) -> bool:
+	_autosave_t += dt
+	if _autosave_t >= AUTOSAVE_S:
+		_autosave_t = 0.0
+		return true
+	return false
+
+
+## Passa o tempo até o próximo acontecimento agendado (no máximo `max_days`); sem nenhum agendado,
+## não passa nada. Devolve o relatório de `advance_hours` com `dias`.
+func advance_until_event(max_days: int = 365) -> Dictionary:
+	var next_day := -1
+	for sch in session.state.data.get("agendados", []):
+		var dd := int(sch.get("dia", 0))
+		if next_day < 0 or dd < next_day:
+			next_day = dd
+	if next_day < 0:
+		return {"dias": 0, "novos": []}
+	var days := clampi(next_day - session.day(), 0, max_days)
+	if days <= 0:
+		return {"dias": 0, "novos": []}
+	var rep := advance_hours(days * 24.0)
+	rep.dias = days
+	return rep
 
 
 ## Descansar (dormir sob um teto, acampar fora): passa o tempo como o painel, se não há perigo
