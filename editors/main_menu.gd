@@ -135,7 +135,7 @@ func _build_ui() -> void:
 	ui.add_child(left)
 	_cards.clear()
 	for c in [["personagens", "pessoa", "Personagens", "Crie heróis, vilões e criaturas"], ["poderes", "chama", "Poderes", "Crie e edite habilidades e fenômenos"],
-			["mundos", "montanha", "Mundo Principal", "O mundo contínuo do seu universo"], ["batalhas", "espadas", "Batalhas", "Confrontos gerados e sobrevivência"],
+			["mundos", "montanha", "Meu Universo", "O planeta, as cidades e quem vive nelas"], ["batalhas", "espadas", "Batalhas", "Confrontos gerados e sobrevivência"],
 			["biblioteca", "livro", "Biblioteca", "Salve, organize e reutilize criações"], ["config", "engrenagem", "Configurações", "Ajustes, desempenho e acessibilidade"]]:
 		var card := _card(c[1], c[2], c[3])
 		card.pressed.connect(_on_card.bind(c[0]))
@@ -231,7 +231,7 @@ func _on_card(id: String) -> void:
 		"poderes": Forja.goto("res://scenes/forja_poderes.tscn")
 		"batalhas": _show_section("jogar")
 		"mundos":
-			_mode = "mundo"
+			_mode = "meu"
 			_show_section("jogar")
 		"biblioteca": _show_section("biblioteca")
 		"config": _show_section("config")
@@ -479,8 +479,7 @@ const MODES := [
 	["sobrevivencia", "Sobrevivência", "Ondas crescentes geradas por seed. Quanto você aguenta?", ""],
 	["laboratorio", "Laboratório", "Arena de teste e demonstração, sem objetivo: seus personagens e todos os exemplos da FORJA. Nada aqui entra no seu universo.", ""],
 	["acontecimentos", "Acontecimentos", "Eventos da biblioteca ou gerados: viva, assista ou troque de personagem. As consequências ficam na cronologia.", ""],
-	["vivo", "Universo vivo", "O universo principal com regiões e personagens que vivem por conta própria: entre controlando alguém, passe anos, reencontre quem você deixou.", ""],
-	["mundo", "Mundo Principal", "O mundo contínuo do seu universo: terreno por seed em chunks de 256 m, rios, montanhas e biomas; ande, voe ou corra entre chunks e salve a posição. Cidades, construções e viagens de NPCs vêm nas próximas etapas.", ""],
+	["meu", "Meu Universo", "Um universo só: o planeta, as cidades das regiões, quem vive nelas e o tempo que corre enquanto você anda. Você entra como um personagem do universo — o que ele pega, aprende ou perde fica na história. No mundo: J painel do universo (tempo, regiões, viagens, técnicas), M globo, K crônica.", ""],
 	["campanha", "Campanha procedural", "Conflitos e capítulos encadeados.", "Fase 6"],
 	["universo", "Universo aleatório", "Leis, povos e história gerados do zero.", "Fase 6"],
 ]
@@ -526,11 +525,8 @@ func _build_play() -> void:
 	if _mode == "acontecimentos":
 		_build_events()
 		return
-	if _mode == "vivo":
-		right_box.add_child(Style.accent_button("ABRIR O UNIVERSO VIVO", func(): Forja.goto("res://scenes/universo.tscn", {})))
-		return
-	if _mode == "mundo":
-		_build_world_entry(heroes)
+	if _mode in ["meu", "vivo", "mundo"]:
+		_build_my_universe()
 		return
 	_row("Seu personagem", heroes)
 	if _mode == "laboratorio":
@@ -600,7 +596,114 @@ func _build_play() -> void:
 	_refresh_preview()
 
 
-## Mundo Principal do universo principal: criar (tamanho e seed) ou entrar onde parou.
+## Meu Universo (pedido do criador, 10/12): uma porta só. Escolhe o universo e quem você é (uma
+## instância dele, ou alguém da biblioteca que entra agora numa região) e abre SEMPRE no planeta.
+func _build_my_universe() -> void:
+	var reg := Forja.registry
+	var uid := str(Forja.settings.get("universo_principal", "base:universo.exemplos"))
+	if reg.get_def(uid).is_empty():
+		uid = "base:universo.exemplos"
+	var pick := OptionButton.new()
+	var uids := []
+	for u in reg.list_by_origin("universo"):
+		pick.add_item(reg.label_with_origin(u))
+		uids.append(str(u.id))
+		if str(u.id) == uid:
+			pick.select(pick.item_count - 1)
+	pick.item_selected.connect(func(i: int) -> void:
+		Forja.settings["universo_principal"] = str(uids[i])
+		Forja.save_settings()
+		_show_section("jogar"))
+	_row("Universo", pick)
+	var nh := HBoxContainer.new()
+	var nm := LineEdit.new()
+	nm.placeholder_text = "nome de um universo novo (começa vazio)"
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nh.add_child(nm)
+	nh.add_child(Style.button("+ Criar", func() -> void:
+		var r := UniverseSession.create_empty(reg, nm.text)
+		if bool(r.ok):
+			Forja.settings["universo_principal"] = str(r.id)
+			Forja.save_settings()
+		_show_section("jogar"), 32))
+	right_box.add_child(nh)
+	var s := UniverseSession.open(reg, uid)
+	var ids := s.instances().keys().filter(func(x: String) -> bool: return bool(s.instances()[x].get("controlavel", true)) and str(s.instances()[x].get("estado", "ativo")) != "morto")
+	var who := OptionButton.new()
+	var cur := s.player_iid()
+	for iid in ids:
+		who.add_item("%s — %s" % [str(s.instances()[iid].get("def", {}).get("nome", "?")), _where(s, str(iid))])
+		if str(iid) == cur:
+			who.select(who.item_count - 1)
+	if not ids.is_empty():
+		_row("Você é", who)
+	var info := Style.label("Dia %d • %d região(ões) • %d personagem(ns) vivendo nele." % [s.day(), s.regions().size(), s.instances().size()], 13, Style.TEXT_DIM)
+	right_box.add_child(info)
+	var enter := func(iid: String) -> void:
+		var r := UniverseWorld.ensure_planet(uid)
+		if not bool(r.ok):
+			info.text = "Não deu para abrir o planeta: %s" % str(r.get("erro", ""))
+			info.add_theme_color_override("font_color", Style.WARN)
+			return
+		var s2 := UniverseSession.open(reg, uid)
+		s2.set_player(iid)
+		s2.save()
+		Forja.goto(ARENA, {"mundo": {"universo": uid, "inst": iid}})
+	if not ids.is_empty():
+		right_box.add_child(Style.accent_button("ENTRAR NO MEU UNIVERSO" if cur.is_empty() else "CONTINUAR NO MEU UNIVERSO", func() -> void:
+			enter.call(str(ids[who.selected]))))
+	# Trazer alguém da biblioteca para dentro do universo (vira instância numa região).
+	right_box.add_child(Style.label("Trazer da biblioteca para o universo (entra numa região e é você quem controla):", 13, Style.TEXT_DIM))
+	var defs := OptionButton.new()
+	var dids := []
+	for d in Forja.listed("entidade", "base:entidade.jhon_black"):
+		var tags: Array = d.get("tags", [])
+		if "objeto" in tags or "alvo" in tags or "artefato" in tags:
+			continue
+		defs.add_item(reg.label_with_origin(d))
+		dids.append(str(d.id))
+	var rg := OptionButton.new()
+	var rids := []
+	for r in s.regions():
+		rg.add_item(str(r.get("nome", r.id)))
+		rids.append(str(r.id))
+	var bh := HBoxContainer.new()
+	defs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bh.add_child(defs)
+	bh.add_child(rg)
+	right_box.add_child(bh)
+	right_box.add_child(Style.button("Pôr no universo e entrar", func() -> void:
+		if dids.is_empty():
+			return
+		var s3 := UniverseSession.open(reg, uid)
+		var iid := s3.add_instance(str(dids[defs.selected]), str(rids[rg.selected]))
+		if iid.is_empty():
+			info.text = "Não deu para pôr no universo."
+			return
+		s3.save()
+		enter.call(iid), 34))
+	var keys := Style.label("No mundo: J painel do universo (passar o tempo, regiões, viagens, técnicas) • M globo • K crônica • F5 salvar • Esc pausa. A arena de uma região continua no Laboratório.", 12, Style.TEXT_DIM)
+	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_box.add_child(keys)
+	right_box.add_child(Style.button("Gerenciar o universo (lugares, pôr personagens, estilo, realidades)", func(): Forja.goto("res://scenes/universo.tscn", {}), 32))
+	right_box.add_child(Style.button("Mapa planetário (prévia do planeta)", func():
+		var sd := 2026
+		if WorldStore.exists(uid, "user://forja/universos"):
+			sd = int(WorldStore.open(uid, "user://forja/universos").meta.get("seed", 2026))
+		Forja.goto("res://scenes/planeta.tscn", {"seed": sd}), 32))
+
+
+static func _where(s: UniverseSession, iid: String) -> String:
+	var rec: Dictionary = s.instances().get(iid, {})
+	if iid == s.player_iid():
+		return "onde você parou"
+	if rec.has("viagem"):
+		return "viajando"
+	var rid := str(rec.get("regiao", ""))
+	return str(s.region(rid).get("nome", rid)) if not rid.is_empty() else "no mundo"
+
+
+## (Antigo) Mundo Principal com escolha de formato — fica para referência; a porta agora é Meu Universo.
 func _build_world_entry(heroes: OptionButton) -> void:
 	var uid := str(Forja.settings.get("universo_principal", "base:universo.exemplos"))
 	if Forja.registry.get_def(uid).is_empty():

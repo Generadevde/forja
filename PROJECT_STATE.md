@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 10/12/2026 • versão 0.8.6 • Godot 4.7.2
+Atualizado em 10/12/2026 • versão 0.8.7 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,8 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 325 testes, 4999 verificações, 0 falhas)
+### Funciona (com teste automatizado — 331 testes, 5061 verificações, 0 falhas)
+- **Meu Universo (0.8.7)** — universo vivo e planeta numa coisa só: uma porta no menu que sempre abre no planeta; você é uma instância do universo (o que pega, aprende ou perde fica na história); quem mora numa região aparece quando você chega à cidade dela; o tempo corre enquanto você anda (×20: viagens, treinos, disputas, descobertas e decisões de partir, com resumo na crônica); painel J dentro do mundo (passar o tempo, regiões com "ir direto" ou "viajar", personagens, mandar viajar, trocar de personagem, aprovar técnicas, fichas mudadas, crônica); itens largados ficam soltos no planeta; mundos planos antigos abrem no planeta sem perder nada.
 - **Organizações (0.8.6)**: surgem sozinhas pelo que acontece (liga oficial da lei, defesa civil depois da destruição, crime da insegurança, revolucionários da crise, ligas de heróis diante de ameaças, academias de quem gosta de ensinar) e as antigas de cada Estado (forças armadas, corporações, institutos, ordens); fundadores, nome, símbolo, sede, hierarquia, filosofia e código, recursos, prestígio pelos feitos, missões, aliados e rivais; recrutam (com recusa), racham, somem; reserva de energia compartilhada com posse, cargo, alcance e limites; benefícios por cargo. Na tela do Universo e no mapa do planeta.
 - **Interiores (0.8.5)**: dá para entrar nos prédios da cidade — porta da rua, corredor, cômodos com uso (escritório, quarto, enfermaria, sala de aula…), escada em dois lances que o corpo sobe, andares montados só em volta de quem está dentro, luz própria; casas com hall e escada junto à parede, galpões e mercados em salão aberto.
 - **Civilizações (0.8.3)**: Estados no planeta com 17 modelos de governo, líder e ministros, economia e tesouro, leis decretadas e revogadas pelo governo diante do que acontece, eleições, golpes e revoluções, diplomacia e guerra — tudo na crônica.
@@ -69,7 +70,8 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 - Jogar → Mundo Principal → **Mapa planetário**: globo de Júpiter com camadas, zoom até o território, ponto escolhido e distâncias (capturas `planeta`).
 - Criar → **FORJA Cinema**: estúdio em 1366×768 (cenas, elenco, acrescentar no cursor, enquadrar, prévia na proporção do vídeo, timeline, inspetor) e janela "Exportar vídeo"; demo exportada pela linha de comando (888 quadros conferidos).
 - Universo vivo → "Viajar para lá" começa uma viagem que leva tempo; lista "Em viagem" com progresso; no Mundo Principal o viajante aparece andando pela rota (captura `mundo_viagem`; F4 mostra os viajantes).
-- Jogar → **Universo vivo**: regiões, quem está onde e fazendo o quê, entrar controlando ou só olhando, passar o tempo, pôr personagens e itens, viajar, aprovar técnicas, definições que mudaram, variante, realidade alternativa. Na região: Esc → salvar e voltar, ou começar um acontecimento com quem está ali.
+- **Meu Universo** no menu (universo, "você é", trazer da biblioteca) e no mundo (painel J nas abas Agora, Regiões, Personagens, Avisos, Crônica; ir direto a outra região recarregando lá) — capturas `meu_universo` (FORJA_PAINEL, FORJA_PASSAR, FORJA_IR).
+- (Agora "Gerenciar o universo") Jogar → **Universo vivo**: regiões, quem está onde e fazendo o quê, entrar controlando ou só olhando, passar o tempo, pôr personagens e itens, viajar, aprovar técnicas, definições que mudaram, variante, realidade alternativa. Na região: Esc → salvar e voltar, ou começar um acontecimento com quem está ali.
 - Configurações → **Teclas** e **Modo de edição** (simples/avançado/especialista); **Mostrar exemplos**.
 - **Menu**: palco novo (Jhon com partículas da Energia Vermelha subindo), cartão "Mundo Principal" ativo; Configurações → "Menu em 3D" e "Cenário do menu"; Biblioteca com cor por tipo; Universo vivo → "Estilo visual" do universo.
 - No Mundo Principal: casas, torres, templos e prédios nos lugares habitados, nome do lugar flutuando sobre a praça, aviso ao chegar ("Varn — cidade, cerca de N habitantes • região do universo"), lugares no mapa (M); o primeiro passeio começa perto do lugar da primeira região.

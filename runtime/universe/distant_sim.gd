@@ -47,6 +47,9 @@ func _region(rid: String, target_time: float) -> void:
 		var days := int(floor((target_time - float(rec.get("sim_ate", s.now()))) / DAY))
 		(by_iid[iid] as EntityState).memory.dias_pendentes = maxi(0, days)
 		max_days = maxi(max_days, days)
+	var before := {}
+	for iid in by_iid:
+		before[iid] = _snap(by_iid[iid])
 	# Granularidade: importantes (heróis, vilões) dia a dia em períodos curtos e por semana em
 	# longos; os outros (abstratos) por mês. O resultado vem dos mesmos sistemas, em blocos.
 	var block := 1 if max_days <= 60 else (7 if max_days <= 800 else 30)
@@ -75,12 +78,71 @@ func _region(rid: String, target_time: float) -> void:
 			report.instancias[iid] = rep
 		_disputes(w, by_iid, n)
 		done += n
+	if max_days > 0:
+		_summary(w, rid, by_iid, before, max_days)
 	for iid in by_iid:
 		(by_iid[iid] as EntityState).memory.sim_ate = target_time
 	s.save_region(w, rid)
 	for iid in by_iid:
 		s.instances()[iid].sim_ate = target_time
 	w.dispose()
+
+
+const RESUMO_KEYS := {"forca": "força", "tecnica": "técnica", "velocidade": "velocidade", "resistencia": "resistência"}
+
+
+static func _snap(e: EntityState) -> Dictionary:
+	var out := {}
+	for k in RESUMO_KEYS:
+		if e.props.has(k):
+			out[k] = e.props.num(k)
+	var m := 0.0
+	for pid in e.evo.get("maestria", {}):
+		m += float(e.evo.maestria[pid])
+	out.maestria = m
+	var pend := 0
+	for pid in e.evo.get("pendentes", {}):
+		pend += (e.evo.pendentes[pid] as Array).size()
+	out.pendentes = pend
+	var apps := 0
+	for pid in e.evo.get("aplicacoes", {}):
+		apps += (e.evo.aplicacoes[pid] as Array).size()
+	out.aplicacoes = apps
+	return out
+
+
+## O que cada um fez na região nesse tempo, numa linha da crônica do universo (o que os outros
+## fizeram enquanto você estava longe).
+func _summary(w: SimWorld, rid: String, by_iid: Dictionary, before: Dictionary, days: int) -> void:
+	var parts := []
+	for iid in by_iid:
+		var e: EntityState = by_iid[iid]
+		if e.state == "morto":
+			continue
+		var a: Dictionary = before.get(iid, {})
+		var b := _snap(e)
+		var gains := []
+		for k in RESUMO_KEYS:
+			if b.has(k) and a.has(k) and absf(float(b[k]) - float(a[k])) >= 0.05:
+				gains.append("%s %+.1f" % [RESUMO_KEYS[k], float(b[k]) - float(a[k])])
+		if float(b.maestria) - float(a.get("maestria", 0.0)) >= 0.05:
+			gains.append("maestria %+.1f" % (float(b.maestria) - float(a.get("maestria", 0.0))))
+		var what := ""
+		var routine := routine_for(w, e, by_iid)
+		if not routine.is_empty():
+			what = "treinou" + ((" (" + ", ".join(gains) + ")") if not gains.is_empty() else "")
+		elif not gains.is_empty():
+			what = "mudou (" + ", ".join(gains) + ")"
+		if int(b.pendentes) > int(a.get("pendentes", 0)):
+			what += ("; " if not what.is_empty() else "") + "descobriu uma técnica (espera a sua aprovação)"
+		elif int(b.aplicacoes) > int(a.get("aplicacoes", 0)):
+			what += ("; " if not what.is_empty() else "") + "aprendeu uma técnica nova"
+		if not what.is_empty():
+			parts.append("%s %s" % [e.nome, what])
+	if parts.is_empty():
+		return
+	s.state.add_chronicle({"dia": s.day(), "tipo": "rotina", "regiao": rid, "texto": "%s, %s: %s" % [s.region(rid).get("nome", rid),
+		("%d dia" % days) if days == 1 else ("%d dias" % days), "; ".join(parts)]})
 
 
 ## Rotina diária a partir dos objetivos (a mesma lista de atividades do universo).

@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_child(root)
 	var bar := HBoxContainer.new()
 	bar.custom_minimum_size.y = 48
-	bar.add_child(Style.title("  Universo vivo —", 18))
+	bar.add_child(Style.title("  Gerenciar universo —", 18))
 	# Qual universo (anexo 04.1): o seu pode começar vazio; o de exemplos é só demonstração.
 	var pick := OptionButton.new()
 	var uids := []
@@ -373,12 +373,19 @@ func _right_panel() -> void:
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not ids.is_empty():
 		enter.add_child(who)
-		enter.add_child(Style.accent_button("▶ Entrar controlando", func() -> void:
+		# Meu Universo: entrar é sempre no planeta, como a instância (a arena da região ficou para o Laboratório).
+		enter.add_child(Style.accent_button("▶ Entrar no planeta controlando", func() -> void:
+			var iid: String = ids[who.selected]
+			session.set_player(iid)
+			session.save()
+			var ok_p := UniverseWorld.ensure_planet(universe_id, ROOT)
+			if not bool(ok_p.ok):
+				_say("Não deu para abrir o planeta: %s" % str(ok_p.get("erro", "")), Style.WARN)
+				return
+			Forja.goto(ARENA, {"mundo": {"universo": universe_id, "inst": iid}}), 34))
+		enter.add_child(Style.button("Arena da região (laboratório)", func() -> void:
 			session.save()
 			Forja.goto(ARENA, {"universo": {"id": universe_id, "regiao": _region, "controlar": ids[who.selected]}}), 34))
-		enter.add_child(Style.button("Só olhar", func() -> void:
-			session.save()
-			Forja.goto(ARENA, {"universo": {"id": universe_id, "regiao": _region, "observar": true}}), 34))
 		_right.add_child(enter)
 	ForgeCommon.section(_right, "Pôr no universo, aqui")
 	var add := HBoxContainer.new()

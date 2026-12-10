@@ -40,6 +40,9 @@ var registry: ContentRegistry
 var session: UniverseSession = null    # o universo vivo deste mundo (regiões em lugares do planeta)
 var presence: PlanetPresence = null    # quem está de corpo inteiro em volta de você
 var multiscale: Multiscale = null      # níveis 1–4: vistos de longe, vida distante, população, mundo
+var uw: UniverseWorld = null           # Meu Universo: você (instância), o tempo que corre, o painel
+var nav: Dictionary = {}               # como se chegou aqui (para recarregar noutro ponto do planeta)
+var _panel: Control = null
 var _far := {}                         # instância no nível 1 -> marcador visto de longe
 var _far_t := 99.0
 var _labels := {}                      # região de corpo inteiro -> Label3D com o nome
@@ -65,25 +68,44 @@ static func encounter(s: WorldStore, nav: Dictionary, registry: ContentRegistry)
 		hero = registry.get_def("base:entidade.jhon_black")
 	var key := "def:" + str(hero.get("id", ""))
 	var t := s.planet
+	# Meu Universo: quem joga é uma instância do universo (P-119), com tudo o que viveu.
+	var iid := str(nav.get("inst", ""))
+	var rec := {}
+	var start_dir := PackedFloat64Array()
+	if not iid.is_empty():
+		var us := UniverseSession.open(registry, str(nav.get("universo", "")))
+		rec = us.instances().get(iid, {})
+		if not rec.is_empty():
+			key = "inst:" + iid
+			hero = rec.get("def", hero)
+			if rec.has("mundo") and str(rec.get("regiao", "")).is_empty():
+				start_dir = PlanetMath.of(rec.mundo.dir)
+			else:
+				start_dir = us.planet_dir(iid)
 	var coord: PlanetCoord
 	var fr: LocalFrame
 	if s.has_planet_position(key):
 		var p: Dictionary = s.meta.posicoes[key]
 		coord = PlanetCoord.from_dict(p.planeta)
-		fr = LocalFrame.at_global_aligned(t.spec, coord.to_global(t.spec), PlanetMath.of(p.get("ex", [1.0, 0.0, 0.0])))
+		var ex: Array = p.get("ex", [])
+		fr = LocalFrame.at_global_aligned(t.spec, coord.to_global(t.spec), PlanetMath.of(ex)) if ex.size() == 3 else LocalFrame.at_coord(t.spec, coord)
+	elif not start_dir.is_empty():
+		coord = PlanetCoord.from_global(t.spec, PlanetMath.scale(start_dir, t.spec.radius()))
+		fr = LocalFrame.at_coord(t.spec, coord)
 	else:
 		coord = t.find_spawn(t.start_direction())
 		fr = LocalFrame.at_coord(t.spec, coord)
 	var g := PlanetGround.new(t, fr)
 	var y := g.surface_at(0.0, 0.0) + 0.3
 	var ll := coord.lat_lon(t.spec)
-	return {"forja_encontro": 1, "seed": 0, "modo": "mundo", "titulo": "Mundo Principal (planeta)",
-		"premissa": "%.3f° %s, %.3f° %s • M: globo • F4: painel planetário • Esc: salvar posição" % [absf(ll[0]), "N" if ll[0] >= 0.0 else "S", absf(ll[1]), "L" if ll[1] >= 0.0 else "O"],
+	return {"forja_encontro": 1, "seed": 0, "modo": "mundo", "titulo": "Meu Universo" if not rec.is_empty() else "Mundo Principal (planeta)",
+		"premissa": ("%s • J: painel do universo (tempo, regiões, viagens, técnicas) • M: globo • K: crônica • F5: salvar" % str(rec.get("def", {}).get("nome", "Meu Universo"))) if not rec.is_empty() else
+			"%.3f° %s, %.3f° %s • M: globo • F4: painel planetário • Esc: salvar posição" % [absf(ll[0]), "N" if ll[0] >= 0.0 else "S", absf(ll[1]), "L" if ll[1] >= 0.0 else "O"],
 		"arena": {"raio": 1.0e9, "spawns": [[0.0, y, 0.0]], "cores": {"ceu_topo": "#3d78c6", "ceu_horizonte": "#cfe0ea", "neblina": "#c8d8e2", "sol": "#fff1dc"},
 			"sol": {"altura": 48.0, "azimute": 35.0}},
-		"jogador": {"def": hero, "pos": [0.0, y, 0.0], "equipe": 0},
-		"aliados": [], "inimigos": [], "objetos": [], "itens": [], "objetivo": {"tipo": "livre", "texto": "Mundo Principal (planeta) • M globo • F4 painel"},
-		"escala": "super", "mundo": {"formato": "planeta", "quem": key, "universo": str(nav.get("universo", "")), "frame": fr.to_dict()}, "opcoes": nav}
+		"jogador": {"def": hero, "pos": [0.0, y, 0.0], "equipe": 0} if rec.is_empty() else {"def": hero, "registro": rec, "inst": iid, "pos": [0.0, y, 0.0], "equipe": int(rec.get("equipe", 0))},
+		"aliados": [], "inimigos": [], "objetos": [], "itens": [], "objetivo": {"tipo": "livre", "texto": "Meu Universo • J painel do universo • M globo • K crônica" if not rec.is_empty() else "Mundo Principal (planeta) • M globo • F4 painel"},
+		"escala": "super", "mundo": {"formato": "planeta", "quem": key, "inst": iid if not rec.is_empty() else "", "universo": str(nav.get("universo", "")), "frame": fr.to_dict()}, "opcoes": nav}
 
 
 ## Antes do primeiro corpo: o chão da simulação e o anel físico já montado.
@@ -93,6 +115,7 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	terrain = s.planet
 	who = str(enc.mundo.quem)
 	universe_id = str(enc.mundo.universo)
+	nav = (enc.get("opcoes", {}) as Dictionary).duplicate(true)
 	frame = LocalFrame.from_dict(terrain.spec, enc.mundo.frame)
 	ground = PlanetGround.new(terrain, frame)
 	world.set_terrain(ground, Vector2.ZERO)
@@ -127,9 +150,23 @@ func _open_universe() -> void:
 		if session.planet.meta.has(k):
 			store.meta[k] = session.planet.meta[k]
 	session.attach_planet(store)
-	presence = PlanetPresence.new(session, world, frame)
-	multiscale = Multiscale.new(session)
+	uw = UniverseWorld.new(session, world, frame)
+	presence = uw.presence
+	multiscale = uw.multiscale
 	world.sound.emitted.connect(_on_world_sound)
+
+
+## O personagem que entrou é a instância do universo (Meu Universo): ela passa a estar no mundo.
+func attach_player(e: EntityState, iid: String) -> void:
+	if uw == null or e == null or iid.is_empty():
+		return
+	uw.attach_player(e, iid)
+	if hud != null:
+		var outd := session.outdated().size()
+		var pend := uw.pending_all().size()
+		if outd + pend > 0:
+			hud.toast("%s%s — J abre o painel do universo" % [("%d técnica(s) esperando aprovação" % pend) if pend > 0 else "",
+				(("; " if pend > 0 else "") + "%d personagem(ns) com a ficha mudada na biblioteca" % outd) if outd > 0 else ""], Style.GOLD, 5.0)
 
 
 func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
@@ -180,18 +217,14 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 		for pid in _cities:
 			var cr: Dictionary = _cities[pid]
 			(cr.view as CityView).set_frame_transform((cr.frame as LocalFrame).rebase_transform(nf))
-		if presence != null:
-			presence.rebase(t, nf)
+		if uw != null:
+			uw.rebase(t, nf)
 			_far_t = 99.0                 # marcadores de longe: recalcula já no referencial novo
 		rebases += 1
 		rebased.emit(t)
-	if presence != null:
-		world.world_time = session.now()
-		for ev in presence.tick(dt, e.position):
+	if uw != null:
+		for ev in uw.tick(dt, e.position):
 			_on_universe_event(ev)
-		var focus_dir := PlanetMath.normalized(frame.to_global(e.position))
-		for ev2 in multiscale.tick(dt, focus_dir, presence.bodies, presence.live):
-			_on_universe_event(ev2)
 		_update_labels()
 		_far_t += dt
 		if _far_t >= 0.5:
@@ -400,8 +433,10 @@ func toggle_debug() -> void:
 func save_position(e: EntityState) -> Error:
 	if e == null:
 		return ERR_INVALID_DATA
-	if presence != null:
-		var err := presence.save()
+	if uw != null and uw.player != null:
+		e = uw.player                     # a posição salva é a sua (mesmo controlando outro com Tab)
+	if uw != null:
+		var err := uw.save_all()
 		if err != OK:
 			return err
 	var c := PlanetCoord.from_global(terrain.spec, frame.to_global(e.position))
@@ -446,6 +481,12 @@ func _on_universe_event(ev: Dictionary) -> void:
 			hud.toast("%s agora está %s" % [session.region(str(ev.regiao)).get("nome", ev.regiao), ev.agora], Style.GOLD, 3.0)
 		"retomou":
 			hud.toast("%s retomou a viagem de onde você o deixou (caminho refeito)" % ev.nome, TRAVEL_COLOR, 2.5)
+		"partiu":
+			hud.toast("%s partiu para %s" % [ev.nome, session.region(str(ev.para)).get("nome", ev.para)], TRAVEL_COLOR, 3.0)
+		"tecnica":
+			hud.toast("%s descobriu \"%s\" — J para aprovar" % [ev.nome, ev.tecnica], Style.GOLD, 4.0)
+		"regiao_avancou":
+			hud.toast("Um dia se passou em %s" % session.region(str(ev.regiao)).get("nome", ev.regiao), Style.TEXT_DIM, 2.0)
 		"viajante":
 			var rec: Dictionary = session.instances().get(str(ev.inst), {})
 			var v: Dictionary = rec.get("viagem", {})

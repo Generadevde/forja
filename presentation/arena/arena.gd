@@ -172,6 +172,8 @@ func _ready() -> void:
 				runner.player = e
 				break
 	_set_controlled(runner.player)
+	if planet_mode != null and runner.player != null:
+		planet_mode.attach_player(runner.player, str(enc.get("mundo", {}).get("inst", "")))
 	if watch:
 		runner.player.controller = "ia"
 		hud.toast("Simulação automática: todos pela IA • Tab assume o controle de alguém", Color.WHITE, 5.0)
@@ -302,6 +304,8 @@ func _lab_items(arena: Dictionary) -> Array:
 
 
 func _nav_for_restart() -> Dictionary:
+	if planet_mode != null and not planet_mode.nav.is_empty():
+		return {"mundo": planet_mode.nav}       # continuar = voltar ao mundo (onde salvou)
 	if str(enc.get("modo", "")) == "laboratorio":
 		return enc.get("opcoes", {})
 	if str(enc.get("modo", "")) == "evento":
@@ -428,6 +432,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		planet_mode.toggle_map(controlled)
 	elif planet_mode != null and event.is_action_pressed("depuracao_mundo"):
 		planet_mode.toggle_debug()
+	elif planet_mode != null and planet_mode.uw != null and event.is_action_pressed("painel_universo"):
+		_open_universe_panel()
 	elif event.is_action_pressed("carregar_rapido"):
 		_quick_load()
 	elif event.is_action_pressed("reiniciar"):
@@ -663,7 +669,8 @@ func _toggle_spectator() -> void:
 func _quick_save() -> void:
 	if planet_mode != null:
 		var e3 := planet_mode.save_position(controlled)
-		hud.toast("Posição salva no planeta" if e3 == OK else "Falha ao salvar a posição: %s" % error_string(e3), Style.OK if e3 == OK else Style.WARN, 1.8)
+		var what := "Universo salvo (dia %d)" % planet_mode.session.day() if planet_mode.uw != null else "Posição salva no planeta"
+		hud.toast(what if e3 == OK else "Falha ao salvar: %s" % error_string(e3), Style.OK if e3 == OK else Style.WARN, 1.8)
 		return
 	if world_mode != null:
 		var e2 := world_mode.save_position(controlled)
@@ -698,6 +705,19 @@ func _open_inventory() -> void:
 	_inv_panel = InventoryPanel.open(_ui_layer, world, controlled)
 	_inv_panel.closed.connect(func() -> void:
 		_inv_panel = null
+		paused = false
+		if not capture_mode:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
+
+
+## Painel do universo (J, Meu Universo): o mundo para enquanto está aberto.
+func _open_universe_panel() -> void:
+	if _inv_panel != null or planet_mode == null or planet_mode.uw == null:
+		return
+	paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var up := UniversePanel.open(_ui_layer, planet_mode)
+	up.closed.connect(func() -> void:
 		paused = false
 		if not capture_mode:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
@@ -750,9 +770,13 @@ func _make_pause() -> Control:
 	if int(enc.get("seed", 0)) != 0:
 		v.add_child(Style.label("Seed %d" % int(enc.seed), 12, Style.TEXT_DIM))
 	v.add_child(Style.accent_button("Continuar", _toggle_pause))
+	if planet_mode != null and planet_mode.uw != null:
+		v.add_child(Style.button("Painel do universo (J)", func() -> void:
+			_toggle_pause()
+			_open_universe_panel()))
 	if world_mode != null or planet_mode != null:
-		v.add_child(Style.button("Salvar posição (F5)", _quick_save))
-		v.add_child(Style.button("Salvar posição e voltar ao menu", func():
+		v.add_child(Style.button("Salvar posição (F5)" if planet_mode == null or planet_mode.uw == null else "Salvar o universo (F5)", _quick_save))
+		v.add_child(Style.button("Salvar e voltar ao menu", func():
 			if planet_mode != null:
 				planet_mode.save_position(controlled)
 			else:

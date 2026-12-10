@@ -80,6 +80,18 @@ func setup(w: SimWorld, p_enc: Dictionary, player_controller: String = "jogador"
 func _spawn(entry: Dictionary, team: int, controller: String) -> EntityState:
 	var d: Dictionary = entry.get("def", {})
 	var p: Array = entry.get("pos", [0, 0, 0])
+	if entry.has("registro"):
+		# Uma instância do universo (Meu Universo): o mesmo registro, com tudo o que ela viveu.
+		var ei := world.restore_entity(entry.registro, true)
+		if ei == null:
+			return null
+		ei.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+		ei.velocity = Vector3.ZERO
+		ei.controller = controller
+		ei.memory.inst_id = str(entry.get("inst", ""))
+		if ei.body != null and is_instance_valid(ei.body):
+			(ei.body as Node3D).global_position = ei.position
+		return ei
 	var e := world.spawn(d, Vector3(float(p[0]), float(p[1]), float(p[2])), int(entry.get("equipe", team)), controller)
 	if e == null:
 		return null

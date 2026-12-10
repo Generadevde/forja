@@ -1,0 +1,465 @@
+class_name UniverseWorld
+extends RefCounted
+## Meu Universo: o universo vivo e o planeta são uma coisa só. Você está no planeta controlando uma
+## INSTÂNCIA do universo (não a definição): o que ela pega, aprende ou perde fica na história. Quem
+## mora nas regiões aparece de corpo inteiro quando você chega à cidade delas; o resto vive em dados
+## enquanto você anda — o relógio do universo corre na escala da regra `escalas.tempo_mundo`
+## (padrão 20: um dia do universo em 72 minutos de jogo), as viagens andam, as regiões distantes
+## treinam, disputam e descobrem um dia por vez, e quem quer partir parte a cada hora. Passar o
+## tempo, viajar e aprovar técnicas acontecem daqui, dentro do mundo (o painel J só chama isto).
+##
+## Itens soltos: o que você larga longe de uma região fica no chão do planeta (`solto`: direção e
+## altura), aparece quando você passa perto e volta a ser dado quando se afasta.
+
+const LOOSE_IN := 600.0
+const LOOSE_OUT := 1000.0
+const HORA := 3600.0
+
+var session: UniverseSession
+var world: SimWorld
+var frame: LocalFrame
+var presence: PlanetPresence
+var multiscale: Multiscale
+var player: EntityState = null
+var player_iid := ""
+var time_scale := 20.0
+var _hour := 0.0
+var _look := 0.0
+var _loose := {}                    # uid de item solto que está no mundo agora -> true
+var _held := {}                     # uid dos itens com você agora (para saber o que você largou)
+var _seen := {}                     # técnicas pendentes já avisadas
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(s: UniverseSession, w: SimWorld, fr: LocalFrame) -> void:
+	session = s
+	world = w
+	frame = fr
+	presence = PlanetPresence.new(s, w, fr)
+	presence.after_unload = sync_player
+	multiscale = Multiscale.new(s)
+	time_scale = maxf(1.0, float(s.universe_def().get("regras", {}).get("escalas", {}).get("tempo_mundo", 20.0)))
+	_rng.seed = absi(hash(s.universe_id)) + 7
+	if w.items != null:
+		w.items.changed.connect(_on_item_changed)
+	for p in pending_all():
+		_seen[_pkey(p)] = true          # o que já esperava antes de entrar não vira aviso novo
+
+
+func rebase(t: Transform3D, fr: LocalFrame) -> void:
+	frame = fr
+	presence.rebase(t, fr)
+
+
+func dir_of(local: Vector3) -> PackedFloat64Array:
+	return PlanetMath.normalized(frame.to_global(local))
+
+
+# ------------------------------------------------------------------ você
+
+## O personagem do criador entra no mundo: é a instância, com o que ela carrega. A partir daqui
+## ela está "no mundo" (fora das regiões), num ponto do planeta.
+func attach_player(e: EntityState, iid: String) -> void:
+	if e == null or not session.instances().has(iid):
+		return
+	player = e
+	player_iid = iid
+	e.memory.inst_id = iid
+	e.memory.jogador = true
+	session.set_player(iid)
+	session.to_world(iid, dir_of(e.position))
+	var list := []
+	for uid in session.items():
+		var d: Dictionary = session.items()[uid]
+		if str(d.get("portador_inst", "")) == iid and not world.items.items.has(str(uid)):
+			var dd := d.duplicate(true)
+			dd.portador = e.uid
+			list.append(dd)
+	world.items.add_from_list(list, {e.uid: e})
+	for uid in world.items.items:
+		if (world.items.items[uid] as ItemInstance).portador == e:
+			_held[uid] = true
+
+
+## O registro da sua instância a partir do corpo de agora (e os itens que você leva).
+func sync_player() -> void:
+	if player == null or player_iid.is_empty() or not player in world.entities:
+		return
+	var old: Dictionary = session.instances().get(player_iid, {})
+	var rec := world.entity_record(player, true)
+	rec.def = old.get("def", rec.def)
+	rec.inst_id = player_iid
+	rec.regiao = ""
+	rec.mundo = {"dir": PlanetMath.to_array(dir_of(player.position))}
+	rec.sim_ate = session.now()
+	for k in ["def_rev", "importante", "origem", "controlavel"]:
+		if old.has(k):
+			rec[k] = old[k]
+	session.instances()[player_iid] = rec
+	var mine := {}
+	var all_items := world.items.to_dict()
+	var by_uid := {}
+	for d in all_items:
+		by_uid[str(d.uid)] = d
+	for d in all_items:
+		# dentro de um recipiente que você leva também é seu
+		var cur: Dictionary = d
+		for depth in 8:
+			if int(cur.get("portador", 0)) == player.uid:
+				mine[str(d.uid)] = true
+				break
+			var inside := str(cur.get("dentro", ""))
+			if inside.is_empty() or not by_uid.has(inside):
+				break
+			cur = by_uid[inside]
+	for uid in mine:
+		var dd: Dictionary = by_uid[uid]
+		dd.portador_inst = player_iid
+		dd.regiao = ""
+		dd.erase("solto")
+		if dd.has("def_id") and session.registry.has(str(dd.def_id)) and not dd.has("def"):
+			dd.def = session.registry.get_def(str(dd.def_id))
+		session.items()[str(uid)] = dd
+		session._world_items.erase(str(uid))
+		_loose.erase(str(uid))
+
+
+func _on_item_changed(it: ItemInstance, _from: String, to: String) -> void:
+	if player == null:
+		return
+	if it.portador == player:
+		_held[it.uid] = true
+	elif to == "mundo" and _held.has(it.uid):
+		# você largou: não é mais da região de onde veio, fica solto no chão do planeta
+		_held.erase(it.uid)
+		session._world_items.erase(it.uid)
+		_loose[it.uid] = true
+	elif it.portador != null:
+		_held.erase(it.uid)
+
+
+## Itens no chão que não são de nenhuma região de corpo inteiro: gravados como soltos no planeta.
+func sync_loose() -> void:
+	for uid in world.items.items:
+		var it: ItemInstance = world.items.items[uid]
+		if it.portador != null or it.entidade == null or not str(it.dentro).is_empty():
+			continue
+		if session._world_items.has(uid) and presence.live.has(str(session._world_items[uid])):
+			continue                     # é de uma região: ela grava
+		_record_loose(str(uid))
+
+
+func _record_loose(uid: String) -> void:
+	var it: ItemInstance = world.items.items.get(uid)
+	if it == null or it.entidade == null:
+		return
+	for d in world.items.to_dict():
+		if str(d.uid) != uid:
+			continue
+		var dd: Dictionary = d
+		var p := it.entidade.position
+		dd.regiao = ""
+		dd.erase("portador_inst")
+		dd.portador = 0
+		dd.solto = {"dir": PlanetMath.to_array(dir_of(p)), "alt": maxf(0.0, p.y - world.ground_at(p.x, p.z))}
+		if dd.has("def_id") and session.registry.has(str(dd.def_id)) and not dd.has("def"):
+			dd.def = session.registry.get_def(str(dd.def_id))
+		session.items()[uid] = dd
+		_loose[uid] = true
+		return
+
+
+func _stream_loose(focus: Vector3) -> void:
+	for uid in session.items().keys():
+		var d: Dictionary = session.items()[uid]
+		if not d.has("solto"):
+			continue
+		var inworld := world.items.items.has(str(uid))
+		var p := presence.local_of(PlanetMath.of(d.solto.dir), float(d.solto.get("alt", 0.05)) + 0.05)
+		var dist := Vector2(p.x - focus.x, p.z - focus.z).length()
+		if not inworld and dist < LOOSE_IN:
+			var dd := d.duplicate(true)
+			dd.pos = [p.x, p.y, p.z]
+			dd.portador = 0
+			dd.erase("portador_inst")
+			world.items.add_from_list([dd], {})
+			_loose[str(uid)] = true
+		elif inworld and _loose.has(str(uid)) and dist > LOOSE_OUT:
+			_record_loose(str(uid))
+			world.items.forget([str(uid)])
+			_loose.erase(str(uid))
+
+
+# ------------------------------------------------------------------ o tempo corre
+
+## Um passo do jogo. Devolve os acontecimentos para a interface.
+func tick(dt: float, focus: Vector3) -> Array:
+	world.world_time = session.now()
+	var out := presence.tick(dt, focus, time_scale)
+	out.append_array(multiscale.tick(dt, dir_of(focus), presence.bodies, presence.live))
+	# A cada hora do universo, quem tem motivo decide partir (P-126/P-153).
+	_hour += dt * time_scale
+	if _hour >= HORA:
+		var hrs := floorf(_hour / HORA)
+		_hour -= hrs * HORA
+		for iid in session.travel_decisions(hrs, _rng, presence.live):
+			var rec: Dictionary = session.instances().get(iid, {})
+			out.append({"tipo": "partiu", "inst": iid, "nome": str(rec.get("def", {}).get("nome", "?")), "para": str(rec.get("viagem", {}).get("para", ""))})
+	_look += dt
+	if _look >= 3.0:
+		_look = 0.0
+		_stream_loose(focus)
+		for p in pending_all():
+			var k := _pkey(p)
+			if not _seen.has(k):
+				_seen[k] = true
+				out.append({"tipo": "tecnica", "inst": str(p.iid), "nome": str(p.nome), "tecnica": str(p.app.get("nome", "técnica"))})
+	return out
+
+
+## Passa `hours` horas do universo de uma vez (painel): todos voltam a ser dado, a vida distante
+## roda para todas as regiões, as viagens andam, e quem estiver perto reaparece no próximo passo.
+## Você descansa (8 h ou mais: volta inteiro). Devolve o relatório e o que foi para a crônica.
+func advance_hours(hours: float, seed_value: int = 0) -> Dictionary:
+	var chron: Array = session.state.data.get("cronologia", [])
+	var before := chron.size()
+	sync_player()
+	presence.unload_all()
+	sync_loose()
+	for uid in _loose.keys():
+		world.items.forget([uid])
+	_loose.clear()
+	var rep := session.advance(hours, seed_value)
+	world.world_time = session.now()
+	if hours >= 8.0 and player != null and player in world.entities:
+		var ik := world.combat.integrity_key()
+		if player.props.has(ik):
+			player.props.set_base(ik, player.props.max_value(ik))
+		if player.props.has("energia"):
+			player.props.set_base("energia", player.props.max_value("energia"))
+	sync_player()
+	rep.novos = (session.state.data.get("cronologia", []) as Array).slice(before)
+	return rep
+
+
+## Grava tudo: regiões e viajantes de corpo inteiro, você, o que está solto, e o universo.
+func save_all() -> Error:
+	for rid in presence.live:
+		session.save_region_world(world, str(rid), presence.live[rid])
+	for iid in presence.bodies:
+		presence.sync(str(iid))
+	sync_player()
+	sync_loose()
+	return session.save()
+
+
+# ------------------------------------------------------------------ técnicas e avisos (P-104)
+
+func live_entity(iid: String) -> EntityState:
+	for e in world.entities:
+		if str(e.memory.get("inst_id", "")) == iid:
+			return e
+	return null
+
+
+static func _pkey(p: Dictionary) -> String:
+	return "%s|%s|%s" % [p.iid, p.poder, p.app.get("id", "")]
+
+
+## Técnicas que esperam a sua aprovação: de quem está de corpo inteiro (no corpo) e dos outros (no registro).
+func pending_all() -> Array:
+	var out := []
+	var here := {}
+	for e in world.entities:
+		var iid := str(e.memory.get("inst_id", ""))
+		if iid.is_empty() or not session.instances().has(iid):
+			continue
+		here[iid] = true
+		var pend: Dictionary = e.evo.get("pendentes", {}) if e.evo is Dictionary else {}
+		for pid in pend:
+			for app in pend[pid]:
+				out.append({"iid": iid, "nome": e.nome, "poder": str(pid), "app": app, "aqui": true})
+	for iid in session.instances():
+		if here.has(iid):
+			continue
+		for p in session.pending_techniques(str(iid)):
+			out.append({"iid": str(iid), "nome": str(session.instances()[iid].get("def", {}).get("nome", "?")), "poder": str(p.poder), "app": p.app, "aqui": false})
+	return out
+
+
+func decide(iid: String, pid: String, app_id: String, accept: bool) -> bool:
+	var e := live_entity(iid)
+	if e == null:
+		return session.decide_technique(iid, pid, app_id, accept)
+	var pend: Array = e.evo.get("pendentes", {}).get(pid, [])
+	for i in pend.size():
+		if str(pend[i].get("id", "")) != app_id:
+			continue
+		var app: Dictionary = pend[i]
+		pend.remove_at(i)
+		if accept:
+			for pw in e.powers:
+				if str(pw.def.get("id", "")) == pid:
+					world.evolution.unlock_app(e, pw, app, "aprovada pelo criador")
+					break
+		return true
+	return false
+
+
+# ------------------------------------------------------------------ para o painel
+
+## Regiões por distância: lugar, km, quem mora lá e o que faz.
+func region_rows(focus: Vector3) -> Array:
+	var out := []
+	var here := dir_of(focus)
+	var R := session.planet.planet.spec.radius()
+	for r in session.regions():
+		var rid := str(r.id)
+		var pl := session.region_planet(rid)
+		var km := PlanetMath.angle(here, PlanetMath.of(pl.dir)) * R / 1000.0 if pl.has("dir") else -1.0
+		var gente := []
+		for iid in session.instances_in(rid):
+			var rec: Dictionary = session.instances()[iid]
+			gente.append({"iid": iid, "nome": str(rec.get("def", {}).get("nome", "?")), "atividade": str(rec.get("vida", {}).get("atividade", {}).get("tipo", "")).replace("_", " ")})
+		out.append({"id": rid, "nome": str(r.get("nome", rid)), "lugar": str(pl.get("tipo", "")), "km": km, "gente": gente, "aqui": presence.live.has(rid)})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.km) < float(b.km))
+	return out
+
+
+## Onde está cada um agora (texto curto).
+func where_text(iid: String) -> String:
+	var rec: Dictionary = session.instances().get(iid, {})
+	if iid == player_iid:
+		return "com você"
+	if rec.has("viagem"):
+		var v: Dictionary = rec.viagem
+		return "viajando para %s (%d%%)" % [session.region(str(v.para)).get("nome", v.para), int(100.0 * float(v.progresso) / maxf(float(v.comprimento), 1.0))]
+	if rec.has("parado"):
+		return "parado no caminho (%s)" % str(rec.parado.get("motivo", ""))
+	var rid := str(rec.get("regiao", ""))
+	return str(session.region(rid).get("nome", rid)) if not rid.is_empty() else "no mundo"
+
+
+## Direção de chegada a uma região (o centro do lugar dela: a praça/cruzamento principal).
+func arrival_dir(rid: String) -> PackedFloat64Array:
+	var pl := session.region_planet(rid)
+	return PlanetMath.of(pl.dir) if pl.has("dir") else PackedFloat64Array()
+
+
+## Quanto tempo levaria você até a região, pelos seus meios (planejado de verdade).
+func trip(rid: String, focus: Vector3) -> Dictionary:
+	var dest := arrival_dir(rid)
+	if dest.is_empty() or player_iid.is_empty():
+		return {"ok": false, "motivo": "região sem lugar no planeta"}
+	sync_player()
+	var plan := session.plan_planet_trip(session.instances()[player_iid], dir_of(focus), dest)
+	if not plan.has("horas"):
+		return {"ok": false, "motivo": "não há caminho com os seus meios"}
+	return {"ok": true, "horas": float(plan.horas), "meio": str(plan.meio.get("nome", plan.meio.get("id", ""))), "km": float(plan.rota.comprimento) / 1000.0}
+
+
+## Vai até uma região: viajando (o tempo da viagem passa para todo mundo) ou direto, como criador.
+## Grava tudo com você já na chegada; quem chama recarrega o mundo lá (`store`, chave `who`).
+func go_to(rid: String, focus: Vector3, store: WorldStore, who: String, travel: bool) -> Dictionary:
+	var dest := arrival_dir(rid)
+	if dest.is_empty():
+		return {"ok": false, "motivo": "região sem lugar no planeta"}
+	var info := {"ok": true, "horas": 0.0}
+	if travel:
+		var t := trip(rid, focus)
+		if not bool(t.ok):
+			return t
+		info = t
+		advance_hours(float(t.horas))
+		session.state.add_chronicle({"dia": session.day(), "tipo": "viagem", "texto": "%s chegou a %s (%s, %s)" % [player.nome if player != null else "?",
+			session.region(rid).get("nome", rid), t.meio, UniverseSession.duration_text(float(t.horas))], "quem": player_iid})
+	if player_iid.is_empty():
+		return {"ok": false, "motivo": "ninguém controlado"}
+	var err := save_all()
+	(session.instances()[player_iid] as Dictionary).mundo = {"dir": PlanetMath.to_array(dest)}
+	err = session.save() if err == OK else err
+	var spec := session.planet.planet.spec
+	var c := PlanetCoord.from_global(spec, PlanetMath.scale(dest, spec.radius()))
+	# Sem eixo nem frente: a chegada monta o referencial do lugar (longe, o eixo antigo não serve).
+	(store.meta.posicoes as Dictionary)[who] = {"planeta": c.to_dict(), "salvo_em": DefTypes.now_iso(), "universo": session.universe_id}
+	store.meta.ultimo = who
+	var e2 := store.save_meta()
+	info.ok = err == OK and e2 == OK
+	return info
+
+
+## Manda alguém viajar (painel). Quem está de corpo inteiro volta a ser dado antes de partir.
+func send_travel(iid: String, rid: String) -> Dictionary:
+	if iid == player_iid:
+		return {"ok": false, "erro": "você mesmo vai pelo painel de regiões"}
+	if live_entity(iid) != null:
+		presence.unload_all()
+	return session.start_travel(iid, rid, "mandado pelo criador")
+
+
+## Você passa a controlar outra instância. Quem você era fica: mora na região mais perto (até
+## 3 km) ou fica onde estava no mundo. Grava tudo; quem chama recarrega o mundo.
+func switch_to(iid: String) -> Dictionary:
+	if not session.instances().has(iid) or iid == player_iid:
+		return {"ok": false, "erro": "personagem inválido"}
+	if save_all() != OK:
+		return {"ok": false, "erro": "falha ao salvar"}
+	release_player()
+	session.set_player(iid)
+	return {"ok": session.save() == OK}
+
+
+func release_player() -> void:
+	if player_iid.is_empty() or not session.instances().has(player_iid):
+		return
+	var rec: Dictionary = session.instances()[player_iid]
+	var here := PlanetMath.of(rec.get("mundo", {}).get("dir", [])) if rec.has("mundo") else PackedFloat64Array()
+	var R := session.planet.planet.spec.radius()
+	var best := ""
+	var bd := 3000.0
+	if not here.is_empty():
+		for r in session.regions():
+			var pl := session.region_planet(str(r.id))
+			if pl.has("dir"):
+				var d := PlanetMath.angle(here, PlanetMath.of(pl.dir)) * R
+				if d < bd:
+					bd = d
+					best = str(r.id)
+	if not best.is_empty():
+		rec.regiao = best
+		rec.pos = [3.0, 0.0, 3.0]
+		rec.erase("mundo")
+		for uid in session.items():
+			if str(session.items()[uid].get("portador_inst", "")) == player_iid:
+				session.items()[uid].regiao = best
+		session._life_note(rec, "mundo", "ficou em %s" % session.region(best).get("nome", best))
+	if session.player_iid() == player_iid:
+		session.set_player("")
+
+
+# ------------------------------------------------------------------ abrir
+
+## O universo sempre abre no planeta: cria o mundo planetário se não houver; um mundo PLANO antigo
+## vai para "mundo_plano" (nada é apagado; dá para voltar renomeando a pasta) e nasce o planeta
+## com a mesma seed. Instâncias e itens não mudam (posições são relativas às regiões).
+static func ensure_planet(universe_id: String, root: String = "user://forja/universos") -> Dictionary:
+	var out := {"ok": true, "migrado": false, "criado": false}
+	if WorldStore.exists(universe_id, root):
+		var ws := WorldStore.open(universe_id, root)
+		if ws.is_planet():
+			return out
+		var src := ProjectSettings.globalize_path(WorldStore.dir_for(universe_id, root))
+		var dst := src.get_base_dir().path_join("mundo_plano")
+		if DirAccess.dir_exists_absolute(dst):
+			dst += "_" + str(Time.get_unix_time_from_system())
+		var err := DirAccess.rename_absolute(src, dst)
+		if err != OK:
+			return {"ok": false, "erro": "não consegui guardar o mundo plano antigo (%s)" % error_string(err)}
+		var nw := WorldStore.open(universe_id, root, int(ws.meta.get("seed", 0)), "epico", "planeta")
+		nw.meta.mundo_plano_antigo = dst.get_file()
+		nw.save_meta()
+		out.migrado = true
+		return out
+	WorldStore.open(universe_id, root, 0, "epico", "planeta").save_meta()
+	out.criado = true
+	return out

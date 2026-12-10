@@ -674,6 +674,38 @@ func organizations() -> Organizations:
 	return _orgs
 
 
+# ------------------------------------------------------------------ Meu Universo: quem você é
+
+## A instância que o criador controla no mundo ("" se ainda não escolheu).
+func player_iid() -> String:
+	var iid := str(state.data.get("jogador", ""))
+	return iid if instances().has(iid) else ""
+
+
+func set_player(iid: String) -> void:
+	state.data.jogador = iid
+
+
+## A instância sai da região (ou da viagem) e passa a estar no mundo, num ponto do planeta: é ali
+## que você a controla. Leva o que carrega. Nunca fica em dois lugares (a região não a carrega).
+func to_world(iid: String, dir: PackedFloat64Array) -> void:
+	var rec: Dictionary = instances().get(iid, {})
+	if rec.is_empty():
+		return
+	var from := str(rec.get("regiao", ""))
+	rec.regiao = ""
+	rec.mundo = {"dir": PlanetMath.to_array(dir)}
+	if rec.has("viagem"):
+		rec.erase("viagem")
+		_life_note(rec, "viagem", "o criador assumiu a viagem")
+	rec.erase("parado")
+	for uid in items():
+		if str(items()[uid].get("portador_inst", "")) == iid:
+			items()[uid].regiao = ""
+	if not from.is_empty():
+		_life_note(rec, "mundo", "saiu de %s com você" % region(from).get("nome", from))
+
+
 ## Território de uma instância agora (Estado onde está, ou "reg:<região>").
 func territory_of(iid: String) -> String:
 	var rec: Dictionary = instances().get(iid, {})
@@ -785,6 +817,8 @@ func planet_dir(iid: String) -> PackedFloat64Array:
 		return PlanetRoute.point_at(planet.planet.spec, rec.viagem.rota, float(rec.viagem.progresso)).dir
 	if rec.has("parado"):
 		return PlanetMath.of(rec.parado.dir)
+	if rec.has("mundo") and str(rec.get("regiao", "")).is_empty():
+		return PlanetMath.of(rec.mundo.dir)
 	var pl := region_planet(str(rec.get("regiao", "")))
 	return PlanetMath.of(pl.dir) if pl.has("dir") else PackedFloat64Array()
 
@@ -971,13 +1005,15 @@ func _life_note(rec: Dictionary, kind: String, txt: String) -> void:
 
 ## Partidas pelos objetivos (sem onisciência: só o que é conhecido de ouvir falar — quem é
 ## famoso pela técnica — ou a vontade de conhecer). Registra o motivo.
-func travel_decisions(hours: float, rng: RandomNumberGenerator) -> Array:
+func travel_decisions(hours: float, rng: RandomNumberGenerator, skip_regions: Dictionary = {}) -> Array:
 	var started := []
 	var days := hours / 24.0
 	if days <= 0.0 or regions().size() < 2:
 		return started
 	for iid in instances().keys():
 		var rec: Dictionary = instances()[iid]
+		if skip_regions.has(str(rec.get("regiao", ""))) or str(iid) == player_iid():
+			continue                    # de corpo inteiro perto de você agora, ou você mesmo
 		if rec.has("parado") and not rec.has("viagem") and planet != null and rng.randf() < 1.0 - pow(0.8, days):
 			var want := str(rec.parado.get("queria_ir", ""))
 			if not region(want).is_empty() and bool(start_travel(str(iid), want, "tenta de novo chegar a %s" % region(want).get("nome", want)).ok):

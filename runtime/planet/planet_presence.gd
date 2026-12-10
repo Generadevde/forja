@@ -20,6 +20,7 @@ var spec: PlanetSpec
 var live := {}          # região -> deslocamento local do lugar (Vector3)
 var bodies := {}        # instância viajando de corpo inteiro -> EntityState
 var _t := 99.0
+var after_unload: Callable            # chamado depois que uma região sai do mundo (o que você levou dela é regravado)
 
 
 func _init(s: UniverseSession, w: SimWorld, fr: LocalFrame) -> void:
@@ -44,10 +45,12 @@ func local_of(d: PackedFloat64Array, above: float = 0.0) -> Vector3:
 
 
 ## Um passo do jogo. Devolve os acontecimentos para a interface: [{tipo: "chegada"|"apareceu"…}].
-func tick(dt: float, focus: Vector3) -> Array:
+## `scale`: quantos segundos do universo passam por segundo de jogo (o relógio e as viagens nos
+## dados andam nessa escala; os corpos de perto andam pela física).
+func tick(dt: float, focus: Vector3, scale: float = 1.0) -> Array:
 	var out := []
-	session._advance_clock(dt)
-	for iid in session.advance_travel(dt, bodies):
+	session._advance_clock(dt * scale)
+	for iid in session.advance_travel(dt * scale, bodies):
 		out.append(_on_arrived(str(iid)))
 	out.append_array(_drive())
 	_t += dt
@@ -77,6 +80,8 @@ func stream(focus: Vector3) -> Array:
 				world.remove_entity(e)
 			world.items.forget(res.itens)
 			live.erase(rid)
+			if after_unload.is_valid():
+				after_unload.call()
 	for iid in session.travelers():
 		if bodies.has(iid):
 			var e: EntityState = bodies[iid]
@@ -233,6 +238,22 @@ func _on_arrived(iid: String) -> Dictionary:
 			list.append(d)
 	world.items.add_from_list(list, {e.uid: e})
 	return ev
+
+
+## Todos voltam a ser só dado agora (passar o tempo, viajar longe): regiões e viajantes de corpo
+## inteiro são gravados e saem do mundo; o próximo `stream` traz de volta quem estiver perto.
+func unload_all() -> void:
+	for rid in live.keys():
+		var res := session.save_region_world(world, str(rid), live[rid])
+		for e in res.entidades:
+			world.remove_entity(e)
+		world.items.forget(res.itens)
+		live.erase(rid)
+	for iid in bodies.keys():
+		park(str(iid))
+	_t = 99.0
+	if after_unload.is_valid():
+		after_unload.call()
 
 
 ## Grava tudo o que está de corpo inteiro (regiões e viajantes) e o universo.

@@ -28,6 +28,9 @@ Documentos (em `docs/especificacoes/`):
 | 0.4.3 | UV 2 (parte 2) | Viagens com rota a pé, duração, motivo e viajante no caminho |
 | 0.5.0 | CI 0–1 | Cinema: produção, cenas, timeline, câmeras, enquadramentos, ações reais, falas, textos, luz, busca temporal sem repetir lógica, vídeo real exportado |
 
+## Mudança de direção pedida pelo criador (10/12/2026)
+Antes de seguir o roteiro: (1) **Meu Universo** — universo vivo e Mundo Principal numa coisa só (feito na 0.8.7); (2) **Nova história** — caminho guiado no Início (ideia → herói e vilão → acontecimento → viver → filmar). Depois o roteiro continua de onde parou (Forja de Organizações, Oficina de Governos…).
+
 ## Ordem daqui para a frente
 
 1. **PJ 1 — fundação matemática do planeta.** Coordenadas de alta precisão (inteiros de 64 bits

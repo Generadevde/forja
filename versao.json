@@ -1,11 +1,11 @@
 {
-	"versao": "0.8.6",
+	"versao": "0.8.7",
 	"data": "2026-12-10",
 	"notas": [
-		"Organizações que surgem sozinhas: o governo cria a liga oficial e a defesa civil quando precisa; a insegurança faz nascer o crime; a crise, os revolucionários; heróis ameaçados no mesmo lugar fundam uma liga; vilões se juntam; quem gosta de ensinar abre uma academia. Cada Estado já tem forças armadas, empresas, institutos e ordens.",
-		"Cada uma tem fundadores, nome, símbolo, sede, líder, cargos, filosofia e código, recursos, prestígio, missões, aliados e rivais. Recrutam (e o personagem pode recusar), perdem quem discorda, trocam de líder, às vezes racham em duas e somem quando ficam sem ninguém.",
-		"Agem de verdade: o crime aumenta a violência no Estado, revolucionários desestabilizam o governo, a liga dá segurança e enfrenta o crime. O prestígio vem do que os membros fazem (vencer ameaças sobe, ferir inocentes derruba).",
-		"Reserva de energia da organização: membros perto da sede (e com o cargo certo) recebem dela quando estão fracos e repassam a sobra; quem não é membro não toca nela.",
-		"Veja na tela do Universo (seção Organizações) e no mapa do planeta (M)."
+		"Meu Universo: o universo vivo e o Mundo Principal viraram uma coisa só. No menu há uma porta só, que sempre abre no planeta.",
+		"Você entra como um personagem do universo (não a ficha): o que ele pega, aprende ou perde fica na história. Dá para trazer alguém da biblioteca para uma região na hora de entrar.",
+		"A vida do universo corre enquanto você anda (um dia do universo a cada 72 minutos de jogo): quem tem motivo parte em viagem, as regiões longe treinam, disputam e descobrem coisas, e a crônica conta.",
+		"Tecla J abre o painel do universo dentro do mundo: passar o tempo, ver quem está onde, ir até a cidade de uma região (direto ou viajando, com o tempo passando), mandar alguém viajar, trocar de personagem, aprovar técnicas e ver fichas que mudaram.",
+		"Universos que tinham mundo plano abrem no planeta sem perder nada (o plano fica guardado). A arena de uma região continua no Laboratório (Gerenciar o universo)."
 	]
 }

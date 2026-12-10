@@ -110,6 +110,25 @@ func _process(delta: float) -> bool:
 						tid = iid
 				forja.nav = {"universo": {"id": "base:universo.exemplos", "regiao": "ruinas_kael", "controlar": tid}}
 				path = "res://scenes/arena.tscn"
+		elif _scene.begins_with("meu_universo"):
+			# Meu Universo: o universo de exemplos no planeta, você como uma instância (de Varn).
+			forja.call("tutorial_stop")
+			var muid := "base:universo.exemplos"
+			print("planeta: ", UniverseWorld.ensure_planet(muid))
+			var mus := UniverseSession.open(forja.registry, muid)
+			var miid := mus.player_iid()
+			if miid.is_empty():
+				for x in mus.instances_in("varn"):
+					if "heroi" in mus.instances()[x].get("def", {}).get("tags", []):
+						miid = str(x)
+						break
+				if miid.is_empty():
+					miid = mus.add_instance("base:entidade.jhon_black", "varn")
+				mus.set_player(miid)
+				mus.save()
+			print("você: ", mus.instances()[miid].get("def", {}).get("nome", "?"), " ", miid)
+			forja.nav = {"mundo": {"universo": muid, "inst": miid}, "captura": true}
+			path = "res://scenes/arena.tscn"
 		elif _scene.begins_with("mundo"):
 			forja.call("tutorial_stop")
 			var sd := int(_scene.split(":")[1]) if _scene.contains(":") else 2026
@@ -373,6 +392,32 @@ func _process(delta: float) -> bool:
 				rig.set("pitch", -0.12)
 			print("interior: ", cv.plan.nome, " ", bestb.tipo, " ", bestb.id, " andares ", bestb.andares, " andar ", want, " aberto ", cv.interior_info().get("montados", "não"))
 			break
+	# FORJA_PAINEL=<aba>: aos 4 s, abre o painel do universo (Meu Universo) nessa aba; com
+	# FORJA_PASSAR=<horas>, passa esse tempo antes (mostra "Enquanto isso").
+	if _scene.begins_with("meu_universo") and not OS.get_environment("FORJA_PAINEL").is_empty() and _t > 4.0 and current_scene != null and not current_scene.has_meta("ppainel"):
+		current_scene.set_meta("ppainel", true)
+		var pmp = current_scene.get("planet_mode")
+		if pmp != null and pmp.get("uw") != null:
+			current_scene.call("_open_universe_panel")
+			var up = null
+			for c in (current_scene.get("_ui_layer") as Node).get_children():
+				if c.has_method("_general"):
+					up = c
+			if up != null:
+				up.set("_tab", OS.get_environment("FORJA_PAINEL"))
+				if not OS.get_environment("FORJA_PASSAR").is_empty():
+					up.call("_advance", float(OS.get_environment("FORJA_PASSAR")))
+				up.call("_build")
+	# FORJA_IR=<região>: aos 4 s, vai direto (como criador) até a cidade da região — o mundo recarrega lá.
+	if _scene.begins_with("meu_universo") and not OS.get_environment("FORJA_IR").is_empty() and _t > 4.0 and current_scene != null and not has_meta("pir"):
+		set_meta("pir", true)
+		var pmi2 = current_scene.get("planet_mode")
+		var uwi = pmi2.get("uw")
+		var rr: Dictionary = uwi.go_to(OS.get_environment("FORJA_IR"), uwi.player.position, pmi2.get("store"), pmi2.get("who"), false)
+		print("ir: ", rr)
+		var forja2 = root.get_node("Forja")
+		forja2.nav = {"mundo": pmi2.get("nav"), "captura": true}
+		change_scene_to_file("res://scenes/arena.tscn")
 	# FORJA_EXPLOSAO=<energia>: aos 6 s, explosões ao redor do jogador na cidade (prédios caem).
 	if _scene.begins_with("mundoplaneta") and not OS.get_environment("FORJA_EXPLOSAO").is_empty() and _t > 6.0 and current_scene != null and not current_scene.has_meta("pexp"):
 		current_scene.set_meta("pexp", true)
