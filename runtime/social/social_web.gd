@@ -275,9 +275,34 @@ func relatives(iid: String) -> Array:
 	return out
 
 
+## Parentes de sangue: pais, avós, filhos, netos, irmãos, tios, sobrinhos e primos.
 func blood(a: String, b: String) -> bool:
-	var f := fam(a)
-	return b in f.get("pais", []) or b in f.get("filhos", []) or b in f.get("irmaos", [])
+	if a == b:
+		return false
+	var ka := _kin_up(a)
+	var kb := _kin_up(b)
+	if ka.has(b) or kb.has(a):
+		return true                      # pai, avô, irmão, tio — ou o inverso (filho, neto, sobrinho)
+	for x in ka:
+		if kb.has(x):
+			return true                  # alguém em comum acima: irmãos, primos
+	return false
+
+
+## Quem está acima ou ao lado na família: pais, avós, irmãos e irmãos dos pais.
+func _kin_up(iid: String) -> Dictionary:
+	var out := {}
+	var f := fam(iid)
+	for p in f.get("pais", []):
+		out[str(p)] = true
+		var fp := fam(str(p))
+		for g in fp.get("pais", []):
+			out[str(g)] = true
+		for u in fp.get("irmaos", []):
+			out[str(u)] = true
+	for i in f.get("irmaos", []):
+		out[str(i)] = true
+	return out
 
 
 static func pair(a: String, b: String) -> String:
@@ -1089,14 +1114,14 @@ func desires(a: String) -> Array:
 			continue
 		var v: Array = row[b]
 		if b != me:
-			if romance_ok(a, b) and float(v[AT]) >= 50.0 and float(v[AF]) >= 25.0 and b != mine:
+			if romance_ok(a, b) and romance_rate() > 0.0 and float(v[AT]) >= 50.0 and float(v[AF]) >= 25.0 and b != mine:
 				var u := float(v[AT]) / 100.0 + 0.15
 				if not mine.is_empty():
 					u = 0.6 if float(v[AT]) >= 82.0 and value(a, mine, "afeto") < 35.0 else 0.0
 				if not partner(b).is_empty():
 					u -= 0.25
 				out.append({"tipo": "cortejar", "alvo": b, "u": u})
-			if bond(a, b) == "namoro" and _dia - bond_since(a, b) >= 45 and float(v[AF]) >= 60.0 and value(b, a, "afeto") >= 55.0:
+			if bond(a, b) == "namoro" and romance_ok(a, b) and romance_rate() > 0.0 and _dia - bond_since(a, b) >= 45 and float(v[AF]) >= 60.0 and value(b, a, "afeto") >= 55.0:
 				out.append({"tipo": "casar", "alvo": b, "u": 0.95})
 			if bond(a, b) in ["namoro", "casal"] and (float(v[AF]) < 18.0 or float(v[RE]) >= 55.0):
 				out.append({"tipo": "terminar", "alvo": b, "u": 0.7})
@@ -1110,7 +1135,7 @@ func desires(a: String) -> Array:
 				out.append({"tipo": "proteger", "alvo": b, "u": float(v[AF]) / 100.0 * (0.55 + float(ta.dev))})
 			# Aproximar-se de quem já se gosta um pouco; recrutar quem confia e admira (VS-05).
 			if float(v[AF]) >= 25.0 and float(v[AF]) < 60.0 and float(ta.soc) >= 0.6 and float(v[RE]) < 20.0:
-				out.append({"tipo": "aproximar", "alvo": b, "u": 0.18 + float(ta.soc) * 0.1})
+				out.append({"tipo": "aproximar", "alvo": b, "u": 0.3 + float(ta.soc) * 0.15})
 			if float(ta.amb) >= 0.6 and (d.juras.has(a) or bool(ta.forte)) and value(b, a, "confianca") >= 55.0 and value(b, a, "admiracao") >= 40.0 \
 					and can_fight(b) and talk.leader_of(b).is_empty() and talk.leader_of(a) != b and talk.followers(a).size() < 3:
 				out.append({"tipo": "recrutar", "alvo": b, "u": 0.4 + 0.2 * float(ta.amb)})
@@ -1156,6 +1181,8 @@ func act(a: String, o: Dictionary) -> void:
 		"cortejar":
 			_court(a, b, rid)
 		"casar":
+			if not romance_ok(a, b) or romance_rate() <= 0.0:
+				return
 			_set_bond(a, b, "casal")
 			fam(a).conjuge = b
 			fam(b).conjuge = a
@@ -1196,10 +1223,21 @@ func act(a: String, o: Dictionary) -> void:
 		"aproximar":
 			change(a, b, {"afeto": 2.5, "confianca": 1.0})
 			change(b, a, {"afeto": 1.5, "confianca": 1.0})
+			d.ultimos["aproximou|" + a] = _dia
+			# Às vezes leva um presente (o mesmo acontecimento "dar um presente" da conversa).
+			if rng.randf() < 0.3 and _dia - int(d.ultimos.get("presente|" + a + "|" + b, -999)) >= 30:
+				d.ultimos["presente|" + a + "|" + b] = _dia
+				_apply_event("presente", a, b)
+				remember(b, a, "presenteou", "")
+				if rng.randf() < 0.4:
+					chron("presente", line("presente", {"a": nome(a), "b": nome(b), "lugar": lugar}, a + b + str(_dia)), [a, b], rid)
 		"recrutar":
 			var sworn_to := str(d.juras.get(a, {}).get("alvo", ""))
 			talk.recruit(a, b, (" contra %s" % nome(sworn_to)) if not sworn_to.is_empty() else "")
 		"proteger":
+			# Proteger é prometer (VS-13): fica registrado, e largar o protegido conta como promessa quebrada.
+			if talk.open_promise(a, b, "proteger").is_empty():
+				talk.promise(a, b, "proteger", "", "", 90, true)
 			d.protecoes[b] = {"por": a, "ate": _dia + 90}
 			_apply_event("proteger", a, b)
 			var enemy := ""
@@ -1212,6 +1250,8 @@ func act(a: String, o: Dictionary) -> void:
 
 
 func _court(a: String, b: String, rid: String) -> void:
+	if not romance_ok(a, b) or romance_rate() <= 0.0:
+		return
 	var lugar := place_name(rid)
 	var other := partner(b)
 	var mine := partner(a)
@@ -1912,6 +1952,11 @@ func forget_person(iid: String) -> void:
 		(d.seguidores[l] as Dictionary).erase(iid)
 	d.get("seguidores", {}).erase(iid)
 	d.get("juramentos", {}).erase(iid)
+	for j in d.get("juramentos", {}).keys():
+		if str(d.juramentos[j].get("a", "")) == iid:
+			d.juramentos.erase(j)
+	if d.has("promessas"):
+		d.promessas = (d.promessas as Array).filter(func(p: Dictionary) -> bool: return str(p.de) != iid and str(p.para) != iid and str(p.get("alvo", "")) != iid)
 	d.sent.erase(iid)
 	for a in d.sent:
 		(d.sent[a] as Dictionary).erase(iid)
@@ -2030,8 +2075,9 @@ func relations_report(iid: String, truth: bool = false) -> Dictionary:
 			break
 		var m: Array = ms[i]
 		var fact := memory_fact(m)
-		var txt := _fill(str(facts.get(fact, fact)), {"alvo": nome(str(m[3])) if not str(m[3]).is_empty() and s.instances().has(str(m[3])) else "alguém"})
-		if (out.sabe as Array).any(func(x: Dictionary) -> bool: return str(x.quem) == nome(str(m[1])) and str(x.texto) == txt):
+		var txt := _fill(str(facts.get(fact, "{quem}: " + fact)), {"quem": nome(str(m[1])), "alvo": nome(str(m[3])) if not str(m[3]).is_empty() and s.instances().has(str(m[3])) else "alguém"})
+		txt = txt.substr(0, 1).to_upper() + txt.substr(1)
+		if (out.sabe as Array).any(func(x: Dictionary) -> bool: return str(x.texto) == txt):
 			continue                     # a mesma coisa, ouvida de novo: fica a mais recente
 		out.sabe.append({"dia": int(m[0]), "quem": nome(str(m[1])), "texto": txt, "fonte": str(srcs.get(memory_source(m), memory_source(m)))})
 	for b in beliefs(iid).slice(0, 10):

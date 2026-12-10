@@ -78,7 +78,7 @@ func oath_of(iid: String) -> String:
 ## `who` passa a seguir `leader` (por vontade, ou por medo): luta ao lado dele e vai aonde ele for,
 ## mas continua com a própria vida — pode abandonar ou trair. Com muita admiração, jura lealdade.
 func recruit(leader: String, who: String, motivo: String = "", by_fear: bool = false) -> Dictionary:
-	if leader == who or not sw.can_fight(who) or not leader_of(who).is_empty():
+	if leader == who or not sw.can_fight(who) or not leader_of(who).is_empty() or leader_of(leader) == who:
 		return {"ok": false}
 	if not sw.d.seguidores.has(leader):
 		sw.d.seguidores[leader] = {}
@@ -101,6 +101,9 @@ func recruit(leader: String, who: String, motivo: String = "", by_fear: bool = f
 func leave(leader: String, who: String, how: String, motivo: String = "") -> void:
 	if not (sw.d.seguidores.get(leader, {}) as Dictionary).has(who):
 		return
+	var old_team: Variant = (sw.d.seguidores[leader][who] as Dictionary).get("equipe_antes")
+	if old_team != null and sw.s.instances().has(who):
+		sw.s.instances()[who].equipe = int(old_team)     # volta à equipe que tinha antes de seguir
 	(sw.d.seguidores[leader] as Dictionary).erase(who)
 	if (sw.d.seguidores[leader] as Dictionary).is_empty():
 		sw.d.seguidores.erase(leader)
@@ -134,22 +137,52 @@ func promise_kinds() -> Dictionary:
 	return cfg.get("promessas", {})
 
 
+## A promessa aberta de `de` para `para` desse tipo (e alvo/item), ou {}.
+func open_promise(de: String, para: String, tipo: String, alvo: String = "", item: String = "") -> Dictionary:
+	for p in sw.d.promessas:
+		if str(p.estado) == "aberta" and str(p.de) == de and str(p.para) == para and str(p.tipo) == tipo and str(p.get("alvo", "")) == alvo and str(p.get("item", "")) == item:
+			return p
+	return {}
+
+
+const PROMESSAS_ABERTAS_MAX := 3
+
+
 ## `de` promete algo a `para`. tipos: proteger | trazer_item (item) | vingar (alvo) | voltar.
-func promise(de: String, para: String, tipo: String, alvo: String = "", item: String = "", dias: int = -1) -> Dictionary:
+## Uma promessa aberta por tipo e pessoa; no máximo 3 abertas para a mesma pessoa.
+## `quiet`: sem linha na crônica nem ganho de confiança (o gesto de proteger dos NPCs já tem a sua).
+func promise(de: String, para: String, tipo: String, alvo: String = "", item: String = "", dias: int = -1, quiet: bool = false) -> Dictionary:
 	var spec: Dictionary = promise_kinds().get(tipo, {})
 	if spec.is_empty() or de == para:
 		return {}
+	if not open_promise(de, para, tipo, alvo, item).is_empty():
+		return {}
+	if (sw.d.promessas as Array).filter(func(q: Dictionary) -> bool: return str(q.estado) == "aberta" and str(q.de) == de and str(q.para) == para).size() >= PROMESSAS_ABERTAS_MAX:
+		return {}
+	if tipo == "trazer_item" and str(sw.s.items().get(item, {}).get("portador_inst", "")) == para:
+		return {}                        # já é dela: não há o que trazer
 	var n := dias if dias > 0 else int(spec.get("dias", 30))
 	var x := sw.nome(alvo) if not alvo.is_empty() else (sw.items.item_name(item) if not item.is_empty() else "")
 	var txt := sw._fill(str(spec.get("texto", tipo)), {"tu": sw.nome(para), "x": x, "dias": n})
-	var p := {"id": "prom_%d_%d" % [sw._dia, (sw.d.promessas as Array).size()], "de": de, "para": para, "tipo": tipo, "alvo": alvo, "item": item,
-		"dia": sw._dia, "prazo": sw._dia + n, "estado": "aberta", "texto": txt,
+	var p := {"id": "prom_%d_%d" % [sw._dia, int(sw.d.get("promessas_n", 0))], "de": de, "para": para, "tipo": tipo, "alvo": alvo, "item": item,
+		"dia": sw._dia, "prazo": sw._dia + n, "estado": "aberta", "texto": txt, "perto": 0, "visto": sw._dia,
 		"derrotas0": int(sw.d.ultimos.get("derrotas|" + alvo + "|" + de, 0))}
+	sw.d.promessas_n = int(sw.d.get("promessas_n", 0)) + 1
 	(sw.d.promessas as Array).append(p)
-	sw._apply_event("prometer", de, para)
+	while (sw.d.promessas as Array).size() > 200:
+		var drop := -1
+		for i in (sw.d.promessas as Array).size():
+			if str(sw.d.promessas[i].estado) != "aberta":
+				drop = i
+				break
+		if drop < 0:
+			break
+		(sw.d.promessas as Array).remove_at(drop)
 	sw.remember(para, de, "prometeu", alvo)
-	var rid := _rid(para)
-	sw.chron("promessa", sw.line("promessa", {"a": sw.nome(de), "b": sw.nome(para), "promessa": txt}, str(p.id)), [de, para], rid, {"promessa": str(p.id)})
+	if not quiet:
+		sw._apply_event("prometer", de, para)
+		var rid := _rid(para)
+		sw.chron("promessa", sw.line("promessa", {"a": sw.nome(de), "b": sw.nome(para), "promessa": txt}, str(p.id)), [de, para], rid, {"promessa": str(p.id)})
 	if tipo == "proteger":
 		sw.d.protecoes[para] = {"por": de, "ate": int(p.prazo)}
 	return p
@@ -169,7 +202,12 @@ func _close(p: Dictionary, kept: bool, why: String = "") -> void:
 	var para := str(p.para)
 	var rid := _rid(para)
 	if kept:
-		sw._apply_event("cumprir_promessa", de, para)
+		# A mesma pessoa cumprindo promessa atrás de promessa: cada uma vale menos (60 dias).
+		var recent := 0
+		for q in sw.d.promessas:
+			if q != p and str(q.de) == de and str(q.para) == para and str(q.estado) == "cumprida" and sw._dia - int(q.get("fim_dia", -999)) <= 60:
+				recent += 1
+		sw._apply_event("cumprir_promessa", de, para, 1.0 / float(1 + recent))
 		sw.remember(para, de, "cumpriu", "")
 		sw.chron("promessa_cumprida", sw.line("promessa_cumprida", {"a": sw.nome(de), "b": sw.nome(para), "promessa": str(p.texto)}, str(p.id)), [de, para], rid, {"promessa": str(p.id)})
 		sw.deed(de, "cumpriu", {"b": sw.nome(para)})
@@ -189,6 +227,10 @@ func _close(p: Dictionary, kept: bool, why: String = "") -> void:
 
 
 ## Confere as promessas abertas: cumpridas pelo que aconteceu, ou vencidas (quebradas).
+##  - trazer: o artefato tem de ter passado pela mão de quem prometeu e estar com quem ouviu;
+##  - derrubar: quem prometeu derrubou (ou matou) o alvo depois de prometer;
+##  - voltar: uma conversa amistosa pelo menos 3 dias depois;
+##  - proteger: no fim do prazo, quem prometeu esteve por perto em pelo menos metade dos dias.
 func check_promises() -> void:
 	for p in sw.d.promessas:
 		if str(p.estado) != "aberta":
@@ -197,9 +239,14 @@ func check_promises() -> void:
 		var para := str(p.para)
 		var alive_to := sw._alive_set.has(para)
 		var alive_from := sw._alive_set.has(de)
+		var since := maxi(0, sw._dia - int(p.get("visto", p.dia)))
+		p.visto = sw._dia
 		match str(p.tipo):
 			"trazer_item":
-				if str(sw.s.items().get(str(p.item), {}).get("portador_inst", "")) == para:
+				var holder := str(sw.s.items().get(str(p.item), {}).get("portador_inst", ""))
+				if holder == de:
+					p.tive = true
+				if holder == para and bool(p.get("tive", false)):
 					_close(p, true)
 					continue
 			"vingar":
@@ -207,16 +254,19 @@ func check_promises() -> void:
 					_close(p, true)
 					continue
 			"voltar":
-				# Voltar é voltar: vale a conversa de pelo menos 3 dias depois.
-				if int(sw.d.ultimos.get("conversa|" + de + "|" + para, -1)) >= int(p.dia) + 3:
+				# Voltar é voltar: vale a conversa amistosa de pelo menos 3 dias depois.
+				if int(sw.d.ultimos.get("visita|" + de + "|" + para, -1)) >= int(p.dia) + 3:
 					_close(p, true)
 					continue
 			"proteger":
 				if not alive_to:
 					_close(p, false, "quem seria protegido morreu")
 					continue
+				if alive_from and _rid(de) == _rid(para) and not _rid(de).is_empty():
+					p.perto = int(p.get("perto", 0)) + since
 				if sw._dia >= int(p.prazo):
-					_close(p, true)
+					var need := (int(p.prazo) - int(p.dia)) / 2
+					_close(p, int(p.get("perto", 0)) >= need, "não esteve por perto para proteger")
 					continue
 		if not alive_from or not alive_to:
 			p.estado = "encerrada"       # um dos dois morreu: a promessa acaba sem culpa
@@ -245,66 +295,113 @@ func step(n: int) -> void:
 			var by_fear := bool(sw.d.seguidores[l][f].get("medo", false))
 			var loyal := float(v[SocialWeb.AF]) + float(v[SocialWeb.CO]) + float(v[SocialWeb.AD])
 			var t := sw.traits(who)
-			# Quem segue por medo vai embora quando o medo passa; quem segue por vontade, quando a mágoa cresce.
-			if by_fear and float(v[SocialWeb.ME]) < 30.0:
-				leave(leader, who, "abandono", " — o medo passou")
+			# Quem segue por medo fica enquanto tiver medo (e vai embora quando passa); quem segue por
+			# vontade vai embora quando a mágoa cresce ou a lealdade acaba — e o ambicioso trai antes.
+			if by_fear:
+				if float(v[SocialWeb.ME]) < 30.0:
+					leave(leader, who, "abandono", " — o medo passou")
 			elif float(v[SocialWeb.RE]) >= 55.0 or loyal < 55.0:
-				# Ambicioso que perde a confiança trai antes de ir embora, se tiver o que ganhar.
-				if float(t.amb) >= 0.65 and sw._gain(who, leader) != "" and leader != me and sw.rng.randf() < 0.5:
-					sw._betray(who, leader)
-					leave(leader, who, "traicao", " e o traiu")
+				if float(t.amb) >= 0.65 and sw.rng.randf() < 0.5 and betray_leader(who, leader):
+					pass
 				else:
-					leave(leader, who, "abandono", " — já não confiava nele")
+					leave(leader, who, "abandono", " — a confiança acabou")
 			elif leader != me and bool(sw._phys.get(leader, false)) and bool(sw._phys.get(who, false)) and str(sw._region_of.get(who, "")) != str(sw._region_of.get(leader, "")) and not str(sw._region_of.get(leader, "")).is_empty():
 				sw._relocate(who, str(sw._region_of[leader]), str(sw._region_of.get(who, "")))
 		if sw.d.seguidores.has(l) and (sw.d.seguidores[l] as Dictionary).is_empty():
 			sw.d.seguidores.erase(l)
 
 
+## O recruta trai quem seguia: espalha um segredo dele ou rouba o artefato (o que os NPCs fazem
+## entre si) ou, havendo um inimigo do líder, passa para o lado dele. Devolve false se não há
+## como trair (aí ele só vai embora). Vale também quando o líder é você.
+func betray_leader(who: String, leader: String) -> bool:
+	var me := sw.s.player_iid()
+	var gain := sw._gain(who, leader)
+	if leader == me and gain.begins_with("item:"):
+		gain = ""                        # o que você carrega está no seu corpo: não some fora da tela
+	if not gain.is_empty() and (leader != me or gain.begins_with("segredo:")):
+		sw._betray(who, leader)
+		leave(leader, who, "traicao", " e o traiu")
+		return true
+	# Passar para o lado de um inimigo do líder (quem jurou vingança contra ele, ou um rival).
+	var enemy := ""
+	for a in sw.d.juras:
+		if str(sw.d.juras[a].get("alvo", "")) == leader and sw._alive_set.has(str(a)) and str(a) != who:
+			enemy = str(a)
+	if enemy.is_empty():
+		for k in sw.d.lacos:
+			var ab: PackedStringArray = str(k).split("|")
+			if str(sw.d.lacos[k].get("tipo", "")) == "rivais" and leader in ab:
+				var o := ab[1] if ab[0] == leader else ab[0]
+				if sw._alive_set.has(o) and o != who:
+					enemy = o
+	if enemy.is_empty():
+		return false
+	var rid := _rid(who)
+	sw._apply_event("trair", who, leader)
+	sw.remember(leader, who, "traiu", "")
+	sw.chron("traicao", sw.line("traicao_lado", {"a": sw.nome(leader), "b": sw.nome(who), "c": sw.nome(enemy), "lugar": sw.place_name(rid)}, who + leader + enemy), [who, leader, enemy], rid)
+	sw.deed(who, "traiu", {"b": sw.nome(leader)})
+	sw.deed(leader, "traido", {"b": sw.nome(who)})
+	sw.rumor("traicao", "%s traiu %s e passou para o lado de %s" % [sw.nome(who), sw.nome(leader), sw.nome(enemy)], [who, leader], rid)
+	(sw.d.seguidores[leader] as Dictionary).erase(who)
+	sw.d.juramentos.erase(who)
+	if leader_of(enemy) != who and sw.can_fight(who):
+		if not sw.d.seguidores.has(enemy):
+			sw.d.seguidores[enemy] = {}
+		sw.d.seguidores[enemy][who] = {"desde": sw._dia, "motivo": " contra %s" % sw.nome(leader), "medo": false}
+	sw._check_rivalry(leader, who, " por traição")
+	return true
+
+
 # ================================================================== conversa (VS-10, VS-11)
 
-## O que dá para dizer a `other` agora: [{id, rotulo, escolhas: [{id, rotulo}], motivo (se não dá)}].
+## O que dá para dizer a `other` agora: [{id, rotulo, escolhas: [{id, rotulo}], motivo}]. Todas as
+## escolhas aparecem sempre; a que não se aplica vem com `motivo` (a tela mostra desabilitada).
 func options(me: String, other: String) -> Array:
 	var out := []
 	var labels: Dictionary = cfg.get("opcoes", {})
+	var why: Dictionary = cfg.get("motivos", {})
 	var s := sw.s
+	var child := not sw.can_fight(other)       # criança: nada de ameaça, proteção, recruta ou romance
+	var add := func(id: String, choices: Array, motivo: String = "") -> void:
+		out.append({"id": id, "rotulo": str(labels.get(id, id)), "escolhas": choices, "motivo": motivo})
 	var known: Array = []
 	for b in sw.d.sent.get(other, {}):
-		if s.instances().has(str(b)) and str(b) != me:
+		if s.instances().has(str(b)) and str(b) != me and str(b) != other:
 			known.append({"id": str(b), "rotulo": sw.nome(str(b))})
 	for b in sw.relatives(other):
 		if s.instances().has(str(b)) and str(b) != me and not known.any(func(k: Dictionary) -> bool: return str(k.id) == str(b)):
 			known.append({"id": str(b), "rotulo": sw.nome(str(b))})
 	known.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.rotulo) < str(b.rotulo))
-	out.append({"id": "perguntar_pessoa", "rotulo": str(labels.get("perguntar_pessoa", "")), "escolhas": known.slice(0, 12)})
+	add.call("perguntar_pessoa", known.slice(0, 12), "" if not known.is_empty() else "Esta pessoa ainda não conhece ninguém de quem falar.")
 	var arts := []
 	for uid in s.items():
 		if SocialWeb.notable_item(s.items()[uid]) and str(s.items()[uid].get("portador_inst", "")) != me:
 			arts.append({"id": str(uid), "rotulo": sw.items.item_name(str(uid))})
-	if not arts.is_empty():
-		out.append({"id": "perguntar_item", "rotulo": str(labels.get("perguntar_item", "")), "escolhas": arts.slice(0, 8)})
-	out.append({"id": "pedir_ajuda", "rotulo": str(labels.get("pedir_ajuda", "")), "escolhas": []})
+	add.call("perguntar_item", arts.slice(0, 8), "" if not arts.is_empty() else str(why.get("sem_artefato", "")))
+	add.call("pedir_ajuda", [], str(why.get("crianca", "")) if child else "")
 	var proms := []
 	for k in promise_kinds():
 		var spec: Dictionary = promise_kinds()[k]
 		if str(k) == "trazer_item":
 			for a in arts.slice(0, 5):
-				proms.append({"id": "trazer_item|" + str(a.id), "rotulo": "%s: %s" % [str(spec.rotulo), str(a.rotulo)]})
+				if str(s.items()[str(a.id)].get("portador_inst", "")) != other and open_promise(me, other, "trazer_item", "", str(a.id)).is_empty():
+					proms.append({"id": "trazer_item|" + str(a.id), "rotulo": "%s: %s" % [str(spec.rotulo), str(a.rotulo)]})
 		elif str(k) == "vingar":
 			for b in sw.d.sent.get(other, {}):
-				if s.instances().has(str(b)) and str(b) != me and sw.value(other, str(b), "ressentimento") >= 35.0 and sw._alive_set.has(str(b)):
+				if s.instances().has(str(b)) and str(b) != me and sw.value(other, str(b), "ressentimento") >= 35.0 and sw._alive_set.has(str(b)) and sw.can_fight(str(b)) and open_promise(me, other, "vingar", str(b)).is_empty():
 					proms.append({"id": "vingar|" + str(b), "rotulo": "%s: %s" % [str(spec.rotulo), sw.nome(str(b))]})
-		else:
+		elif open_promise(me, other, str(k)).is_empty():
 			proms.append({"id": str(k), "rotulo": str(spec.rotulo)})
-	out.append({"id": "prometer", "rotulo": str(labels.get("prometer", "")), "escolhas": proms})
-	out.append({"id": "elogiar", "rotulo": str(labels.get("elogiar", "")), "escolhas": []})
-	out.append({"id": "ameacar", "rotulo": str(labels.get("ameacar", "")), "escolhas": []})
-	if sw.romance_ok(me, other):
-		out.append({"id": "cortejar", "rotulo": str(labels.get("cortejar", "")), "escolhas": []})
+	add.call("prometer", proms, "" if not proms.is_empty() else "Você já prometeu o que dava para prometer a esta pessoa.")
+	add.call("elogiar", [])
+	add.call("ameacar", [], str(why.get("crianca", "")) if child else "")
+	add.call("cortejar", [], "" if sw.romance_ok(me, other) and sw.romance_rate() > 0.0 else str(why.get("crianca" if child else "sem_romance", "")))
 	if leader_of(other) == me:
-		out.append({"id": "dispensar", "rotulo": str(labels.get("dispensar", "")), "escolhas": []})
-	elif sw.can_fight(other):
-		out.append({"id": "recrutar", "rotulo": str(labels.get("recrutar", "")), "escolhas": []})
+		add.call("dispensar", [])
+	else:
+		add.call("recrutar", [], "" if sw.can_fight(other) else str(why.get("crianca", "")))
 	var tell := []
 	for r in sw.rumors_known(me).slice(0, 6):
 		if not (r.conhecem as Dictionary).has(other):
@@ -312,17 +409,14 @@ func options(me: String, other: String) -> Array:
 	for sc in sw.d.segredos:
 		if (sc.conhecem as Dictionary).has(me) and not (sc.conhecem as Dictionary).has(other) and not bool(sc.get("revelado", false)):
 			tell.append({"id": "segredo|" + str(sc.id), "rotulo": "segredo: " + str(sc.texto)})
-	if not tell.is_empty():
-		out.append({"id": "contar", "rotulo": str(labels.get("contar", "")), "escolhas": tell})
+	add.call("contar", tell, "" if not tell.is_empty() else str(why.get("nada_contar", "")))
 	var gifts := []
 	for uid in s.items():
 		if str(s.items()[uid].get("portador_inst", "")) == me:
 			gifts.append({"id": str(uid), "rotulo": sw.items.item_name(str(uid))})
-	if not gifts.is_empty():
-		out.append({"id": "presentear", "rotulo": str(labels.get("presentear", "")), "escolhas": gifts.slice(0, 8)})
+	add.call("presentear", gifts.slice(0, 8), "" if not gifts.is_empty() else str(why.get("sem_item", "")))
 	var mine := promises(me).filter(func(p: Dictionary) -> bool: return str(p.de) == me and str(p.para) == other)
-	if not mine.is_empty():
-		out.append({"id": "trair", "rotulo": str(labels.get("trair", "")), "escolhas": mine.map(func(p: Dictionary) -> Dictionary: return {"id": str(p.id), "rotulo": "quebrar: " + str(p.texto)})})
+	add.call("trair", mine.map(func(p: Dictionary) -> Dictionary: return {"id": str(p.id), "rotulo": "quebrar: " + str(p.texto)}), "" if not mine.is_empty() else str(why.get("sem_promessa", "")))
 	return out
 
 
@@ -358,8 +452,27 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 	var t := sw.traits(other)
 	var vars := {"eu": sw.nome(me), "tu": sw.nome(other), "x": ""}
 	var out := {"ok": true, "opcao": opt, "resultado": "", "efeito": ""}
+	if me == other:
+		return {"ok": false, "resposta": "Não dá para conversar consigo."}
+	if not sw.can_fight(other) and opt in ["ameacar", "pedir_ajuda", "recrutar", "cortejar"]:
+		return {"ok": false, "resposta": "Com criança, não."}
+	if opt == "recrutar" and leader_of(me) == other:
+		return {"ok": false, "resposta": "Você já segue essa pessoa."}
 	var talked_before: bool = sw.d.ultimos.has("conversa|" + me + "|" + other)
 	sw.d.ultimos["conversa|" + me + "|" + other] = sw._dia
+	# "Voltar" só vale com conversa amistosa: ameaça e traição não são visita.
+	if not opt in ["ameacar", "trair", "dispensar"]:
+		sw.d.ultimos["visita|" + me + "|" + other] = sw._dia
+	# Uma vez por dia por pessoa: insistir não rende (nem enche a crônica).
+	if opt in ["cortejar", "ameacar"]:
+		var dk := opt + "|" + me + "|" + other
+		if int(sw.d.ultimos.get(dk, -9)) == sw._dia:
+			out.resultado = "cansou"
+			out.efeito = "Hoje isso já foi dito. Amanhã é outro dia."
+			out.fala = _line("falas", opt, "", key, vars)
+			out.resposta = _line("respostas", opt, "cansou", key, vars).strip_edges()
+			return out
+		sw.d.ultimos[dk] = sw._dia
 	if not talked_before:
 		sw.change(other, me, {"confianca": 2.0})
 	match opt:
@@ -379,15 +492,15 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 				for i in range(ms.size() - 1, -1, -1):
 					if str(ms[i][1]) == arg:
 						var fato := SocialWeb.memory_fact(ms[i])
-						var ftxt := sw._fill(str(cfg.get("fatos", {}).get(fato, "")), {"alvo": sw.nome(str(ms[i][3])) if not str(ms[i][3]).is_empty() else "alguém"})
+						var ftxt := sw._fill(str(cfg.get("fatos", {}).get(fato, "")), {"quem": sw.nome(arg), "alvo": sw.nome(str(ms[i][3])) if not str(ms[i][3]).is_empty() and s.instances().has(str(ms[i][3])) else "alguém"})
 						if not ftxt.is_empty():
-							mem = "%s %s (%s, dia %d)" % [sw.nome(arg), ftxt, str(cfg.get("fonte", {}).get(SocialWeb.memory_source(ms[i]), "")), int(ms[i][0])]
+							mem = "%s (%s, dia %d)" % [ftxt, str(cfg.get("fonte", {}).get(SocialWeb.memory_source(ms[i]), "")), int(ms[i][0])]
 							break
 				if tie.is_empty() and mem.is_empty():
 					out.resultado = "nada"
 				else:
 					out.resultado = "fala"
-					vars.sente = "%s %s" % [str(cfg.get("sente", {}).get(tie, tie)), sw.nome(arg)] if not tie.is_empty() else str(cfg.get("sente", {}).get("", ""))
+					vars.sente = sw._fill(str(cfg.get("sente", {}).get(tie, cfg.get("sente", {}).get("", ""))), {"x": sw.nome(arg)})
 					vars.sabe = (mem.substr(0, 1).to_upper() + mem.substr(1) + ".") if not mem.is_empty() else ""
 					# Você fica sabendo do que ela ouviu dizer sobre essa pessoa — na versão dela.
 					var learned := 0
@@ -414,7 +527,12 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 					out.resultado = "nada"
 				else:
 					out.resultado = "sabe"
-					vars.sabe = ("%s está com %s, em %s." % [vars.x, sw.nome(holder), sw.place_name(irid)]) if not holder.is_empty() else "%s está largado em %s." % [vars.x, sw.place_name(irid)]
+					if holder == other:
+						vars.sabe = "%s está comigo." % vars.x
+					elif not holder.is_empty():
+						vars.sabe = "%s está com %s, em %s." % [vars.x, sw.nome(holder), sw.place_name(irid)]
+					else:
+						vars.sabe = "%s está sem dono, em %s." % [vars.x, sw.place_name(irid)]
 					out.efeito = "Agora você sabe onde procurar."
 		"pedir_ajuda":
 			if fear >= 55.0 and re < 70.0:
@@ -432,9 +550,23 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 			var parts := arg.split("|")
 			var kind := str(parts[0])
 			var tgt := str(parts[1]) if parts.size() > 1 else ""
-			var p := promise(me, other, kind, tgt if kind == "vingar" else "", tgt if kind == "trazer_item" else "")
+			var p_alvo := tgt if kind == "vingar" else ""
+			var p_item := tgt if kind == "trazer_item" else ""
+			if promise_kinds().has(kind) and not open_promise(me, other, kind, p_alvo, p_item).is_empty():
+				out.resultado = "ja"
+				out.efeito = "Essa promessa já está em aberto."
+				out.fala = _line("falas", opt, "", key, vars)
+				out.resposta = _line("respostas", opt, "ja", key, vars).strip_edges()
+				return out
+			if promises(me).filter(func(q: Dictionary) -> bool: return str(q.de) == me and str(q.para) == other).size() >= PROMESSAS_ABERTAS_MAX:
+				out.resultado = "demais"
+				out.efeito = "Você já tem %d promessas em aberto com esta pessoa." % PROMESSAS_ABERTAS_MAX
+				out.fala = _line("falas", opt, "", key, vars)
+				out.resposta = _line("respostas", opt, "demais", key, vars).strip_edges()
+				return out
+			var p := promise(me, other, kind, p_alvo, p_item)
 			if p.is_empty():
-				return {"ok": false, "resposta": "Essa promessa não existe."}
+				return {"ok": false, "resposta": "Essa promessa não dá para fazer."}
 			vars.x = str(p.texto)
 			var broke := sw.memories(other).any(func(m: Array) -> bool: return str(m[1]) == me and SocialWeb.memory_fact(m) == "quebrou")
 			out.resultado = "duvida" if broke or co < 20.0 else "sim"
@@ -479,7 +611,8 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 					out.efeito = "Um caso às escondidas: é um segredo que alguém pode descobrir."
 				else:
 					out.resultado = "nao"
-					out.efeito = "%s recusou." % sw.nome(other)
+					sw.change(other, me, {"afeto": -2.0})
+					out.efeito = "%s recusou — e insistir esfria as coisas." % sw.nome(other)
 		"recrutar":
 			var lead := leader_of(other)
 			if not lead.is_empty():
@@ -490,7 +623,7 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 				if willing or coerced:
 					var r := recruit(me, other, "", coerced)
 					out.resultado = "medo" if coerced else ("jura" if bool(r.get("juramento", false)) else "sim")
-					out.efeito = "%s agora segue você e luta ao seu lado%s. Continua com a vida dela: pode ir embora ou trair." % [sw.nome(other), " — por medo" if coerced else (", e jurou lealdade" if bool(r.get("juramento", false)) else "")]
+					out.efeito = "%s agora segue você e luta ao seu lado%s. Continua com vida própria: pode ir embora ou trair." % [sw.nome(other), " — por medo" if coerced else (", e jurou lealdade" if bool(r.get("juramento", false)) else "")]
 				else:
 					out.resultado = "nao"
 					if re >= 30.0:
@@ -500,7 +633,7 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 					elif af < 40.0 and ad < 45.0:
 						out.efeito = "Falta afeto (%d de 40) ou admiração (%d de 45)." % [int(af), int(ad)]
 					else:
-						out.efeito = "É ambiciosa demais para seguir quem não admira muito (admiração %d de 60)." % int(ad)
+						out.efeito = "Ambição demais para seguir quem não admira muito (admiração %d de 60)." % int(ad)
 		"dispensar":
 			leave(me, other, "dispensado")
 			out.resultado = "magoa" if af >= 50.0 else "sim"
@@ -528,7 +661,7 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 						out.resultado = "acredita"
 						sw.reveal(sc, other)
 						sw._apply_event("contar_segredo", me, other)
-						out.efeito = "O segredo agora é dela também."
+						out.efeito = "Agora o segredo é de vocês dois."
 			if str(out.resultado).is_empty():
 				return {"ok": false, "resposta": "Isso você não sabe."}
 		"presentear":
@@ -540,6 +673,9 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 				out.resultado = "nao"
 			else:
 				out.resultado = "sim"
+				for q in sw.d.promessas:
+					if str(q.estado) == "aberta" and str(q.de) == me and str(q.get("item", "")) == arg:
+						q.tive = true
 				it2.portador_inst = other
 				it2.regiao = str(s.instances()[other].get("regiao", ""))
 				it2.erase("dentro")

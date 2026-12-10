@@ -770,6 +770,16 @@ func _drama() -> void:
 			_say("Romance neste universo: %s. (Sempre só entre adultos, nunca entre parentes.)" % str(f2[1]))
 			_build(), 28))
 	_box.add_child(hr)
+	var hl := HBoxContainer.new()
+	hl.add_child(Style.label("Gente com vida social completa por região: ", 13, Style.TEXT))
+	var capv := int(sw.rule("vida_social_max"))
+	for cv in [50, 100, 200, 400]:
+		var cvv: int = cv
+		hl.add_child((Style.accent_button if cvv == capv else Style.button).call(("● " if cvv == capv else "") + str(cvv), func() -> void:
+			sw.set_rule("vida_social_max", cvv)
+			_say("Até %d pessoas por região com vida social completa (acima disso ficam os seus, os notáveis e quem já tem laços)." % cvv)
+			_build(), 28))
+	_box.add_child(hl)
 	_lbl("Quanto cada acontecimento pesa no que as pessoas sentem (×0 = não muda nada; ×1 = normal; ×2 = o dobro). O tempo apaga devagar afeto, atração, medo e mágoa comum; mágoa grave (70 ou mais) não se apaga.", 12, Style.TEXT_DIM)
 	var grid := GridContainer.new()
 	grid.columns = 2

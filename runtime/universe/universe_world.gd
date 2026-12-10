@@ -635,8 +635,11 @@ func mark_followers() -> void:
 		if e == player or iid.is_empty():
 			continue
 		if iid in fs:
+			var frec: Dictionary = session.social().d.seguidores[player_iid][iid]
+			if not frec.has("equipe_antes"):
+				frec.equipe_antes = e.team       # gravado: salvar e reabrir não perde a equipe de origem
 			if not e.memory.has("segue_uid"):
-				e.memory.equipe_antes = e.team
+				e.memory.equipe_antes = int(frec.equipe_antes)
 			e.memory.segue_uid = player.uid
 			e.team = player.team
 		elif e.memory.has("segue_uid"):

@@ -58,7 +58,7 @@ func _ready() -> void:
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(h)
 	var lsc := ScrollContainer.new()
-	lsc.custom_minimum_size.x = 470
+	lsc.custom_minimum_size.x = 640
 	lsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	h.add_child(lsc)
 	_left = VBoxContainer.new()
@@ -142,7 +142,7 @@ func _build() -> void:
 			_build(), 28))
 		return
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_left.add_child(grid)
 	for o in _opts:
@@ -157,9 +157,10 @@ func _build() -> void:
 				_say(oid, ""), 30)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
-		b.disabled = need and not many
+		var motivo := str(o.get("motivo", ""))
+		b.disabled = not motivo.is_empty() or (need and not many)
 		if b.disabled:
-			b.tooltip_text = "Nada para escolher agora."
+			b.tooltip_text = motivo if not motivo.is_empty() else "Nada para escolher agora."
 		grid.add_child(b)
 
 

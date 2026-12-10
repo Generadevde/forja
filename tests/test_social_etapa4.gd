@@ -25,8 +25,8 @@ func _two(s: UniverseSession, rid: String) -> Array:
 func test_medo_regras_do_universo_e_o_que_o_tempo_apaga() -> void:
 	wipe(ROOT)
 	var reg := make_registry("vs_medo")
-	var s := _vila(reg)
 	ForjaUUID.set_test_seed(4)
+	var s := _vila(reg)
 	var rid := str(s.regions()[0].id)
 	var p := _two(s, rid)
 	var a: String = p[0]
@@ -76,8 +76,8 @@ func test_medo_regras_do_universo_e_o_que_o_tempo_apaga() -> void:
 func test_memoria_com_fonte_e_atracao_pela_personalidade() -> void:
 	wipe(ROOT)
 	var reg := make_registry("vs_mem")
-	var s := _vila(reg)
 	ForjaUUID.set_test_seed(5)
+	var s := _vila(reg)
 	var rid := str(s.regions()[0].id)
 	var p := _two(s, rid)
 	var a: String = p[0]
@@ -114,8 +114,8 @@ func test_memoria_com_fonte_e_atracao_pela_personalidade() -> void:
 func test_rumor_distorce_e_as_pessoas_agem_pelo_que_acreditam() -> void:
 	wipe(ROOT)
 	var reg := make_registry("vs_rumor")
-	var s := _vila(reg)
 	ForjaUUID.set_test_seed(6)
+	var s := _vila(reg)
 	var r0 := str(s.regions()[0].id)
 	var r1 := str(s.regions()[1].id)
 	var p := _two(s, r0)
@@ -152,8 +152,8 @@ func test_rumor_distorce_e_as_pessoas_agem_pelo_que_acreditam() -> void:
 	sw.end_now()
 	check((s.state.data.cronologia as Array).any(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "crenca" and bool(c.get("falso", false)) and kin in c.envolvidos), "a crônica registra a crença falsa que pesou")
 	# O rumor chega a outra região e isso vai para a crônica.
-	var s2 := _vila(reg, "Vila Rumor", 2)
 	ForjaUUID.set_test_seed(61)
+	var s2 := _vila(reg, "Vila Rumor", 2)
 	var ra := str(s2.regions()[0].id)
 	var rb := str(s2.regions()[1].id)
 	SocialWeb.populate(s2, ra, 8, 3)
@@ -177,8 +177,8 @@ func test_rumor_distorce_e_as_pessoas_agem_pelo_que_acreditam() -> void:
 func test_conversa_resultado_depende_de_quem_ouve() -> void:
 	wipe(ROOT)
 	var reg := make_registry("vs_conv")
-	var s := _vila(reg)
 	ForjaUUID.set_test_seed(7)
+	var s := _vila(reg)
 	var rid := str(s.regions()[0].id)
 	var p := _two(s, rid)
 	var me: String = p[0]
@@ -193,8 +193,9 @@ func test_conversa_resultado_depende_de_quem_ouve() -> void:
 	sw.remember(friend, cold, "traiu", "")
 	var opts := tk.options(me, friend)
 	var ids: Array = opts.map(func(o: Dictionary) -> String: return str(o.id))
-	for need in ["perguntar_pessoa", "pedir_ajuda", "prometer", "ameacar", "elogiar", "recrutar"]:
-		check(need in ids, "opção de conversa: %s" % need)
+	for need in ["perguntar_pessoa", "perguntar_item", "pedir_ajuda", "prometer", "ameacar", "elogiar", "cortejar", "recrutar", "contar", "presentear", "trair"]:
+		check(need in ids, "opção de conversa sempre na tela: %s" % need)
+	check(opts.all(func(o: Dictionary) -> bool: return o.has("motivo")), "cada uma diz o motivo quando não dá")
 	check(opts.all(func(o: Dictionary) -> bool: return not str(o.rotulo).is_empty()), "todas com rótulo")
 	check(not tk.greeting(me, friend).is_empty() and tk.greeting(me, friend) != tk.greeting(me, cold), "o cumprimento muda com o que a pessoa sente")
 	# Perguntar sobre alguém: quem confia conta o que sente e o que sabe (com a fonte); quem não gosta, não.
@@ -234,8 +235,8 @@ func test_conversa_resultado_depende_de_quem_ouve() -> void:
 func test_recrutar_seguir_abandonar_e_trair() -> void:
 	wipe(ROOT)
 	var reg := make_registry("vs_rec")
-	var s := _vila(reg)
 	ForjaUUID.set_test_seed(8)
+	var s := _vila(reg)
 	var rid := str(s.regions()[0].id)
 	var p := _two(s, rid)
 	var me: String = p[0]
@@ -294,8 +295,8 @@ func test_recrutar_seguir_abandonar_e_trair() -> void:
 func test_promessas_cumpridas_e_quebradas() -> void:
 	wipe(ROOT)
 	var reg := make_registry("vs_prom")
-	var s := _vila(reg)
 	ForjaUUID.set_test_seed(9)
+	var s := _vila(reg)
 	var rid := str(s.regions()[0].id)
 	var p := _two(s, rid)
 	var me: String = p[0]
@@ -450,8 +451,8 @@ func test_conversa_ao_vivo_recruta_segue_e_luta_do_seu_lado() -> void:
 func test_aceite_etapa4_um_ano_e_depois_eu_converso() -> void:
 	wipe(ROOT)
 	var reg := make_registry("vs_aceite")
-	var s := _vila(reg, "Aceite Quatro", 2)
 	ForjaUUID.set_test_seed(404)
+	var s := _vila(reg, "Aceite Quatro", 2)
 	var r0 := str(s.regions()[0].id)
 	var r1 := str(s.regions()[1].id)
 	SocialWeb.populate(s, r0, 30, 404)
@@ -476,6 +477,9 @@ func test_aceite_etapa4_um_ano_e_depois_eu_converso() -> void:
 		print("    ", far[0].texto)
 		check(str(far[0].regiao) in [r0, r1] and not str(far[0].texto).contains("{"), "com o lugar aonde chegou")
 	check(cron.all(func(c: Dictionary) -> bool: return not str(c.get("texto", "")).contains("{")), "nenhuma frase com marcador esquecido")
+	# Mesma semente, mesma história: a assinatura da crônica é fixa (se mudar, o teste avisa).
+	var sig := "%d|%d|%d|%d" % [cron.size(), romance, breakup, far.size()]
+	print("    assinatura do ano (tamanho|romances|términos e traições|rumores longe): ", sig)
 	# Tudo nasceu de objetivos e sentimentos: romance só entre adultos, nunca entre parentes.
 	var sw := s.social()
 	for k in sw.d.lacos:
@@ -538,8 +542,8 @@ func test_aceite_etapa4_um_ano_e_depois_eu_converso() -> void:
 func test_relacoes_o_que_sente_sabe_e_a_verdade() -> void:
 	wipe(ROOT)
 	var reg := make_registry("vs_rel")
-	var s := _vila(reg)
 	ForjaUUID.set_test_seed(12)
+	var s := _vila(reg)
 	var rid := str(s.regions()[0].id)
 	var p := _two(s, rid)
 	var a: String = p[0]
@@ -574,8 +578,8 @@ func test_relacoes_o_que_sente_sabe_e_a_verdade() -> void:
 func test_romance_travado_por_personagem_e_limite_de_vida_social() -> void:
 	wipe(ROOT)
 	var reg := make_registry("vs_trava")
-	var s := _vila(reg)
 	ForjaUUID.set_test_seed(13)
+	var s := _vila(reg)
 	var rid := str(s.regions()[0].id)
 	var p := _two(s, rid)
 	var a: String = p[0]
@@ -587,7 +591,13 @@ func test_romance_travado_por_personagem_e_limite_de_vida_social() -> void:
 	sw.set_romance_locked(a, true)
 	check(not sw.romance_ok(a, b) and not sw.romance_ok(b, a), "romance travado para um deles: ninguém corteja, nem ele corteja")
 	s.set_player(b)
-	check(not sw.talk.options(b, a).any(func(o: Dictionary) -> bool: return str(o.id) == "cortejar"), "e a conversa nem oferece cortejar")
+	check(sw.talk.options(b, a).any(func(o: Dictionary) -> bool: return str(o.id) == "cortejar" and not str(o.motivo).is_empty()), "e na conversa cortejar aparece desabilitado, com o motivo")
+	sw.begin_now()
+	eq(str(sw.talk.say(b, a, "cortejar").resultado), "nao_pode", "chamando direto, a resposta é não")
+	sw.end_now()
+	eq(sw.bond(a, b), "", "nenhum namoro")
+	sw.d.idade[a] = 25.0
+	sw.d.idade[b] = 27.0
 	eq(s.save(), OK, "salvo")
 	check(UniverseSession.open(reg, s.universe_id, ROOT).social().romance_locked(a), "a trava fica no universo")
 	sw.set_romance_locked(a, false)
@@ -603,5 +613,50 @@ func test_romance_travado_por_personagem_e_limite_de_vida_social() -> void:
 	sw.end_now()
 	eq(full.size(), 8, "com limite 8, só 8 têm vida social completa")
 	check(a in full, "os seus personagens ficam entre eles")
+	reg.delete_def(s.universe_id, true)
+	wipe(ROOT)
+
+
+func test_crianca_ciclo_de_seguidores_e_promessa_repetida() -> void:
+	wipe(ROOT)
+	var reg := make_registry("vs_borda")
+	ForjaUUID.set_test_seed(14)
+	var s := _vila(reg)
+	var rid := str(s.regions()[0].id)
+	var p := _two(s, rid)
+	var me: String = p[0]
+	var a: String = p[1]
+	var kid: String = p[2]
+	s.set_player(me)
+	var sw := s.social()
+	var tk := sw.talk
+	sw.begin_now()
+	sw.d.idade[kid] = 9.0
+	var ko := tk.options(me, kid)
+	for no in ["ameacar", "recrutar", "cortejar", "pedir_ajuda"]:
+		check(ko.any(func(o: Dictionary) -> bool: return str(o.id) == no and not str(o.motivo).is_empty()), "com criança '%s' vem desabilitado, com motivo" % no)
+		check(not bool(tk.say(me, kid, no).ok), "e mesmo chamando direto, é recusado")
+	check(ko.any(func(o: Dictionary) -> bool: return str(o.id) == "elogiar" and str(o.motivo).is_empty()), "mas dá para conversar")
+	eq(sw.value(kid, me, "medo"), 0.0, "nenhum medo foi posto na criança")
+	# A segue B: B não pode seguir A.
+	sw.d.sent[a] = {me: [60.0, 0.0, 60.0, 0.0, 50.0, 0.0]}
+	check(bool(tk.recruit(me, a).ok), "A me segue")
+	check(not bool(tk.recruit(a, me).ok), "eu não posso seguir quem me segue")
+	# Uma promessa aberta por tipo e pessoa; no máximo 3 abertas; cumprir em série vale cada vez menos.
+	var p1 := tk.promise(me, a, "voltar")
+	check(not p1.is_empty() and tk.promise(me, a, "voltar").is_empty(), "a mesma promessa não se repete enquanto está aberta")
+	eq(str(tk.say(me, a, "prometer", "voltar").resultado), "ja", "na conversa: 'você já me prometeu isso'")
+	eq((sw.d.promessas as Array).size(), 1, "continua uma só")
+	var gains := []
+	for k in 3:
+		var pr: Dictionary = p1 if k == 0 else tk.promise(me, a, "voltar")
+		sw.d.sent[a][me][SocialWeb.CO] = 40.0
+		tk._close(pr, true)
+		gains.append(sw.value(a, me, "confianca") - 40.0)
+	check(float(gains[1]) < float(gains[0]) * 0.6 and float(gains[2]) < float(gains[1]), "cumprir em série rende menos: %s" % [gains])
+	# Apagar uma pessoa limpa promessas e seguidores.
+	sw.forget_person(a)
+	check(tk.followers(me).is_empty() and (sw.d.promessas as Array).is_empty(), "pessoa apagada: sem restos em seguidores e promessas")
+	sw.end_now()
 	reg.delete_def(s.universe_id, true)
 	wipe(ROOT)

@@ -3,17 +3,17 @@
 	"descricao": "Conversa por falas prontas (Etapa 4, VS-10): o que você diz e o que a pessoa responde, por frases-modelo escolhidas pela semente. Sem IA de linguagem. {eu} = quem fala, {tu} = quem ouve, {x} = de quem ou do que se fala.",
 	"opcoes": {
 		"perguntar_pessoa": "Perguntar sobre alguém",
-		"perguntar_item": "Perguntar sobre um artefato",
+		"perguntar_item": "Perguntar de um artefato",
 		"pedir_ajuda": "Pedir ajuda",
 		"prometer": "Prometer",
 		"ameacar": "Ameaçar",
 		"elogiar": "Elogiar",
 		"cortejar": "Cortejar",
 		"recrutar": "Recrutar",
-		"contar": "Contar um rumor ou segredo",
+		"contar": "Contar rumor ou segredo",
 		"presentear": "Dar um presente",
 		"trair": "Trair",
-		"dispensar": "Dispensar (deixa de me seguir)"
+		"dispensar": "Dispensar"
 	},
 	"falas": {
 		"perguntar_pessoa": [
@@ -115,6 +115,14 @@
 			"duvida": [
 				"Promessa é fácil de fazer. Vamos ver.",
 				"Já ouvi isso antes."
+			],
+			"ja": [
+				"Você já me prometeu isso.",
+				"Isso você já prometeu. Cumpra."
+			],
+			"demais": [
+				"Promessa demais. Cumpra uma primeiro.",
+				"Chega de promessa. Quero ver você cumprir."
 			]
 		},
 		"ameacar": {
@@ -125,6 +133,10 @@
 			"desafia": [
 				"Você não me assusta.",
 				"Tente. Vai se arrepender."
+			],
+			"cansou": [
+				"Você já disse isso.",
+				"Eu ouvi da primeira vez."
 			]
 		},
 		"elogiar": {
@@ -157,6 +169,10 @@
 			"nao_pode": [
 				"Não.",
 				"Isso não tem cabimento."
+			],
+			"cansou": [
+				"Hoje não. Já ouvi.",
+				"De novo? Dê tempo ao tempo."
 			]
 		},
 		"recrutar": {
@@ -226,55 +242,55 @@
 		}
 	},
 	"sente": {
-		"casado com": "É a pessoa com quem eu casei",
-		"namora": "Estamos juntos",
-		"rival de": "É meu rival",
-		"odeia": "Odeio",
-		"ama": "Eu amo",
-		"atraído por": "Não consigo parar de olhar",
-		"gosta muito de": "Gosto muito",
-		"guarda mágoa de": "Tenho uma mágoa guardada",
-		"admira": "Admiro",
-		"desconfia de": "Não confio",
-		"teme": "Tenho medo",
-		"": "Não tenho nada contra nem a favor"
+		"casado com": "{x} é a pessoa com quem eu casei",
+		"namora": "Eu e {x} estamos juntos",
+		"rival de": "{x} é meu rival",
+		"odeia": "Odeio {x}",
+		"ama": "Eu amo {x}",
+		"atraído por": "Não consigo parar de olhar para {x}",
+		"gosta muito de": "Gosto muito de {x}",
+		"guarda mágoa de": "Tenho uma mágoa guardada de {x}",
+		"admira": "Admiro {x}",
+		"desconfia de": "Não confio em {x}",
+		"teme": "Tenho medo de {x}",
+		"": "Não tenho nada contra nem a favor de {x}"
 	},
 	"fatos": {
-		"matou": "matou {alvo}",
-		"traiu": "traiu {alvo}",
-		"venceu": "venceu {alvo} numa luta",
-		"jurou": "jurou vingança contra {alvo}",
-		"salvou": "salvou {alvo}",
-		"namora": "está com {alvo}",
-		"humilhou": "me humilhou",
-		"duelo_perdeu": "me venceu numa luta",
-		"cortejou": "eu cortejei",
-		"foi_cortejado": "me cortejou",
-		"terminou": "terminou comigo",
-		"caso": "tem um caso",
-		"pediu_paz": "pedi paz",
-		"segredo": "esconde alguma coisa",
-		"achou": "achou um artefato",
-		"poder": "ganhou um poder",
-		"conspira": "está tramando comigo contra {alvo}",
-		"desistiu": "desisti de me vingar",
-		"flerte": "andamos trocando olhares",
-		"prometeu": "me fez uma promessa",
-		"cumpriu": "cumpriu o que me prometeu",
-		"quebrou": "quebrou a promessa que me fez",
-		"ameacou": "me ameaçou",
-		"presenteou": "me deu um presente",
-		"recrutou": "me chamou para o lado dele",
-		"abandonou": "me deixou",
-		"ciume": "me fez sentir ciúme",
-		"encontro": "se encontra com alguém às escondidas",
-		"pediu_ajuda": "me pediu ajuda",
-		"rancor_herdado": "fez mal à minha família",
-		"rival": "virou meu rival",
-		"tomou": "tomou o que era de {alvo}",
-		"vinganca": "se vingou de {alvo}",
-		"deu": "me deu o que pedi",
-		"recusou": "me negou o que pedi"
+		"matou": "{quem} matou {alvo}",
+		"traiu": "{quem} traiu {alvo}",
+		"venceu": "{quem} venceu {alvo} numa luta",
+		"jurou": "{quem} jurou vingança contra {alvo}",
+		"salvou": "{quem} salvou {alvo}",
+		"namora": "{quem} está com {alvo}",
+		"humilhou": "{quem} me humilhou",
+		"duelo_perdeu": "{quem} me venceu numa luta",
+		"cortejou": "eu cortejei {quem}",
+		"foi_cortejado": "{quem} me cortejou",
+		"terminou": "{quem} terminou comigo",
+		"caso": "tenho um caso com {quem}",
+		"pediu_paz": "pedi paz a {quem}",
+		"segredo": "{quem} esconde alguma coisa",
+		"achou": "{quem} achou um artefato",
+		"poder": "{quem} ganhou um poder",
+		"conspira": "{quem} está tramando comigo contra {alvo}",
+		"desistiu": "desisti de me vingar de {quem}",
+		"flerte": "eu e {quem} andamos trocando olhares",
+		"prometeu": "{quem} me fez uma promessa",
+		"cumpriu": "{quem} cumpriu o que me prometeu",
+		"quebrou": "{quem} quebrou a promessa que me fez",
+		"ameacou": "{quem} me ameaçou",
+		"presenteou": "{quem} me deu um presente",
+		"recrutou": "{quem} me chamou para segui-lo",
+		"abandonou": "{quem} me deixou",
+		"ciume": "tive ciúme por causa de {quem}",
+		"encontro": "{quem} se encontra com alguém às escondidas",
+		"pediu_ajuda": "{quem} me pediu ajuda",
+		"rancor_herdado": "{quem} fez mal à minha família",
+		"rival": "{quem} virou meu rival",
+		"tomou": "{quem} tomou o que era de {alvo}",
+		"vinganca": "{quem} se vingou de {alvo}",
+		"deu": "{quem} me deu o que pedi",
+		"recusou": "{quem} me negou o que pedi"
 	},
 	"fonte": {
 		"viu": "eu vi",
@@ -301,5 +317,14 @@
 			"texto": "voltar para ver {tu} em até {dias} dias",
 			"dias": 20
 		}
+	},
+	"motivos": {
+		"crianca": "Com criança, não.",
+		"sem_romance": "Não há romance possível entre vocês (idade, parentesco, trava ou regra do universo).",
+		"nada_contar": "Você não sabe de nenhum rumor ou segredo que esta pessoa não saiba.",
+		"sem_item": "Você não carrega nada para dar.",
+		"sem_promessa": "Você não tem promessa em aberto com esta pessoa.",
+		"sem_artefato": "Não há artefato conhecido para perguntar.",
+		"nao_luta": "Não tem idade para lutar."
 	}
 }

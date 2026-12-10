@@ -36,7 +36,7 @@ static func fill(box: Container, sw: SocialWeb, iid: String, truth: bool) -> voi
 	if (r.sabe as Array).is_empty():
 		_lbl(box, "Nada digno de nota.", 12, Style.TEXT_DIM)
 	for m in r.sabe:
-		_lbl(box, "dia %d — %s: %s (%s)" % [int(m.dia), str(m.quem), str(m.texto), str(m.fonte)], 12)
+		_lbl(box, "dia %d — %s (%s)" % [int(m.dia), str(m.texto), str(m.fonte)], 12)
 	ForgeCommon.section(box, "No que acredita (o que chegou aos ouvidos)")
 	if (r.acredita as Array).is_empty():
 		_lbl(box, "Nenhum rumor chegou até aqui.", 12, Style.TEXT_DIM)

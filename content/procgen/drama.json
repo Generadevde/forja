@@ -346,7 +346,8 @@
 		"promessa_cumprida": 5,
 		"promessa_quebrada": 7,
 		"crenca": 3,
-		"ameaca": 3
+		"ameaca": 3,
+		"presente": 2
 	},
 	"frases": {
 		"romance": [
@@ -562,6 +563,14 @@
 		"ameaca": [
 			"{a} ameaçou {b} em {lugar}.",
 			"Em {lugar}, {a} deixou claro a {b} o que acontece com quem o contraria."
+		],
+		"traicao_lado": [
+			"{b} largou {a} e passou para o lado de {c}.",
+			"{b} trocou {a} por {c}: agora luta ao lado de quem era o inimigo."
+		],
+		"presente": [
+			"{a} deu um presente a {b} em {lugar}.",
+			"Em {lugar}, {a} apareceu com um presente para {b}."
 		]
 	},
 	"resultados": {

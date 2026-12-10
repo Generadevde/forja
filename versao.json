@@ -1,15 +1,14 @@
 {
-	"versao": "0.9.11",
+	"versao": "0.9.12",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 4 — Vida social e conversa. Aperte F perto de alguém (de corpo inteiro) para conversar: falas prontas e escolhas — perguntar sobre alguém ou um artefato, pedir ajuda, prometer, ameaçar, elogiar, cortejar, recrutar, contar um rumor ou segredo, dar um presente, trair.",
-		"O resultado de cada fala sai do que a pessoa sente por você e de como ela é; o que você faz mexe nos sentimentos pelas mesmas regras que valem entre os NPCs. Em conversa o tempo corre 1:1.",
-		"Novo sentimento: medo. Ameaça, humilhação e derrota metem medo; o medo passa com o tempo.",
-		"Recrutas seguem você, lutam do seu lado e viajam junto — mas têm vida própria: podem ir embora, trair, ou jurar lealdade (e quebrar o juramento).",
-		"Promessas ficam registradas com prazo. Cumprir aumenta muito a confiança; quebrar conta como traição, vira rumor e pode custar o recruta.",
-		"Rumores agora distorcem no caminho (exagero, troca de autor) e cada pessoa age pelo que ouviu, não pelo que é verdade. Rumor que chega a outra região aparece na crônica.",
-		"Painel J → Personagens → 'Relações de …': o que a pessoa sente, o que sabe (com data e se viu ou ouviu dizer) e no que acredita. Com o olhar de criador você vê também a verdade, e pode travar o romance por personagem.",
-		"Painel J → Drama → 'Regras dos sentimentos': romance livre, raro ou inexistente, e quanto cada acontecimento pesa (×0 a ×2), por universo.",
-		"NPCs também recrutam aliados e se aproximam de quem gostam."
+		"Correções da revisão independente da Etapa 4 (vida social e conversa).",
+		"Promessas sem atalho: uma aberta por tipo e pessoa, no máximo 3 por pessoa; 'voltar' só vale com conversa amistosa; 'proteger' exige ficar por perto; 'trazer' exige que o artefato passe pela sua mão.",
+		"Romance: a regra 'não existe' e a trava por personagem agora valem também para os NPCs e para o casamento; parentes de sangue incluem avós, tios, sobrinhos e primos.",
+		"Quem você recruta agora pode trair você (passa para o lado de um inimigo seu ou espalha um segredo); quem segue por medo fica enquanto tiver medo.",
+		"Conversa: cortejar e ameaçar valem uma vez por dia por pessoa; todas as escolhas aparecem sempre (as que não dão ficam apagadas, com o motivo); frases corrigidas.",
+		"NPCs se aproximam de quem gostam, dão presentes, e a proteção deles vira promessa registrada.",
+		"Painel J → Drama: limite de gente com vida social completa por região (50, 100, 200, 400).",
+		"O recruta de outra equipe volta à equipe de origem quando deixa de seguir, mesmo depois de salvar."
 	]
 }
