@@ -67,6 +67,8 @@ Crie um JSON `tipo: "grafo"` com nós do catálogo e referencie no poder (`verbo
 ### Confronto e defesas (Anexo VII, 0.6.0)
 - `PowerInteraction` (em `SimWorld.interactions`): traços de uma massa (energia, densidade, estabilidade, natureza, elemento, etiquetas, forma, absoluto) vêm do poder. `_mass_clashes` varre o movimento relativo das massas em voo; o choque segue regra explícita (`interacoes` do poder, por prioridade) → reação do universo (`regras.reacoes`) → pressão. Resultado e motivo em `interactions.log` e na crônica.
 - `DefenseRules`: `defesas` da ficha + `memory.defesas_temp` (op.defesa). `CombatResolver.damage(…, flags)` aplica na ordem converter → imune → inverter → absorver → refletir → resistir/vulnerável e guarda `last_defense` (motivos, indeterminado). `damage_from_power` divide o dano pelos `componentes_dano` do poder.
+- Feixes (0.6.1): `BeamSystem` (em `SimWorld.beams`, passo depois do movimento e antes das massas) guarda `PowerBeam` (sustentado por `op.feixe`, pago por segundo) e `BeamClash` (ponto, carga, instabilidade, aliados). A apresentação (`VfxRuntime._sync_beams`) só lê `path` e os confrontos.
+- Projéteis (0.6.1): `EnergyMass.behavior` (ricochete, gravidade, perseguir, retorno), `orbit` (estado `orbitando`) e `override` (elemento/natureza trocados no caminho); `SimWorld.split_masses`, `orbit_masses`, `turn_toward`. Crateras: sinal `terrain_impact`, gravado pelo `PlanetMode`.
 - Reserva compartilhada: `PowerInstance.reserve_props` devolve o poço do mundo (`SimWorld.shared_pool`) quando o poder tem `reserva_compartilhada`; os poços regeneram no passo e vão no snapshot.
 
 ## Combate

@@ -1,0 +1,91 @@
+{
+	"id": "base:grafo.feixe",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Feixe contínuo",
+	"descricao": "Enquanto segura, sustenta um feixe que gasta energia por segundo e fere o que estiver à frente. Frente a frente com o feixe de um inimigo, abre um confronto: o ponto de encontro anda para o lado mais fraco. Soltar corta o feixe.",
+	"ia": {
+		"papel": "ataque_distancia",
+		"alcance": [
+			3,
+			28
+		],
+		"segurar": 1.6
+	},
+	"parametros": {
+		"fluxo": {
+			"padrao": 60,
+			"min": 1,
+			"max": 1000000000.0,
+			"rotulo": "Energia por segundo"
+		},
+		"alcance": {
+			"padrao": 30,
+			"min": 2,
+			"max": 400,
+			"rotulo": "Alcance (m)"
+		},
+		"largura": {
+			"padrao": 0.4,
+			"min": 0.05,
+			"max": 6,
+			"rotulo": "Largura (m)"
+		},
+		"dano": {
+			"padrao": 1.0,
+			"min": 0,
+			"max": 100,
+			"rotulo": "Dano por energia"
+		}
+	},
+	"nos": [
+		{
+			"id": "seg",
+			"tipo": "evento.segurar",
+			"proximo": "feixe"
+		},
+		{
+			"id": "int",
+			"tipo": "ctx.intensidade"
+		},
+		{
+			"id": "flx",
+			"tipo": "mat.produto",
+			"entradas": {
+				"a": {
+					"param": "fluxo"
+				},
+				"b": "int.saida"
+			}
+		},
+		{
+			"id": "feixe",
+			"tipo": "op.feixe",
+			"entradas": {
+				"fluxo": "flx.saida",
+				"alcance": {
+					"param": "alcance"
+				},
+				"largura": {
+					"param": "largura"
+				}
+			},
+			"params": {
+				"dano": {
+					"param": "dano"
+				},
+				"tipo_dano": "energia"
+			}
+		},
+		{
+			"id": "sol",
+			"tipo": "evento.soltar",
+			"proximo": "parar"
+		},
+		{
+			"id": "parar",
+			"tipo": "op.parar_feixe"
+		}
+	]
+}

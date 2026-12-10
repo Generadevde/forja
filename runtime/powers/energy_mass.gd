@@ -8,7 +8,7 @@ var owner: EntityState = null
 var power: PowerInstance = null
 var amount: float = 0.0
 var shape: String = "esfera"
-var state: String = "na_mao"          # na_mao | projetil | ancorada | dissipando
+var state: String = "na_mao"          # na_mao | projetil | ancorada | orbitando | dissipando
 var position: Vector3 = Vector3.ZERO
 var velocity: Vector3 = Vector3.ZERO
 var orient: Vector3 = Vector3.FORWARD  # frente da forma (lanças, muralhas)
@@ -20,6 +20,14 @@ var steer_target: Variant = null       # Vector3 ou null
 var steer_rate: float = 0.0
 var color: Color = Color(1, 0.1, 0.2)
 var removed: bool = false
+## Comportamento do projétil (§228), vindo da forma ou de op.comportamento_projetil:
+## {"ricochetes": n, "perda": 0.2, "gravidade": 1.0, "retornar_apos": s, "restituicao": 0.8,
+##  "perseguir": uid, "taxa": 4.0} — "voltando" é estado interno.
+var behavior: Dictionary = {}
+## Órbita (op.orbitar): {"centro": uid, "raio", "vel" (m/s na borda), "angulo", "altura"}.
+var orbit: Dictionary = {}
+## Traços trocados no caminho (op.alterar_massa): elemento, natureza.
+var override: Dictionary = {}
 
 
 func shape_attr(attr: String, default: Variant = 0.0) -> Variant:

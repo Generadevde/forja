@@ -1,0 +1,128 @@
+{
+	"id": "base:poder.emissor",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Emissão contínua",
+	"descricao": "Feixes sustentados (que entram em confronto com outros feixes), escudo de orbes em órbita e disparos que ricocheteiam.",
+	"tags": [
+		"exemplo",
+		"arquetipo"
+	],
+	"cor": "#3fd7ff",
+	"reserva": "energia",
+	"natureza": "energia",
+	"densidade": 1.0,
+	"estabilidade": 0.6,
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 420,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 420,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 38,
+			"rotulo": "Energia",
+			"cor": "#3fd7ff",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.3,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 1.0,
+	"energia_referencia": 30,
+	"massa_max": 600,
+	"vida_projetil": 4.5,
+	"lentidao_canalizando": 0.6,
+	"verbo_padrao": "feixe",
+	"verbo_primario": "ricochete",
+	"verbo_impacto": "impacto",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 32,
+		"duracao": 8,
+		"empurrao": 0.08,
+		"disparo_rapido": 20
+	},
+	"verbos": [
+		{
+			"id": "feixe",
+			"nome": "Feixe",
+			"icone": "projetar",
+			"grafo": "base:grafo.feixe",
+			"params": {
+				"fluxo": 70,
+				"alcance": 30,
+				"largura": 0.45
+			}
+		},
+		{
+			"id": "orbes",
+			"nome": "Orbes guardiões",
+			"icone": "sustentar",
+			"grafo": "base:grafo.orbes_guardioes"
+		},
+		{
+			"id": "ricochete",
+			"nome": "Ricochete",
+			"icone": "projetar",
+			"grafo": "base:grafo.disparo_ricochete"
+		},
+		{
+			"id": "impacto",
+			"nome": "Impacto",
+			"icone": "projetar",
+			"grafo": "base:grafo.projetar"
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "raio",
+			"nome": "Raio sustentado",
+			"passos": [
+				{
+					"verbo": "feixe",
+					"modo": "segurar"
+				}
+			]
+		},
+		{
+			"id": "escudo",
+			"nome": "Escudo de orbes",
+			"passos": [
+				{
+					"verbo": "orbes"
+				}
+			]
+		},
+		{
+			"id": "quique",
+			"nome": "Tiro de ricochete",
+			"passos": [
+				{
+					"verbo": "ricochete"
+				}
+			]
+		}
+	]
+}

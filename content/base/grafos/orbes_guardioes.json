@@ -1,0 +1,118 @@
+{
+	"id": "base:grafo.orbes_guardioes",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Orbes guardiões",
+	"descricao": "Condensa uma esfera, divide em anel e põe os pedaços girando em volta de quem usa: batem em quem encosta e param projéteis. 'Guiar' lança os orbes depois.",
+	"ia": {
+		"papel": "defesa_area",
+		"alcance": [
+			0,
+			14
+		],
+		"peso": 0.9
+	},
+	"parametros": {
+		"energia": {
+			"padrao": 120,
+			"min": 2,
+			"max": 1000000000.0,
+			"rotulo": "Energia total"
+		},
+		"quantidade": {
+			"padrao": 6,
+			"min": 2,
+			"max": 32,
+			"rotulo": "Orbes"
+		},
+		"raio": {
+			"padrao": 1.2,
+			"min": 0.4,
+			"max": 30,
+			"rotulo": "Raio da órbita (m)"
+		},
+		"giro": {
+			"padrao": 4.5,
+			"min": 0,
+			"max": 200,
+			"rotulo": "Velocidade (m/s)"
+		},
+		"duracao": {
+			"padrao": 10,
+			"min": 0.5,
+			"max": 600,
+			"rotulo": "Duração (s)"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "criar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "peito",
+			"tipo": "ctx.socket",
+			"params": {
+				"socket": "peito"
+			}
+		},
+		{
+			"id": "criar",
+			"tipo": "op.criar_massa",
+			"entradas": {
+				"posicao": "peito.saida",
+				"quantidade": {
+					"param": "energia"
+				}
+			},
+			"params": {
+				"minimo": 4
+			},
+			"proximo": "div"
+		},
+		{
+			"id": "div",
+			"tipo": "op.dividir",
+			"entradas": {
+				"massas": "criar.massa",
+				"quantidade": {
+					"param": "quantidade"
+				},
+				"angulo": 0,
+				"raio": {
+					"param": "raio"
+				}
+			},
+			"params": {
+				"modo": "anel"
+			},
+			"proximo": "orb"
+		},
+		{
+			"id": "orb",
+			"tipo": "op.orbitar",
+			"entradas": {
+				"massas": "div.saida",
+				"centro": "eu.saida",
+				"raio": {
+					"param": "raio"
+				},
+				"velocidade": {
+					"param": "giro"
+				},
+				"duracao": {
+					"param": "duracao"
+				}
+			},
+			"params": {
+				"altura": 1.1
+			}
+		}
+	]
+}

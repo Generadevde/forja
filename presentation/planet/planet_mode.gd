@@ -69,6 +69,7 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	frame = LocalFrame.from_dict(terrain.spec, enc.mundo.frame)
 	ground = PlanetGround.new(terrain, frame)
 	world.set_terrain(ground, Vector2.ZERO)
+	world.terrain_impact.connect(_on_terrain_impact)
 	view = PlanetSurfaceView.new()
 	view.name = "SuperficiePlaneta"
 	get_parent().add_child(view)
@@ -142,6 +143,18 @@ func save_position(e: EntityState) -> Error:
 		return ERR_INVALID_DATA
 	var c := PlanetCoord.from_global(terrain.spec, frame.to_global(e.position))
 	return store.save_planet_position(who, c, frame.ex, frame.dir_to_global(e.facing), {"universo": universe_id})
+
+
+## Cratera pedida pela simulação (explosão de confronto, poder com `crateras`): grava no mundo.
+## No máximo uma a cada 0,4 s de jogo, e só a partir de 1 m de raio.
+var _last_impact := -10.0
+
+
+func _on_terrain_impact(pos: Vector3, radius: float, depth: float, _cause: String) -> void:
+	if radius < 1.0 or world.clock.time - _last_impact < 0.4:
+		return
+	_last_impact = world.clock.time
+	edit_terrain_at(pos, "cratera", radius, depth)
 
 
 ## Alteração do terreno pelo jogo (cratera etc.): grava, refaz o chão e os chunks tocados.

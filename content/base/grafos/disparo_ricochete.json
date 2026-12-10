@@ -1,0 +1,113 @@
+{
+	"id": "base:grafo.disparo_ricochete",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Disparo que ricocheteia",
+	"descricao": "Dispara uma esfera que quica nas paredes e no chão algumas vezes, perdendo um pouco de energia a cada batida.",
+	"ia": {
+		"papel": "ataque_distancia",
+		"alcance": [
+			4,
+			34
+		]
+	},
+	"parametros": {
+		"energia": {
+			"padrao": 40,
+			"min": 2,
+			"max": 1000000000.0,
+			"rotulo": "Energia"
+		},
+		"velocidade": {
+			"padrao": 32,
+			"min": 1,
+			"max": 2000,
+			"rotulo": "Velocidade"
+		},
+		"ricochetes": {
+			"padrao": 3,
+			"min": 0,
+			"max": 50,
+			"rotulo": "Ricochetes"
+		},
+		"gravidade": {
+			"padrao": 0,
+			"min": -5,
+			"max": 5,
+			"rotulo": "Gravidade (× a do universo)"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "criar"
+		},
+		{
+			"id": "mao",
+			"tipo": "ctx.socket",
+			"params": {
+				"socket": "mao_d"
+			}
+		},
+		{
+			"id": "dir",
+			"tipo": "ctx.mira_direcao"
+		},
+		{
+			"id": "int",
+			"tipo": "ctx.intensidade"
+		},
+		{
+			"id": "q",
+			"tipo": "mat.produto",
+			"entradas": {
+				"a": {
+					"param": "energia"
+				},
+				"b": "int.saida"
+			}
+		},
+		{
+			"id": "criar",
+			"tipo": "op.criar_massa",
+			"entradas": {
+				"posicao": "mao.saida",
+				"quantidade": "q.saida"
+			},
+			"params": {
+				"minimo": 2
+			},
+			"proximo": "lancar"
+		},
+		{
+			"id": "lancar",
+			"tipo": "op.lancar",
+			"entradas": {
+				"massa": "criar.massa",
+				"direcao": "dir.saida",
+				"velocidade": {
+					"param": "velocidade"
+				}
+			},
+			"proximo": "comp"
+		},
+		{
+			"id": "comp",
+			"tipo": "op.comportamento_projetil",
+			"entradas": {
+				"massas": "criar.massa"
+			},
+			"params": {
+				"ricochetes": {
+					"param": "ricochetes"
+				},
+				"perda": 0.15,
+				"gravidade": {
+					"param": "gravidade"
+				}
+			}
+		}
+	]
+}

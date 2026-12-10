@@ -44,6 +44,9 @@ func _process(delta: float) -> bool:
 			var r := g.generate(seed_value, {"modo": "batalha", "fonte": "mistura", "leis": false})
 			forja.nav = {"encontro": r.encontro, "captura": true}
 			path = "res://scenes/arena.tscn"
+		elif _scene == "feixes":
+			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.emissor", "oponentes": ["base:entidade.emissor"], "captura": true}
+			path = "res://scenes/arena.tscn"
 		elif _scene == "arena_jogador":
 			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.vilg_bronze"]}
 			path = "res://scenes/arena.tscn"
@@ -293,6 +296,40 @@ func _process(delta: float) -> bool:
 		ce.position.y = wd.ground_at(ce.position.x, ce.position.z) + 1.0
 		if ce.body != null:
 			(ce.body as Node3D).global_position = ce.position
+	# Confronto de feixes (Anexo VII §230): os dois Emissores sustentam feixes um contra o outro.
+	if _scene == "feixes" and _t > 0.6 and current_scene != null:
+		var wf: SimWorld = current_scene.get("world")
+		var ents: Array = []
+		for e in wf.entities:
+			if e.power() != null and e.power().verbs.has("feixe"):
+				ents.append(e)
+		if ents.size() >= 2:
+			var ea: EntityState = ents[0]
+			var eb: EntityState = ents[1]
+			if not current_scene.has_meta("feixes_pos"):
+				current_scene.set_meta("feixes_pos", true)
+				ea.position = Vector3(-7, wf.ground_at(-7, 0), 0)
+				eb.position = Vector3(7, wf.ground_at(7, 0), 0)
+				for e2 in [ea, eb]:
+					e2.props.set_base("energia_max", 100000.0)
+					e2.props.set_base("energia", 100000.0)
+					if e2.body != null:
+						(e2.body as Node3D).global_position = e2.position
+
+			var rigf: CameraRig = current_scene.get("rig")
+			rigf.lock_target = null
+			rigf.distance = 9.0
+			rigf.yaw = 0.0
+			rigf.pitch = -0.12
+			var dab := (eb.center() - ea.center()).normalized()
+			ea.facing = Vector3(dab.x, 0, dab.z).normalized()
+			eb.facing = -ea.facing
+			ea.aim_dir = dab
+			eb.aim_dir = -dab
+			var fa := float(OS.get_environment("FORJA_FLUXO_A")) if not OS.get_environment("FORJA_FLUXO_A").is_empty() else 90.0
+			var fb := float(OS.get_environment("FORJA_FLUXO_B")) if not OS.get_environment("FORJA_FLUXO_B").is_empty() else 70.0
+			wf.beams.sustain(ea.power(), ea, "feixe", {"fluxo": fa, "alcance": 30.0, "largura": 0.5, "direcao": dab, "socket": "peito"})
+			wf.beams.sustain(eb.power(), eb, "feixe", {"fluxo": fb, "alcance": 30.0, "largura": 0.5, "direcao": -dab, "socket": "peito"})
 	# Viajante: alguém parte do lugar mais próximo e aparece andando pela rota.
 	if _scene.begins_with("mundo_viagem") and _t > 0.8 and current_scene != null and not current_scene.has_meta("viagem"):
 		current_scene.set_meta("viagem", true)

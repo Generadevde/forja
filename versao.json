@@ -1,10 +1,10 @@
 {
-	"versao": "0.6.0",
+	"versao": "0.6.1",
 	"data": "2026-12-09",
 	"notas": [
-		"Forja de Poderes (parte 1): poderes agora se enfrentam de verdade. Dois disparos de frente se chocam (mesmo muito rápidos) e o resultado depende da energia, da densidade e da estabilidade de cada um — uma técnica pequena e bem feita pode vencer uma bola grande e instável.",
-		"Cada poder pode ter regras próprias de encontro (absorver energia mas deixar o ataque físico passar, refletir, anular, desviar, fundir, amplificar…) e cada universo pode ter reações (ex.: água apaga fogo). O motivo de cada resultado fica registrado.",
-		"Defesas por domínio na ficha do personagem: imune, resiste, vulnerável, absorve, converte, inverte ou reflete um tipo de dano, natureza, elemento ou etiqueta, com condição opcional. Imune a fogo não é imune ao impacto de uma explosão de fogo. Poderes absolutos contra absolutos seguem a regra do universo (ou dão resultado indeterminado, avisando o criador).",
-		"Reservas compartilhadas (um poço de energia para um grupo, uma equipe ou o mundo inteiro) e 10 nós novos no editor de poderes, entre eles a Defesa temporária."
+		"Feixes contínuos: segure o comando e o feixe fica ligado, gastando energia por segundo. Quando dois feixes se encontram de frente, começa um confronto: o ponto de encontro anda para o lado mais fraco, a energia presa ali cresce e, se estiver muito parelho, pode ficar instável e explodir.",
+		"O confronto termina quando um lado vence (a energia presa explode nele), quando alguém fica sem energia, cai ou solta, quando fica instável demais, ou por uma regra do poder (ex.: um poder que absorve feixes). Um aliado que mira o ponto soma força; um terceiro que atira no ponto atrapalha.",
+		"Projéteis novos: ricocheteiam nas paredes, caem pela gravidade, perseguem um alvo, voltam para quem atirou (devolvendo parte da energia), se dividem em leque ou anel, giram em volta de alguém como escudo e podem mudar de elemento no caminho.",
+		"Novo arquétipo de exemplo: Emissor (raio sustentado, escudo de orbes e tiro de ricochete). A IA também usa os feixes e entra em confronto."
 	]
 }

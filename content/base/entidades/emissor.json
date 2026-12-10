@@ -1,0 +1,56 @@
+{
+	"id": "base:entidade.emissor",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Emissor",
+	"titulo": "arquétipo de feixes",
+	"descricao": "Feixes contínuos, orbes em órbita e disparos que quicam (Anexo VII).",
+	"tags": [
+		"exemplo",
+		"arquetipo",
+		"heroi"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Arquétipo de teste da FORJA (Anexo VII). Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.8,
+		"largura": 1.0,
+		"musculatura": 0.5,
+		"cabelo": "curto",
+		"capa": false,
+		"ombreiras": true,
+		"cores": {
+			"pele": "#b98a68",
+			"roupa": "#16242c",
+			"roupa2": "#101418",
+			"detalhe": "#3fd7ff",
+			"cabelo": "#e8e4dc",
+			"emissao": "#3fd7ff"
+		}
+	},
+	"poderes": [
+		"base:poder.emissor"
+	],
+	"propriedades": {
+		"velocidade": {
+			"base": 6.5
+		},
+		"forca": {
+			"base": 24
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.6,
+		"cautela": 0.5,
+		"paciencia": 0.6
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

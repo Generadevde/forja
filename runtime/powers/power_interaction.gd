@@ -26,15 +26,24 @@ func _init(p_world: SimWorld) -> void:
 
 static func traits(m: EnergyMass) -> Dictionary:
 	var d: Dictionary = m.power.def if m.power != null else {}
+	var t := traits_of(d, m.amount, m.shape, float(m.shape_attr("densidade", d.get("densidade", 1.0))))
+	# A manifestação pode ter mudado de elemento/natureza no caminho (op.alterar_massa).
+	for k in m.override:
+		t[k] = m.override[k]
+	return t
+
+
+## Traços de qualquer manifestação (massa, feixe…) a partir da definição do poder.
+static func traits_of(d: Dictionary, magnitude: float, forma: String, densidade: float = -1.0) -> Dictionary:
 	return {
-		"magnitude": maxf(m.amount, 0.0),
-		"densidade": maxf(float(m.shape_attr("densidade", d.get("densidade", 1.0))), 0.01),
+		"magnitude": maxf(magnitude, 0.0),
+		"densidade": maxf(densidade if densidade > 0.0 else float(d.get("densidade", 1.0)), 0.01),
 		"estabilidade": clampf(float(d.get("estabilidade", 0.5)), 0.0, 1.0),
 		"natureza": str(d.get("natureza", "energia")),
 		"elemento": str(d.get("elemento", "")),
 		"etiquetas": d.get("tags", []),
 		"poder": str(d.get("id", "")),
-		"forma": m.shape,
+		"forma": forma,
 		"absoluto": bool(d.get("absoluto", false)),
 	}
 
@@ -66,24 +75,33 @@ func _name(m: EnergyMass) -> String:
 
 ## Regra que decide o choque: a do poder (maior prioridade) antes da do universo.
 func _rule(a: EnergyMass, ta: Dictionary, b: EnergyMass, tb: Dictionary) -> Dictionary:
+	var r := rule_between(a.power.def if a.power != null else {}, ta, b.power.def if b.power != null else {}, tb)
+	if r.is_empty():
+		return {}
+	r.ativo = a if int(r.lado) == 0 else b
+	r.outro = b if int(r.lado) == 0 else a
+	return r
+
+
+## A mesma decisão para quaisquer duas manifestações (massas, feixes): devolve a regra, o lado
+## que a aplica (0 = primeiro, 1 = segundo) e de onde ela veio.
+func rule_between(da: Dictionary, ta: Dictionary, db: Dictionary, tb: Dictionary) -> Dictionary:
 	var best := {}
 	var best_p := -INF
-	for pair in [[a, tb], [b, ta]]:
-		var src: EnergyMass = pair[0]
-		var other_t: Dictionary = pair[1]
-		if src.power == null:
-			continue
-		for r in src.power.def.get("interacoes", []):
+	for k in 2:
+		var src_def: Dictionary = da if k == 0 else db
+		var other_t: Dictionary = tb if k == 0 else ta
+		for r in src_def.get("interacoes", []):
 			if _match(r.get("com", {}), other_t) and float(r.get("prioridade", 0.0)) > best_p:
 				best_p = float(r.get("prioridade", 0.0))
-				best = {"regra": r, "ativo": src, "outro": b if src == a else a, "fonte": "regra do poder %s" % src.power.def.get("nome", "?")}
+				best = {"regra": r, "lado": k, "fonte": "regra do poder %s" % src_def.get("nome", "?")}
 	if not best.is_empty():
 		return best
 	for r in w.rules.get("reacoes", []):
 		if _match(r.get("a", {}), ta) and _match(r.get("b", {}), tb):
-			return {"regra": r, "ativo": a, "outro": b, "fonte": "reação do universo"}
+			return {"regra": r, "lado": 0, "fonte": "reação do universo"}
 		if _match(r.get("a", {}), tb) and _match(r.get("b", {}), ta):
-			return {"regra": r, "ativo": b, "outro": a, "fonte": "reação do universo"}
+			return {"regra": r, "lado": 1, "fonte": "reação do universo"}
 	return {}
 
 

@@ -14,6 +14,8 @@ var reduce_flashes := false
 var show_numbers := true                 # números de dano (o Cinema desliga: é filme, não HUD)
 var shake_cb: Callable = Callable()
 var _mass_nodes: Dictionary = {}     # uid -> {root, core, shell, sparks, light, mass}
+var _beam_nodes: Dictionary = {}     # uid do feixe -> {root, segs: [{core, shell}], tip, color}
+var _clash_nodes: Dictionary = {}    # id do confronto -> {root, core, shell, light, sparks}
 var _lights: Array[OmniLight3D] = []
 var _fx: Array[Dictionary] = []      # efeitos temporários {node, t, dur, kind, ...}
 var _craters: Array[Node3D] = []
@@ -164,6 +166,7 @@ func _process(delta: float) -> void:
 			l.light_energy = 1.2 if not reduce_flashes else 0.6
 		else:
 			l.visible = false
+	_sync_beams(t)
 	# Efeitos temporários.
 	var keep: Array[Dictionary] = []
 	for f in _fx:
@@ -255,6 +258,18 @@ func _on_fx(kind: String, pos: Vector3, scale_v: float, color: Color, extra: Dic
 			_burst(pos, Color(0.5, 0.5, 0.5, 0.7), 6, 1.0, 0.3)
 		"numero_dano":
 			_number(pos, scale_v, extra)
+		"feixe_inicio":
+			_burst(pos, color, 12, 3.0, 0.25)
+			_ring(pos, color, 0.1, 0.8 + scale_v, 0.2, 0.9)
+		"confronto_inicio":
+			_burst(pos, color.lerp(Color.WHITE, 0.4), 40, 7.0, 0.45)
+			_ring(pos, Color.WHITE, 0.2, 2.2, 0.35, 1.0)
+			_flash(pos, color, 4.0, 0.3)
+			_shake(0.25)
+		"confronto_fim":
+			_ring(pos, color, 0.4, 2.0 + scale_v, 0.4, 0.8)
+		"recolher":
+			_ring(pos, color, 1.0, 0.1, 0.25, 0.9)
 
 
 func _particles(c: Color, amount: int, life: float, one_shot: bool) -> CPUParticles3D:
@@ -412,6 +427,161 @@ func clear_all() -> void:
 	for uid in _mass_nodes.keys():
 		_mass_nodes[uid].root.queue_free()
 	_mass_nodes.clear()
+	for uid in _beam_nodes.keys():
+		_beam_nodes[uid].root.queue_free()
+	_beam_nodes.clear()
+	for k in _clash_nodes.keys():
+		_clash_nodes[k].root.queue_free()
+	_clash_nodes.clear()
 	for f in _fx:
 		f.node.queue_free()
 	_fx.clear()
+
+
+# ------------------------------------------------------------------ feixes (§230)
+
+## Feixes lidos do mundo a cada quadro: um cilindro brilhante por segmento da polilinha, faíscas
+## na ponta e um núcleo pulsante no ponto de confronto (tamanho pela carga, tremor pela
+## instabilidade). A lógica não sabe que isto existe.
+func _sync_beams(t: float) -> void:
+	if world == null:
+		return
+	var seen := {}
+	for b in world.beams.list:
+		if not b.alive or b.path.size() < 2:
+			continue
+		seen[b.uid] = true
+		var rec: Dictionary = _beam_nodes.get(b.uid, {})
+		if rec.is_empty():
+			rec = _new_beam(b)
+			_beam_nodes[b.uid] = rec
+		var segs: Array = rec.segs
+		var need := b.path.size() - 1
+		while segs.size() < need:
+			segs.append(_beam_segment(rec.root, b.color))
+		for i in segs.size():
+			var sg: Dictionary = segs[i]
+			var on := i < need
+			sg.core.visible = on
+			sg.shell.visible = on
+			if on:
+				var wob := 1.0 + sin(t * 31.0 + i * 1.7 + b.uid) * 0.12
+				_place_segment(sg, b.path[i], b.path[i + 1], b.width * wob)
+		var tip: CPUParticles3D = rec.tip
+		tip.global_position = b.path[-1]
+		tip.emitting = b.hit_kind != "nada"
+	for uid in _beam_nodes.keys():
+		if not seen.has(uid):
+			var rec2: Dictionary = _beam_nodes[uid]
+			_beam_nodes.erase(uid)
+			(rec2.tip as CPUParticles3D).emitting = false
+			_fx.append({"node": rec2.root, "t": 0.0, "dur": 0.4, "kind": "remover"})
+			for sg in rec2.segs:
+				sg.core.visible = false
+				sg.shell.visible = false
+	var cseen := {}
+	for c in world.beams.clashes:
+		if c.mode != "empurrar":
+			continue
+		var key := c.get_instance_id()
+		cseen[key] = true
+		var cr: Dictionary = _clash_nodes.get(key, {})
+		if cr.is_empty():
+			cr = _new_clash(c.a.color.lerp(c.b.color, 0.5))
+			_clash_nodes[key] = cr
+		var root: Node3D = cr.root
+		var size := clampf(0.35 + sqrt(maxf(c.carga, 0.0)) * 0.03, 0.35, 2.2)
+		var shake := clampf(c.instab, 0.0, 3.0) * 0.08
+		root.global_position = c.point + Vector3(sin(t * 47.0), cos(t * 53.0), sin(t * 41.0)) * shake
+		root.scale = Vector3.ONE * size * (1.0 + sin(t * 22.0) * (0.08 + shake))
+		var l: OmniLight3D = cr.light
+		l.light_energy = (0.9 + size * 0.6) * (0.5 if reduce_flashes else 1.0)
+		l.omni_range = 2.5 + size * 2.5
+	for key in _clash_nodes.keys():
+		if not cseen.has(key):
+			var cr2: Dictionary = _clash_nodes[key]
+			_clash_nodes.erase(key)
+			(cr2.sparks as CPUParticles3D).emitting = false
+			(cr2.light as OmniLight3D).visible = false
+			cr2.core.visible = false
+			cr2.shell.visible = false
+			_fx.append({"node": cr2.root, "t": 0.0, "dur": 0.5, "kind": "remover"})
+
+
+func _new_beam(b: PowerBeam) -> Dictionary:
+	var root := Node3D.new()
+	add_child(root)
+	var tip := _particles(b.color, 16, 0.25, false)
+	tip.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	tip.emission_sphere_radius = 0.2
+	tip.initial_velocity_min = 1.0
+	tip.initial_velocity_max = 3.0
+	tip.spread = 180.0
+	tip.gravity = Vector3.ZERO
+	tip.local_coords = false
+	root.add_child(tip)
+	return {"root": root, "segs": [], "tip": tip}
+
+
+func _beam_segment(root: Node3D, c: Color) -> Dictionary:
+	var core := MeshInstance3D.new()
+	core.mesh = Style.low_cyl(0.5, 0.5, 1.0, 7)
+	core.material_override = Style.glow_mat(c.lerp(Color.WHITE, 0.2), 2.4)
+	root.add_child(core)
+	var shell := MeshInstance3D.new()
+	shell.mesh = Style.low_cyl(0.5, 0.5, 1.0, 9)
+	shell.material_override = Style.glow_mat(c, 1.4, 0.3)
+	root.add_child(shell)
+	for mi in [core, shell]:
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return {"core": core, "shell": shell}
+
+
+func _place_segment(sg: Dictionary, a: Vector3, b: Vector3, width: float) -> void:
+	var d := b - a
+	var L := d.length()
+	if L < 0.01:
+		sg.core.visible = false
+		sg.shell.visible = false
+		return
+	var y := d / L
+	var x := y.cross(Vector3.UP) if absf(y.dot(Vector3.UP)) < 0.98 else y.cross(Vector3.RIGHT)
+	x = x.normalized()
+	var z := x.cross(y).normalized()
+	var mid := (a + b) * 0.5
+	var core: MeshInstance3D = sg.core
+	var shell: MeshInstance3D = sg.shell
+	core.global_transform = Transform3D(Basis(x * width * 0.45, y * L, z * width * 0.45), mid)
+	shell.global_transform = Transform3D(Basis(x * width * 1.1, y * L, z * width * 1.1), mid)
+
+
+func _new_clash(c: Color) -> Dictionary:
+	var root := Node3D.new()
+	add_child(root)
+	var core := MeshInstance3D.new()
+	core.mesh = Style.low_sphere(0.55, 8, 5)
+	core.material_override = Style.glow_mat(c.lerp(Color.WHITE, 0.3), 2.6)
+	root.add_child(core)
+	var shell := MeshInstance3D.new()
+	shell.mesh = Style.low_sphere(1.0, 9, 6)
+	shell.material_override = Style.glow_mat(c, 1.5, 0.28)
+	root.add_child(shell)
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sparks := _particles(c, 28, 0.3, false)
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	sparks.emission_sphere_radius = 0.35
+	sparks.initial_velocity_min = 1.0
+	sparks.initial_velocity_max = 3.5
+	sparks.scale_amount_max = 0.14
+	sparks.spread = 180.0
+	sparks.gravity = Vector3.ZERO
+	sparks.local_coords = false
+	sparks.emitting = true
+	root.add_child(sparks)
+	var l := OmniLight3D.new()
+	l.light_color = c
+	l.shadow_enabled = false
+	root.add_child(l)
+	return {"root": root, "core": core, "shell": shell, "light": l, "sparks": sparks}
+

@@ -156,6 +156,26 @@ static func _ensure() -> void:
 	_reg("op.moldar", "Operações", "Moldar", "Muda a forma de uma massa. Sem forma definida, alterna entre as formas permitidas.",
 		{"massa": "massa"}, {}, {"forma": {"tipo": "texto", "padrao": ""}}, true, 1.0)
 	_reg("op.lancar", "Operações", "Lançar", "Solta a massa como projétil numa direção.", {"massa": "massa", "direcao": "vetor", "velocidade": "numero"}, {}, {}, true, 2.0)
+	_reg("op.feixe", "Operações", "Feixe contínuo", "Sustenta um feixe que gasta energia por segundo enquanto o nó for chamado (use no 'segurar'). Frente a frente com o feixe de um inimigo, abre um confronto: o ponto de encontro anda para o lado mais fraco.",
+		{"direcao": "vetor", "fluxo": "numero", "alcance": "numero", "largura": "numero", "duracao": "numero"},
+		{"ponto": "posicao", "atingido": "entidade", "em_confronto": "booleano"},
+		{"socket": {"tipo": "enum", "padrao": "mao_d", "opcoes": ["mao_d", "mao_e", "peito", "cabeca", "pes", "frente"]},
+		 "tipo_dano": {"tipo": "texto", "padrao": ""}, "dano": {"tipo": "numero", "padrao": 1.0}, "empurrao": {"tipo": "numero", "padrao": 0.0}}, true, 3.0)
+	_reg("op.parar_feixe", "Operações", "Parar feixe", "Corta na hora os feixes deste poder.", {}, {"parados": "numero"}, {}, true, 0.5)
+	_reg("op.comportamento_projetil", "Operações", "Comportamento do projétil", "Ricochete, queda pela gravidade, perseguição de um alvo e retorno ao dono — em projéteis já lançados.",
+		{"massas": "conjunto_massas", "alvo": "entidade"}, {"afetadas": "numero"},
+		{"ricochetes": {"tipo": "numero", "padrao": 0.0}, "perda": {"tipo": "numero", "padrao": 0.15}, "gravidade": {"tipo": "numero", "padrao": 0.0},
+		 "retornar_apos": {"tipo": "numero", "padrao": 0.0}, "restituicao": {"tipo": "numero", "padrao": 0.8},
+		 "perseguir": {"tipo": "booleano", "padrao": false}, "taxa": {"tipo": "numero", "padrao": 4.0}}, true, 1.5)
+	_reg("op.dividir", "Operações", "Dividir", "Divide cada massa em várias (a energia se conserva): em leque ou em anel; projéteis seguem voando, massas paradas formam um anel em volta.",
+		{"massas": "conjunto_massas", "quantidade": "numero", "angulo": "numero", "raio": "numero"}, {"saida": "conjunto_massas"},
+		{"modo": {"tipo": "enum", "padrao": "leque", "opcoes": ["leque", "anel"]}}, true, 3.0)
+	_reg("op.orbitar", "Operações", "Orbitar", "Põe massas girando em volta de uma entidade (escudo de orbes, espadas flutuantes). Batem em quem encostar e bloqueiam projéteis; 'Guiar' lança de novo.",
+		{"massas": "conjunto_massas", "centro": "entidade", "raio": "numero", "velocidade": "numero", "duracao": "numero"}, {"afetadas": "numero"},
+		{"altura": {"tipo": "numero", "padrao": 1.1}}, true, 2.5)
+	_reg("op.alterar_massa", "Operações", "Alterar manifestação", "Muda no caminho o elemento, a natureza, a forma ou a velocidade de massas (ex.: o projétil vira gelo).",
+		{"massas": "conjunto_massas", "velocidade": "numero"}, {"afetadas": "numero"},
+		{"elemento": {"tipo": "texto", "padrao": ""}, "natureza": {"tipo": "texto", "padrao": ""}, "forma": {"tipo": "texto", "padrao": ""}}, true, 1.5)
 	_reg("op.ancorar", "Operações", "Ancorar (sustentar)", "Fixa a massa num ponto por um tempo.", {"massa": "massa", "posicao": "posicao", "duracao": "numero"}, {}, {}, true, 2.0)
 	_reg("op.guiar", "Operações", "Guiar (redirecionar)", "Curva projéteis e lança massas ancoradas em direção a um ponto.",
 		{"massas": "conjunto_massas", "ponto": "posicao", "forca": "numero", "velocidade": "numero"}, {"afetadas": "numero"}, {}, true, 3.0)

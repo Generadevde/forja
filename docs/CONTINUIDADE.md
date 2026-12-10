@@ -25,9 +25,10 @@ mestre. Parte 1 feita na 0.6.0: auditoria (`docs/RASTREABILIDADE_PODERES.md`), `
 (choque projétil × projétil/muralha por regra explícita → reação do universo → pressão, com
 motivo), `DefenseRules` (defesas por domínio, dano composto, absolutos), reservas compartilhadas,
 10 nós novos (89 tipos) e `op.defesa`. Próximo, nesta ordem:
-- 0.6.1: confronto de feixes prolongado (§230: `op.feixe`, empurra-empurra pela pressão no ponto
-  de encontro, visual no `WorldEffectsView`) e comportamentos de projétil (§227–228: ricochete,
-  `op.dividir`, retorno ao dono, balística com gravidade, `op.orbitar`).
+- 0.6.1 (feita): `BeamSystem` (feixes e confrontos, §230), comportamentos de projétil
+  (ricochete, gravidade, perseguir, retorno, dividir, orbitar, alterar no caminho; §226–228),
+  arquétipo Emissor, crateras pedidas pela simulação (`terrain_impact`, gravadas no planeta).
+  Captura: cena `feixes` (FORJA_FLUXO_A/B).
 - 0.6.2: conjunto de validação de poderes incomuns com nomes genéricos (intangibilidade, mudar
   de tamanho, absorver poderes, duplicação, controle mental, probabilidade, reflexão, anulação),
   cada um só em dados ou com a lacuna registrada.

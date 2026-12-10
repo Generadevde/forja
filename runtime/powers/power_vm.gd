@@ -472,6 +472,76 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			var spd := _num(_a(ins, "velocidade", ctx), 30.0)
 			w.launch_mass(m, dir, spd, ctx.verb_id)
 			_tr(ctx, ins, {"velocidade": spd, "energia": (m as EnergyMass).amount}, null)
+		"op.feixe":
+			var bp := {"fluxo": _num(_a(ins, "fluxo", ctx), 40.0), "alcance": _num(_a(ins, "alcance", ctx), 30.0),
+				"largura": _num(_a(ins, "largura", ctx), 0.35), "duracao": _num(_a(ins, "duracao", ctx), 0.15),
+				"dano": _num(_p(ins, "dano", ctx), 1.0), "empurrao": _num(_p(ins, "empurrao", ctx), 0.0),
+				"tipo_dano": str(_p(ins, "tipo_dano", ctx)), "socket": str(_p(ins, "socket", ctx))}
+			var dv: Variant = _a(ins, "direcao", ctx)
+			if dv != null:
+				bp.direcao = _vec(dv, me.aim_dir)
+			var bm := w.beams.sustain(ctx.power, me, ctx.verb_id, bp)
+			_out(ins, "ponto", ctx, bm.end)
+			_out(ins, "atingido", ctx, w.find(bm.hit_uid) if bm.hit_uid != 0 else null)
+			_out(ins, "em_confronto", ctx, bm.clash != null)
+			_tr(ctx, ins, {"fluxo": bm.flux, "confronto": bm.clash != null}, null)
+		"op.parar_feixe":
+			var bs := w.beams.beams_of(ctx.power)
+			for bm in bs:
+				w.beams.stop(bm, "soltou")
+			_out(ins, "parados", ctx, float(bs.size()))
+			_tr(ctx, ins, {"parados": bs.size()}, null)
+		"op.comportamento_projetil":
+			var ms := _masses(_a(ins, "massas", ctx))
+			var tgt: Variant = _a(ins, "alvo", ctx)
+			var n := 0
+			for m in ms:
+				if m.removed:
+					continue
+				var bh := m.behavior
+				bh.ricochetes = int(_num(_p(ins, "ricochetes", ctx)))
+				bh.perda = clampf(_num(_p(ins, "perda", ctx), 0.15), 0.0, 0.95)
+				bh.gravidade = _num(_p(ins, "gravidade", ctx))
+				bh.retornar_apos = _num(_p(ins, "retornar_apos", ctx))
+				bh.restituicao = clampf(_num(_p(ins, "restituicao", ctx), 0.8), 0.0, 1.0)
+				bh.erase("voltando")
+				if _truthy(_p(ins, "perseguir", ctx)) and tgt is EntityState:
+					bh.perseguir = (tgt as EntityState).uid
+					bh.taxa = _num(_p(ins, "taxa", ctx), 4.0)
+				n += 1
+			_out(ins, "afetadas", ctx, float(n))
+			_tr(ctx, ins, {"afetadas": n}, null if n > 0 else "nenhuma massa")
+		"op.dividir":
+			var out := w.split_masses(_masses(_a(ins, "massas", ctx)), int(_num(_a(ins, "quantidade", ctx), 3.0)),
+				_num(_a(ins, "angulo", ctx), 40.0), _num(_a(ins, "raio", ctx), 1.5), str(_p(ins, "modo", ctx)))
+			_out(ins, "saida", ctx, out)
+			_tr(ctx, ins, {"pedacos": out.size()}, null if not out.is_empty() else "nada para dividir")
+		"op.orbitar":
+			var c: Variant = _a(ins, "centro", ctx)
+			var center: EntityState = c if c is EntityState else me
+			var n := w.orbit_masses(_masses(_a(ins, "massas", ctx)), center, _num(_a(ins, "raio", ctx), 1.8),
+				_num(_a(ins, "velocidade", ctx), 6.0), _num(_a(ins, "duracao", ctx), 8.0), _num(_p(ins, "altura", ctx), 1.1), ctx.verb_id)
+			_out(ins, "afetadas", ctx, float(n))
+			_tr(ctx, ins, {"orbitando": n, "centro": center.nome}, null if n > 0 else "nenhuma massa")
+		"op.alterar_massa":
+			var n := 0
+			var spd := _num(_a(ins, "velocidade", ctx), 0.0)
+			for m in _masses(_a(ins, "massas", ctx)):
+				if m.removed:
+					continue
+				for k in ["elemento", "natureza"]:
+					var v := str(_p(ins, k, ctx))
+					if not v.is_empty():
+						m.override[k] = v
+				var fm := str(_p(ins, "forma", ctx))
+				if not fm.is_empty():
+					w.reshape_mass(m, fm)
+				if spd > 0.0 and m.velocity.length_squared() > 0.0001:
+					m.velocity = m.velocity.normalized() * spd
+				n += 1
+				w.bus.fx.emit("moldar", m.position, m.radius(), m.color, {"massa": m.uid})
+			_out(ins, "afetadas", ctx, float(n))
+			_tr(ctx, ins, {"afetadas": n}, null if n > 0 else "nenhuma massa")
 		"op.ancorar":
 			var m: Variant = _a(ins, "massa", ctx)
 			if not m is EnergyMass:

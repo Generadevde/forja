@@ -8,6 +8,7 @@ signal entity_removed(e: EntityState)
 signal mass_added(m: EnergyMass)
 signal mass_removed(m: EnergyMass, reason: String)
 signal entity_changed(e: EntityState)          # transformação, troca de poder (apresentação reconstrói)
+signal terrain_impact(pos: Vector3, radius: float, depth: float, cause: String)  # cratera pedida por poder/universo
 
 var clock := SimClock.new()
 var bus: EventBus
@@ -37,6 +38,7 @@ var ground_y := 0.0
 ## global do zero local). Sem terreno (arenas, testes), o chão é plano em ground_y.
 var terrain: GroundSource = null
 var interactions: PowerInteraction          # choque entre poderes e defesas contra manifestações
+var beams: BeamSystem                       # feixes contínuos e confrontos prolongados (§230)
 var origin := Vector2.ZERO
 var max_active_masses := 120
 var trace_powers := false
@@ -50,6 +52,7 @@ func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exe
 	bus = EventBus.new(clock)
 	combat = CombatResolver.new(self)
 	interactions = PowerInteraction.new(self)
+	beams = BeamSystem.new(self)
 	effects = WorldEffects.new(self)
 	status = StatusSystem.new(self)
 	universe = registry.get_def(universe_id) if registry != null else {}
@@ -153,6 +156,12 @@ func rebase(t: Transform3D) -> void:
 		m.orient = (b * m.orient).normalized()
 		if m.steer_target is Vector3:
 			m.steer_target = t * (m.steer_target as Vector3)
+	for bm in beams.list:
+		bm.origin = t * bm.origin
+		bm.end = t * bm.end
+		bm.dir = (b * bm.dir).normalized()
+	for c in beams.clashes:
+		c.point = t * c.point
 	effects.rebase(t)
 	spatial.clear()
 	for e in entities:
@@ -475,6 +484,7 @@ func step(dt: float) -> void:
 		combat.tick_entity(e, ldt)
 		_tick_powers_and_form(e, ldt)
 	effects.tick_after_motion(dt)
+	beams.tick(dt)
 	_tick_masses(dt)
 	for k in shared_pools:
 		(shared_pools[k] as PropertySet).tick(dt)
@@ -668,6 +678,12 @@ func launch_mass(m: EnergyMass, dir: Vector3, speed: float, verb: String) -> voi
 	m.handler_verb = verb
 	m.hit_set.clear()
 	m.position = m.owner.socket("mao_d") + d * 0.25
+	# Comportamento padrão da forma (§228): ricochete, gravidade, retorno.
+	m.behavior = {}
+	for k in ["ricochetes", "perda", "gravidade", "retornar_apos", "restituicao"]:
+		var v: Variant = m.shape_attr(k, null)
+		if v != null:
+			m.behavior[k] = v
 	bus.fx.emit("lancar", m.position, m.radius(), m.color, {"massa": m.uid, "dono": m.owner.uid})
 	bus.record("poder", m.owner.nome, "%s lançou %s de energia (%s)" % [m.owner.nome, PropertySet.fmt(m.amount), m.shape], {})
 
@@ -693,6 +709,85 @@ func wall_half(m: EnergyMass) -> Vector3:
 	return Vector3(r * float(m.shape_attr("largura", 3.0)), r * float(m.shape_attr("altura", 2.2)), maxf(0.18, r * 0.25))
 
 
+## Divide massas conservando a energia (op.dividir, §227–228). Projéteis seguem voando em leque
+## (no plano horizontal) ou em anel (cone em volta da direção); massas paradas viram um anel.
+func split_masses(ms: Array, n: int, angle_deg: float, ring_r: float, mode: String) -> Array:
+	var out := []
+	n = clampi(n, 2, 32)
+	for m in ms:
+		if m.removed or m.blocks() or m.amount < n * 0.5:
+			continue
+		var part: float = m.amount / n
+		var flying: bool = m.state == "projetil"
+		var base: Vector3 = m.velocity.normalized() if flying and m.velocity.length_squared() > 0.0001 else m.orient.normalized()
+		if base.length_squared() < 0.5:
+			base = Vector3.FORWARD
+		var speed: float = m.velocity.length() if flying else 0.0
+		var up := Vector3.UP if absf(base.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+		var perp := base.cross(up).normalized()
+		var ang := deg_to_rad(clampf(angle_deg, 0.0, 180.0))
+		var origin: Vector3 = m.position
+		if m.power.held_mass == m:
+			m.power.held_mass = null
+		remove_mass(m, "dividida")
+		for i in n:
+			var dir: Vector3
+			if mode == "anel":
+				var axis := perp.rotated(base, TAU * i / n)
+				dir = base.rotated(axis, ang * 0.5)
+			else:
+				var k := -0.5 + float(i) / float(n - 1)
+				dir = base.rotated(up, ang * k)
+			var c := EnergyMass.new()
+			c.uid = next_uid()
+			c.owner = m.owner
+			c.power = m.power
+			c.amount = part
+			c.shape = m.shape
+			c.color = m.color
+			c.handler_verb = m.handler_verb
+			c.behavior = m.behavior.duplicate(true)
+			c.override = m.override.duplicate(true)
+			c.orient = dir
+			if flying:
+				c.state = "projetil"
+				c.position = origin
+				c.velocity = dir * speed
+				c.life = m.life
+				c.hit_set = m.hit_set.duplicate()
+			else:
+				c.state = "ancorada"
+				var off := perp.rotated(base, TAU * i / n) * ring_r if mode == "anel" else dir * ring_r
+				c.position = origin + off
+				c.life = maxf(m.life, 4.0) if m.state == "ancorada" else float(m.power.def.get("parametros", {}).get("duracao", 6.0))
+			masses.append(c)
+			mass_added.emit(c)
+			out.append(c)
+		bus.fx.emit("moldar", origin, m.radius(), m.color, {"massa": m.uid, "dividir": n})
+	return out
+
+
+## Massas girando em volta de uma entidade (op.orbitar, §226).
+func orbit_masses(ms: Array, center: EntityState, radius: float, speed: float, duration: float, height: float, verb: String) -> int:
+	var live := []
+	for m in ms:
+		if not m.removed and not m.blocks():
+			live.append(m)
+	var n := live.size()
+	for i in n:
+		var m: EnergyMass = live[i]
+		if m.power.held_mass == m:
+			m.power.held_mass = null
+		m.state = "orbitando"
+		m.velocity = Vector3.ZERO
+		m.life = duration
+		m.hit_set.clear()
+		if _has_entry(m.power, verb, "acertar"):
+			m.handler_verb = verb
+		m.orbit = {"centro": center.uid, "raio": maxf(radius, 0.3), "vel": speed, "angulo": TAU * i / maxf(n, 1), "altura": height, "toques": {}}
+	return n
+
+
 func steer_masses(ms: Array, point: Vector3, force: float, speed: float, verb: String) -> int:
 	var n := 0
 	for m in ms:
@@ -702,7 +797,8 @@ func steer_masses(ms: Array, point: Vector3, force: float, speed: float, verb: S
 			m.steer_target = point
 			m.steer_rate = force
 			n += 1
-		elif m.state == "ancorada" and not m.shape_attr("bloqueia", false):
+		elif (m.state == "ancorada" or m.state == "orbitando") and not m.shape_attr("bloqueia", false):
+			m.orbit = {}
 			var dir: Vector3 = (point - m.position).normalized()
 			m.state = "projetil"
 			m.velocity = dir * speed
@@ -790,6 +886,8 @@ func _tick_masses(dt: float) -> void:
 					m.amount -= m.amount * decay * dt
 			"projetil":
 				_tick_projectile(m, dt)
+			"orbitando":
+				_tick_orbit(m, dt)
 			"ancorada":
 				m.life -= dt
 				if m.life <= 0.0:
@@ -806,7 +904,7 @@ func _tick_masses(dt: float) -> void:
 func _mass_clashes(dt: float) -> void:
 	var active: Array[EnergyMass] = []
 	for m in masses:
-		if not m.removed and (m.state == "projetil" or (m.state == "ancorada" and not m.blocks())):
+		if not m.removed and (m.state == "projetil" or m.state == "orbitando" or (m.state == "ancorada" and not m.blocks())):
 			active.append(m)
 	if active.size() < 2:
 		return
@@ -841,6 +939,9 @@ func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
 	if m.life <= 0.0 or m.amount <= 0.5:
 		dissipate_mass(m, 0.0)
 		return
+	if not m.behavior.is_empty():
+		if _projectile_behavior(m, dt):
+			return
 	if m.steer_target != null:
 		var want: Vector3 = ((m.steer_target as Vector3) - m.position).normalized()
 		var spd := m.velocity.length()
@@ -866,7 +967,7 @@ func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
 	var tg := ground_hit(p0, p1, r)
 	if tg >= 0.0 and tg < best_t:
 		best_t = tg
-		best = {"tipo": "cenario"}
+		best = {"tipo": "cenario", "chao": true}
 	for s in statics:
 		var ts := -1.0
 		if s.tipo == "caixa":
@@ -875,7 +976,7 @@ func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
 			ts = Sweep.vs_cylinder(p0, p1, r, s.base, s.raio, s.altura)
 		if ts >= 0.0 and ts < best_t:
 			best_t = ts
-			best = {"tipo": "cenario"}
+			best = {"tipo": "cenario", "estatico": s}
 	for o in masses:
 		if o == m or o.removed or not o.blocks() or o.owner == m.owner:
 			continue
@@ -900,22 +1001,7 @@ func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
 	m.position = hit_pos
 	match best.tipo:
 		"entidade":
-			var t: EntityState = best.alvo
-			# Defesa por domínio contra a manifestação (imune, absorver, refletir, desviar).
-			if not DefenseRules.of(t).is_empty():
-				var dres := interactions.on_entity_hit(t, m, hit_pos)
-				if not dres.is_empty():
-					return
-			m.hit_set[t.uid] = true
-			bus.mass_hit.emit(m, t, hit_pos)
-			var handler := m.handler_verb if _has_entry(m.power, m.handler_verb, "acertar") else str(m.power.def.get("verbo_impacto", ""))
-			if _event_depth < vm.max_depth and _has_entry(m.power, handler, "acertar"):
-				_event_depth += 1
-				m.power.run(handler, "acertar", {}, {"massa": m, "alvo": t, "ponto": hit_pos})
-				_event_depth -= 1
-			if not m.removed and not bool(m.shape_attr("perfura", false)):
-				bus.fx.emit("impacto", hit_pos, m.radius() * 2.0, m.color, {"massa": m.uid})
-				remove_mass(m, "impacto")
+			_mass_hits_entity(m, best.alvo, hit_pos)
 		"muralha":
 			var w: EnergyMass = best.massa
 			# Regra explícita (do poder ou do universo) decide antes do desgaste genérico.
@@ -936,12 +1022,157 @@ func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
 			else:
 				remove_mass(m, "bloqueada")
 		"cenario":
+			if int(m.behavior.get("ricochetes", 0)) > 0:
+				_ricochet(m, hit_pos, best, r)
+				return
 			var col: Dictionary = m.power.def.get("colisao_cenario", {})
 			if str(col.get("acao", "dissipar")) == "detonar":
 				detonate_mass(m, float(col.get("potencia", 0.5)), float(col.get("empurrao", 0.2)), float(col.get("raio_base", 1.2)), float(col.get("raio_por_unidade", 0.03)), false)
 			else:
 				bus.fx.emit("impacto", hit_pos, m.radius() * 1.5, m.color, {"massa": m.uid, "chao": true})
 				remove_mass(m, "cenario")
+
+
+## Uma massa encontra uma entidade: defesa por domínio, evento "acertar" do verbo, e some
+## (a não ser que perfure). Devolve true se a massa foi consumida/afetada pela defesa.
+func _mass_hits_entity(m: EnergyMass, t: EntityState, hit_pos: Vector3) -> bool:
+	# Defesa por domínio contra a manifestação (imune, absorver, refletir, desviar).
+	if not DefenseRules.of(t).is_empty():
+		var dres := interactions.on_entity_hit(t, m, hit_pos)
+		if not dres.is_empty():
+			return true
+	m.hit_set[t.uid] = true
+	bus.mass_hit.emit(m, t, hit_pos)
+	var handler := m.handler_verb if _has_entry(m.power, m.handler_verb, "acertar") else str(m.power.def.get("verbo_impacto", ""))
+	if _event_depth < vm.max_depth and _has_entry(m.power, handler, "acertar"):
+		_event_depth += 1
+		m.power.run(handler, "acertar", {}, {"massa": m, "alvo": t, "ponto": hit_pos})
+		_event_depth -= 1
+	if not m.removed and not bool(m.shape_attr("perfura", false)):
+		bus.fx.emit("impacto", hit_pos, m.radius() * 2.0, m.color, {"massa": m.uid})
+		remove_mass(m, "impacto")
+		return true
+	return false
+
+
+## Gravidade, perseguição e retorno ao dono (§228). Devolve true se a massa saiu do mundo.
+func _projectile_behavior(m: EnergyMass, dt: float) -> bool:
+	var bh := m.behavior
+	var g := float(bh.get("gravidade", 0.0))
+	if g != 0.0:
+		m.velocity.y -= float(rules.get("gravidade", 22.0)) * g * dt
+	if bh.has("perseguir") and not bool(bh.get("voltando", false)):
+		var tgt := find(int(bh.perseguir))
+		if tgt != null and tgt.state != "morto":
+			var spd := m.velocity.length()
+			var want := (tgt.center() - m.position).normalized()
+			m.velocity = turn_toward(m.velocity.normalized(), want, float(bh.get("taxa", 4.0)) * dt) * spd
+	var back_after := float(bh.get("retornar_apos", 0.0))
+	if back_after > 0.0 and not bool(bh.get("voltando", false)) and m.age >= back_after:
+		bh.voltando = true
+		m.hit_set.clear()
+	if bool(bh.get("voltando", false)) and m.owner != null and m.owner.state != "morto":
+		var to := m.owner.center() - m.position
+		var spd2 := maxf(m.velocity.length(), 10.0)
+		if to.length() < maxf(1.0, m.radius() + 0.6) or to.length() < spd2 * dt:
+			var key := m.power.reserve_key()
+			var back := m.power.reserve_props(m.owner).add_base(key, m.amount * float(bh.get("restituicao", 0.8)))
+			bus.fx.emit("recolher", m.position, m.radius(), m.color, {"massa": m.uid, "dono": m.owner.uid})
+			bus.record("poder", m.owner.nome, "%s recolheu o projétil (+%s)" % [m.owner.nome, PropertySet.fmt(back)], {})
+			remove_mass(m, "voltou")
+			return true
+		m.velocity = turn_toward(m.velocity.normalized(), to.normalized(), 8.0 * dt) * spd2
+		m.life = maxf(m.life, 1.0)
+	if m.velocity.length_squared() > 0.0001:
+		m.orient = m.velocity.normalized()
+	return false
+
+
+## Gira `cur` em direção a `want` no máximo `max_angle` radianos (funciona também com direções
+## opostas, onde slerp não define o caminho: aí gira pelo lado de cima).
+static func turn_toward(cur: Vector3, want: Vector3, max_angle: float) -> Vector3:
+	var ang := cur.angle_to(want)
+	if ang < 0.0001:
+		return want
+	var axis := cur.cross(want)
+	if axis.length_squared() < 1e-8:
+		axis = cur.cross(Vector3.UP) if absf(cur.dot(Vector3.UP)) < 0.98 else cur.cross(Vector3.RIGHT)
+	return cur.rotated(axis.normalized(), minf(ang, max_angle)).normalized()
+
+
+## Ricochete: reflete pela normal do que tocou, perde parte da energia.
+func _ricochet(m: EnergyMass, hit_pos: Vector3, best: Dictionary, r: float) -> void:
+	var n := Vector3.UP
+	if best.has("estatico"):
+		var st: Dictionary = best.estatico
+		if st.tipo == "caixa":
+			var box: AABB = st.aabb
+			var c := box.get_center()
+			var ext := box.size * 0.5 + Vector3.ONE * r
+			var dd := hit_pos - c
+			var rel := Vector3(absf(dd.x) / maxf(ext.x, 0.001), absf(dd.y) / maxf(ext.y, 0.001), absf(dd.z) / maxf(ext.z, 0.001))
+			if rel.x >= rel.y and rel.x >= rel.z:
+				n = Vector3(signf(dd.x), 0, 0)
+			elif rel.y >= rel.z:
+				n = Vector3(0, signf(dd.y), 0)
+			else:
+				n = Vector3(0, 0, signf(dd.z))
+		else:
+			var top: float = st.base.y + st.altura
+			if hit_pos.y < top - r * 0.5:
+				n = Vector3(hit_pos.x - st.base.x, 0, hit_pos.z - st.base.z).normalized()
+	else:
+		var x := hit_pos.x
+		var z := hit_pos.z
+		n = Vector3(ground_at(x - 0.5, z) - ground_at(x + 0.5, z), 1.0, ground_at(x, z - 0.5) - ground_at(x, z + 0.5)).normalized()
+	if n.length_squared() < 0.5:
+		n = Vector3.UP
+	if m.velocity.dot(n) < 0.0:
+		m.velocity = m.velocity.bounce(n)
+	var loss := clampf(float(m.behavior.get("perda", 0.15)), 0.0, 0.95)
+	m.velocity *= 1.0 - loss * 0.5
+	m.amount *= 1.0 - loss
+	m.behavior.ricochetes = int(m.behavior.get("ricochetes", 0)) - 1
+	m.position = hit_pos + n * 0.05
+	m.orient = m.velocity.normalized()
+	m.hit_set.clear()
+	bus.fx.emit("choque", hit_pos, maxf(m.radius(), 0.4) * 1.5, m.color, {"massa": m.uid, "ricochete": true})
+
+
+## Massa em órbita: gira em volta do centro, bate em quem encostar (uma vez a cada 0,5 s por
+## alvo) e bloqueia projéteis pelo choque entre massas.
+func _tick_orbit(m: EnergyMass, dt_world: float) -> void:
+	var dt := dt_world * effects.mass_time_scale(m)
+	var c := find(int(m.orbit.get("centro", 0)))
+	m.life -= dt
+	if c == null or c.state == "morto" or m.life <= 0.0 or m.amount <= 0.5:
+		dissipate_mass(m, float(m.power.def.get("restituicao_expirar", 0.0)))
+		return
+	var R := float(m.orbit.raio)
+	m.orbit.angulo = float(m.orbit.angulo) + float(m.orbit.vel) / R * dt
+	var a := float(m.orbit.angulo)
+	var p0 := m.position
+	var p1 := c.position + Vector3(cos(a) * R, float(m.orbit.altura), sin(a) * R)
+	m.velocity = (p1 - p0) / maxf(dt, 0.0001)
+	m.orient = m.velocity.normalized() if m.velocity.length_squared() > 0.0001 else m.orient
+	m.position = p1
+	if p0.distance_to(p1) > R * 1.5:
+		return            # primeiro passo (saltou para a órbita): sem varredura
+	var r := m.radius()
+	var touches: Dictionary = m.orbit.toques
+	for e in spatial.query(p1, r + 2.5):
+		if e == m.owner or e == c or e.state == "morto" or (m.owner != null and allied(e.team, m.owner.team)):
+			continue
+		if clock.time - float(touches.get(e.uid, -10.0)) < 0.5:
+			continue
+		var cap: Array = e.capsule()
+		var te := Sweep.vs_capsule(p0, p1, r, cap[0], cap[1], cap[2])
+		if te < 0.0:
+			continue
+		touches[e.uid] = clock.time
+		m.hit_set.erase(e.uid)
+		if _mass_hits_entity(m, e, p0.lerp(p1, te)):
+			return
 
 
 # ------------------------------------------------------------------ cenário estático
@@ -1013,6 +1244,7 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, ignore: EntityState) 
 ## Quebra referências cíclicas (entidade ↔ poder ↔ mundo) ao fechar a simulação.
 func dispose() -> void:
 	effects.clear()
+	beams.clear()
 	if evolution != null:
 		evolution._tracked.clear()
 	if life != null:
@@ -1129,6 +1361,7 @@ func from_snapshot(s: Dictionary) -> PackedStringArray:
 	for e in entities.duplicate():
 		remove_entity(e)
 	masses.clear()
+	beams.clear()
 	clock.from_dict(s.get("relogio", {}))
 	shared_pools.clear()
 	var pools: Dictionary = s.get("reservas_compartilhadas", {})
