@@ -79,15 +79,20 @@
 			"organizacao": 4,
 			"ciume": 4,
 			"reconciliacao": 4,
-			"viagem": 3,
+			"viagem": 2,
 			"duelo": 3,
 			"protecao": 3,
-			"lei": 3,
-			"populacao": 3,
-			"estado": 3,
+			"lei": 2,
+			"populacao": 2,
+			"estado": 2,
 			"recusa": 2,
 			"rotina": 0,
-			"mundo": 2
+			"mundo": 2,
+			"desvio": 1,
+			"fracasso": 3,
+			"repercussao": 6,
+			"recuo": 4,
+			"ferido": 5
 		},
 		"bonus": {
 			"importante": 2,
@@ -146,7 +151,8 @@
 			3,
 			5,
 			8
-		]
+		],
+		"piso": 3
 	},
 	"fios": {
 		"historico_max": 60,

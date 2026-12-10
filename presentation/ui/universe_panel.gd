@@ -185,7 +185,8 @@ func _general() -> void:
 			uw.set_base_scale(xx)
 			_say("Fora de ação o tempo corre %s (um dia em %s de jogo). Em combate e com alguém hostil por perto, sempre 1:1." % [lab, UniverseSession.duration_text(24.0 / xx)])
 			_build(), 30))
-	hs.add_child(Style.button("Descansar (%s)…" % Forja.key_of("descansar"), func() -> void: _short("descansar"), 30))
+	if not uw.is_creator():
+		hs.add_child(Style.button("Descansar (%s)…" % Forja.key_of("descansar"), func() -> void: _short("descansar"), 30))
 	_box.add_child(hs)
 	if not _last.is_empty():
 		ForgeCommon.section(_box, "Enquanto isso")
@@ -243,6 +244,23 @@ func _who_block() -> void:
 			_say("Não deu: %s" % str(r.get("erro", "")), Style.WARN), 30))
 
 
+## Botão de viajar com o seu corpo: mostra quanto tempo leva e pede confirmação acima de 7 dias.
+func _travel_button(rid: String, nome: String, extra: String = "") -> Button:
+	var tr := uw.trip(rid, _focus())
+	var okt := bool(tr.get("ok", false))
+	var b := Style.button(("Ir até %s%s (%s, %s)" % [nome, extra, UniverseSession.duration_text(float(tr.horas)), tr.meio]) if okt else "Ir até %s%s (sem caminho)" % [nome, extra], func() -> void:
+		if not okt:
+			_say("Não há caminho até %s: %s" % [nome, str(tr.get("motivo", "?"))], Style.WARN)
+		elif float(tr.horas) > 24.0 * 7.0:
+			Style.confirm(self, "A viagem até %s leva %s (%s): esse tempo passa para todo mundo. Viajar mesmo assim?" % [nome, UniverseSession.duration_text(float(tr.horas)), tr.meio], "Viajar", func() -> void: _go(rid, true))
+		else:
+			_go(rid, true), 28)
+	return b
+
+
+var _cron_focus := -1                 # "ver na crônica": a entrada escolhida numa manchete
+
+
 ## Encarnar pelo painel (GP-01). Com `go_rid`, depois de entrar você viaja até lá.
 func _incarnate(who: String, go_rid: String = "") -> void:
 	_say("Encarnando…")
@@ -292,8 +310,11 @@ func _headlines() -> void:
 	for h in hl:
 		_lbl("dia %d — %s" % [int(h.dia), str(h.texto)], 15, Style.GOLD)
 		var row := HBoxContainer.new()
+		var idx := int(h.indice)
 		row.add_child(Style.button("Ver na crônica", func() -> void:
 			_tab = "cronica"
+			_only_hand = false
+			_cron_focus = idx
 			_build(), 28))
 		var rid := str(h.regiao)
 		if not rid.is_empty():
@@ -303,7 +324,7 @@ func _headlines() -> void:
 			elif uw.is_creator():
 				row.add_child(Style.button("Ir até lá (%s)" % str(h.lugar), func() -> void: _go(rid, false), 28))
 			else:
-				row.add_child(Style.button("Ir até lá (%s, viajando)" % str(h.lugar), func() -> void: _go(rid, true), 28))
+				row.add_child(_travel_button(rid, str(h.lugar)))
 		var who := str(h.sugestao)
 		if not who.is_empty() and who != uw.player_iid and uw.can_incarnate(who).is_empty():
 			row.add_child(Style.button("Encarnar %s" % str(h.sugestao_nome), func() -> void: _incarnate(who), 28))
@@ -353,14 +374,18 @@ func _threads() -> void:
 			if n >= 3 or w.is_empty() or not uw.can_incarnate(w).is_empty():
 				continue
 			n += 1
-			row.add_child(Style.button("Encarnar %s%s" % [_name(w), " e ir até lá" if not rid.is_empty() and Ambitions.where_rid(s, w) != rid else ""], func() -> void: _incarnate(w, rid), 28))
+			var far := not rid.is_empty() and Ambitions.where_rid(s, w) != rid
+			var eb := Style.button("Encarnar %s%s" % [_name(w), " (depois: ir até lá?)" if far else ""], func() -> void: _incarnate(w, rid), 28)
+			if far:
+				eb.tooltip_text = "Você entra onde %s está. Em seguida o jogo mostra quanto tempo leva a viagem até %s e pergunta se você quer ir." % [_name(w), str(t.lugar_nome)]
+			row.add_child(eb)
 		if not rid.is_empty():
 			row.add_child(Style.button("Assistir (sem corpo)", func() -> void:
 				var r := pm.leave_body(rid)
 				if not bool(r.get("ok", false)):
 					_say("Não deu: %s" % str(r.get("erro", "")), Style.WARN), 28))
 			if not uw.is_creator() and Ambitions.nearest_region(s, uw.dir_of(_focus()), 1500.0) != rid:
-				row.add_child(Style.button("Ir até lá como %s" % uw.player.nome, func() -> void: _go(rid, true), 28))
+				row.add_child(_travel_button(rid, str(t.lugar_nome), " como %s" % uw.player.nome))
 		_box.add_child(row)
 	var done := th.closed(8)
 	if not done.is_empty():
@@ -398,7 +423,10 @@ func _region_row(r: Dictionary, compact: bool = false) -> void:
 	if km < 0.0 or km < 0.5:
 		return
 	var h := HBoxContainer.new()
-	h.add_child(Style.button("Ir direto (criador)", func() -> void: _go(rid, false), 30))
+	h.add_child(Style.button("Ir direto (criador)" if not uw.is_creator() else "Ir olhar (sem corpo, o tempo não passa)", func() -> void: _go(rid, false), 30))
+	if uw.is_creator():
+		_box.add_child(h)
+		return
 	var tr := uw.trip(rid, _focus()) if not compact else {}
 	var tlabel := ("Viajar até lá (%s, %s)" % [UniverseSession.duration_text(float(tr.horas)), tr.meio]) if bool(tr.get("ok", false)) else "Viajar até lá (o tempo passa)"
 	h.add_child(Style.button(tlabel, func() -> void:
@@ -871,6 +899,16 @@ func _chronicle_tab() -> void:
 		_build(), 28))
 	_box.add_child(h)
 	if not _only_hand:
+		var all: Array = uw.session.state.data.get("cronologia", [])
+		if _cron_focus >= 0 and _cron_focus < all.size():
+			ForgeCommon.section(_box, "A manchete na crônica (com o que veio antes e depois)")
+			for i in range(mini(all.size() - 1, _cron_focus + 4), maxi(-1, _cron_focus - 5), -1):
+				var c: Dictionary = all[i]
+				_lbl("%sdia %d — %s" % ["▶ " if i == _cron_focus else "   ", int(c.get("dia", 0)), Headlines.text_of(c)], 14 if i == _cron_focus else 12, Style.GOLD if i == _cron_focus else Style.TEXT_DIM)
+			_box.add_child(Style.button("Mostrar a crônica inteira", func() -> void:
+				_cron_focus = -1
+				_build(), 28))
+			return
 		_chronicle(40)
 		return
 	var hist := uw.session.social().hand.history()

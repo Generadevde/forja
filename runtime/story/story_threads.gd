@@ -25,6 +25,11 @@ func _init(session: UniverseSession) -> void:
 		d.abertos = {}
 	if not d.has("encerrados"):
 		d.encerrados = []
+	if not d.has("expirados"):
+		d.expirados = {}                  # id -> assinatura de quando expirou (não reabre enquanto for a mesma)
+		for c in d.encerrados:
+			if str(c.get("status", "")) == "expirado":
+				d.expirados[str(c.id)] = str(c.get("assinatura", ""))
 
 
 static func cfg() -> Dictionary:
@@ -55,7 +60,7 @@ func _thread(kind: String, key: String, vars: Dictionary, people: Array, rid: St
 	var t := {"id": kind + "|" + key, "tipo": kind, "titulo": _title(kind, key, vars),
 		"muda": Ambitions._fill(str(cfg().get("tipos", {}).get(kind, {}).get("muda", "")), vars),
 		"envolvidos": people, "lugar": rid, "lugar_nome": _lugar(rid) if not rid.is_empty() else "", "urgencia": urg,
-		"sugestoes": suggest.filter(func(x: String) -> bool: return _alive(x))}
+		"sugestoes": suggest.filter(func(x: String) -> bool: return _alive(x) and s.social().can_fight(x))}
 	t.merge(extra, true)
 	return t
 
@@ -155,6 +160,9 @@ func derive() -> Array:
 		var why := str(rec.viagem.get("motivo", ""))
 		if why.is_empty() or why == "mandado pelo criador":
 			continue
+		# Passeio de gente comum não é história: só a viagem de quem importa (ou do seu cânone) vira fio.
+		if not bool(rec.get("importante", false)) and s.instance_origin(str(iid)) != "autoral" and not sd.mestres.has(iid) and not str(iid) in sd.mestres.values():
+			continue
 		var to2 := str(rec.viagem.get("para", ""))
 		out.append(_thread("viagem", str(iid) + "|" + to2, {"a": _nome(str(iid)), "lugar": _lugar(to2), "motivo": why}, [str(iid)], to2, 1, [str(iid)]))
 	# Estados: guerra, crise de regime, eleição chegando.
@@ -204,10 +212,13 @@ func refresh() -> Dictionary:
 	var open: Dictionary = d.abertos
 	var seen := {}
 	var rep := {"abertos": [], "resolvidos": [], "expirados": []}
-	var closed_ids := {}
-	for c in d.encerrados:
-		if str(c.get("status", "")) == "expirado":
-			closed_ids[str(c.id)] = str(c.get("assinatura", ""))
+	var closed_ids: Dictionary = d.expirados
+	var now_ids := {}
+	for t0 in now_list:
+		now_ids[str(t0.id)] = true
+	for id0 in closed_ids.keys():
+		if not now_ids.has(id0):
+			closed_ids.erase(id0)         # a situação sumiu de vez: se voltar um dia, é fio novo
 	for t in now_list:
 		var sig := _signature(t)
 		seen[t.id] = true
@@ -241,6 +252,7 @@ func refresh() -> Dictionary:
 			rep.resolvidos.append(t2)
 		elif day - int(t2.get("mudou_dia", day)) > int(cfg().get("tipos", {}).get(str(t2.tipo), {}).get("expira_dias", 180)):
 			t2.status = "expirado"
+			d.expirados[str(id)] = str(t2.get("assinatura", ""))
 			t2.fechado_dia = day
 			t2.desfecho = str(cfg().get("expirou", "Expirou."))
 			open.erase(id)
@@ -283,13 +295,18 @@ func _outcome(t: Dictionary) -> String:
 			ok = true
 		if ok and str(e.get("tipo", "")) not in ["jura", "rivalidade", "perseguicao"]:
 			return Headlines.text_of(e)
-	# Um só envolvido (viagem, mestre): qualquer registro dele serve.
-	if people.size() >= 1:
+	# Ninguém registrou os dois juntos: a morte de um envolvido encerra; senão, o último registro de qualquer um deles.
+	for pass_n in 2:
 		for i in range(cron.size() - 1, -1, -1):
 			var e2: Dictionary = cron[i]
 			if float(e2.get("relogio", 0.0)) < from:
 				break
-			if str(people[0]) in Headlines.people_of(s, e2) and str(e2.get("tipo", "")) not in ["jura", "rivalidade", "perseguicao"]:
+			if pass_n == 0 and str(e2.get("tipo", "")) != "morte":
+				continue
+			if str(e2.get("tipo", "")) in ["jura", "rivalidade", "perseguicao"]:
+				continue
+			var who2 := Headlines.people_of(s, e2)
+			if people.any(func(x: Variant) -> bool: return str(x) in who2):
 				return Headlines.text_of(e2)
 	return str(cfg().get("desfecho_sem_registro", ""))
 

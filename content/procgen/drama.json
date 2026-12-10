@@ -265,7 +265,9 @@
 		"conversa": 3,
 		"encontro": 3,
 		"artefato": 6,
-		"ferido": 5
+		"ferido": 5,
+		"repercussao": 6,
+		"recuo": 4
 	},
 	"frases": {
 		"romance": [
@@ -426,6 +428,16 @@
 		"ferido": [
 			"{v} caiu ferido perto de {lugar} e foi socorrido.",
 			"Acharam {v} ferido perto de {lugar}; vai viver."
+		],
+		"repercussao": [
+			"Em {lugar} só se fala de {a}, que derrubou {b} diante de todos.",
+			"A notícia correu {lugar}: {a} acertou as contas com {b}.",
+			"{lugar} comenta em voz baixa o dia em que {b} caiu diante de {a}."
+		],
+		"recuo": [
+			"{b} baixou a cabeça: não quer mais briga com {a}.",
+			"Depois do que houve, {b} passou a evitar {a}.",
+			"{b} deu o assunto com {a} por encerrado — pelo menos por enquanto."
 		]
 	},
 	"resultados": {

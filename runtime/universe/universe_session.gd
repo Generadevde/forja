@@ -719,6 +719,8 @@ func to_world(iid: String, dir: PackedFloat64Array) -> void:
 	rec.regiao = ""
 	rec.mundo = {"dir": PlanetMath.to_array(dir)}
 	if rec.has("viagem"):
+		# Você assume a viagem: o destino e o motivo ficam guardados para ela retomar quando você sair.
+		rec.destino_assumido = {"para": str(rec.viagem.get("para", "")), "motivo": str(rec.viagem.get("motivo", ""))}
 		rec.erase("viagem")
 		_life_note(rec, "viagem", "o criador assumiu a viagem")
 	rec.erase("parado")

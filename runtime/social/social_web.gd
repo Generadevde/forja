@@ -668,6 +668,7 @@ func _step(n: int) -> void:
 	_spread_rumors(n)
 	items.step(n)
 	_pursuits()
+	_due_echoes()
 	var order := _alive.duplicate()
 	order.sort()
 	for iid in order:
@@ -1229,8 +1230,9 @@ func kill(v: String, k: String, motivo: String = "", where: String = "", legacy:
 		var w := str(x)
 		if w == k or not _alive_set.has(w):
 			continue
-		_apply_event("matar_parente", k, w)
-		remember(w, k, "matou", v)
+		if s.instances().has(k):
+			_apply_event("matar_parente", k, w)
+			remember(w, k, "matou", v)
 		deed(w, "perdeu", {"b": nome(v)})
 	for key in d.lacos.keys():
 		if v in str(key).split("|"):
@@ -1245,6 +1247,51 @@ func kill(v: String, k: String, motivo: String = "", where: String = "", legacy:
 		_legacy(v, rid)
 
 
+## Repercussão do que aconteceu de corpo inteiro (GP-10): fica marcada para os dias seguintes.
+func _echo(kind: String, a: String, b: String, rid: String, delay: int) -> void:
+	if not d.has("repercussoes"):
+		d.repercussoes = []
+	d.repercussoes.append({"dia": _dia + delay, "tipo": kind, "a": a, "b": b, "regiao": rid})
+
+
+func _due_echoes() -> void:
+	var list: Array = d.get("repercussoes", [])
+	if list.is_empty():
+		return
+	var keep := []
+	for e in list:
+		if int(e.get("dia", 0)) > _dia:
+			keep.append(e)
+			continue
+		var a := str(e.get("a", ""))
+		var b := str(e.get("b", ""))
+		var rid := str(e.get("regiao", ""))
+		if not _alive_set.has(a) or not _alive_set.has(b):
+			continue
+		match str(e.get("tipo", "")):
+			"fala":
+				chron("repercussao", line("repercussao", {"a": nome(a), "b": nome(b), "lugar": place_name(rid)}, a + b + str(_dia)), [a, b], rid)
+				var n := 0
+				for x in _by_region.get(rid, []):
+					if str(x) == a or str(x) == b or n >= 12:
+						continue
+					n += 1
+					if str(x) in relatives(b):
+						change(str(x), a, {"ressentimento": 18.0})
+					else:
+						change(str(x), a, {"admiracao": 8.0})
+				rumor("duelo", "%s derrubou %s" % [nome(a), nome(b)], [a, b], rid)
+			"troco":
+				# Quem caiu responde conforme é: o orgulhoso ou ressentido jura; o resto recua.
+				var t := traits(b)
+				if can_fight(b) and not d.juras.has(b) and (float(t.agr) >= 0.55 or float(t.pac) <= 0.35 or value(b, a, "ressentimento") >= 60.0):
+					_avenge(b, a)
+				else:
+					chron("recuo", line("recuo", {"a": nome(a), "b": nome(b)}, b + a + str(_dia)), [b, a], str(_region_of.get(b, rid)))
+					change(b, a, {"ressentimento": -15.0})
+	d.repercussoes = keep
+
+
 ## Ponte do mundo de corpo inteiro (GP-10): alguém do universo derrubou outro DE VERDADE, perto de
 ## você (ou foi você). Vale como o que acontece longe: cumpre ou frustra uma jura, conta como
 ## duelo entre rivais, mexe nos sentimentos e vai para a crônica. `w` pode ser "" (ninguém do
@@ -1253,7 +1300,9 @@ func live_defeat(w: String, l: String, died: bool, rid: String, legacy: bool = t
 	var res := {"tipo": "", "morte": died}
 	if not s.instances().has(l) or str(s.instances()[l].get("estado", "")) == "morto":
 		return res
-	var has_w := s.instances().has(w) and w != l
+	if not can_fight(l):
+		return res                       # criança não luta: nada disso vira duelo nem morte
+	var has_w := s.instances().has(w) and w != l and can_fight(w)
 	_region_of[l] = rid
 	if has_w:
 		_region_of[w] = rid
@@ -1275,6 +1324,9 @@ func live_defeat(w: String, l: String, died: bool, rid: String, legacy: bool = t
 			if not died:
 				_apply_event("humilhar", l, w)
 				remember(l, w, "humilhou", "")
+				# O que você faz repercute: a cidade comenta, e quem caiu responde nos dias seguintes.
+				_echo("fala", w, l, rid, 1)
+				_echo("troco", w, l, rid, 3 + absi(hash(seed_str + w + l)) % 4)
 		elif str(jl.get("alvo", "")) == w and not again:
 			res.tipo = "vinganca_frustrada"
 			jl.ultima = _dia

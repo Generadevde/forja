@@ -37,6 +37,7 @@ var talking := false                # em conversa: 1:1
 var _falls: Array = []              # quem caiu de verdade desde o último passo: [quem caiu, quem derrubou]
 var _focus := Vector3.ZERO          # onde você está olhando (o seu corpo, ou o olhar do criador)
 var _fios_t := 0.0
+var _fios_sujo := false
 var _calm := 999.0
 var _look_danger := 0.0
 
@@ -106,7 +107,7 @@ func sync_player() -> void:
 	rec.regiao = ""
 	rec.mundo = {"dir": PlanetMath.to_array(dir_of(player.position))}
 	rec.sim_ate = session.now()
-	for k in ["def_rev", "importante", "origem", "controlavel"]:
+	for k in ["def_rev", "importante", "origem", "controlavel", "destino_assumido"]:
 		if old.has(k):
 			rec[k] = old[k]
 	session.instances()[player_iid] = rec
@@ -418,6 +419,9 @@ func _ask_rule(giver: EntityState, asker: EntityState, it: ItemInstance) -> bool
 
 ## Grava tudo: regiões e viajantes de corpo inteiro, você, o que está solto, e o universo.
 func save_all() -> Error:
+	if _fios_sujo:
+		_fios_sujo = false
+		session.threads().refresh()
 	for rid in presence.live:
 		session.save_region_world(world, str(rid), presence.live[rid])
 	for iid in presence.bodies:
@@ -677,7 +681,8 @@ func _resolve_falls() -> Array:
 			if friendly or rule != "definitiva":
 				sw.begin_now()
 				sw.live_defeat(w, l, false, rid)
-				if not friendly:
+				if not friendly and int(sw.d.ultimos.get("ferido|" + l, -999)) != session.day():
+					sw.d.ultimos["ferido|" + l] = session.day()
 					sw.chron("ferido", sw.line("ferido", {"v": sw.nome(l), "lugar": lugar}, l + str(session.day())), [l] + ([w] if session.instances().has(w) else []), rid)
 				sw.end_now()
 				out.append({"tipo": "encarnado_caiu", "inst": l, "nome": t.nome, "por": src.nome if src != null else ""})
@@ -715,7 +720,8 @@ func _resolve_falls() -> Array:
 				out.append({"tipo": "morreu", "inst": l, "nome": t.nome, "por": src.nome if src != null else ""})
 			elif not str(res.get("tipo", "")).is_empty():
 				out.append({"tipo": "derrota", "inst": l, "nome": t.nome, "por": src.nome if src != null else "", "subtipo": str(res.tipo)})
-	session.threads().refresh()
+	_fios_sujo = true                    # os fios se atualizam no próximo intervalo (sem soluço a cada queda)
+	_fios_t = maxf(_fios_t, 3.0)
 	return out
 
 
@@ -735,7 +741,8 @@ func _live_threads() -> void:
 	var th := session.threads()
 	var had := not th.live_events.is_empty()
 	th.live_events = evs
-	if had or not evs.is_empty():
+	if had or not evs.is_empty() or _fios_sujo:
+		_fios_sujo = false
 		th.refresh()
 
 
@@ -770,6 +777,22 @@ func release_player() -> void:
 				if d < bd:
 					bd = d
 					best = str(r.id)
+	# Viajava quando você assumiu e ainda não chegou: retoma o caminho de onde você a deixou (GP-01, GP-03).
+	var took: Dictionary = rec.get("destino_assumido", {})
+	rec.erase("destino_assumido")
+	var to := str(took.get("para", ""))
+	if not to.is_empty() and to != best and not session.region(to).is_empty() and not here.is_empty():
+		var why := str(took.get("motivo", ""))
+		var r := session.start_travel(player_iid, to, why)
+		if bool(r.get("ok", false)):
+			rec.erase("mundo")
+			session._life_note(rec, "viagem", "retomou a viagem para %s" % session.region(to).get("nome", to))
+		else:
+			rec.parado = {"dir": PlanetMath.to_array(here), "motivo": "ficou no caminho", "desde": session.now(), "queria_ir": to}
+			rec.erase("mundo")
+		if session.player_iid() == player_iid:
+			session.set_player("")
+		return
 	if not best.is_empty():
 		rec.regiao = best
 		rec.pos = [3.0, 0.0, 3.0]

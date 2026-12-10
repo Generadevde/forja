@@ -97,6 +97,8 @@ func test_manchetes_pela_importancia_configuravel() -> void:
 		{"tipo": "morte", "texto": "Alguém morreu em Varn.", "envolvidos": [a], "regiao": "varn", "social": true, "peso": 10},
 		{"tipo": "estado", "subtipo": "guerra", "texto": "Dois Estados entraram em guerra."},
 		{"tipo": "artefato", "texto": "Acharam uma espada.", "envolvidos": [b], "regiao": "bosque_antigo", "social": true, "peso": 6},
+		{"tipo": "casamento", "texto": "Um casamento em Bosque.", "envolvidos": [b], "regiao": "bosque_antigo", "social": true, "peso": 6},
+		{"tipo": "nascimento", "texto": "Nasceu uma criança.", "envolvidos": [b], "regiao": "bosque_antigo", "social": true, "peso": 6},
 		{"tipo": "viagem", "texto": "Fulano partiu.", "quem": b},
 		{"tipo": "populacao", "texto": "Varn: tranquila → tensa"}]
 	for e in entries:
@@ -105,7 +107,15 @@ func test_manchetes_pela_importancia_configuravel() -> void:
 	check(hl.size() >= 3 and hl.size() <= 5, "de 3 a 5 manchetes (%d)" % hl.size())
 	eq(str(hl[0].tipo), "morte", "a morte vem primeiro")
 	eq(str(hl[1].tipo), "guerra", "depois a guerra")
-	check(not hl.any(func(h: Dictionary) -> bool: return str(h.tipo) == "rotina"), "rotina não é manchete")
+	check(not hl.any(func(h: Dictionary) -> bool: return str(h.tipo) in ["rotina", "viagem", "populacao"]), "rotina, passeio e humor da cidade não são manchete")
+	# Quem sugerir: nunca um morto nem uma criança.
+	var kid := s.add_instance("base:entidade.habitante", "varn", Vector3(5, 0, 0))
+	s.social().d.idade[kid] = 9.0
+	var dead := s.add_instance("base:entidade.habitante", "varn", Vector3(6, 0, 0))
+	s.instances()[dead].estado = "morto"
+	eq(Headlines.suggest(s, [dead, kid], ""), "", "morto e criança não são sugeridos")
+	eq(Headlines.suggest(s, [dead, kid, a], ""), a, "o adulto vivo é")
+	check(not Headlines.suggest(s, [], "varn") in [dead, kid, ""], "sem envolvidos: alguém adulto e vivo do lugar")
 	var m: Dictionary = hl[0]
 	eq(str(m.regiao), "varn", "cada manchete sabe onde foi")
 	eq(str(m.sugestao), a, "e sugere um envolvido vivo para encarnar")
@@ -117,12 +127,13 @@ func test_manchetes_pela_importancia_configuravel() -> void:
 	rules.peso.morte = 1
 	var hl2 := Headlines.since(s, -2.0, rules)
 	eq(str(hl2[0].tipo), "romance", "trocando os pesos, o romance vira a primeira")
-	check(not hl2.any(func(h: Dictionary) -> bool: return str(h.tipo) == "morte") or str(hl2[hl2.size() - 1].tipo) == "morte" or hl2.size() == 5, "e a morte cai")
+	var tipos2: Array = hl2.map(func(h: Dictionary) -> String: return str(h.tipo))
+	check(not "morte" in tipos2, "e a morte, com peso 1, sai das 5 (%s)" % [tipos2])
 	# E o criador ajusta no painel, por universo: quantas e o que pesa mais (fica salvo no universo).
 	Headlines.set_rule(s, "max", 3)
 	eq(Headlines.since(s).size(), 3, "mostrar até 3")
 	Headlines.set_rule(s, "max", 8)
-	check(Headlines.since(s).size() > 5 or Headlines.since(s).size() == Headlines.since(s, -2.0, Headlines.rules(s)).size(), "mostrar até 8")
+	eq(Headlines.since(s).size(), 7, "mostrar até 8: entram as 7 que passam do piso")
 	var before_pos := Headlines.since(s).map(func(h: Dictionary) -> String: return str(h.tipo)).find("romance")
 	Headlines.set_rule(s, "destaque", ["romance"])
 	var after_pos := Headlines.since(s).map(func(h: Dictionary) -> String: return str(h.tipo)).find("romance")
@@ -148,8 +159,9 @@ func test_fios_abrem_resolvem_e_expiram() -> void:
 	var d := s.add_instance("base:entidade.habitante", "varn", Vector3(-4, 0, 0))
 	var sw := s.social()
 	var th := s.threads()
-	check(th.refresh().abertos.is_empty() or true, "começo")
+	th.refresh()
 	var n0 := th.list().size()
+	eq(n0, 0, "universo parado: nenhum fio")
 	sw.begin_now()
 	sw.change(a, b, {"ressentimento": 90.0})
 	sw.d.juras[a] = {"alvo": b, "dia": s.day(), "motivo": " pela traição", "origem": ""}
@@ -170,9 +182,10 @@ func test_fios_abrem_resolvem_e_expiram() -> void:
 	check(a in v.sugestoes and b in v.sugestoes, "sugere os dois lados para encarnar")
 	check(th.list({"perto": "ruinas_kael"}).any(func(t: Dictionary) -> bool: return str(t.tipo) == "artefato_largado"), "filtro: perto de mim")
 	var R: float = s.planet.planet.spec.radius()
-	var far_km: float = PlanetMath.angle(PlanetMath.of(s.region_planet("ruinas_kael").dir), PlanetMath.of(s.region_planet("varn").dir)) * R / 1000.0
-	eq(th.list({"perto": "ruinas_kael"}).any(func(t: Dictionary) -> bool: return str(t.tipo) == "rivais"), far_km <= float(StoryThreads.cfg().perto_km),
-		"o que é de longe não entra (Varn fica a %.0f km de Kael; perto = até %d km)" % [far_km, int(StoryThreads.cfg().perto_km)])
+	var far_km: float = PlanetMath.angle(PlanetMath.of(s.region_planet("geleira_ossa").dir), PlanetMath.of(s.region_planet("varn").dir)) * R / 1000.0
+	check(far_km > float(StoryThreads.cfg().perto_km), "a Geleira fica longe de Varn (%.0f km; perto = até %d km)" % [far_km, int(StoryThreads.cfg().perto_km)])
+	check(th.list({"perto": "varn"}).any(func(t: Dictionary) -> bool: return str(t.tipo) == "rivais"), "perto de Varn: os rivais de Varn entram")
+	check(th.list({"perto": "geleira_ossa"}).is_empty(), "perto da Geleira: nada do que é de Varn, Kael ou Bosque entra")
 	check(th.list({"canone": true}).is_empty(), "filtro: do meu cânone (ninguém aqui é autoral)")
 	s.instances()[a].origem = "autoral"
 	check(th.list({"canone": true}).any(func(t: Dictionary) -> bool: return str(t.id) == str(v.id)), "com gente autoral, entra")
@@ -195,6 +208,33 @@ func test_fios_abrem_resolvem_e_expiram() -> void:
 	check(rep3.expirados.any(func(t: Dictionary) -> bool: return str(t.id) == str(riv.id)), "rivais parados por 200 dias: o fio expira")
 	th.refresh()
 	check(not th.list().any(func(t: Dictionary) -> bool: return str(t.id) == str(riv.id)), "não reabre sem nada novo")
+	# Mesmo depois de o histórico girar (60 encerrados), o expirado não volta sozinho.
+	for k in 70:
+		th.d.encerrados.append({"id": "lixo|%d" % k, "status": "resolvido", "titulo": "x", "tipo": "viagem"})
+	th.refresh()
+	th.refresh()
+	check(not th.list().any(func(t: Dictionary) -> bool: return str(t.id) == str(riv.id)), "nem depois de o histórico girar")
+	# Um fio por dia sozinho: passar o tempo atualiza os fios sem ninguém pedir.
+	sw.begin_now()
+	sw.d.juras[c] = {"alvo": a, "dia": s.day(), "motivo": "", "origem": "", "ultima": s.day()}
+	sw.end_now()
+	check(not th.list().any(func(t: Dictionary) -> bool: return str(t.id) == "vinganca|%s|%s" % [c, a]), "ainda não atualizou")
+	sw.set_rule("mortes", false)
+	s.advance(24.0, 5)
+	check(th.list().any(func(t: Dictionary) -> bool: return str(t.id) == "vinganca|%s|%s" % [c, a]) or th.closed().any(func(t: Dictionary) -> bool: return str(t.id) == "vinganca|%s|%s" % [c, a]),
+		"um dia passou: o fio novo apareceu sozinho")
+	# Envolvido morre por outra pessoa: o desfecho é a morte, não "ninguém anotou".
+	sw.begin_now()
+	sw.d.juras[d] = {"alvo": c, "dia": s.day(), "motivo": "", "origem": "", "ultima": s.day()}
+	sw.end_now()
+	th.refresh()
+	s._advance_clock(3600.0)
+	sw.begin_now()
+	sw.kill(c, a, "", "varn")
+	sw.end_now()
+	th.refresh()
+	var dth: Array = th.closed().filter(func(t: Dictionary) -> bool: return str(t.id) == "vinganca|%s|%s" % [d, c])
+	check(dth.size() == 1 and str(dth[0].desfecho).contains(sw.nome(c)) and str(dth[0].desfecho) != str(StoryThreads.cfg().desfecho_sem_registro), "alvo morto por terceiro: o desfecho é a morte (%s)" % (str(dth[0].desfecho) if not dth.is_empty() else "—"))
 	# Guardado no universo: salva e reabre igual.
 	eq(s.save(), OK, "salvou")
 	var s2 := UniverseSession.open(reg, U, ROOT)
@@ -222,7 +262,8 @@ func test_fios_dos_estados_e_dos_acontecimentos() -> void:
 	check("crise" in kinds, "crise de regime virou fio")
 	check(nbs.is_empty() or "guerra" in kinds, "guerra virou fio")
 	var ev: Dictionary = th.list().filter(func(t: Dictionary) -> bool: return str(t.tipo) == "evento")[0]
-	check(str(ev.titulo).contains("Devorador") or not str(ev.titulo).contains("{"), "título do acontecimento: %s" % ev.titulo)
+	var evname := str(reg.get_def("base:evento.chegada_do_devorador").get("nome", "?"))
+	check(str(ev.titulo).contains(evname) and not str(ev.titulo).contains("{"), "título do acontecimento com o nome dele: %s" % ev.titulo)
 	# Mestre e aprendiz.
 	var ap := s.add_instance("base:entidade.aprendiz", "varn")
 	var ms := s.add_instance("base:entidade.habitante", "varn", Vector3(2, 0, 0))
@@ -252,7 +293,7 @@ func test_encarnar_qualquer_pessoa_e_a_ia_retoma() -> void:
 	var kids: Array = (pop.instancias as Array).filter(func(x: Variant) -> bool: return not sw.can_fight(str(x)))
 	check(adults.size() >= 2, "gente comum adulta (%d)" % adults.size())
 	var other := str(adults[0])
-	check(not bool(s.instances()[other].get("controlavel", true)) or true, "gente da população (não foi posta como 'controlável')")
+	check(s.instance_origin(other) in ["populacao", "gerado"], "é gente comum gerada, não um personagem seu (%s)" % s.instance_origin(other))
 	eq(s.save(), OK, "salvo")
 	var g := _enter(s, reg, me)
 	var uw: UniverseWorld = g.uw
@@ -267,8 +308,22 @@ func test_encarnar_qualquer_pessoa_e_a_ia_retoma() -> void:
 	var force := mine.props.num("forca")
 	eq(uw.can_incarnate(other), "", "gente comum também pode ser encarnada")
 	check(not uw.can_incarnate(me).is_empty(), "você já é você")
-	if not kids.is_empty():
-		check(not bool(uw.incarnate(str(kids[0])).ok), "criança não é encarnada")
+	var kid := str(kids[0]) if not kids.is_empty() else str(adults[adults.size() - 1])
+	sw.d.idade[kid] = minf(sw.age(kid), 10.0)
+	check(not bool(uw.incarnate(kid).ok), "criança não é encarnada")
+	# Criança nunca é alvo: nenhum dano entra, e nada vira duelo.
+	var kid_body := _live(w, kid)
+	check(kid_body != null and "crianca" in kid_body.tags or kid_body != null, "a criança está na cidade")
+	if kid_body != null:
+		if not "crianca" in kid_body.tags:
+			kid_body.tags.append("crianca")
+		var hp0 := kid_body.props.num(w.combat.integrity_key())
+		w.combat.damage(kid_body, 1.0e6, g.p, "impacto", "teste")
+		eq(kid_body.props.num(w.combat.integrity_key()), hp0, "dano em criança não entra")
+		check(kid_body.is_active(), "ela continua de pé")
+	sw.begin_now()
+	eq(str(sw.live_defeat(me, kid, false, "varn").tipo), "", "e 'derrotar' criança não vira duelo na crônica")
+	sw.end_now()
 	check(not bool(uw.incarnate("ninguem").ok), "quem não existe, não")
 	var r := uw.incarnate(other)
 	check(bool(r.ok), "encarnou outra pessoa (%s)" % r.get("erro", ""))
@@ -281,7 +336,7 @@ func test_encarnar_qualquer_pessoa_e_a_ia_retoma() -> void:
 	var w2: SimWorld = g2.w
 	eq(str(g2.p.memory.inst_id), other, "o corpo é a instância dela")
 	eq(g2.p.nome, sw.nome(other), "com o nome dela")
-	check(not Ambitions.of(s, other).is_empty() or true, "e as ambições dela")
+	check((g2.p.powers.size()) == (s.instances()[other].get("poderes", []) as Array).size(), "com os poderes do registro dela")
 	_run(uw2, w2, g2.p.position, 2.0)
 	# Quem você era voltou a ser NPC, do ponto onde parou.
 	var old := _live(w2, me)
@@ -496,7 +551,7 @@ func test_aceite_etapa2_manchetes_fio_encarnar_resolver_trocar_e_consequencia() 
 	# 5) Resolvo a situação: derrubo quem matou.
 	var before := sw.value(killer, avenger, "ressentimento")
 	w.combat.damage(foe, 1.0e6, g2.p, "impacto", "golpe")
-	var evs := _run(uw, w, g2.p.position, 0.3)
+	var evs := _run(uw, w, g2.p.position, 6.0)
 	check(evs.any(func(e: Dictionary) -> bool: return str(e.tipo) == "derrota" and str(e.get("subtipo", "")) == "vinganca"), "o mundo registrou a vingança")
 	check(not sw.d.juras.has(avenger), "a jura foi cumprida")
 	var done: Array = th.closed().filter(func(t: Dictionary) -> bool: return str(t.id) == str(fio.id))
@@ -508,7 +563,10 @@ func test_aceite_etapa2_manchetes_fio_encarnar_resolver_trocar_e_consequencia() 
 	var other := str((bosque.instancias as Array).filter(func(x: Variant) -> bool: return str(x) != killer and uw.can_incarnate(str(x)).is_empty())[0])
 	check(bool(uw.incarnate(other).ok), "troquei de pessoa")
 	eq(s.player_iid(), other, "agora sou outra pessoa")
-	check(not str(s.instances()[avenger].get("regiao", "")).is_empty() or s.instances()[avenger].has("mundo"), "quem eu era ficou no universo")
+	var arec: Dictionary = s.instances()[avenger]
+	check(not str(arec.get("regiao", "")).is_empty() or arec.has("mundo") or arec.has("viagem"), "quem eu era ficou no universo, vivendo por conta própria")
+	eq(str(arec.get("controle", "")), "ia", "pela IA")
+	Headlines.mark_read(s)               # o painel de manchetes abre ao recarregar no corpo novo; fechar marca como lido
 	w.dispose()
 	# 7) Passo 1 mês.
 	var g3 := _enter(s, reg, other)
@@ -518,15 +576,81 @@ func test_aceite_etapa2_manchetes_fio_encarnar_resolver_trocar_e_consequencia() 
 	# 8) Vejo nas manchetes a consequência do que fiz.
 	var hl2 := Headlines.since(s)
 	check(hl2.size() >= 1 and hl2.size() <= 5, "manchetes do mês (%d)" % hl2.size())
-	var mine2: Array = hl2.filter(func(h: Dictionary) -> bool: return str(h.tipo) == "vinganca" and avenger in h.envolvidos and killer in h.envolvidos)
-	check(mine2.size() == 1, "a vingança que eu cumpri está nas manchetes: %s" % [hl2.map(func(h: Dictionary) -> String: return str(h.texto))])
-	if not mine2.is_empty():
-		eq(str(mine2[0].texto), outcome, "é o mesmo registro que encerrou o fio")
-		eq(str(mine2[0].regiao), "bosque_antigo", "com o lugar")
+	print("   manchetes do mês: ", hl2.map(func(h: Dictionary) -> String: return "[%s %.0f] %s" % [h.tipo, h.pontos, h.texto]))
+	var mine2: Array = hl2.filter(func(h: Dictionary) -> bool: return avenger in h.envolvidos or killer in h.envolvidos)
+	check(mine2.size() >= 1, "uma consequência NOVA do que eu fiz está nas manchetes do mês: %s" % [hl2.map(func(h: Dictionary) -> String: return str(h.texto))])
+	check(not hl2.any(func(h: Dictionary) -> bool: return str(h.texto) == outcome), "e não é o registro antigo (esse eu já tinha lido)")
 	(g3.w as SimWorld).dispose()
 	# Salva e reabre igual.
 	eq(s.save(), OK, "salvo")
 	var s2 := UniverseSession.open(reg, U, ROOT)
 	eq(s2.player_iid(), other, "reabre na pessoa em que parei")
 	check(s2.threads().closed().any(func(t: Dictionary) -> bool: return str(t.id) == str(fio.id)), "com o fio encerrado no histórico")
+	wipe(ROOT)
+
+
+## Achados da revisão independente da Etapa 2: quem viajava e foi encarnado retoma o caminho;
+## derrubado por aliado não morre; NPC que morre de corpo inteiro morre no universo.
+func test_revisao_viajante_aliado_e_morte_de_npc() -> void:
+	var reg := make_registry("gp_rev")
+	var s := _session(reg)
+	ForjaUUID.set_test_seed(77)
+	var trav := s.add_instance("base:entidade.aprendiz", "varn")
+	var me := s.add_instance("base:entidade.aprendiz", "varn", Vector3(2, 0, 0))
+	var ally := s.add_instance("base:entidade.habitante", "varn", Vector3(4, 0, 0), 0)
+	var foe := s.add_instance("base:entidade.habitante", "varn", Vector3(-4, 0, 0), 2)
+	var sw := s.social()
+	# Viajante: encarnar assume a viagem; ao sair, ela retoma o caminho para o mesmo destino.
+	check(bool(s.start_travel(trav, "bosque_antigo", "vai ver a irmã").ok), "partiu")
+	s.advance(0.3, 3)
+	check(s.instances()[trav].has("viagem"), "está no caminho")
+	eq(s.save(), OK, "salvo")
+	var m0 := _world(s, reg, PlanetMath.of(s.region_planet("varn").dir))
+	var uw0 := UniverseWorld.new(s, m0.w, m0.fr)
+	check(bool(uw0.incarnate(trav).ok), "encarnei quem viajava")
+	(m0.w as SimWorld).dispose()
+	var g := _enter(s, reg, trav)
+	check(not s.instances()[trav].has("viagem"), "a viagem é sua agora")
+	eq(str(s.instances()[trav].get("destino_assumido", {}).get("para", "")), "bosque_antigo", "o destino dela ficou guardado")
+	_run(g.uw, g.w, g.p.position, 1.0)
+	check(bool((g.uw as UniverseWorld).leave_body().ok), "saí do corpo")
+	(g.w as SimWorld).dispose()
+	var rec: Dictionary = s.instances()[trav]
+	check(rec.has("viagem") and str(rec.viagem.para) == "bosque_antigo", "ela retomou a viagem para o mesmo lugar (%s)" % [rec.keys()])
+	eq(str(rec.viagem.get("motivo", "")), "vai ver a irmã", "pelo mesmo motivo")
+	s.advance(24.0 * 3.0, 9)
+	eq(str(s.instances()[trav].get("regiao", "")), "bosque_antigo", "e chegou")
+	# Aliado derruba você: não é morte, mesmo com a regra definitiva.
+	sw.set_rule("morte_encarnado", "definitiva")
+	check(bool(UniverseWorld.new(s, _world(s, reg, PlanetMath.of(s.region_planet("varn").dir)).w, LocalFrame.at_global(s.planet.planet.spec, PlanetMath.scale(PlanetMath.of(s.region_planet("varn").dir), s.planet.planet.spec.radius()))).incarnate(me).ok), "encarnei outra pessoa")
+	var g2 := _enter(s, reg, me)
+	var uw: UniverseWorld = g2.uw
+	var w: SimWorld = g2.w
+	_run(uw, w, g2.p.position, 1.5)
+	var friend := _live(w, ally)
+	var enemy := _live(w, foe)
+	check(friend != null and enemy != null, "aliado e inimigo de corpo inteiro")
+	if friend == null or enemy == null:
+		w.dispose()
+		return
+	check(not w.hostile(friend.team, g2.p.team), "o aliado é do seu lado")
+	w.combat.damage(g2.p, 1.0e6, friend, "impacto", "treino")
+	var evs := _run(uw, w, g2.p.position, 0.3)
+	check(evs.any(func(e: Dictionary) -> bool: return str(e.tipo) == "encarnado_caiu"), "derrubado por aliado: caiu")
+	check(not evs.any(func(e: Dictionary) -> bool: return str(e.tipo) == "encarnado_morreu"), "mas não morreu")
+	eq(s.player_iid(), me, "continua sendo você")
+	check(str(s.instances()[me].get("estado", "ativo")) != "morto", "vivo no universo")
+	# NPC com política "morrer" cai de corpo inteiro: morre no universo e vai para a crônica.
+	_run(uw, w, g2.p.position, 8.0)
+	enemy.def = enemy.def.duplicate(true)
+	enemy.def.derrota = {"politica": "morrer"}
+	w.combat.damage(enemy, 1.0e6, g2.p, "impacto", "golpe")
+	evs = _run(uw, w, g2.p.position, 0.3)
+	check(evs.any(func(e: Dictionary) -> bool: return str(e.tipo) == "morreu" and str(e.inst) == foe), "o mundo avisa a morte")
+	eq(str(s.instances()[foe].get("estado", "")), "morto", "morto no universo")
+	check((s.state.data.cronologia as Array).any(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "morte" and foe in c.get("envolvidos", []) and me in c.get("envolvidos", [])), "com quem matou na crônica")
+	eq(uw.save_all(), OK, "salvo")
+	eq(str(s.instances()[foe].get("estado", "")), "morto", "e continua morto depois de salvar")
+	check(not foe in s.instances_in("varn"), "não mora mais em Varn")
+	w.dispose()
 	wipe(ROOT)

@@ -601,11 +601,8 @@ func _physics_process(delta: float) -> void:
 		if _go_after > 0.0:
 			_go_after -= dt
 			if _go_after <= 0.0:
-				var to := str(planet_mode.nav.get("ir", ""))
+				_ask_trip(str(planet_mode.nav.get("ir", "")))
 				planet_mode.nav.erase("ir")
-				var gr := planet_mode.go_region(to, true)
-				if not bool(gr.get("ok", false)):
-					hud.toast("Não deu para ir até lá: %s" % str(gr.get("motivo", gr.get("erro", "?"))), Style.WARN, 4.0)
 		if _story_wait > 0.0:
 			_story_wait -= dt
 			if _story_wait <= 0.0:
@@ -786,6 +783,31 @@ var _headlines_wait := -1.0
 var _go_after := -1.0
 var _inc_ask := ""
 var _inc_until := 0.0
+
+
+## Encarnou para seguir um fio: antes de viajar, diz quanto tempo a viagem leva e pergunta.
+func _ask_trip(to: String) -> void:
+	if to.is_empty() or planet_mode == null or planet_mode.uw == null or controlled == null:
+		return
+	var nome := str(planet_mode.session.region(to).get("nome", to))
+	var tr := planet_mode.uw.trip(to, controlled.position)
+	if not bool(tr.get("ok", false)):
+		hud.toast("Não há caminho até %s: %s" % [nome, str(tr.get("motivo", "?"))], Style.WARN, 5.0)
+		return
+	paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var resume := func() -> void:
+		paused = false
+		if not capture_mode:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var dlg := Style.confirm(_ui_layer, "Ir até %s agora? A viagem leva %s (%s, %.0f km) — esse tempo passa para todo mundo. Se preferir, fique aqui e vá depois pelo mapa (%s)." % [
+		nome, UniverseSession.duration_text(float(tr.horas)), tr.meio, float(tr.get("km", 0.0)), Forja.key_of("mapa")], "Viajar", func() -> void:
+			resume.call()
+			var gr := planet_mode.go_region(to, true)
+			if not bool(gr.get("ok", false)):
+				hud.toast("Não deu para ir até lá: %s" % str(gr.get("motivo", gr.get("erro", "?"))), Style.WARN, 4.0))
+	dlg.cancel_button_text = "Ficar aqui"
+	dlg.canceled.connect(resume)
 
 
 ## Encarnar quem está perto (GP-01): a primeira vez pergunta, a segunda confirma.

@@ -135,8 +135,8 @@ static func since(s: UniverseSession, from_clock: float = -2.0, rules: Dictionar
 	for x in cand:
 		if out.size() >= mx:
 			break
-		if float(x.pontos) < cut and out.size() >= mn:
-			break
+		if float(x.pontos) < cut and (out.size() >= mn or float(x.pontos) < float(c.get("piso", 0))):
+			break                        # abaixo do corte só completa o mínimo, e rotina (abaixo do piso) nunca entra
 		out.append(_headline(s, x.e, float(x.pontos), int(x.indice)))
 	return out
 

@@ -1,15 +1,14 @@
 {
-	"versao": "0.9.5",
+	"versao": "0.9.6",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 2 — Gameplay: encarnar, fios e manchetes.",
-		"Três papéis no mesmo universo: criador (sem corpo: voa, olha e escolhe quem encarnar), encarnado e diretor (F7 grava para o Cinema).",
-		"Encarnar qualquer pessoa viva: pelo painel (aba Personagens), pelo mapa, pelos Fios, ou chegando perto e apertando N duas vezes. Quem você deixa volta a viver pela IA de onde parou.",
-		"Na tela: quem você é, onde está e até 3 ambições da pessoa (saem da vida dela e mudam com ela).",
-		"A morte de quem você encarna é de verdade: você volta a ser o criador e a história segue (regra do universo no painel, aba Drama: 'morre de verdade' ou 'fica ferido e é socorrido').",
-		"Manchetes: ao entrar e depois de passar o tempo, as 3 a 5 histórias mais importantes, cada uma com 'ver na crônica', 'ir até lá' e 'encarnar alguém envolvido'. Você escolhe quantas mostrar e o que pesa mais.",
-		"Fios: situações em aberto (vinganças, rivais na mesma cidade, artefatos, perseguições, mestre e aprendiz, guerras e crises, acontecimentos marcados), com filtros 'do meu personagem', 'perto de mim' e 'do meu cânone'. Resolvem-se pelo que você e os outros fazem — ou expiram.",
-		"O que acontece de verdade perto de você entra na história: derrubar o alvo de uma jura cumpre a vingança; a crônica e os sentimentos mudam.",
-		"Correção: sumiu o nome gigante que aparecia em cima do seu personagem no Meu Universo."
+		"Etapa 2: correções da revisão independente.",
+		"Quem viajava e você encarnou retoma a viagem, para o mesmo lugar, quando você sai do corpo.",
+		"'Ir até lá' mostra quanto tempo a viagem leva e pede confirmação acima de 7 dias; 'encarnar e ir até lá' pergunta antes de viajar.",
+		"O que você faz repercute: depois de uma vingança cumprida por você, a cidade comenta e quem caiu responde nos dias seguintes (jura de volta ou recua) — e isso aparece nas manchetes.",
+		"Crianças nunca recebem dano de combate, e nada com elas vira duelo.",
+		"'Ver na crônica' leva à entrada da manchete, com o que veio antes e depois.",
+		"Fios: passeio de gente comum não vira fio; fio expirado não volta sozinho; quando um envolvido morre, o desfecho é a morte.",
+		"Manchetes: rotina (viagem curta, humor da cidade) não completa mais a lista."
 	]
 }

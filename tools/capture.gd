@@ -167,6 +167,12 @@ func _process(delta: float) -> bool:
 				mus.set_player("")
 				mus.save()
 				forja.nav = {"mundo": {"universo": muid, "inst": "", "criador": true, "olhar_novo": true}, "captura": true}
+			# FORJA_FIO=1: pela mão invisível, larga um artefato em Kael e espalha um rumor de traição em Varn (uma vez).
+			if OS.get_environment("FORJA_FIO") == "1" and not mus.state.data.has("captura_fio"):
+				var hand = mus.social().hand
+				print("mão: ", hand.place_item("base:item.cajado_chamas", "ruinas_kael"))
+				mus.state.data.captura_fio = true
+				mus.save()
 			# FORJA_DRAMA=<dias>: passa esse tempo antes de entrar (para haver manchetes e fios).
 			if not OS.get_environment("FORJA_DRAMA").is_empty() and not mus.state.data.has("captura_drama"):
 				mus.advance(float(OS.get_environment("FORJA_DRAMA")) * 24.0, 77)

@@ -58,6 +58,8 @@ func resist_key() -> String:
 func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause: String, penetration: float = 0.0, flags: Dictionary = {}) -> float:
 	if t == null or amount <= 0.0 or t.state == "morto":
 		return 0.0
+	if "crianca" in t.tags:
+		return 0.0                       # crianças nunca são alvo de combate (FG-03): nenhum dano entra
 	var ik := integrity_key()
 	if not t.props.has(ik):
 		return 0.0
