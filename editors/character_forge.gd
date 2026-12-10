@@ -44,6 +44,8 @@ func _ready() -> void:
 	right = ForgeCommon.side_panel(ui, false, 330)
 	_build_bottom()
 	var start := str(Forja.nav.get("entidade", Forja.session.get("ultima_entidade", "base:entidade.jhon_black")))
+	if start.is_empty() or not Forja.registry.has(start):
+		start = str(Forja.session.get("ultima_entidade", "base:entidade.jhon_black"))
 	_load(start)
 
 
@@ -115,6 +117,9 @@ func _redo_action() -> void:
 	_refresh_all()
 
 
+var _saved_here := ""
+
+
 func _save() -> bool:
 	var reg := Forja.registry
 	var d := cur.duplicate(true)
@@ -151,6 +156,7 @@ func _save() -> bool:
 	cur = r.def.duplicate(true)
 	_orig_id = cur.id
 	_dirty = false
+	_saved_here = str(cur.id)              # quem chamou (ex.: Nova história) só recebe o que foi salvo nesta visita
 	Forja.save_session({"ultima_entidade": cur.id, "heroi_vitrine": cur.id})
 	_status.text = note + "Salvo em user://forja (revisão %d)." % int(cur.revision)
 	_status.add_theme_color_override("font_color", Style.OK)
@@ -242,7 +248,7 @@ func _build_top() -> void:
 	h.add_child(_dirty_label)
 	h.add_child(Style.accent_button("Testar agora ▶", _test_now, 40))
 	h.add_child(Style.button("Salvar", _save, 40))
-	ForgeCommon.back_button(h, func() -> Dictionary: return {"entidade_criada": str(cur.get("id", ""))} if Forja.registry.has(str(cur.get("id", ""))) else {})
+	ForgeCommon.back_button(h, func() -> Dictionary: return {"entidade_criada": _saved_here} if not _saved_here.is_empty() and Forja.registry.has(_saved_here) else {})
 	h.add_child(Style.button("✕", func(): Forja.goto(MENU), 40))
 
 
@@ -648,7 +654,10 @@ func _open_power() -> void:
 			break
 	if _dirty:
 		_save()
-	Forja.goto("res://scenes/forja_poderes.tscn", {"poder": first, "voltar_entidade": cur.get("id", "")})
+	var pn := {"poder": first, "voltar_entidade": cur.get("id", "")}
+	if Forja.nav.get("voltar") is Dictionary:
+		pn.voltar = Forja.nav.voltar       # veio da Nova história: a Forja de Poderes também sabe voltar para lá
+	Forja.goto("res://scenes/forja_poderes.tscn", pn)
 
 
 # ------------------------------------------------------------------ laço

@@ -61,7 +61,8 @@ func _ready() -> void:
 		if pm.save_position(pm.focus_entity()) != OK:
 			_say("Não salvou; a Nova história fica para depois.", Style.WARN)
 			return
-		Forja.settings["universo_principal"] = uw.session.universe_id
+		Forja.settings["universo_principal"] = uw.session.universe_id   # a história é deste universo
+		Forja.save_settings()
 		Forja.goto("res://scenes/nova_historia.tscn", {"voltar_mundo": pm.nav}), 32))
 	top.add_child(Style.button("Mapa (%s)" % Forja.key_of("mapa"), func() -> void: _short("mapa"), 32))
 	top.add_child(Style.button("Crônica daqui (%s)" % Forja.key_of("cronica"), func() -> void: _short("cronica"), 32))
@@ -964,6 +965,7 @@ func _chapters() -> void:
 			row.add_child(Style.button("Filmar este capítulo", func() -> void:
 				if pm.save_position(pm.focus_entity()) == OK:
 					Forja.settings["universo_principal"] = s.universe_id
+					Forja.save_settings()
 					Forja.goto("res://scenes/nova_historia.tscn", {"historia": hid, "etapa": "filmar", "voltar_mundo": pm.nav}), 28))
 		if row.get_child_count() > 0:
 			_box.add_child(row)
@@ -975,6 +977,7 @@ func _chapters() -> void:
 			_box.add_child(Style.button("Continuar \"%s\" (passo: %s)" % [str(x.get("titulo", "?")), str(x.get("etapa", "ideia"))], func() -> void:
 				if pm.save_position(pm.focus_entity()) == OK:
 					Forja.settings["universo_principal"] = s.universe_id
+					Forja.save_settings()
 					Forja.goto("res://scenes/nova_historia.tscn", {"historia": did, "etapa": str(x.get("etapa", "ideia")), "voltar_mundo": pm.nav}), 28))
 
 

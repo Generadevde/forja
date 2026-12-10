@@ -189,8 +189,12 @@ func test_laboratorio_lugar_rascunho_e_capitulos() -> void:
 	var mine := UniverseSession.create_empty(reg, "Meu Teste H3", U, "Porto Um", "cidade")
 	check(bool(mine.ok), "universo meu")
 	var sm := UniverseSession.open(reg, str(mine.id), ROOT)
-	var np := StoryPath.new_place(sm, "Vila do Lago", "floresta")
+	var np := StoryPath.new_place(sm, "Vila do Lago", "bosque")
 	check(bool(np.ok) and not sm.region(str(np.id)).is_empty(), "lugar novo criado no meu universo (%s)" % np.get("erro", ""))
+	eq(str(sm.region(str(np.id)).get("bioma", "")), "bosque", "com o bioma escolhido")
+	var np2 := StoryPath.new_place(sm, "Pico Torto", "montanha_que_nao_existe")
+	eq(str(sm.region(str(np2.id)).get("bioma", "")), "cidade", "bioma que o jogo não tem vira cidade (não um nome solto)")
+	check(StoryPath.BIOMAS.all(func(b: Array) -> bool: return str(b[0]) in ["cidade", "bosque", "ruinas", "deserto", "geleira", "vulcanico"]), "os biomas oferecidos são os do jogo")
 	# NH-05: rascunho — fecha no meio e continua de onde parou.
 	h.etapa = "lugar"
 	h.regiao = "varn"
@@ -264,19 +268,15 @@ func test_aceite_etapa3_com_a_biblioteca() -> void:
 	var base := "user://teste_replays_h3a"
 	wipe(base)
 	ReplayStore.base_dir = base
-	var steps := 0
 	# 1 Ideia.
 	var h := StoryPath.create(s, StoryPath.suggest_idea(s, 5))
-	steps += 1
 	check(not str(h.titulo).is_empty() and not str(h.resumo).is_empty(), "1 ideia → título e resumo: %s" % h.titulo)
 	# 2 Herói e vilão (sugestão da biblioteca).
 	var cast := StoryPath.suggest_cast(reg, h, 0)
 	h.heroi = cast.heroi
 	h.vilao = cast.vilao
-	steps += 1
 	# 3 Lugar.
 	h.regiao = StoryPath.suggest_place(s, h)
-	steps += 1
 	check(not s.region(str(h.regiao)).is_empty(), "3 lugar do universo: %s" % h.regiao)
 	# 4 Acontecimento (modo simples: quem participa e o que encerra).
 	StoryPath.suggest_event(h, 0)
@@ -284,11 +284,9 @@ func test_aceite_etapa3_com_a_biblioteca() -> void:
 	var ev := StoryPath.build_event(h, reg.get_def(str(h.heroi)), reg.get_def(str(h.vilao)), str(s.region(str(h.regiao)).nome))
 	eq(EventModel.from_def(ev).validate(reg), PackedStringArray(), "4 acontecimento válido na Forja de Eventos")
 	check(bool(StoryPath.save_event(reg, h, ev).ok), "salvo")
-	steps += 1
 	eq(s.save(), OK, "rascunho salvo")
 	# 5 Viver (encarnando o herói).
 	var live := _live(s, reg, h, "vilao")
-	steps += 1
 	check(not live.is_empty() and bool(live.get("fim", false)) and str(live.get("desfecho", "")) == "vitoria", "5 capítulo vivido até o fim (%s)" % live.get("desfecho", "?"))
 	if live.is_empty():
 		return
@@ -299,7 +297,6 @@ func test_aceite_etapa3_com_a_biblioteca() -> void:
 	var film := StoryPath.make_film(reg, h, "anime")
 	check(bool(film.ok) and int(film.get("planos", 0)) > 0, "6 filme com direção automática (%s)" % film.get("erro", ""))
 	StoryPath.filmed(s, h, str(film.get("id", "")))
-	steps += 1
 	eq(s.save(), OK, "salvo")
 	# O capítulo está na crônica com o título da ideia e guarda o replay e o filme.
 	var cron: Array = s.state.data.cronologia
@@ -309,7 +306,11 @@ func test_aceite_etapa3_com_a_biblioteca() -> void:
 	check(bool(ch[0].tem_replay) and bool(ch[0].tem_filme) and str(ch[0].titulo) == str(h.titulo), "o capítulo guarda o replay e o filme")
 	eq(reg.get_def(str(ch[0].producao)).get("tipo", ""), "cinematica", "o filme abre no Cinema")
 	check(StoryPath.drafts(s).is_empty(), "nada pendente")
-	eq(steps, 6, "seis passos, uma decisão em cada")
+	eq(reg.origem_de(str(ch[0].producao)), "autoral", "o filme é seu (AUTORAL)")
+	eq(str(reg.get_def(str(ch[0].producao)).get("historia", "")), str(h.id), "e está ligado à história")
+	eq(cron.filter(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "capitulo_filmado" and str(c.get("historia", "")) == str(h.id) and str(c.get("producao", "")) == str(film.id)).size(), 1, "a crônica registra que foi filmado, uma vez")
+	var s9 := UniverseSession.open(reg, U, ROOT)
+	check(s9.instances().values().any(func(r: Dictionary) -> bool: return str(r.get("def_id", "")) == str(h.vilao) and str(r.get("regiao", "")) == str(h.regiao)), "o vilão também passou a morar no universo, no lugar do capítulo")
 	ReplayStore.base_dir = ""
 	wipe(base)
 	wipe(ROOT)
@@ -337,7 +338,7 @@ func test_aceite_etapa3_do_zero() -> void:
 		return
 	h.heroi = hero.id
 	h.vilao = vil.id
-	var place := StoryPath.new_place(s, "Vila do Lago", "floresta")
+	var place := StoryPath.new_place(s, "Vila do Lago", "bosque")
 	check(bool(place.ok), "lugar novo (%s)" % place.get("erro", ""))
 	h.regiao = place.id
 	h.civis = false
@@ -368,4 +369,131 @@ func test_aceite_etapa3_do_zero() -> void:
 	ReplayStore.base_dir = ""
 	wipe(base)
 	reg.delete_def(uid, true)
+	wipe(ROOT)
+
+
+## Achados da revisão independente da Etapa 3.
+func test_revisao_e3_elenco_trocado_mortos_reviver_refilmar() -> void:
+	var reg := make_registry("nh_rev")
+	var s := _session(reg)
+	ForjaUUID.set_test_seed(77)
+	var base := "user://teste_replays_h3r"
+	wipe(base)
+	ReplayStore.base_dir = base
+	var h := StoryPath.create(s, "Jhon Black enfrenta alguém em Varn")
+	h.heroi = "base:entidade.jhon_black"
+	h.vilao = "base:entidade.vilg_bronze"
+	h.regiao = "varn"
+	h.civis = false
+	check(StoryPath.event_stale(reg, h), "sem acontecimento: precisa montar")
+	var e1 := StoryPath.ensure_event(s, h)
+	check(bool(e1.ok) and bool(e1.refeito) and not StoryPath.event_stale(reg, h), "montado")
+	check(not bool(StoryPath.ensure_event(s, h).refeito), "nada mudou: não remonta")
+	# A2: trocar o vilão (ou o lugar) depois de montar remonta sozinho ao viver.
+	var other := StoryPath.quick_character(s, "vilao", "Zarko", "gravitacional", 5)
+	h.vilao = other.id
+	check(StoryPath.event_stale(reg, h), "trocou o vilão: o acontecimento ficou velho")
+	var r := StoryPath.prepare_play(s, h, ROOT)
+	check(r.has("nav"), "viver remonta sozinho (%s)" % r.get("erro", ""))
+	var parts: Array = reg.get_def(str(h.evento)).participantes
+	check(parts.any(func(p: Dictionary) -> bool: return str(p.papel) == "vilao" and str(p.entidade) == str(other.id)), "o acontecimento agora é contra o vilão novo")
+	h.regiao = "bosque_antigo"
+	check(StoryPath.event_stale(reg, h), "trocou o lugar: velho de novo")
+	h.regiao = "varn"
+	# A3/A5: herói == vilão, elenco apagado, morto.
+	var hv := str(h.vilao)
+	h.vilao = h.heroi
+	check(not StoryPath.cast_problems(s, h).is_empty() and StoryPath.prepare_play(s, h, ROOT).has("erro"), "herói == vilão: não deixa viver, e diz por quê (%s)" % [StoryPath.cast_problems(s, h)])
+	h.vilao = "minha:entidade.que_nao_existe"
+	check(str(StoryPath.prepare_play(s, h, ROOT).get("erro", "")).contains("biblioteca"), "vilão apagado da biblioteca: explica")
+	h.vilao = hv
+	check(StoryPath.cast_problems(s, h).is_empty(), "elenco bom: nenhum problema")
+	# hero_instance: a mesma instância sempre; morto não ganha um gêmeo.
+	var n0 := s.instances().values().filter(func(x: Dictionary) -> bool: return str(x.get("def_id", "")) == "base:entidade.jhon_black").size()
+	StoryPath.prepare_play(s, h, ROOT)
+	StoryPath.prepare_play(s, h, ROOT)
+	eq(s.instances().values().filter(func(x: Dictionary) -> bool: return str(x.get("def_id", "")) == "base:entidade.jhon_black").size(), n0, "viver duas vezes não cria outro herói")
+	var hero_iid := str(h.heroi_inst)
+	# Como vilão: o herói é levado ao lugar do capítulo (e isso fica anotado).
+	s.instances()[hero_iid].regiao = "ruinas_kael"
+	s.set_player("")
+	h.papel_jogador = "vilao"
+	var rv := StoryPath.prepare_play(s, h, ROOT)
+	check(rv.has("nav") and str(rv.nav.inst) == str(h.vilao_inst) and str(s.instances()[str(rv.nav.inst)].def_id) == str(h.vilao), "você é o vilão")
+	eq(str(s.instances()[hero_iid].regiao), "varn", "o herói foi levado ao lugar do capítulo")
+	check((s.state.data.cronologia as Array).any(func(c: Dictionary) -> bool: return str(c.get("quem", "")) == hero_iid and str(c.get("texto", "")).contains("o capítulo acontece lá")), "e a crônica diz que ele foi")
+	# Como criador: quem você encarnava é solto (a IA retoma).
+	h.papel_jogador = "criador"
+	var vil_iid := s.player_iid()
+	var rc := StoryPath.prepare_play(s, h, ROOT)
+	check(rc.has("nav") and bool(rc.nav.criador) and s.player_iid() == "", "só assistir: ninguém encarnado")
+	eq(str(s.instances()[vil_iid].get("controle", "")), "ia", "quem você era foi solto para a IA")
+	check(not str(s.instances()[vil_iid].get("regiao", "")).is_empty(), "e mora num lugar")
+	# Morto: não deixa viver, não nasce gêmeo.
+	h.papel_jogador = "heroi"
+	s.instances()[hero_iid].estado = "morto"
+	var rd := StoryPath.prepare_play(s, h, ROOT)
+	check(rd.has("erro") and str(rd.erro).contains("morreu"), "herói morto neste universo: explica (%s)" % rd.get("erro", ""))
+	eq(s.instances().values().filter(func(x: Dictionary) -> bool: return str(x.get("def_id", "")) == "base:entidade.jhon_black").size(), n0, "e não nasce outro igual")
+	eq(StoryPath.hero_instance(s, "base:entidade.jhon_black", "varn"), "", "hero_instance não cria gêmeo de morto")
+	# ready_body: morto continua morto; caído se levanta.
+	var w := make_world(reg)
+	var dead := w.restore_entity(s.instances()[hero_iid], true)
+	s.ready_body(w, dead, hero_iid)
+	eq(dead.state, "morto", "morto continua morto ao ganhar corpo")
+	s.instances()[hero_iid].estado = "incapacitado"
+	var down := w.restore_entity(s.instances()[hero_iid], true)
+	s.ready_body(w, down, hero_iid)
+	eq(down.state, "ativo", "caído (não morto) se levanta")
+	w.dispose()
+	s.instances()[hero_iid].estado = "ativo"
+	# B2/B3/B4: replay protegido; viver de novo; filmar de novo.
+	var mk := func(title: String) -> String:
+		var w2 := make_world(reg)
+		w2.spawn("base:entidade.jhon_black", Vector3.ZERO, 0, "ia")
+		var rec := ReplayRecorder.new()
+		rec.start(w2, {"titulo": title, "origem": "arena"})
+		for k in 40:
+			w2.step(w2.clock.step(1.0 / 30.0))
+			rec.tick(1.0 / 30.0)
+		var id := ReplayStore.save(rec.stop())
+		w2.dispose()
+		return id
+	var r1: String = mk.call("um")
+	StoryPath.played(s, h, "vitoria", "Jhon Black venceu.", r1)
+	check(bool(ReplayStore.list().filter(func(x: Dictionary) -> bool: return str(x.id) == r1)[0].protegido), "a gravação do capítulo fica protegida do limite de espaço")
+	check(not str(h.get("vilao_inst", "")).is_empty() and s.instances().has(str(h.vilao_inst)), "o vilão está no universo depois do capítulo")
+	var f1 := StoryPath.make_film(reg, h, "anime")
+	StoryPath.filmed(s, h, str(f1.id))
+	var f2 := StoryPath.make_film(reg, h, "documentario" if AutoDirector.ESTILOS.has("documentario") else "anime")
+	StoryPath.filmed(s, h, str(f2.id))
+	eq(str(f2.id), str(f1.id), "filmar de novo troca o mesmo filme (sem órfão)")
+	eq((s.state.data.cronologia as Array).filter(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "capitulo_filmado" and str(c.get("historia", "")) == str(h.id)).size(), 1, "uma linha de 'foi filmado'")
+	check(bool(StoryPath.chapters(s)[0].tem_filme), "capítulo com filme")
+	var r2: String = mk.call("dois")
+	StoryPath.played(s, h, "derrota", "Jhon Black caiu.", r2)
+	eq((s.state.data.cronologia as Array).filter(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "capitulo" and str(c.get("historia", "")) == str(h.id)).size(), 1, "viver de novo não repete o capítulo na crônica")
+	eq(int(h.capitulo), 1, "continua sendo o capítulo 1")
+	var c0: Dictionary = StoryPath.chapters(s)[0]
+	check(not bool(c0.tem_filme) and str(c0.producao).is_empty(), "o filme da gravação antiga deixa de ser o do capítulo")
+	check(bool(c0.tem_replay) and str(c0.replay) == r2, "a gravação é a nova")
+	check(not bool(ReplayStore.list().filter(func(x: Dictionary) -> bool: return str(x.id) == r1)[0].protegido), "a gravação antiga perde a proteção")
+	# NH-06: o filtro diz a verdade se a gravação ou o filme somem.
+	var f3 := StoryPath.make_film(reg, h, "anime")
+	StoryPath.filmed(s, h, str(f3.id))
+	check(bool(StoryPath.chapters(s)[0].tem_replay) and bool(StoryPath.chapters(s)[0].tem_filme), "tem os dois")
+	reg.delete_def(str(f3.id), true)
+	check(not bool(StoryPath.chapters(s)[0].tem_filme), "filme apagado: o capítulo diz que não tem")
+	wipe(base)
+	check(not bool(StoryPath.chapters(s)[0].tem_replay), "gravação apagada: o capítulo diz que não tem")
+	check(not bool(StoryPath.make_film(reg, h, "anime").ok), "e filmar explica que não achou a gravação")
+	# B6: apagar rascunho (capítulo vivido não é rascunho que se apaga).
+	var d2 := StoryPath.create(s, "Um rascunho para apagar")
+	check(StoryPath.remove(s, str(d2.id)) and StoryPath.find(s, str(d2.id)).is_empty(), "rascunho apagado")
+	check(not StoryPath.remove(s, str(h.id)), "capítulo já vivido não some por aqui")
+	# A4: trocar o poder num exemplo dá uma cópia com nome próprio.
+	var g := StoryPath.give_power(reg, "base:entidade.jhon_black", "velocista", 3)
+	check(bool(g.ok) and bool(g.copia) and str(reg.get_def(str(g.id)).nome) == "Jhon Black (meu)", "cópia com nome próprio: %s" % reg.get_def(str(g.get("id", ""))).get("nome", "?"))
+	check(int(g.substituiu) >= 1, "e avisa quantos poderes saíram da ficha")
+	ReplayStore.base_dir = ""
 	wipe(ROOT)

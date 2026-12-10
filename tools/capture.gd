@@ -115,7 +115,7 @@ func _process(delta: float) -> bool:
 			forja.settings["universo_principal"] = "base:universo.exemplos"
 			forja.nav = {"historia": OS.get_environment("FORJA_HIST"), "etapa": OS.get_environment("FORJA_ETAPA")} if not OS.get_environment("FORJA_HIST").is_empty() else {}
 			path = "res://scenes/nova_historia.tscn"
-		elif _scene in ["historia_roteiro", "historia_roteiro2", "historia_roteiro3"]:
+		elif _scene in ["historia_roteiro", "historia_roteiro2", "historia_roteiro3", "historia_roteiro4"]:
 			# Etapa 3: o caminho inteiro pela TELA, apertando os botões de verdade (ver _roteiro_historia).
 			forja.call("tutorial_stop")
 			forja.settings["universo_principal"] = "base:universo.exemplos"
@@ -589,6 +589,8 @@ func _process(delta: float) -> bool:
 		_roteiro_do_zero()
 	if _scene == "historia_roteiro3":
 		_roteiro_rascunho()
+	if _scene == "historia_roteiro4":
+		_roteiro_ferramentas()
 	# História: aos 13 s o vilão cai (para a captura terminar o capítulo e mostrar o fim).
 	if _scene == "historia_viver" and _t > 13.0 and current_scene != null and not current_scene.has_meta("hfim"):
 		var si: Dictionary = current_scene.get("_story_inst")
@@ -1064,6 +1066,52 @@ func _roteiro_rascunho() -> void:
 				return
 			var h: Dictionary = current_scene.get("h")
 			print("  [roteiro] continuou: mesma história %s, passo %d (%s), herói %s" % [str(h.get("id", "")) == str(_rot_ids.hist), int(current_scene.get("step")) + 1, h.get("etapa", "?"), h.get("heroi", "?")])
+		_:
+			return
+	_rot += 1
+
+
+## Etapa 3, idas e voltas das ferramentas (revisão): Forja de Personagem sem salvar não troca o
+## papel; Forja de Eventos volta ao passo 5 e a barra cabe em 1366.
+func _roteiro_ferramentas() -> void:
+	if current_scene == null or _t < 2.0 or _t - _rot_t < 1.0:
+		return
+	_rot_t = _t
+	var f := current_scene.scene_file_path.get_file()
+	match _rot:
+		0: _press("✦ Usar sugestão")
+		1: _press("Próximo: herói e vilão")
+		2: _press("✦ Usar sugestão")
+		3:
+			var h: Dictionary = current_scene.get("h")
+			_rot_ids = {"heroi": str(h.heroi), "vilao": str(h.vilao), "hist": str(h.id)}
+			_press("Forja de Personagem", 1)
+		4:
+			if f != "forja_personagem.tscn":
+				return
+			print("  [roteiro] na Forja de Personagem, aberto: ", (current_scene.get("cur") as Dictionary).get("nome", "?"))
+			_press("↩ Voltar à história")
+		5:
+			if f != "nova_historia.tscn":
+				return
+			var h2: Dictionary = current_scene.get("h")
+			print("  [roteiro] voltei sem salvar: vilão continua o mesmo: %s; herói o mesmo: %s; passo %d" % [str(h2.vilao) == str(_rot_ids.vilao), str(h2.heroi) == str(_rot_ids.heroi), int(current_scene.get("step")) + 1])
+			_press("Próximo: o lugar")
+		6: _press("✦ Usar sugestão")
+		7: _press("Próximo: o acontecimento")
+		8: _press("Montar e ajustar na Forja de Eventos")
+		9:
+			if f != "forja_eventos.tscn":
+				return
+			var list := []
+			_all_buttons(root, "↩ Voltar à história", list)
+			var b: Button = list[0] if not list.is_empty() else null
+			print("  [roteiro] na Forja de Eventos; botão de volta inteiro na tela (1366): ", b != null and b.get_global_rect().end.x <= 1366.0 and b.get_global_rect().position.x >= 0.0, " (termina em x=%d)" % (int(b.get_global_rect().end.x) if b != null else -1))
+		10: _press("↩ Voltar à história")
+		11:
+			if f != "nova_historia.tscn":
+				return
+			print("  [roteiro] de volta da Forja de Eventos: passo %d, mesma história %s" % [int(current_scene.get("step")) + 1, str((current_scene.get("h") as Dictionary).id) == str(_rot_ids.hist)])
 		_:
 			return
 	_rot += 1

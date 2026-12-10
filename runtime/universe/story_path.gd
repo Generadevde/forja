@@ -15,6 +15,7 @@ extends RefCounted
 ## voltar, pular e voltar etapas. Nada aqui desenha.
 
 const ETAPAS := ["ideia", "elenco", "lugar", "acontecimento", "viver", "filmar"]
+const BIOMAS := [["cidade", "Cidade"], ["bosque", "Bosque"], ["ruinas", "Ruínas"], ["deserto", "Deserto"], ["geleira", "Geleira"], ["vulcanico", "Vulcânico"]]
 const PAPEIS_JOGADOR := {"heroi": "o herói", "vilao": "o vilão", "criador": "ninguém (só assistir, sem corpo)"}
 const TIPOS := {"duelo": "Duelo — o vilão chega e enfrenta o herói", "emboscada": "Emboscada — o vilão ataca por trás",
 	"chegada": "Chegada — o vilão desce do céu sobre o lugar"}
@@ -126,7 +127,82 @@ static func save_event(reg: ContentRegistry, h: Dictionary, d: Dictionary) -> Di
 	if bool(r.get("ok", false)):
 		h.evento = str(d.id)
 		h.etapa = "viver"
+		h.evento_de = event_signature(h)   # com que elenco, lugar e jeito ele foi montado
 	return r
+
+
+## Do que o acontecimento depende: se algo aqui mudar, ele precisa ser montado de novo.
+static func event_signature(h: Dictionary) -> String:
+	return "|".join([str(h.get("heroi", "")), str(h.get("vilao", "")), str(h.get("regiao", "")), str(h.get("tipo", "duelo")),
+		str(bool(h.get("civis", true))), str(int(float(h.get("duracao", 300.0)))), str(h.get("titulo", ""))])
+
+
+## O acontecimento ainda é o do elenco, do lugar e do jeito escolhidos agora?
+static func event_stale(reg: ContentRegistry, h: Dictionary) -> bool:
+	return str(h.get("evento", "")).is_empty() or not reg.has(str(h.evento)) or str(h.get("evento_de", "")) != event_signature(h)
+
+
+## O que impede o capítulo de ser vivido, em palavras (vazio = nada): elenco que falta, que foi
+## apagado da biblioteca, que é a mesma pessoa, ou que está morto neste universo; lugar que sumiu.
+static func cast_problems(s: UniverseSession, h: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var reg := s.registry
+	var names := {"heroi": "o herói", "vilao": "o vilão"}
+	for k in names:
+		var id := str(h.get(k, ""))
+		if id.is_empty():
+			out.append("Falta escolher %s (passo 2)." % names[k])
+		elif not reg.has(id):
+			out.append("O personagem escolhido para %s não está mais na biblioteca: escolha outro no passo 2." % names[k])
+		else:
+			var nm := str(reg.get_def(id).get("nome", "?"))
+			var alive := false
+			var dead := s.state.is_dead(id)
+			var any := false
+			for iid in s.instances():
+				var rec: Dictionary = s.instances()[iid]
+				if str(rec.get("def_id", "")) == id:
+					any = true
+					if str(rec.get("estado", "ativo")) != "morto":
+						alive = true
+			if (any and not alive) or (dead and not alive):
+				out.append("%s morreu neste universo: escolha outro personagem no passo 2 (os mortos não voltam para um capítulo)." % nm)
+	if not str(h.get("heroi", "")).is_empty() and str(h.get("heroi", "")) == str(h.get("vilao", "")):
+		out.append("Herói e vilão são o mesmo personagem: escolha dois diferentes no passo 2.")
+	if s.regions().is_empty():
+		out.append("Este universo não tem nenhum lugar: crie um no passo 3.")
+	elif s.region(str(h.get("regiao", ""))).is_empty():
+		out.append("Falta escolher o lugar (passo 3).")
+	return out
+
+
+## Garante o acontecimento do capítulo: monta (ou remonta, se elenco, lugar ou jeito mudaram).
+## Devolve {ok, refeito, erro}.
+static func ensure_event(s: UniverseSession, h: Dictionary) -> Dictionary:
+	var reg := s.registry
+	var probs := cast_problems(s, h)
+	if not probs.is_empty():
+		return {"ok": false, "erro": probs[0]}
+	if not event_stale(reg, h):
+		return {"ok": true, "refeito": false}
+	var d := build_event(h, reg.get_def(str(h.heroi)), reg.get_def(str(h.vilao)), str(s.region(str(h.regiao)).get("nome", h.regiao)))
+	# (A validação da Forja de Eventos é da camada de edição: os três jeitos de `build_event` são
+	# conferidos por ela nos testes, e o assistente valida quando você monta no passo 4.)
+	var keep := str(h.get("etapa", ""))
+	var r := save_event(reg, h, d)
+	if not keep.is_empty():
+		h.etapa = keep
+	return {"ok": bool(r.get("ok", false)), "refeito": true, "erro": str(r.get("erro", ""))}
+
+
+## Apaga um rascunho (a história sai do universo; o que foi criado por ela na biblioteca fica).
+static func remove(s: UniverseSession, sid: String) -> bool:
+	var list := all(s)
+	for i in list.size():
+		if str(list[i].id) == sid and not list[i].has("capitulo"):
+			list.remove_at(i)
+			return true
+	return false
 
 
 ## A instância do herói no universo: a que já existe (de preferência a que você controla), ou uma
@@ -134,24 +210,32 @@ static func save_event(reg: ContentRegistry, h: Dictionary, d: Dictionary) -> Di
 static func hero_instance(s: UniverseSession, hero_id: String, rid: String) -> String:
 	if s.player_iid() != "" and str(s.instances()[s.player_iid()].get("def_id", "")) == hero_id:
 		return s.player_iid()
+	var any := false
 	for iid in s.instances():
 		var rec: Dictionary = s.instances()[iid]
-		if str(rec.get("def_id", "")) == hero_id and str(rec.get("estado", "ativo")) != "morto":
-			return str(iid)
+		if str(rec.get("def_id", "")) == hero_id:
+			any = true
+			if str(rec.get("estado", "ativo")) != "morto":
+				return str(iid)
+	if any:
+		return ""                        # só existe morto: não nasce outro igual por trás (cast_problems explica)
 	return s.add_instance(hero_id, rid)
 
 
 ## Prepara o "Viver": o planeta existe, o herói é a instância que você controla e chega ao lugar
 ## do capítulo. Devolve a navegação para o mundo (ou {erro}).
 static func prepare_play(s: UniverseSession, h: Dictionary, root: String = "user://forja/universos") -> Dictionary:
-	if str(h.get("heroi", "")).is_empty() or str(h.get("evento", "")).is_empty():
-		return {"erro": "falta o herói ou o acontecimento"}
+	var ev := ensure_event(s, h)          # elenco, lugar ou jeito mudaram: o acontecimento é remontado sozinho
+	if not bool(ev.ok):
+		return {"erro": str(ev.erro)}
 	var ok := UniverseWorld.ensure_planet(s.universe_id, root)
 	if not bool(ok.ok):
 		return {"erro": str(ok.get("erro", "planeta"))}
 	var s2 := s if s.planet != null else UniverseSession.open(s.registry, s.universe_id, root)
 	var rid := str(h.get("regiao", ""))
 	if s2.region(rid).is_empty():
+		if s2.regions().is_empty():
+			return {"erro": "este universo não tem nenhum lugar"}
 		rid = str(s2.regions()[0].id)
 		h.regiao = rid
 	var hero_iid := hero_instance(s2, str(h.heroi), rid)
@@ -175,11 +259,8 @@ static func prepare_play(s: UniverseSession, h: Dictionary, root: String = "user
 			h.vilao_inst = vil_iid
 			iid = vil_iid
 	if role == "criador":
-		for x2 in [hero_iid]:
-			var hr: Dictionary = s2.instances()[x2]
-			if str(hr.get("regiao", "")) != rid and not hr.has("viagem"):
-				hr.regiao = rid
-				hr.erase("mundo")
+		_bring(s2, hero_iid, rid)
+		_bring_def(s2, str(h.get("vilao", "")), rid)
 		if not s2.player_iid().is_empty():
 			s2.state.data.ultimo_encarnado = s2.player_iid()
 			s2.release_instance(s2.player_iid())
@@ -190,10 +271,9 @@ static func prepare_play(s: UniverseSession, h: Dictionary, root: String = "user
 			s2.state.data.ultimo_encarnado = s2.player_iid()
 			s2.release_instance(s2.player_iid())
 		if role == "vilao":
-			var hr2: Dictionary = s2.instances()[hero_iid]
-			if str(hr2.get("regiao", "")) != rid and not hr2.has("viagem"):
-				hr2.regiao = rid            # o herói precisa estar no lugar para o confronto
-				hr2.erase("mundo")
+			_bring(s2, hero_iid, rid)       # o herói precisa estar no lugar para o confronto
+		if role == "heroi":
+			_bring_def(s2, str(h.get("vilao", "")), rid)   # se o vilão já mora neste universo, é ele quem vem
 		s2.set_player(iid)
 	var pl := s2.region_planet(rid)
 	if pl.has("dir") and s2.planet != null:
@@ -213,6 +293,27 @@ static func prepare_play(s: UniverseSession, h: Dictionary, root: String = "user
 	return {"nav": {"universo": s2.universe_id, "inst": iid, "criador": iid.is_empty(), "historia": str(h.id)}} if err == OK else {"erro": error_string(err)}
 
 
+## Leva alguém ao lugar do capítulo (quando você não é essa pessoa): fica anotado na vida dela e na crônica.
+static func _bring(s: UniverseSession, iid: String, rid: String) -> void:
+	var rec: Dictionary = s.instances().get(iid, {})
+	if rec.is_empty() or str(rec.get("regiao", "")) == rid or rec.has("viagem"):
+		return
+	rec.regiao = rid
+	rec.erase("mundo")
+	rec.erase("parado")
+	var txt := "%s foi para %s (o capítulo acontece lá)." % [str(rec.get("def", {}).get("nome", "?")), str(s.region(rid).get("nome", rid))]
+	s._life_note(rec, "mundo", txt)
+	s.state.add_chronicle({"dia": s.day(), "tipo": "mundo", "texto": txt, "quem": iid})
+
+
+static func _bring_def(s: UniverseSession, def_id: String, rid: String) -> void:
+	for iid in s.instances():
+		var rec: Dictionary = s.instances()[iid]
+		if str(rec.get("def_id", "")) == def_id and str(rec.get("estado", "ativo")) != "morto" and str(iid) != s.player_iid():
+			_bring(s, str(iid), rid)
+			return
+
+
 static func chapter_number(s: UniverseSession, h: Dictionary) -> int:
 	if h.has("capitulo"):
 		return int(h.capitulo)
@@ -225,6 +326,8 @@ static func chapter_number(s: UniverseSession, h: Dictionary) -> int:
 
 ## O capítulo foi jogado: desfecho e gravação; vai para a crônica.
 static func played(s: UniverseSession, h: Dictionary, desfecho: String, desfecho_texto: String, replay_id: String) -> void:
+	var again := h.has("capitulo")
+	var old_replay := str(h.get("replay", ""))
 	h.capitulo = chapter_number(s, h)
 	h.desfecho = desfecho
 	h.desfecho_texto = desfecho_texto
@@ -232,7 +335,33 @@ static func played(s: UniverseSession, h: Dictionary, desfecho: String, desfecho
 	h.estado = "jogado"
 	h.etapa = "filmar"
 	h.jogado_dia = s.day()
-	s.state.add_chronicle({"dia": s.day(), "tipo": "capitulo", "historia": str(h.id), "texto": "Capítulo %d — %s. %s %s" % [int(h.capitulo), h.titulo, h.resumo, desfecho_texto]})
+	h.erase("producao")                  # o filme antigo era de outra gravação (a produção continua na biblioteca)
+	# A gravação do capítulo fica protegida: o limite de espaço dos replays não a apaga.
+	if not replay_id.is_empty():
+		ReplayStore.set_protected(replay_id, true)
+	if not old_replay.is_empty() and old_replay != replay_id:
+		ReplayStore.set_protected(old_replay, false)
+	var txt := "Capítulo %d — %s. %s %s" % [int(h.capitulo), h.titulo, h.resumo, desfecho_texto]
+	var entry := {}
+	if again:
+		for c in s.state.data.cronologia:
+			if str(c.get("tipo", "")) == "capitulo" and str(c.get("historia", "")) == str(h.id):
+				entry = c
+	if entry.is_empty():
+		s.state.add_chronicle({"dia": s.day(), "tipo": "capitulo", "historia": str(h.id), "texto": txt})
+	else:
+		entry.texto = txt + " (vivido de novo no dia %d)" % s.day()
+	# NH-04: quem participou entra no universo — o vilão passa a morar no lugar do capítulo.
+	var rid := str(h.get("regiao", ""))
+	var vid := str(h.get("vilao", ""))
+	if not vid.is_empty() and s.registry.has(vid) and not s.region(rid).is_empty():
+		var has_one := false
+		for iid in s.instances():
+			if str(s.instances()[iid].get("def_id", "")) == vid:
+				has_one = true
+				h.vilao_inst = str(iid)
+		if not has_one and not s.state.is_dead(vid):
+			h.vilao_inst = s.add_instance(vid, rid, Vector3(6.0, 0.0, -10.0), 1, true)
 
 
 ## O capítulo foi filmado (produção do Cinema feita da gravação): fica na crônica.
@@ -240,19 +369,28 @@ static func filmed(s: UniverseSession, h: Dictionary, producao_id: String) -> vo
 	h.producao = producao_id
 	h.estado = "filmado"
 	h.filmado_dia = s.day()
+	for c in s.state.data.cronologia:
+		if str(c.get("tipo", "")) == "capitulo_filmado" and str(c.get("historia", "")) == str(h.id):
+			c.producao = producao_id      # filmado de novo: a mesma linha, com o filme de agora
+			return
 	s.state.add_chronicle({"dia": s.day(), "tipo": "capitulo_filmado", "historia": str(h.id), "producao": producao_id,
 		"texto": "Capítulo %d — %s — foi filmado (Cinema)." % [chapter_number(s, h), str(h.titulo).trim_suffix("…")]})
 
 
 ## A produção do Cinema com a gravação do capítulo, dirigida automaticamente no estilo pedido.
 static func make_film(reg: ContentRegistry, h: Dictionary, estilo: String = "anime") -> Dictionary:
-	var player := ReplayStore.player(str(h.get("replay", "")))
+	var player := ReplayStore.player(str(h.get("replay", ""))) if ReplayStore.has(str(h.get("replay", ""))) else null
 	if player == null:
 		return {"ok": false, "erro": "a gravação do capítulo não foi encontrada"}
 	var p := CinemaModel.new_project("Capítulo %d — %s" % [int(h.get("capitulo", 0)), h.titulo])
 	CinemaModel.replay_scene(p, str(h.replay), player, 0.0, -1.0, str(h.titulo))
 	var r := AutoDirector.direct_scene(reg, p, 0, AutoDirector.ESTILOS.get(estilo, AutoDirector.ESTILOS.anime), 1)
 	p.historia = str(h.id)
+	# Filmar de novo a mesma gravação troca o filme que já existe (não deixa outro órfão na biblioteca).
+	var prev := str(h.get("producao", ""))
+	if not prev.is_empty() and reg.has(prev) and not reg.is_base(prev):
+		p.id = prev
+		p.revision = int(reg.get_def(prev).get("revision", 1)) + 1
 	var sv := reg.save_def(p)
 	if not bool(sv.get("ok", false)):
 		return {"ok": false, "erro": str(sv.get("erro", "falha ao salvar a produção"))}
@@ -419,8 +557,9 @@ static func quick_character(s: UniverseSession, role: String, nome: String, arq_
 	return {"ok": true, "id": did, "poder": str(pw.id), "nome": nm}
 
 
-## Dar um poder novo (de arquétipo) a um personagem. Se o personagem é da FORJA (exemplo) ou
-## gerado, nasce uma cópia SUA com o poder — o original não muda. Devolve {ok, id, poder}.
+## TROCAR o poder de um personagem por um novo, de arquétipo (o personagem fica só com ele). Se o
+## personagem é da FORJA (exemplo) ou gerado, nasce uma cópia SUA, "<nome> (meu)", com o poder —
+## o original não muda. Devolve {ok, id, poder, copia, substituiu}.
 static func give_power(reg: ContentRegistry, entity_id: String, arq_id: String, seed_value: int) -> Dictionary:
 	var raw := reg.get_raw(entity_id)
 	if raw.is_empty():
@@ -434,6 +573,7 @@ static func give_power(reg: ContentRegistry, entity_id: String, arq_id: String, 
 		d.variante_de = entity_id
 		d.revision = 1
 		d.origem = "autoral"
+		d.nome = "%s (meu)" % str(raw.get("nome", "?"))
 		var tags: Array = (d.get("tags", []) as Array).duplicate()
 		for t in ["gerado", "exemplo"]:
 			tags.erase(t)
@@ -443,7 +583,7 @@ static func give_power(reg: ContentRegistry, entity_id: String, arq_id: String, 
 	if not bool(r.get("ok", false)):
 		reg.delete_def(str(pw.id), true)
 		return {"ok": false, "erro": str(r.get("erro", "não salvou"))}
-	return {"ok": true, "id": str(d.id), "poder": str(pw.id), "copia": str(d.id) != entity_id}
+	return {"ok": true, "id": str(d.id), "poder": str(pw.id), "copia": str(d.id) != entity_id, "substituiu": (raw.get("poderes", []) as Array).size()}
 
 
 ## Navegação para testar o personagem (e o poder dele) no Laboratório e voltar ao mesmo ponto
@@ -459,7 +599,8 @@ static func lab_nav(h: Dictionary, role: String, back_scene: String, back_nav: D
 
 ## Um lugar novo para a história (NH, passo 3): entra no universo e ganha ponto no planeta.
 static func new_place(s: UniverseSession, nome: String, bioma: String) -> Dictionary:
-	return s.add_region(nome, bioma, "Lugar criado para uma história.")
+	var b := bioma if BIOMAS.any(func(x: Array) -> bool: return str(x[0]) == bioma) else "cidade"
+	return s.add_region(nome, b, "Lugar criado para uma história.")
 
 
 ## Capítulos do universo (NH-06): cada um com o que guarda — a gravação (replay) e o filme.

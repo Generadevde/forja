@@ -1,15 +1,14 @@
 {
-	"versao": "0.9.8",
+	"versao": "0.9.9",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 3 — Nova história: da ideia ao capítulo jogado e filmado, em seis passos.",
-		"Passo novo 'Lugar': um lugar do seu universo ou um lugar novo.",
-		"'✦ Usar sugestão' em todos os passos (a ideia sugerida, o elenco e o lugar combinam entre si).",
-		"Ficha simples: nome + arquétipo de poder criam herói ou vilão e o poder dele, já seus (autorais). Dá para trocar o poder por outro arquétipo e ajustar na Forja de Poderes.",
-		"'Testar no Laboratório' volta para o mesmo passo da história.",
-		"No passo Viver você escolhe quem encarnar: o herói, o vilão, ou só assistir sem corpo.",
-		"Rascunho: feche no meio e continue pelo Início ('Continuar a história') ou pelo painel do universo.",
-		"Painel do universo: botão 'Nova história' e, na Crônica, o filtro 'Capítulos' — cada capítulo com a gravação e o filme.",
-		"Quem foi salvo caído (fora de combate) já está de pé quando o mundo carrega de novo."
+		"Etapa 3 (Nova história): correções da revisão independente.",
+		"Trocar o herói, o vilão ou o lugar depois de montar o acontecimento remonta ele sozinho — você luta com quem a tela diz.",
+		"'Forja de Personagem…' abre o personagem daquele papel e só troca o elenco se você salvar algo lá.",
+		"A tela avisa e não deixa viver quando herói e vilão são a mesma pessoa, quando alguém foi apagado da biblioteca ou está morto neste universo.",
+		"'Trocar o poder' diz o que faz (o personagem fica só com o poder novo) e pede confirmação; num exemplo, cria a cópia '<nome> (meu)'.",
+		"O vilão passa a morar no universo depois do capítulo.",
+		"A gravação do capítulo fica protegida; viver de novo não repete o capítulo na crônica; filmar de novo troca o mesmo filme.",
+		"Apagar rascunho, escolher o universo da história, biomas do lugar novo corrigidos, e a Forja de Eventos cabe na tela."
 	]
 }

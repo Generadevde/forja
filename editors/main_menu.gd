@@ -444,7 +444,7 @@ func _build_home() -> void:
 		if not dr.is_empty():
 			var d0: Dictionary = dr[0]
 			var passo := maxi(0, StoryPath.ETAPAS.find(str(d0.get("etapa", "ideia")))) + 1
-			var cb := Style.button("↻  Continuar a história \"%s\" (passo %d de %d)" % [str(d0.get("titulo", "?")), passo, StoryPath.ETAPAS.size()], func():
+			var cb := Style.button("↻  Continuar a história (passo %d de %d%s): %s" % [passo, StoryPath.ETAPAS.size(), ", +%d rascunho(s)" % (dr.size() - 1) if dr.size() > 1 else "", str(d0.get("titulo", "?"))], func():
 				Forja.goto("res://scenes/nova_historia.tscn", {"historia": str(d0.id), "etapa": str(d0.get("etapa", "ideia"))}), 38)
 			cb.clip_text = true
 			right_box.add_child(cb)

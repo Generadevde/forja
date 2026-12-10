@@ -1231,7 +1231,10 @@ Falha ao salvar o universo: %s" % error_string(err)), 14, Style.TEXT)
 		root.queue_free()
 		paused = false
 		if not capture_mode:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED))
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		planet_mode.nav.erase("historia")
+		if not Headlines.since(planet_mode.session).is_empty():
+			_headlines_wait = 0.8))            # o capítulo acabou: agora sim, as manchetes
 	_ui_layer.add_child(root)
 
 

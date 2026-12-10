@@ -15,7 +15,7 @@ por dependência está em `docs/ROADMAP_CONSOLIDADO.md`.
   planeta; variáveis FORJA_ALTO, FORJA_MAPA, FORJA_TELE, FORJA_VIAGEM, FORJA_ALT, FORJA_LATLON,
   FORJA_CAMADA; no Meu Universo: FORJA_PAINEL=<aba>, FORJA_POVOAR, FORJA_DRAMA=<dias>, FORJA_CRIADOR=1,
   FORJA_MAPA=1|regiao, FORJA_E2=encarnar|tecla|morrer|sair|gravar, FORJA_CAPITULOS=1; roteiros pela tela da Nova história:
-  cenas historia_roteiro, historia_roteiro2, historia_roteiro3).
+  cenas historia_roteiro, historia_roteiro2, historia_roteiro3, historia_roteiro4).
 - Vídeo pela linha de comando: `xvfb-run -a <godot> --headless --path . --script res://tools/cinema_cli.gd -- demo "Nome" 854x480 24 avi final`
   (`FORJA_RENDER=gl_compatibility` sem GPU).
 - Versão: `core/forja.gd` (VERSION) = `versao.json` = `project.godot` (config/version).
@@ -134,6 +134,7 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.8.1 | Cidades parte 1: geração hierárquica, metrópoles no planeta | runtime/city/city_plan.gd, presentation/city/city_view.gd, presentation/planet/planet_mode.gd (_update_cities), planet_surface_view.gd (mato fora da cidade), runtime/planet/planet_places.gd (metrópole), tools/cidade_amostra.gd |
 | 0.8.2 | Cidades parte 2: dano/destruição persistentes, gente na rua | runtime/city/city_state.gd, runtime/city/city_crowd.gd, presentation/city/city_view.gd (entulho, refresh), presentation/planet/planet_mode.gd (_on_city_fx, multidão) |
 | 0.8.3 | Civilizações parte 1: Estados, governo, economia, diplomacia | runtime/civ/civilizations.gd, content/procgen/governos.json, runtime/universe/multiscale.gd (advance_states), universe_session.gd (civs), presentation/planet/planet_mode.gd |
+| 0.9.9 | Correções da revisão independente da Etapa 3 (P-245 a P-262): acontecimento remontado quando o elenco muda, problemas de elenco explicados, vilão no universo, gravação protegida, rascunho apagável, universo escolhido | runtime/universe/story_path.gd, editors/story_wizard.gd, editors/character_forge.gd, editors/event_editor.gd, presentation/arena/arena.gd |
 | 0.9.8 | Etapa 3 do pedido de direção: Nova história em seis passos (sugestões, ficha simples, arquétipo, Laboratório com volta, lugar, papel no capítulo, rascunho, capítulos) | runtime/universe/story_path.gd, editors/story_wizard.gd, editors/main_menu.gd, editors/power_forge.gd, presentation/ui/universe_panel.gd, presentation/arena/arena.gd, tests/test_historia_etapa3.gd |
 | 0.9.7 | Conferência final da Etapa 2: criança protegida pela idade, `release_instance` na sessão, piso das manchetes pelo tipo | runtime/universe/universe_session.gd, runtime/planet/planet_presence.gd, runtime/story/headlines.gd, editors/main_menu.gd |
 | 0.9.6 | Correções da revisão independente da Etapa 2 (P-220 a P-233): viajante encarnado retoma a viagem, confirmações de viagem, repercussões do que você faz, crianças sem dano, fios e manchetes | runtime/social/social_web.gd, runtime/story/*, runtime/universe/universe_world.gd, runtime/combat/combat_resolver.gd, presentation/ui/universe_panel.gd, presentation/arena/arena.gd |

@@ -32,6 +32,8 @@ func _ready() -> void:
 	bar.add_child(Style.title("  Forja de Eventos", 22))
 	picker = OptionButton.new()
 	picker.custom_minimum_size.x = 240
+	picker.fit_to_longest_item = false     # nome comprido não empurra a barra para fora de 1366 px
+	picker.clip_text = true
 	picker.item_selected.connect(func(i: int) -> void: _load(str(picker.get_item_metadata(i))))
 	bar.add_child(picker)
 	bar.add_child(Style.button("Novo", func() -> void: model = EventModel.blank("Acontecimento novo"); ev_id = str(model.def.id); _build()))
@@ -45,7 +47,7 @@ func _ready() -> void:
 	status.clip_text = true
 	bar.add_child(status)
 	ForgeCommon.back_button(bar, func() -> Dictionary: return {"evento_editado": ev_id})
-	bar.add_child(Style.button("Voltar", func() -> void: Forja.goto(MENU)))
+	bar.add_child(Style.button("Menu", func() -> void: Forja.goto(MENU)))
 	root.add_child(bar)
 	tabs = TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
