@@ -236,9 +236,9 @@ func _build_top() -> void:
 	h.add_child(sp)
 	_tabs_box = HBoxContainer.new()
 	h.add_child(_tabs_box)
-	for t in [["corpo", "Corpo"], ["cabelo", "Cabelo"], ["cores", "Cores"], ["energia", "Energia"], ["identidade", "Identidade"], ["atributos", "Atributos"], ["poder", "Poder"], ["derrota", "Derrota"]]:
+	for t in [["corpo", "Corpo"], ["cabelo", "Cabelo"], ["traje", "Traje"], ["cores", "Cores"], ["energia", "Energia"], ["identidade", "Identidade"], ["atributos", "Atributos"], ["poder", "Poder"], ["derrota", "Derrota"]]:
 		var b := Style.button(t[1], _set_tab.bind(t[0]), 40)
-		b.custom_minimum_size.x = 92
+		b.custom_minimum_size.x = 80
 		b.set_meta("tab", t[0])
 		_tabs_box.add_child(b)
 	var fill := Control.new()
@@ -328,8 +328,95 @@ func _refresh_left() -> void:
 				cb.disabled = not t[2]
 				cb.toggled.connect(_toggle_corpo.bind(t[1]))
 				left.add_child(cb)
+		"traje":
+			# Corpo feito por artista (pacotes CC0 do Quaternius): corpo base, traje por peça e as cores de cada uma.
+			if not HeroBody.available():
+				left.add_child(Style.label("Os modelos de personagem não estão no projeto; o corpo de blocos continua valendo.", 13, Style.WARN))
+			ForgeCommon.section(left, "Corpo base")
+			var bh := HBoxContainer.new()
+			for bs in [["m", "Homem"], ["f", "Mulher"]]:
+				var bb := Style.button(bs[1], func() -> void:
+					c.base = bs[0]
+					_change()
+					_refresh_left(), 36)
+				if HeroBody.sex_of(c, cur) == bs[0]:
+					bb.add_theme_stylebox_override("normal", Style.box(Style.ACCENT_DIM, Style.ACCENT, 2, 8, 10))
+				bh.add_child(bb)
+			left.add_child(bh)
+			left.add_child(Style.label("Proporção heroica (a única da versão gratuita dos modelos). Altura, largura, ombros, musculatura e cabeça ficam na aba Corpo, dentro de limites que não deformam.", 12, Style.TEXT_DIM))
+			(left.get_child(left.get_child_count() - 1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ForgeCommon.section(left, "Peças do traje")
+			var tr: Dictionary = HeroBody.default_outfit(c, cur)
+			for rg in [["tronco", "Tronco"], ["bracos", "Braços e mãos"], ["pernas", "Pernas"], ["pes", "Pés"]]:
+				var ob := OptionButton.new()
+				for tk in [["ranger", "Couro e fivelas (patrulheiro)"], ["peasant", "Pano simples (aldeão)"]]:
+					ob.add_item(tk[1])
+					if str(tr[rg[0]]) == tk[0]:
+						ob.select(ob.item_count - 1)
+				ob.item_selected.connect(func(i: int) -> void:
+					if not c.has("traje"):
+						c.traje = {}
+					c.traje[rg[0]] = ["ranger", "peasant"][i]
+					_change())
+				var rowh := HBoxContainer.new()
+				ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				rowh.add_child(ob)
+				var pcs: Dictionary = c.get("cores_peca", {}).get(rg[0], {})
+				var has_own := pcs.has("tecido")
+				var cbtn := ForgeCommon.color_button(Color.html(str(pcs.get("tecido", c.cores.get("tecido", "#16171c")))), func(col: Color) -> void:
+					if not c.has("cores_peca"):
+						c.cores_peca = {}
+					if not c.cores_peca.has(rg[0]):
+						c.cores_peca[rg[0]] = {}
+					c.cores_peca[rg[0]].tecido = "#" + col.to_html(false)
+					_change())
+				cbtn.tooltip_text = "Cor do pano só desta peça" + ("" if has_own else " (hoje usa a cor geral do tecido)")
+				rowh.add_child(cbtn)
+				ForgeCommon.row(left, rg[1], rowh, 110)
+			for acc in [["ombreira", "Ombreira de metal"], ["capuz", "Capuz (cobre o cabelo)"]]:
+				var cb2 := CheckButton.new()
+				cb2.text = acc[1]
+				cb2.button_pressed = bool(tr.get(acc[0], false))
+				cb2.toggled.connect(func(on: bool) -> void:
+					if not c.has("traje"):
+						c.traje = {}
+					c.traje[acc[0]] = on
+					_change())
+				left.add_child(cb2)
+			ForgeCommon.section(left, "Cores do traje")
+			for ck in [["Tecido", "tecido", "#16171c"], ["Couro", "couro", "#3a281c"], ["Metal", "metal", "#6a6a72"]]:
+				ForgeCommon.row(left, ck[0], ForgeCommon.color_button(Color.html(str(c.cores.get(ck[1], ck[2]))), _set_color.bind(ck[1])), 128)
+			var tip := Style.label("Tom sério: aço escuro, bronze, couro, tecido quase preto, vermelho escuro. Sem escolher aqui, as cores antigas da ficha (roupa, botas) entram escurecidas.", 12, Style.TEXT_DIM)
+			tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			left.add_child(tip)
+			ForgeCommon.section(left, "Rosto")
+			ForgeCommon.row(left, "Pele", ForgeCommon.color_button(Color.html(str(c.cores.pele)), _set_color.bind("pele")), 128)
+			ForgeCommon.row(left, "Olhos", ForgeCommon.color_button(Color.html(str(c.cores.get("olhos", "#6a4a2a"))), _set_color.bind("olhos")), 128)
+			var brb := CheckButton.new()
+			brb.text = "Barba (só no corpo de homem)"
+			brb.button_pressed = bool(c.get("barba", false))
+			brb.toggled.connect(func(on: bool) -> void:
+				c.barba = on
+				_change())
+			left.add_child(brb)
+			left.add_child(Style.label("Penteado e cor do cabelo: aba Cabelo.", 12, Style.TEXT_DIM))
 		"cabelo":
-			ForgeCommon.section(left, "Estilo")
+			if HeroBody.available():
+				ForgeCommon.section(left, "Penteado (corpo novo)")
+				var g2 := GridContainer.new()
+				g2.columns = 3
+				var cur_h := str(c.get("cabelo_modelo", HeroBody.CABELO_ANTIGO.get(str(c.get("cabelo", "curto")), "partido")))
+				for hk in HeroBody.CABELOS:
+					var hb2 := Style.button(str(HeroBody.CABELOS[hk].rotulo), func() -> void:
+						c.cabelo_modelo = hk
+						_change()
+						_refresh_left(), 40)
+					hb2.custom_minimum_size.x = 110
+					if cur_h == hk:
+						hb2.add_theme_stylebox_override("normal", Style.box(Style.ACCENT_DIM, Style.ACCENT, 2, 8, 10))
+					g2.add_child(hb2)
+				left.add_child(g2)
+			ForgeCommon.section(left, "Estilo" if not HeroBody.available() else "Estilo antigo (corpo leve, de longe)")
 			var grid := GridContainer.new()
 			grid.columns = 3
 			for hs in [["espetado", "Espetado"], ["curto", "Curto"], ["longo", "Longo"], ["coque", "Coque"], ["raspado", "Raspado"], ["nenhum", "Nenhum"]]:
@@ -494,7 +581,7 @@ func _refresh_right() -> void:
 	slots.columns = 3
 	for k in [["pele", "Pele"], ["roupa", "Roupa"], ["roupa2", "Botas"], ["detalhe", "Detalhe"], ["cabelo", "Cabelo"], ["emissao", "Energia"]]:
 		var b := Style.button(k[1], _pick_slot.bind(k[0]), 30)
-		b.custom_minimum_size.x = 92
+		b.custom_minimum_size.x = 80
 		if k[0] == _slot:
 			b.add_theme_stylebox_override("normal", Style.box(Style.ACCENT_DIM, Style.ACCENT, 2, 6, 6))
 		slots.add_child(b)
@@ -687,8 +774,10 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _rebuild:
 		_rebuild = false
+		actor.preview_def = cur
 		actor.build(null, cur.corpo)
-		actor.aura.emitting = false
+		if actor.aura != null:
+			actor.aura.emitting = false
 	actor.rotation.y = lerp_angle(actor.rotation.y, _yaw + sin(_t * 0.25) * 0.15, clampf(delta * 5.0, 0.0, 1.0))
 
 

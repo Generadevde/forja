@@ -32,7 +32,7 @@ var _expected := ""
 func _ready() -> void:
 	_http = HTTPRequest.new()
 	_http.max_redirects = 8
-	_http.timeout = 120.0
+	_http.timeout = 900.0      # o pacote cresceu (modelos dos personagens): 15 minutos para conexão lenta
 	add_child(_http)
 
 

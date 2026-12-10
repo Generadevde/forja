@@ -126,6 +126,7 @@ func test_pose_no_corpo() -> void:
 	(Engine.get_main_loop() as SceneTree).root.add_child(root)
 	var av := ActorVisual.new()
 	root.add_child(av)
+	av.use_hero = false        # este teste é do corpo leve (de blocos), que hoje aparece de longe
 	av.build(e)
 	var hip0 := (av.j.quadril as Node3D).position.y
 	e.memory.cinema_pose = "sentar"

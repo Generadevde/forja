@@ -62,6 +62,8 @@ const EXPRESSOES := {
 }
 var baked: Dictionary = {}             # {skeleton, mesh_instance, material, bones…} (BodyBaker)
 var hero: HeroBody = null              # corpo feito por artista (pedido de personagens); null = corpo de blocos
+var grip := Vector3.ZERO                # objeto: onde a mão segura (espaço do visual)
+var grip_dir := Vector3.UP              # objeto: para onde aponta a partir da mão (lâmina)
 var armed_until := -1.0                # até quando "tem arma na mão" vale (quem desenha os itens renova): muda o golpe
 var armed: bool:
 	get: return armed_until > _t
@@ -96,6 +98,7 @@ func _exit_tree() -> void:
 var _weak: Dictionary = {}             # partes do titã que aparecem no corpo: id -> marcador
 var _glow_now := 1.0
 var preview_pose := "idle"
+var preview_def: Dictionary = {}       # nas Forjas (sem entidade): a ficha em edição (gênero, etiquetas → corpo base e traje padrão)
 
 
 func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
@@ -140,7 +143,7 @@ func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
 		var hb := HeroBody.new()
 		hb.name = "heroi"
 		add_child(hb)
-		if hb.build(corpo, entity.def if entity != null else {"identidade": {"genero": str(corpo.get("base", ""))}}):
+		if hb.build(corpo, entity.def if entity != null else preview_def):
 			hero = hb
 		else:
 			hb.queue_free()
@@ -396,6 +399,8 @@ func _build_object(form: String, corpo: Dictionary, cores: Dictionary) -> void:
 			if cores.has("emissao"):
 				g.add_child(Style.mesh_node(Style.low_box(Vector3(0.02, 0.02, wd * 0.6)), _glow(glow_c, 2.5), Vector3(0, 0.012, -wd * 0.12)))
 			_body_root.add_child(g)
+			grip = g.transform * Vector3(0, 0, wd * 0.34)
+			grip_dir = (g.basis * Vector3(0, 0, -1)).normalized()
 		"pocao":
 			_body_root.add_child(Style.mesh_node(Style.low_cyl(wd * 0.45, wd * 0.5, h * 0.65, 8), Style.glow_mat(glow_c, 1.8, 0.85), Vector3(0, h * 0.33, 0)))
 			_body_root.add_child(Style.mesh_node(Style.low_cyl(wd * 0.18, wd * 0.2, h * 0.25, 6), main, Vector3(0, h * 0.78, 0)))
@@ -456,7 +461,10 @@ func _animate_all(delta: float) -> void:
 		_animate_preview(delta)
 		return
 	var pos := e.position
-	global_position = pos
+	if is_inside_tree():
+		global_position = pos
+	else:
+		position = pos
 	var target_yaw := atan2(-e.facing.x, -e.facing.z)
 	_yaw = lerp_angle(_yaw, target_yaw, clampf(delta * 18.0, 0.0, 1.0))
 	rotation.y = _yaw
@@ -514,7 +522,12 @@ func _lod(delta: float) -> void:
 	_lod_t = 0.4
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var far := cam != null and cam.global_position.distance_to(global_position) > LOD_LONGE * maxf(1.0, e.height / 1.8)
-	if far == _far:
+	set_far(far)
+
+
+## Troca entre o corpo novo e o leve (quem mede a distância é `_lod`).
+func set_far(far: bool) -> void:
+	if far == _far or hero == null:
 		return
 	_far = far
 	if far and not _old_built:
@@ -530,6 +543,66 @@ func _lod(delta: float) -> void:
 		(baked.mesh_instance as Node3D).visible = far
 	for wid in _weak:
 		(_weak[wid] as Node3D).visible = true
+
+
+## Poses e gestos do Cinema no corpo novo: a animação da biblioteca que mais se parece com cada um.
+const POSES_HEROI := {"sentar": "Sitting_Idle", "ajoelhar": "Fixing_Kneeling", "bracos_cruzados": "Idle_FoldArms", "apontar": "Pistol_Aim_Neutral",
+	"acenar": "Yes", "punho_erguido": "Spell_Simple_Idle", "maos_na_cabeca": "Hit_Head", "heroica": "Idle_FoldArms", "reverencia": "Interact", "guarda": "Sword_Block"}
+
+var _worn: Dictionary = {}             # o que está equipado agora: chave -> {regioes, cor, detalhe, t}
+var _worn_sig := ""
+
+
+## Quem desenha os itens avisa, a cada quadro, o que este personagem veste. No corpo novo o
+## equipamento aparece como peça do traje (ombreira, capuz) e tinge a região que cobre — some
+## quando é tirado. Devolve verdadeiro se o corpo novo cuidou disso (não precisa da cópia do item).
+func wear(key: String, regioes: Array, cores: Dictionary) -> bool:
+	if hero == null or _far:
+		return false
+	_worn[key] = {"regioes": regioes.duplicate(), "cor": str(cores.get("roupa", "#6a6a72")), "detalhe": str(cores.get("detalhe", cores.get("roupa", "#9a9aa2"))), "t": _t}
+	return true
+
+
+func _sync_worn_look() -> void:
+	for k in _worn.keys():
+		if _t - float(_worn[k].t) > 0.5:
+			_worn.erase(k)
+	var keys: Array = _worn.keys()
+	keys.sort()
+	var sig := ",".join(PackedStringArray(keys))
+	if sig == _worn_sig:
+		return
+	_worn_sig = sig
+	var c2 := corpo.duplicate(true)
+	var traje: Dictionary = (c2.get("traje", {}) as Dictionary).duplicate()
+	var por: Dictionary = (c2.get("cores_peca", {}) as Dictionary).duplicate(true)
+	for k in keys:
+		var w: Dictionary = _worn[k]
+		var base := Color.html(str(w.cor))
+		var look := {"tecido": HeroBody.sober(base, 0.32, 0.5).to_html(false), "couro": HeroBody.sober(base, 0.40, 0.5).to_html(false), "metal": HeroBody.sober(Color.html(str(w.detalhe)), 0.6, 0.42).to_html(false)}
+		for r in w.regioes:
+			match str(r):
+				"cabeca":
+					traje.capuz = true
+					por["capuz"] = look
+				"tronco", "ombros", "costas":
+					traje.ombreira = true
+					traje.tronco = "ranger"
+					por["tronco"] = look
+					por["ombreira"] = look
+				"bracos", "maos":
+					traje.bracos = "ranger"
+					por["bracos"] = look
+				"pernas":
+					por["pernas"] = look
+				"pes":
+					traje.pes = "ranger"
+					por["pes"] = look
+	c2.traje = traje
+	c2.cores_peca = por
+	var was := hero.current()
+	hero.build(c2, e.def if e != null else {})
+	hero.play(was if not was.is_empty() else "Idle")
 
 
 const GOLPES_MAO := ["Punch_Jab", "Punch_Cross", "Melee_Hook"]
@@ -551,8 +624,12 @@ func _animate_hero(delta: float) -> void:
 		if hero.has(nm):
 			hero.restart(nm, clampf(hero.player.get_animation(nm).length / (CombatResolver.STRIKE_TIME * 1.9), 0.8, 3.5))
 	_strike_prev = e.strike_timer
+	var pose := str(POSES_HEROI.get(str(e.memory.get("cinema_pose", "")), ""))
+	_sync_worn_look()
 	if down:
 		hero.play("Death01")
+	elif not pose.is_empty() and hero.has(pose) and e.strike_timer <= 0.0:
+		hero.play(pose)
 	elif e.strike_timer > 0.0 or (hero.current() in GOLPES_ARMA + GOLPES_MAO and hero.player.is_playing()):
 		pass
 	elif e.hurt_timer > 0.1:
@@ -560,8 +637,11 @@ func _animate_hero(delta: float) -> void:
 	elif e.dash_timer > 0.0:
 		hero.play("Roll", 1.6, 0.05)
 	elif e.flying:
-		hero.play("NinjaJump_Idle")
-		tilt = -clampf(Vector3(e.velocity.x, 0.0, e.velocity.z).length() / 18.0, 0.0, 1.0) * 1.25
+		# Voo: pairando fica em pé, solto; em velocidade o corpo deita e vai de braços à frente.
+		if Vector3(e.velocity.x, 0.0, e.velocity.z).length() > 4.0:
+			hero.play("Swim_Fwd", 0.45, 0.25)
+		else:
+			hero.play("Swim_Idle", 0.6, 0.25)
 	elif air:
 		hero.play("Jump")
 	elif channel:

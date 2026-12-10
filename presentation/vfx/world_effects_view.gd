@@ -12,9 +12,24 @@ var _status: Dictionary = {}      # "uid:estado" -> Node3D
 var _holds: Dictionary = {}       # uid alvo -> MeshInstance3D
 var _held_items: Dictionary = {}  # uid do item -> Node3D (item na mão)
 var _t := 0.0
+# No espaço do osso da mão do corpo novo: para onde a lâmina aponta e onde fica a palma (metros).
+static var HAND_DIR_R := Vector3(1, 0, 0)
+static var HAND_DIR_L := Vector3(-1, 0, 0)
+static var HAND_PALM_R := Vector3(0, 0.08, 0)
+static var HAND_PALM_L := Vector3(0, 0.08, 0)
 
 
 func setup(world: SimWorld) -> void:
+	var dbg := OS.get_environment("FORJA_MAO")       # ajuste de quem desenvolve: "x,y,z;px,py,pz"
+	if not dbg.is_empty():
+		var a := dbg.split(";")
+		var d := a[0].split_floats(",")
+		HAND_DIR_R = Vector3(d[0], d[1], d[2]).normalized()
+		HAND_DIR_L = HAND_DIR_R * Vector3(-1, 1, 1)
+		if a.size() > 1:
+			var q := a[1].split_floats(",")
+			HAND_PALM_R = Vector3(q[0], q[1], q[2])
+			HAND_PALM_L = HAND_PALM_R
 	w = world
 	w.bus.fx.connect(_on_fx)
 
@@ -204,6 +219,10 @@ func _sync_held_items() -> void:
 			continue
 		seen[uid] = true
 		var node: Node3D = _held_items.get(uid)
+		if node != null and _dying(node):
+			if is_instance_valid(node) and not node.is_queued_for_deletion():
+				node.queue_free()
+			node = null                               # o corpo foi refeito e levou junto o que estava na mão
 		if node == null:
 			var corpo: Dictionary = it.def.get("corpo", {})
 			var vis := ActorVisual.new()
@@ -218,18 +237,44 @@ func _sync_held_items() -> void:
 		var av := ActorVisual.of(p)
 		if av != null and it.props.has("dano") and (it.mao.is_empty() or it.mao == "mao_d"):
 			av.armed_until = av.clock() + 0.4       # tem arma na mão agora: o golpe é de espada
-		if av != null and av.hero != null and av.hero.visible:
-			# Corpo novo: o item vai na mão de verdade (osso da mão), com o cabo ao longo dos dedos.
-			var hb := av.hero.bone_global("hand_l" if it.mao == "mao_e" else "hand_r")
-			node.global_transform = Transform3D(hb.basis.orthonormalized() * Basis.from_euler(Vector3(0.0, 0.0, -PI * 0.5 if it.mao != "mao_e" else PI * 0.5)), hb.origin + hb.basis.orthonormalized().y * 0.08).scaled_local(Vector3.ONE * 0.8 * maxf(0.4, p.height / 1.8))
+		var anchor: Node3D = av.hero.bone_anchor("hand_l" if it.mao == "mao_e" else "hand_r") if av != null and av.hero != null and av.hero.visible else null
+		if anchor != null:
+			# Corpo novo: o item fica preso ao osso da mão (acompanha a animação no mesmo quadro),
+			# com o cabo na palma e a lâmina atravessada aos dedos.
+			if node.get_parent() != anchor:
+				node.get_parent().remove_child(node)
+				anchor.add_child(node)
+			var vis2 := node.get_child(0) as ActorVisual
+			var gs := maxf(0.0001, anchor.global_basis.get_scale().y)
+			var k := 0.8 * maxf(0.4, p.height / 1.8) / gs
+			var left := it.mao == "mao_e"
+			var rot := Basis(Quaternion((vis2.basis * vis2.grip_dir).normalized(), HAND_DIR_L if left else HAND_DIR_R))
+			var palm := (HAND_PALM_L if left else HAND_PALM_R) * maxf(0.4, p.height / 1.8) / gs
+			node.transform = Transform3D(rot.scaled(Vector3.ONE * k), palm - rot * (vis2.basis * vis2.grip) * k)
 		else:
+			if node.get_parent() != self:
+				node.get_parent().remove_child(node)
+				add_child(node)
 			node.global_position = p.socket(it.mao if not it.mao.is_empty() else "mao_d") + Vector3(0, -0.15, 0)
 			node.rotation = Vector3(0, atan2(-p.facing.x, -p.facing.z), 0)
 			node.scale = Vector3.ONE * 0.8
 	for uid in _held_items.keys():
 		if not seen.has(uid):
-			(_held_items[uid] as Node).queue_free()
+			if is_instance_valid(_held_items[uid]):
+				(_held_items[uid] as Node).queue_free()
 			_held_items.erase(uid)
+
+
+## O nó (ou algum pai dele, até aqui) já foi ou vai ser apagado?
+func _dying(node: Node) -> bool:
+	if not is_instance_valid(node):
+		return true
+	var n := node
+	while n != null and n != self:
+		if n.is_queued_for_deletion():
+			return true
+		n = n.get_parent()
+	return false
 
 
 ## Equipado aparece no corpo: armadura de tronco veste o personagem (mesma forma, na escala dele),
@@ -241,6 +286,14 @@ func _sync_worn(it: ItemInstance, seen: Dictionary) -> void:
 	var corpo: Dictionary = it.def.get("corpo", {})
 	var node: Node3D = _held_items.get(key)
 	var torso := "tronco" in it.regioes
+	# Corpo novo: o equipamento vira peça do traje no próprio corpo (segue os ossos; resolve P-069).
+	var av := ActorVisual.of(p)
+	if av != null and av.wear(it.uid, it.regioes, corpo.get("cores", {})):
+		if node != null:
+			node.visible = false
+		return
+	if node != null:
+		node.visible = true
 	if node == null:
 		var vis := ActorVisual.new()
 		vis.build(null, corpo)
@@ -315,5 +368,6 @@ func _pillar(pos: Vector3, c: Color, h: float) -> void:
 func clear_all() -> void:
 	for d in [_fields, _portals, _status, _holds]:
 		for k in d:
-			(d[k] as Node).queue_free()
+			if is_instance_valid(d[k]):
+				(d[k] as Node).queue_free()
 		d.clear()

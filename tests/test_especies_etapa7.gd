@@ -563,6 +563,57 @@ func test_tita_desperta_anda_evacua_e_e_enfrentado() -> void:
 
 # ------------------------------------------------------------------ de corpo inteiro
 
+## Conferência final (0.9.15), achado N4: herói de OUTRA cidade que vai enfrentar o titã volta para casa
+## quando o titã parte ou cai (antes ficava lá para sempre e perdia o grupo de casa).
+func test_revisao_heroi_de_fora_volta_para_casa_depois_do_tita() -> void:
+	wipe(ROOT)
+	var reg := make_registry("ti_volta")
+	ForjaUUID.set_test_seed(721)
+	var s := _vila(reg, "Vale da Volta", "geleira")
+	var vila := str(s.regions()[0].id)
+	var serra := str(s.regions()[1].id)
+	var p := _folk(s, vila, 6)
+	var fora := _folk(s, serra, 2)
+	var sw := s.social()
+	sw.set_rule("fios_por_regiao", 0)
+	sw.set_rule("surgimento", "nunca")
+	sw.set_rule("titas", "nunca")
+	s.loaded_region = ""
+	s.advance(1.0, 1)
+	sw.begin_now()
+	for k in p.size():
+		sw.d.idade[p[k]] = 25.0 + k
+	var h := str(fora[0])
+	for x in fora:
+		sw.d.idade[x] = 30.0
+	s.instances()[h].def = (s.instances()[h].def as Dictionary).duplicate(true)
+	s.instances()[h].def.tags = ["heroi"]
+	s.instances()[h].def.personalidade = {"agressividade": 0.6, "cautela": 0.0, "paciencia": 0.5}
+	var cr := sw.titans.create(vila, {"nome": "Visitado"})
+	var t: Dictionary = sw.titans.get_titan(str(cr.id))
+	t.estado = "desperto"
+	t.regiao = vila
+	t.andando = false
+	# A vila foi evacuada para a serra, onde mora o herói.
+	t.evacuados[vila] = {"para": serra, "quem": [str(p[0]), str(p[1])]}
+	sw._relocate(str(p[0]), serra, vila)
+	sw._relocate(str(p[1]), serra, vila)
+	sw._str[h] = sw.titans.strength(t) * 0.2
+	sw.titans._heroes_decide(t)
+	check(h in t.enfrentou, "o herói da serra decidiu (enfrentar ou recuar)")
+	if str(sw._region_of.get(h, "")) == vila:
+		eq(str(t.get("vieram", {}).get(vila, {}).get(h, "")), serra, "foi enfrentar: fica anotado de onde veio")
+	if sw._alive_set.has(h) and str(sw._region_of.get(h, "")) == vila:
+		sw.titans._return_people(t, vila)
+		eq(str(sw._region_of.get(h, "")), serra, "titã foi embora: o herói de fora volta para casa")
+		eq(str(sw._region_of.get(str(p[0]), "")), vila, "e os evacuados voltam para a vila")
+		check((t.get("vieram", {}) as Dictionary).is_empty(), "sem anotação sobrando")
+	else:
+		check(not sw._alive_set.has(h) or str(sw._region_of.get(h, "")) == serra, "recuou ou caiu: não ficou perdido na vila")
+	check(sw._alive_set.has(h) and h in t.enfrentou and not sw.deeds(h).is_empty(), "o caso exercitado foi o de quem foi e sobreviveu (senão este teste não prova a volta)")
+	sw.end_now()
+
+
 func _session_planeta(reg: ContentRegistry) -> UniverseSession:
 	wipe(ROOT)
 	UniverseWorld.ensure_planet(U, ROOT)

@@ -35,6 +35,7 @@ static var _lib_cache: Dictionary = {}
 var skeleton: Skeleton3D
 var player: AnimationPlayer
 var sex := "m"
+var _torso := "ranger"
 var _anim := ""
 var _parts: Dictionary = {}            # região -> [MeshInstance3D]
 var _head_node: Node3D                 # BoneAttachment da cabeça (cabelo, sobrancelha, olhos, barba)
@@ -98,6 +99,7 @@ func build(corpo: Dictionary, def: Dictionary = {}) -> bool:
 		_parts["capuz"] = _graft(DIR + "trajes/%s_Ranger_Head_Hood.gltf" % _prefix(sex))
 	if bool(traje.get("ombreira", false)):
 		_parts["ombreira"] = _graft(DIR + "trajes/%s_Ranger_Acc_%s.gltf" % [_prefix(sex), "Pauldrons" if sex == "f" else "Pauldron"])
+	_torso = str(traje.tronco)
 	_build_head(corpo, bool(traje.get("capuz", false)))
 	_tint(corpo, traje)
 	_proportions(corpo)
@@ -160,13 +162,22 @@ func _graft(path: String) -> Array:
 # ------------------------------------------------------------------ cabeça
 
 ## Só a cabeça do corpo base: os triângulos cujos vértices seguem Head ou neck_01. Feita uma vez por sexo.
-static func _head_mesh(sx: String) -> Dictionary:
-	if _head_cache.has(sx):
-		return _head_cache[sx]
+# Quanto do colo fica por baixo da gola, por traje do tronco: [altura abaixo do pescoço, largura, largura da
+# base do pescoço, quanto vai para trás] em "distâncias pescoço–cabeça". Gola aberta (camponês) mostra o colo; a fechada não.
+static var TOPO := float(OS.get_environment("FORJA_TOPO")) if not OS.get_environment("FORJA_TOPO").is_empty() else 0.15
+const COLO := {"peasant": [1.3, 1.3, 9.0, 0.3], "ranger": [0.8, 0.9, 0.62, 0.3]}
+static var _colo_dbg := OS.get_environment("FORJA_COLO").split_floats(",") if not OS.get_environment("FORJA_COLO").is_empty() else PackedFloat64Array()
+
+
+static func _head_mesh(sx: String, tronco: String = "ranger", sem_topo: bool = false) -> Dictionary:
+	var ck := sx + "|" + tronco + ("|sem_topo" if sem_topo else "")
+	if _head_cache.has(ck):
+		return _head_cache[ck]
+	var colo: Array = COLO.get(tronco, COLO.ranger) if _colo_dbg.size() < 4 else Array(_colo_dbg)
 	var out := {}
 	var ps := _scene(DIR + "corpos/Superhero_%s_FullBody.gltf" % _prefix(sx))
 	if ps == null:
-		_head_cache[sx] = out
+		_head_cache[ck] = out
 		return out
 	var inst := ps.instantiate()
 	var sk := inst.find_child("Skeleton3D", true, false) as Skeleton3D
@@ -189,26 +200,46 @@ static func _head_mesh(sx: String) -> Dictionary:
 			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 			var per := bones.size() / (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			# Corte reto na base do pescoço (um pouco abaixo do osso): o que desce para o ombro fica
+			# por conta da gola do traje, sem pontas de pele por cima dela.
+			var neck_y := sk.get_bone_global_rest(sk.find_bone("neck_01")).origin.y
+			var d_neck := head_rest.origin.y - neck_y
+			var cut_y := neck_y - d_neck * float(colo[0])
+			# Com cabelo cheio, o alto do crânio some (na mulher ele atravessava o penteado curto).
+			var top_y := -INF
+			for vv in vs:
+				top_y = maxf(top_y, vv.y)
+			var cap_y := top_y - (top_y - head_rest.origin.y) * TOPO if sem_topo else INF
 			var is_head := PackedByteArray()
-			is_head.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+			is_head.resize(vs.size())
 			for v in is_head.size():
 				var w := 0.0
 				for k in per:
 					if keep.has(bones[v * per + k]):
 						w += weights[v * per + k]
-				is_head[v] = 1 if w >= 0.5 else 0
+				# Cabeça e pescoço pelo peso dos ossos; mais o colo (faixa estreita abaixo do pescoço), que
+				# aparece nas golas abertas. O traje cobre o resto.
+				var y := vs[v].y
+				var ax := absf(vs[v].x)
+				var pesc := w >= 0.5 and y >= neck_y and (y >= neck_y + d_neck * 0.45 or ax <= d_neck * float(colo[2]))
+				if y > cap_y:
+					is_head[v] = 0
+					continue
+				is_head[v] = 1 if pesc or (y >= cut_y and y < neck_y + d_neck * 0.3 and ax <= d_neck * float(colo[1]) and vs[v].z > -d_neck * float(colo[3])) else 0
 			var nidx := PackedInt32Array()
 			for t in range(0, idx.size(), 3):
-				if is_head[idx[t]] + is_head[idx[t + 1]] + is_head[idx[t + 2]] >= 2:
+				if is_head[idx[t]] + is_head[idx[t + 1]] + is_head[idx[t + 2]] >= 3:
 					nidx.append(idx[t])
 					nidx.append(idx[t + 1])
 					nidx.append(idx[t + 2])
 			var a2 := arrays.duplicate()
 			a2[Mesh.ARRAY_INDEX] = nidx
-			out["cabeca"] = {"arrays": a2, "mat": mat, "skin": mi.skin}
+			# O formato original vai junto (o corpo de mulher tem canais extras que só valem com as marcas dele).
+			out["cabeca"] = {"arrays": a2, "mat": mat, "skin": mi.skin, "fmt": (mi.mesh as ArrayMesh).surface_get_format(0) if mi.mesh is ArrayMesh else 0}
 	out["head_rest"] = head_rest
 	inst.free()
-	_head_cache[sx] = out
+	_head_cache[ck] = out
 	return out
 
 
@@ -254,14 +285,15 @@ static func _half_mesh(arrays: Array, side: float) -> Dictionary:
 
 
 func _build_head(corpo: Dictionary, hood: bool) -> void:
-	var hm := _head_mesh(sex)
+	var hid := str(corpo.get("cabelo_modelo", CABELO_ANTIGO.get(str(corpo.get("cabelo", "curto")), "partido")))
+	var hm := _head_mesh(sex, _torso, sex == "f" and not hood and hid in ["partido", "longo", "coques"])
 	if hm.is_empty():
 		return
 	# A cabeça continua presa ao esqueleto (pescoço dobra); o resto é rígido com o osso Head.
 	var head := MeshInstance3D.new()
 	head.name = "cabeca"
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, hm.cabeca.arrays)
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, hm.cabeca.arrays, [], {}, int(hm.cabeca.get("fmt", 0)))
 	am.surface_set_material(0, hm.cabeca.mat)
 	head.mesh = am
 	head.skin = hm.cabeca.skin
@@ -312,6 +344,7 @@ func _build_head(corpo: Dictionary, hood: bool) -> void:
 			pivot.position = half.centro
 			hold.add_child(pivot)
 			var mi := MeshInstance3D.new()
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # olho e sobrancelha não fazem sombra (menos desenhos por personagem)
 			mi.mesh = am2
 			mi.position = -(half.centro as Vector3)
 			pivot.add_child(mi)
@@ -398,7 +431,14 @@ func _tint(corpo: Dictionary, traje: Dictionary) -> void:
 	var tecido := Color.html(str(cores.tecido)) if cores.has("tecido") else sober(Color.html(str(cores.get("roupa", "#16171c"))), 0.30, 0.50)
 	var couro := Color.html(str(cores.couro)) if cores.has("couro") else sober(Color.html(str(cores.get("roupa2", "#3a281c"))).lerp(Color("#3a281c"), 0.5), 0.34, 0.55)
 	var metal := Color.html(str(cores.get("metal", "#6a6a72")))
+	var olhos := Color.html(str(cores.get("olhos", "#6a4a2a")))
+	var por_peca: Dictionary = corpo.get("cores_peca", {})
 	for reg in _parts:
+		# Cada peça pode ter a sua cor (Forja → Traje) — e o que está equipado tinge a região que cobre.
+		var pc: Dictionary = por_peca.get(reg, {})
+		var tec_r := Color.html(str(pc.tecido)) if pc.has("tecido") else tecido
+		var cou_r := Color.html(str(pc.couro)) if pc.has("couro") else couro
+		var met_r := Color.html(str(pc.metal)) if pc.has("metal") else metal
 		for mi0 in _parts[reg]:
 			var mi := mi0 as MeshInstance3D
 			for s in mi.mesh.get_surface_count():
@@ -410,11 +450,14 @@ func _tint(corpo: Dictionary, traje: Dictionary) -> void:
 					hmat.albedo_color = cabelo.lightened(0.15) if reg == "cabelo" else cabelo.darkened(0.2)
 					m = hmat
 				elif reg == "olhos":
-					m = src
+					var em := (src as BaseMaterial3D).duplicate() as BaseMaterial3D
+					# A íris pintada é castanha: a cor pedida entra em relação a ela.
+					em.albedo_color = Color(clampf(olhos.r / 0.42, 0.3, 1.8), clampf(olhos.g / 0.29, 0.3, 1.8), clampf(olhos.b / 0.16, 0.3, 2.2))
+					m = em
 				elif reg == "cabeca" or nm.contains("Regular") or nm.contains("Superhero"):
 					m = _skin_material(src, pele)
 				else:
-					m = _outfit_material(src, tecido, couro, metal)
+					m = _outfit_material(src, tec_r, cou_r, met_r)
 				mi.set_surface_override_material(s, m)
 
 
@@ -542,6 +585,20 @@ func bone_global(bone: String) -> Transform3D:
 	if i < 0:
 		return global_transform
 	return skeleton.global_transform * skeleton.get_bone_global_pose(i)
+
+
+## Ponto preso a um osso (mão): o que for filho dele acompanha a animação no mesmo quadro.
+func bone_anchor(bone: String) -> Node3D:
+	if skeleton == null or skeleton.find_bone(bone) < 0:
+		return null
+	var nm := "Ancora_" + bone
+	var a := skeleton.get_node_or_null(nm) as BoneAttachment3D
+	if a == null:
+		a = BoneAttachment3D.new()
+		a.name = nm
+		skeleton.add_child(a)
+		a.bone_name = bone
+	return a
 
 
 func triangle_count() -> int:

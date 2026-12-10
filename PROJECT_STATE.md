@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 10/12/2026 • versão 0.9.15 • Godot 4.7.2
+Atualizado em 10/12/2026 • versão 0.9.16 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,9 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 420 testes, 0 falhas (o número de verificações varia um pouco entre execuções: `test_descoberta_de_tecnicas`))
+### Funciona (com teste automatizado — 425 testes, 0 falhas (o número de verificações varia um pouco entre execuções: `test_descoberta_de_tecnicas`))
+- **Personagens low poly heroicos (0.9.16)**: todo humanoide usa corpo de artista (modelos CC0 do Quaternius em `assets/quaternius/`), montado por `HeroBody`: corpo base homem/mulher, traje em peças por região com cor por peça, cabelo, barba, capuz, ombreira; animações pela simulação (andar, correr, golpes, voo, queda), expressão por sobrancelhas e olhos, item preso ao osso da mão, armadura como peça do traje, corpo leve a mais de 55 m. Aba "Traje" na Forja de Personagens. Só apresentação. Falta: medir na máquina de referência (P-331) e o criador aprovar as capturas.
+- **ATENÇÃO — Etapa 7 reprovada na revisão independente** (P-337 a P-341): bicho domado vira gente após 1 dia; corpo a corpo não fere titã; titã grande não enxerga alvo. A corrigir antes de qualquer etapa nova.
 - **Etapa 7 — Forja de Espécies (0.9.15)**: tipo `especie` na biblioteca e Forja de Espécies (modo simples e avançado); sete anatomias com corpo, colisão, movimento e golpes naturais; IA com qualquer corpo; formas do metamorfo; equipar por anatomia; espécie nos geradores; vínculo por espécie e linhagem; relações entre espécies (sentimentos e narrador); povoado de um povo; ninhos (crescer, fome, ataque, migração, caçada, domar, vilão), bestiário; titãs (dormir, despertar por mão/vilão/regra, rota, evacuação, forças do lugar, heróis, partes, fases, prédios). Declarado: TI-05 não medido; ES-05 e CO-01 parciais (P-316, P-317, P-323 a P-328).
 - **Etapa 6 — Família, gerações, biografia e grupos (0.9.14)**: regra de filhos, herança de aparência/personalidade/dom/potencial/rancores, agir pelo rancor aos 16, adulto com objetivos aos 18, velhice, herança de artefatos, seguidores, títulos e lideranças (com disputa), árvore genealógica, biografia viva com link para a crônica (AUTORAL: "vida neste universo"), seis tipos de grupo (surgem, recrutam, expulsam, racham, conspiram, guerreiam, fora da lei, segredo que vaza), grupo pela conversa, tipo "grupo" na biblioteca, passar 1 e 10 anos. `tests/test_familia_etapa6.gd` (6 testes, aceite de 30 anos). Revisão independente: pendente.
 - **Etapa 5 — Narrador, novos heróis e vilões, mão invisível (0.9.13)**: narrador com padrões em dados (5 da FORJA + os seus), situação → fio → acontecimento (pelo EventDirector quando você está no lugar), intensidade e limite por região; surgimento em 4 níveis, pacto, gratidão, poder que muda a pessoa, mudar de lado; planos de vilão (dominar, artefato, vingança) com reação dos heróis; rumor falso × verdadeiro; fama que atrai gente de longe. `tests/test_narrador_etapa5.gd` (10 testes). Revisão independente na 0.9.13: não pronta (P-295 a P-306); correções na 0.9.14; conferência final pendente.

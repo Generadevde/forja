@@ -190,6 +190,29 @@ Status revistos pela revisão independente (P-311, DECISIONS 318): FG-02, FG-03,
 
 | Pedido | Documento | Status | Ordem (DECISIONS 320) |
 |---|---|---|---|
-| Personagens low poly heroicos (10 itens + critério de aceite) | docs/PEDIDO_PERSONAGENS_LOW_POLY.md | não começado | logo depois da Etapa 7 |
+| Personagens low poly heroicos (10 itens + critério de aceite) | docs/PEDIDO_PERSONAGENS_LOW_POLY.md | feito na 0.9.16, com limites declarados — ver a tabela "Personagens low poly heroicos" abaixo; falta o criador ver as capturas e a medida na máquina de referência | — |
 | Aventuras, Campanhas e Vida (9 fases) | docs/PEDIDO_AVENTURAS.md | não começado | fases 1 a 5 depois dos personagens; 6 a 9 depois das Etapas 8 e 9 |
 
+## Etapa 7 — veredito da revisão independente (0.9.15): NÃO pronta
+
+MO-04 **quebrado** (P-337). TI-03 **parcial** (P-338, P-339). CO-02 e CO-04 **parciais** (P-340 a, b). ES-01, MO-01, MO-02 e TI-02 feitos com ressalvas (P-340). TI-05 não medido (P-323). Onde a tabela da Etapa 7 acima diz "feito" para esses códigos, vale o que está aqui até a correção.
+
+## Personagens low poly heroicos (0.9.16)
+
+Teste novo: `tests/test_personagens_heroicos.gd` (3 testes, 106 verificações). Capturas: `docs/capturas/personagens/`.
+
+| Item do pedido | Situação | Arquivos | Prova | Limite declarado |
+|---|---|---|---|---|
+| 1 Importar, conferir, registrar licença | feito | assets/quaternius/ (corpos, cabelos, trajes, animacoes, LICENCA.txt em cada), docs/LICENCAS_TERCEIROS.md | test_pacotes_no_projeto_e_troca_de_corpo_base | texturas reduzidas (DECISIONS 328) |
+| 2 Corpo base (homem e mulher, medidas por osso) | feito | presentation/actor/hero_body.gd (`build`, `sex_of`, `_proportions`) | mesmo teste; test_traje_em_pecas… (limites de ombro e cabeça); capturas jhon_parado, mulher_parado | só a proporção Superhero (P-329) |
+| 3 Animações, poses, expressões, voo | feito | actor_visual.gd (`_animate_hero`, `POSES_HEROI`), hero_body.gd (`_library`, `set_expression`) | test_ator_anima_equipa_e_troca_de_longe; capturas *_andar, *_golpe_espada, *_voo, *_raiva | sem boca; poses aproximadas; voo com nado (P-330) |
+| 4 Traje em peças por região | feito | hero_body.gd (`default_outfit`, `_graft`, `_tint`) | test_traje_em_pecas_cabelo_cores_e_ficha_antiga | 2 trajes (P-329) |
+| 5 Equipamento aparece como peça | feito | actor_visual.gd (`wear`, `_sync_worn_look`), world_effects_view.gd (`_sync_held_items`, `_sync_worn`) | test_ator_anima… (aparece, some, espada no osso da mão, corpo refeito); capturas vilg_armadura, jhon_golpe_espada | armadura de Vilg = ombreira + bronze (P-329); mochila continua cópia (P-330) |
+| 6 Forja de Personagens | feito | editors/character_forge.gd (aba Traje, penteados), editors/forge_common.gd | capturas forja_traje, forja_cabelo (1366×768, barra cabe) | proporção sem opções; tela sem teste automático (P-332) |
+| 7 Todos os personagens | feito | actor_visual.gd (`use_hero`), power_forge.gd, creation_stage.gd | capturas jhon_*, vilg_*, hab_parado, meu_universo | — |
+| 8 Sombreamento liso | feito | materiais dos modelos (normais suaves), `SHADER_TRAJE` | capturas *_zoom_rosto | — |
+| 9 Versão leve de longe | feito | actor_visual.gd (`_lod`, `set_far`, 55 m) | test_ator_anima… ("longe, o personagem usa o corpo leve") | é o corpo antigo, não um simplificado do novo |
+| 10 Luz | feito | forge_common.gd (três pontos); sol com sombra já existia no mundo (weather_view.gd) | capturas forja_*, jhon_parado (sombra no chão) | sombra fraca com céu nublado (P-332) |
+| Cuidados: fichas antigas, colisão e alcance iguais | feito | — | test_traje_em_pecas… (ficha antiga monta e não muda); test_ator_anima… (raio e altura iguais); bateria inteira sem mudança nos testes de combate | — |
+| Cuidado: desempenho 10/50/100 antes e depois | **não feito aqui** | tools/medir_personagens.gd, docs/DESEMPENHO.md | só contagem de triângulos e desenhos | P-331 |
+| Aceite: "o criador viu as capturas e disse que o visual deixou de parecer infantil" | **aguardando o criador** | — | — | — |

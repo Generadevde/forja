@@ -193,6 +193,7 @@ func _dust() -> void:
 
 ## Mostra a criação (corpo) e escolhe a reação do pedestal pelos poderes dela.
 func show_creation(d: Dictionary, registry: ContentRegistry) -> void:
+	actor.preview_def = d
 	actor.build(null, d.get("corpo", {}))
 	actor.preview_pose = "idle"
 	actor.aura.emitting = false

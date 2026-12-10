@@ -59,3 +59,29 @@ disputando os núcleos, e servem só de ordem de grandeza da SIMULAÇÃO (não d
 
 A medir aí: Meu Universo → entrar numa cidade com um titã desperto (painel J → Criaturas → pôr um
 titã sob o lugar → Despertar) e ler o contador de FPS no canto de baixo.
+
+## Personagens low poly heroicos (0.9.16) — NÃO medido na máquina de referência
+
+O pedido manda medir com 10, 50 e 100 personagens, antes e depois. Aqui só há vídeo por software
+(llvmpipe): todas as cenas saem a ~7 fps (133 ms por quadro), com corpo novo ou antigo, com 10 ou com
+100 — ou seja, o número não mede nada. O que dá para contar sem placa de vídeo:
+
+| Personagens de perto | Triângulos (corpo novo) | Desenhos por quadro, corpo novo | Desenhos por quadro, corpo antigo |
+|---|---|---|---|
+| 10 | 240 mil | ~410 (514 antes de tirar a sombra de olhos e sobrancelhas) | 158 |
+| 50 | 1,19 milhão | ~1950 (2520 antes) | 672 |
+| 100 | 2,38 milhões | 3529 (4569 antes) | 1218 |
+| 100 espalhados até 150 m | — | 1088 (os de longe usam o corpo leve) | — |
+
+Os valores "~" de 10 e 50 são estimados pela mesma proporção do de 100 (só o de 100 foi recontado).
+
+A medir aí (janela aberta, fechar outros programas):
+
+    godot --path . --script res://tools/medir_personagens.gd -- 10
+    godot --path . --script res://tools/medir_personagens.gd -- 50
+    godot --path . --script res://tools/medir_personagens.gd -- 100
+    FORJA_CORPO_ANTIGO=1 godot --path . --script res://tools/medir_personagens.gd -- 100
+    godot --path . --script res://tools/medir_personagens.gd -- 100 8 espalhado
+
+Cada um imprime uma linha `PERSONAGENS …` com ms por quadro e fps. Se 100 de perto pesar: juntar as
+peças numa malha por personagem e baixar o limite de 55 m (`ActorVisual.LOD_LONGE`).

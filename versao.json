@@ -1,15 +1,14 @@
 {
-	"versao": "0.9.15",
+	"versao": "0.9.16",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 7 — Forja de Espécies: raças, monstros e titãs.",
-		"Menu → Criar → Forja de Espécies: crie povos e monstros sem mexer em arquivo. Nível (fera, social, civilizada), anatomia (humanoide, quadrúpede, alado, serpente, multípede, colosso, amorfo), tamanho, cores, tempo de vida; no modo avançado, reprodução, dieta, habitat, traços, propriedades, poderes inatos, cultura (nomes e construções) e ninho.",
-		"Corpos novos de verdade: cada anatomia tem o seu corpo, colisão, jeito de andar e golpes (mordida, garra, cauda, investida). A mesma IA luta com qualquer corpo. As formas Fera, Colosso e Miúdo do metamorfo agora usam esses corpos. Sela só no dorso de quadrúpede; capacete só em quem tem cabeça de gente.",
-		"Toda ficha tem espécie (padrão: humano). O gerador de personagens e o de população usam a espécie para idade, aparência, nomes e cultura. Item pode ser vinculado a uma espécie ou a uma linhagem (Oficina de Objetos → Regras).",
-		"Painel J → Criaturas: quem vive onde, povoar um lugar com um povo, relações entre espécies (aliança, comércio, desconfiança, ódio antigo — viram a primeira impressão entre as pessoas e um fio do narrador), ninhos, bestiário e titãs.",
-		"Monstros: ninhos por região que crescem, passam fome, atacam a vila, migram, podem ser caçados por heróis, domados (o bicho passa a andar e lutar com o dono) ou postos a serviço de um vilão. Aparecem de corpo inteiro quando você está lá. O bestiário se preenche quando você ou alguém do universo encontra a criatura.",
-		"Titãs: colossos de dezenas de metros, com nome e história. Dormem até serem despertados — por você, por um vilão ou pela regra do universo (padrão: um a cada ~3 anos). Andam até as cidades; os moradores evacuam, as forças do lugar reagem e os heróis decidem se enfrentam. De corpo inteiro a luta é por partes: mire nos pontos que brilham (dói o triplo); a casca absorve quase tudo; abaixo de 66% e 33% ele entra em fúria; por onde anda, prédios caem.",
-		"Correções da conferência da Etapa 5: tentar tomar um artefato e perder volta a contar como acontecimento do narrador; o narrador não abre mais o fio impossível contra portador de 70 anos ou mais.",
-		"Correções da revisão independente da Etapa 6: líder vivo que sai não gera mais 'com a morte de…'; o comando de um grupo fica com alguém do grupo (não com herdeiro de fora) e o título não se repete; morte de velhice não vira rumor de assassinato; 'ver na crônica' leva à entrada do mesmo assunto; criança não trai, não rouba e não é seguida; grupo respeita o máximo de membros, é de quem mora no lugar e os rachas param no teto; juras contra quem morreu acabam."
+		"Personagens low poly heroicos: todo humanoide (Jhon Black, Vilg Bronze, exemplos, gerados, moradores) passou a usar corpo feito por artista — modelos CC0 do Quaternius, proporção heroica, homem e mulher, com dedos, rosto, cabelo em mechas e botas de verdade. As regras do jogo, a simulação e as fichas não mudaram: é só a aparência.",
+		"Traje em peças: tronco, braços e mãos, pernas e pés trocam cada um por si (couro e fivelas ou pano simples), mais ombreira de metal e capuz. Cada peça pode ter a sua cor. Tom sério por padrão: as cores vivas das fichas antigas entram escurecidas; a cor que você escolher na aba Traje vale como está.",
+		"Forja de Personagens: aba nova 'Traje' (corpo base, peças, cores do tecido, do couro e do metal, pele, olhos, barba) e penteados novos na aba 'Cabelo'. O palco da Forja ganhou luz de três pontos (principal de lado, preenchimento fraco, contorno por trás).",
+		"Animações de verdade: parado, andar, correr, disparar, pular, rolar, apanhar, cair, conjurar, socos e golpes de espada no tempo do golpe; voando o corpo deita e vai de braços à frente, pairando fica em pé. As poses do Cinema usam as animações novas. Sobrancelhas e olhos mexem com a expressão (cenho baixo por padrão).",
+		"Equipamento aparece no corpo: a espada fica presa à mão de verdade (acompanha o golpe); armadura vestida vira peça do traje (ombreira, cor do metal) e some quando é tirada. Resolve os problemas P-064 e P-069.",
+		"De longe (mais de 55 m) o personagem usa o corpo leve antigo, para multidões não pesarem. Corpos não humanoides (Etapa 7) continuam como estavam. Quem quiser o corpo antigo numa ficha: campo corpo.corpo_antigo.",
+		"A atualização é maior desta vez (~47 MB de modelos e texturas).",
+		"Conferência final das Etapas 5 e 6 (revisor independente): as duas aprovadas, a 6 com ressalvas. Dois achados corrigidos: herói que ia a outra cidade enfrentar um titã não voltava para casa; título de líder de um grupo extinto ficava com o herdeiro."
 	]
 }

@@ -272,12 +272,50 @@ func _process(delta: float) -> bool:
 			forja.settings["modo_edicao"] = "avancado" if OS.get_environment("FORJA_MODO") == "avancado" else "simples"
 			path = "res://scenes/forja_especies.tscn"
 		elif _scene == "forja_personagem":
+			# FORJA_ENTIDADE=id e FORJA_ABA=traje|cabelo|… escolhem o que a Forja abre.
+			if not OS.get_environment("FORJA_ENTIDADE").is_empty():
+				forja.nav = {"entidade": OS.get_environment("FORJA_ENTIDADE")}
 			path = "res://scenes/forja_personagem.tscn"
 		elif _scene == "forja_poderes":
 			path = "res://scenes/forja_poderes.tscn"
 		change_scene_to_file(path)
 		return false
 	_t += delta
+	# FORJA_HEROI=espada|voo|costas|lado|golpe (laboratório): põe uma espada na mão, levanta voo, ou vira a câmera,
+	# para conferir o corpo novo dos personagens.
+	if _scene == "arena_lab" and not OS.get_environment("FORJA_HEROI").is_empty() and _t > 1.5 and current_scene != null:
+		var hw: SimWorld = current_scene.get("world")
+		var hp: EntityState = current_scene.get("controlled")
+		var hrig = current_scene.get("rig")
+		var modo := OS.get_environment("FORJA_HEROI")
+		if hw != null and hp != null:
+			if not current_scene.has_meta("pheroi"):
+				current_scene.set_meta("pheroi", true)
+				for other in hw.entities:
+					if other != hp and other.controller == "ia":
+						other.controller = "nenhum"
+				if modo in ["espada", "golpe"]:
+					var sw_it := hw.items.create("base:item.espada_simples", hp.position + Vector3(0.3, 0, 0))
+					print("espada: '", hw.items.pick_up(hp, sw_it), "'")
+				if modo == "armadura":
+					var ar_it := hw.items.create("base:item.armadura_vilg", hp.position + Vector3(0.3, 0, 0))
+					print("armadura: '", hw.items.pick_up(hp, ar_it), "' equipar: '", hw.items.equip(hp, ar_it), "'")
+				if modo == "voo":
+					hp.props.define("voo", {"tipo": "float", "base": 1.0})
+					hp.intent.fly_toggle = true
+			if hrig != null:
+				hrig.set("distance", 3.2)
+				hrig.set("pitch", -0.08)
+				var base_yaw := atan2(-hp.facing.x, -hp.facing.z)
+				hrig.set("yaw", base_yaw + {"costas": 0.0, "lado": PI * 0.5, "frente": PI, "espada": PI * 0.8, "golpe": PI * 0.75, "voo": PI * 0.6, "armadura": PI * 0.85}.get(modo, PI))
+			if modo == "golpe" and fmod(_t, 0.5) < 0.05:
+				hp.intent.primary_pressed = true
+			if modo == "voo":
+				hp.intent.jump_held = _t < 3.0
+				hp.intent.move = Vector2(0, 1)
+	if _scene == "forja_personagem" and not OS.get_environment("FORJA_ABA").is_empty() and _t > 0.6 and current_scene != null and not current_scene.has_meta("paba"):
+		current_scene.set_meta("paba", true)
+		current_scene.call("_set_tab", OS.get_environment("FORJA_ABA"))
 	if _scene == "regras_universo" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		current_scene.set("section", "estados")

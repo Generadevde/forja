@@ -348,6 +348,14 @@ func _return_people(t: Dictionary, rid: String) -> void:
 		if sw._alive_set.has(k) and str(sw._region_of.get(k, "")) == str(ev.get("para", "")) and not sw.s.instances()[k].has("viagem"):
 			sw._relocate(k, rid, str(ev.para))
 			back += 1
+	# Heróis que vieram de outro lugar enfrentar o titã voltam para casa.
+	var came: Dictionary = t.get("vieram", {}).get(rid, {})
+	if t.has("vieram"):
+		(t.vieram as Dictionary).erase(rid)
+	for x in came:
+		var h := str(x)
+		if sw._alive_set.has(h) and str(sw._region_of.get(h, "")) == rid and not sw.s.instances()[h].has("viagem") and h != sw.s.player_iid():
+			sw._relocate(h, str(came[x]), rid)
 	if back > 0:
 		sw.chron("evacuacao", _line("volta", _vars(t, {"lugar": sw.place_name(rid), "n": back}), str(t.id) + rid + "v"), [], rid, {"tita": str(t.id)})
 
@@ -420,8 +428,17 @@ func _heroes_decide(t: Dictionary) -> void:
 			sw.chron("tita", _line("heroi_recua", _vars(t, {"heroi": sw.nome(h)}), str(t.id) + h), [h], rid, {"tita": str(t.id)})
 			sw.deed(h, "evacuou_tita", {"b": str(t.nome), "lugar": sw.place_name(rid)})
 			continue
-		if str(sw._region_of.get(h, "")) != rid:
-			sw._relocate(h, rid, str(sw._region_of.get(h, "")))
+		var de := str(sw._region_of.get(h, ""))
+		if de != rid:
+			# Veio de fora enfrentar: fica anotado de onde, para voltar para casa quando o titã partir ou cair.
+			# (Quem foi evacuado DAQUI e voltou para lutar já está em casa.)
+			if not h in (t.evacuados.get(rid, {}).get("quem", []) as Array):
+				if not t.has("vieram"):
+					t.vieram = {}
+				if not (t.vieram as Dictionary).has(rid):
+					t.vieram[rid] = {}
+				t.vieram[rid][h] = de
+			sw._relocate(h, rid, de)
 		sw.chron("tita", _line("heroi_vai", _vars(t, {"heroi": sw.nome(h)}), str(t.id) + h + "vai"), [h], rid, {"tita": str(t.id)})
 		face(t, h)
 

@@ -306,6 +306,7 @@ func _update_actor_color() -> void:
 		corpo.cores = {}
 	corpo.cores.emissao = str(cur.get("cor", "#ff2238"))
 	corpo.brilho = 1.6
+	actor.preview_def = hd
 	actor.build(null, corpo)
 	actor.preview_pose = "acao"
 	actor.aura.emitting = true

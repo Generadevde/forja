@@ -17,15 +17,28 @@ static func stage(parent: Node3D, accent: Color) -> Dictionary:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	parent.add_child(we)
+	# Luz que valoriza (pedido de personagens): principal forte de um lado, enchimento fraco do outro,
+	# contorno por trás. Sombra funda em vez de luz chapada.
+	env.ambient_light_energy = 0.32
 	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-30, 25, 0)
-	key.light_energy = 1.0
+	key.rotation_degrees = Vector3(-32, 48, 0)
+	key.light_energy = 1.45
 	key.shadow_enabled = true
 	parent.add_child(key)
+	var fill2 := DirectionalLight3D.new()
+	fill2.rotation_degrees = Vector3(-12, -62, 0)
+	fill2.light_energy = 0.22
+	fill2.light_color = Color("#8aa0c8")
+	parent.add_child(fill2)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-28, 168, 0)
+	rim.light_energy = 1.1
+	rim.light_color = Color("#ffd8b0")
+	parent.add_child(rim)
 	var fill := OmniLight3D.new()
 	fill.light_color = accent
-	fill.light_energy = 1.2
-	fill.omni_range = 6.0
+	fill.light_energy = 0.45
+	fill.omni_range = 5.0
 	fill.position = Vector3(0, 0.5, 1.2)
 	parent.add_child(fill)
 	var stone := Style.mat(Color("#2b2630"), 0.85)

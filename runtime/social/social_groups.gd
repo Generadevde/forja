@@ -281,6 +281,8 @@ func dissolve(g: Dictionary, motivo: String = "") -> void:
 	g.fim_dia = sw._dia
 	for m in (g.membros as Dictionary).keys():
 		sw.remove_title(str(m), leader_title(g))
+	if sw.s.instances().has(str(g.lider)):
+		sw.remove_title(str(g.lider), leader_title(g))
 	for o in d.values():
 		(o.rivais as Array).erase(str(g.id))
 		(o.guerra as Dictionary).erase(str(g.id))
@@ -317,6 +319,7 @@ func _succeed(g: Dictionary, old: String, heir: String, why: String) -> void:
 	var ms := members(g)
 	ms.erase(old)
 	if ms.is_empty():
+		sw.remove_title(old, leader_title(g))       # último membro: o título acaba com o grupo (não vai para herdeiro)
 		return
 	var pick := heir if heir in ms else ""
 	if pick.is_empty():

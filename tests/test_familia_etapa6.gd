@@ -677,3 +677,37 @@ func test_revisao_lider_que_sai_titulos_velhice_crianca_e_limites_de_grupo() -> 
 	for c in cron:
 		check(not str(c.texto).contains("pela morte de ?") and not str(c.texto).contains(".."), "texto limpo: %s" % str(c.texto))
 	reg.delete_def(s.universe_id, true)
+
+
+## Conferência final da Etapa 6 (0.9.15), achado N3: líder que morre sendo o ÚLTIMO membro —
+## o título acaba com o grupo, não vai para o herdeiro.
+func test_revisao_titulo_de_grupo_extinto_nao_vai_para_herdeiro() -> void:
+	wipe(ROOT)
+	var reg := make_registry("fg_rev2")
+	ForjaUUID.set_test_seed(661)
+	var s := _vila(reg, "Vila do Último", 2)
+	var rid := str(s.regions()[0].id)
+	var p := _folk(s, rid, 4)
+	var sw := s.social()
+	sw.set_rule("fios_por_regiao", 0)
+	sw.set_rule("surgimento", "nunca")
+	sw.set_rule("titas", "nunca")
+	s.loaded_region = ""
+	s.advance(1.0, 1)
+	sw.begin_now()
+	_ages(sw, p)
+	_marry(sw, str(p[0]), str(p[1]))
+	var G := sw.groups
+	var g: Dictionary = G.found("guilda", str(p[0]), rid, {"membros": [str(p[2])], "quieto": true})
+	check(not g.is_empty(), "grupo fundado")
+	var titulo := G.leader_title(g)
+	G.leave(str(g.id), str(p[2]), "saiu")
+	eq(G.members(g).size(), 1, "sobrou só o líder")
+	check(titulo in sw.titles(str(p[0])), "que tem o título")
+	eq(sw.heir_of(str(p[0])), str(p[1]), "o herdeiro é o cônjuge, de fora do grupo")
+	sw.kill(str(p[0]), "", "velhice", rid)
+	sw.end_now()
+	check(not bool(g.get("ativo", true)), "sem ninguém, o grupo acabou")
+	for k in p:
+		check(not titulo in sw.titles(str(k)), "ninguém fica com o título do grupo extinto (%s)" % sw.nome(str(k)))
+

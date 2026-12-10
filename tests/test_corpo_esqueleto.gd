@@ -10,6 +10,7 @@ func _actor(reg: ContentRegistry, w: SimWorld, def_id: String) -> Array:
 	(Engine.get_main_loop() as SceneTree).root.add_child(root)
 	var av := ActorVisual.new()
 	root.add_child(av)
+	av.use_hero = false        # este teste é do corpo leve (de blocos), que hoje aparece de longe
 	av.build(e)
 	return [av, e, root]
 
@@ -114,6 +115,7 @@ func test_expressoes_do_estado() -> void:
 	(Engine.get_main_loop() as SceneTree).root.add_child(root)
 	var av := ActorVisual.new()
 	root.add_child(av)
+	av.use_hero = false        # este teste é do corpo leve (de blocos), que hoje aparece de longe
 	av.build(e)
 	e.ai_state.comportamento = "fugir"
 	for k in 30:
@@ -132,6 +134,7 @@ func test_voo_e_pouso_na_pose() -> void:
 	(Engine.get_main_loop() as SceneTree).root.add_child(root)
 	var av := ActorVisual.new()
 	root.add_child(av)
+	av.use_hero = false        # este teste é do corpo leve (de blocos), que hoje aparece de longe
 	av.build(e)
 	e.flying = true
 	e.on_ground = false
