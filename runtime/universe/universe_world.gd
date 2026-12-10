@@ -242,6 +242,14 @@ func advance_hours(hours: float, seed_value: int = 0) -> Dictionary:
 	return rep
 
 
+## Gente comum passa a morar na região (famílias e vizinhos gerados). Todos voltam a ser dado
+## antes (quem estava perto reaparece no passo seguinte, com os novos moradores).
+func populate(rid: String, n: int) -> Dictionary:
+	sync_player()
+	presence.unload_all()
+	return SocialWeb.populate(session, rid, n, absi(hash("%s|%s|%d" % [session.universe_id, rid, session.instances().size()])))
+
+
 ## Grava tudo: regiões e viajantes de corpo inteiro, você, o que está solto, e o universo.
 func save_all() -> Error:
 	for rid in presence.live:

@@ -133,6 +133,7 @@ static func advance_aggregates(s: UniverseSession, live: Dictionary = {}) -> Arr
 			out.append({"tipo": "populacao", "regiao": rid, "antes": before, "agora": p.estado})
 	out.append_array(advance_states(s))
 	out.append_array(advance_orgs(s))
+	out.append_array(s.social().advance(s.now(), live))
 	var ind: Dictionary = s.state.data.get("indicadores", {})
 	if s.now() - float(ind.get("em", -1e18)) >= DIA:
 		s.state.data.indicadores = indicators(s)

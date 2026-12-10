@@ -147,6 +147,11 @@ func _process(delta: float) -> bool:
 					miid = mus.add_instance("base:entidade.jhon_black", "varn")
 				mus.set_player(miid)
 				mus.save()
+			# FORJA_POVOAR=<n>: gente comum em Varn (uma vez) para o drama ter com quem acontecer.
+			if not OS.get_environment("FORJA_POVOAR").is_empty() and not mus.state.data.has("captura_povoada"):
+				print("povoar: ", SocialWeb.populate(mus, "varn", int(OS.get_environment("FORJA_POVOAR")), 5).ok)
+				mus.state.data.captura_povoada = true
+				mus.save()
 			print("você: ", mus.instances()[miid].get("def", {}).get("nome", "?"), " ", miid)
 			forja.nav = {"mundo": {"universo": muid, "inst": miid}, "captura": true}
 			path = "res://scenes/arena.tscn"

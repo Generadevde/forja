@@ -1,0 +1,191 @@
+{
+	"versao": 1,
+	"descricao": "Vida social e drama (Parte 3): frases-modelo da crônica e dos feitos, peso de cada acontecimento, o que cada acontecimento faz com os sentimentos e o ritmo do narrador. Tudo dado; a escolha da frase é fixa pela semente do universo.",
+	"frequencias": {
+		"calmo": {"rotulo": "calmo", "fator": 0.45, "texto": "pouca coisa acontece; as relações mudam devagar"},
+		"normal": {"rotulo": "normal", "fator": 1.0, "texto": "o ritmo de uma vida com altos e baixos"},
+		"novela": {"rotulo": "novela", "fator": 2.2, "texto": "romances, intrigas e vinganças o tempo todo"}
+	},
+	"sentimentos": {
+		"afeto": "afeto",
+		"atracao": "atração",
+		"confianca": "confiança",
+		"ressentimento": "ressentimento",
+		"admiracao": "admiração"
+	},
+	"vinculos_iniciais": {
+		"pai": {"afeto": 75, "confianca": 75, "admiracao": 25},
+		"mae": {"afeto": 75, "confianca": 75, "admiracao": 25},
+		"filho": {"afeto": 70, "confianca": 70, "admiracao": 30},
+		"irmao": {"afeto": 60, "confianca": 60},
+		"companheiro": {"afeto": 45, "confianca": 60, "admiracao": 25},
+		"lider": {"afeto": 30, "confianca": 55},
+		"membro": {"afeto": 30, "confianca": 55, "admiracao": 40},
+		"rival": {"ressentimento": 35, "admiracao": 35},
+		"nemesis": {"ressentimento": 70},
+		"vizinho": {"afeto": 22, "confianca": 45},
+		"mestre": {"afeto": 35, "confianca": 60, "admiracao": 50},
+		"aprendiz": {"afeto": 35, "confianca": 50}
+	},
+	"eventos": {
+		"salvar": {"alvo_para_autor": {"afeto": 25, "confianca": 25, "admiracao": 20}},
+		"trair": {"alvo_para_autor": {"confianca": -60, "ressentimento": 55, "afeto": -30}},
+		"matar_parente": {"alvo_para_autor": {"ressentimento": 85, "afeto": -50, "confianca": -50}},
+		"treinar_junto": {"ambos": {"afeto": 3, "confianca": 3, "admiracao": 2}},
+		"perder_duelo": {"autor_para_alvo": {"ressentimento": 16, "admiracao": 8}, "alvo_para_autor": {"admiracao": -4}},
+		"humilhar": {"autor_para_alvo": {"ressentimento": 26, "admiracao": 4}},
+		"recusa": {"autor_para_alvo": {"afeto": -8, "atracao": -10, "ressentimento": 6}},
+		"namoro": {"ambos": {"afeto": 15, "confianca": 10, "atracao": 8}},
+		"casamento": {"ambos": {"afeto": 10, "confianca": 15}},
+		"ciume": {"autor_para_alvo": {"ressentimento": 25, "confianca": -10}},
+		"reconciliar": {"ambos": {"ressentimento": -35, "confianca": 15, "afeto": 8}},
+		"segredo_revelado": {"autor_para_alvo": {"confianca": -40, "ressentimento": 25, "admiracao": -20}},
+		"proteger": {"alvo_para_autor": {"afeto": 8, "confianca": 10}}
+	},
+	"rumores": {
+		"traicao": {"sobre_primeiro": {"confianca": -10}, "dias": 150, "peso": 1.2},
+		"heroismo": {"sobre_primeiro": {"admiracao": 10, "afeto": 3}, "dias": 150, "peso": 1.0},
+		"morte": {"sobre_primeiro": {"ressentimento": 6, "confianca": -8}, "dias": 200, "peso": 1.4},
+		"romance": {"dias": 60, "peso": 0.6},
+		"vinganca": {"sobre_primeiro": {"admiracao": 3, "confianca": -4}, "dias": 120, "peso": 1.0},
+		"duelo": {"sobre_primeiro": {"admiracao": 4}, "dias": 60, "peso": 0.7},
+		"segredo": {"sobre_primeiro": {"confianca": -12}, "dias": 150, "peso": 1.1},
+		"artefato": {"dias": 240, "peso": 1.5},
+		"poder": {"sobre_primeiro": {"admiracao": 6}, "dias": 240, "peso": 1.4},
+		"boato": {"dias": 90, "peso": 0.8}
+	},
+	"peso": {
+		"morte": 10, "surgimento": 9, "vinganca": 8, "traicao": 7, "casamento": 6, "nascimento": 6, "salvamento": 6,
+		"achado": 6, "heranca": 5, "romance": 5, "rivalidade": 5, "jura": 5, "segredo": 5, "disputa_item": 5,
+		"perseguicao": 4, "mudanca": 4, "ciume": 4, "reconciliacao": 4, "emboscada": 6, "protecao": 3, "duelo": 3,
+		"recusa": 2, "promessa": 5, "recrutamento": 5, "conversa": 3
+	},
+	"frases": {
+		"romance": [
+			"{a} e {b} começaram a namorar em {lugar}.",
+			"Em {lugar}, {a} se declarou para {b}, que disse sim.",
+			"{a} e {b} estão juntos — todo mundo em {lugar} comenta.",
+			"Depois de muitos encontros em {lugar}, {a} e {b} assumiram o namoro."
+		],
+		"recusa": [
+			"{a} se declarou para {b} em {lugar} e ouviu um não.",
+			"{b} recusou {a}; o assunto correu {lugar}.",
+			"Em {lugar}, {a} tentou conquistar {b} — sem sucesso."
+		],
+		"casamento": [
+			"{a} e {b} se casaram em {lugar}.",
+			"Festa em {lugar}: {a} e {b} se casaram.",
+			"{a} e {b} trocaram votos em {lugar}, diante de amigos e família."
+		],
+		"ciume": [
+			"{c} não aceita o romance de {a} com {b}: o ciúme virou mágoa contra {a}.",
+			"Um triângulo em {lugar}: {a} está com {b}, e {c} não esconde o que sente.",
+			"{c} viu {a} e {b} juntos em {lugar} e nunca mais olhou {a} do mesmo jeito."
+		],
+		"rivalidade": [
+			"{a} e {b} viraram rivais{motivo}.",
+			"Entre {a} e {b} já não há paz{motivo}.",
+			"{lugar} ganhou uma rivalidade: {a} contra {b}{motivo}."
+		],
+		"duelo": [
+			"{a} desafiou {b} em {lugar}; {v} venceu.",
+			"Duelo em {lugar} entre {a} e {b} — {v} saiu de pé.",
+			"{a} e {b} se enfrentaram em {lugar}; {v} venceu e {p} levou a pior."
+		],
+		"jura": [
+			"{a} jurou vingança contra {b}{motivo}.",
+			"{a} não esquece{motivo}: jurou acertar as contas com {b}.",
+			"Desde então, {a} só pensa em se vingar de {b}{motivo}."
+		],
+		"vinganca_rivalidade": [
+			"A rivalidade entre {a} e {b} virou vingança: em {lugar}, {a} foi atrás de {b} e {resultado}.",
+			"Depois de tanta rivalidade, {a} decidiu acabar com aquilo: enfrentou {b} em {lugar} e {resultado}.",
+			"O que era rivalidade virou vingança — {a} cobrou {b} em {lugar} e {resultado}."
+		],
+		"vinganca": [
+			"{a} foi atrás de {b} em {lugar} para se vingar{motivo} e {resultado}.",
+			"Em {lugar}, {a} cobrou de {b}{motivo} e {resultado}.",
+			"{a} encontrou {b} em {lugar}; era a hora da vingança{motivo}, e {resultado}."
+		],
+		"emboscada": [
+			"{a} e {c} emboscaram {b} em {lugar}; {resultado}.",
+			"A conspiração de {a} e {c} contra {b} saiu do segredo em {lugar}: {resultado}."
+		],
+		"traicao": [
+			"{a} traiu {b}: {acao}.",
+			"{b} confiava em {a} — até {a} {acao}.",
+			"A notícia correu {lugar}: {a} traiu {b} ({acao})."
+		],
+		"traicao_amorosa": [
+			"{a} traiu {b} com {c}; quando {b} soube, todo mundo em {lugar} soube também.",
+			"{b} descobriu que {a} estava com {c}."
+		],
+		"reconciliacao": [
+			"{a} e {b} fizeram as pazes em {lugar}.",
+			"Depois de muito tempo, {a} procurou {b} e os dois se entenderam.",
+			"Em {lugar}, {a} e {b} deixaram a briga para trás."
+		],
+		"salvamento": [
+			"{c} chegou a tempo e salvou {b} de {a}.",
+			"Em {lugar}, {c} se pôs entre {a} e {b} — e {b} sobreviveu graças a isso.",
+			"{a} quase acabou com {b} em {lugar}, mas {c} não deixou."
+		],
+		"morte": [
+			"{v} morreu pelas mãos de {k} em {lugar}{motivo}.",
+			"{k} matou {v} em {lugar}{motivo}.",
+			"{lugar} está de luto: {v} perdeu a vida para {k}{motivo}."
+		],
+		"heranca": [
+			"{h} herdou de {v}: {itens}.",
+			"O legado de {v} ficou com {h}: {itens}."
+		],
+		"segredo": [
+			"{a} descobriu o segredo de {b}: {segredo}.",
+			"{a} soube o que {b} escondia — {segredo}."
+		],
+		"segredo_mestre": [
+			"{a} descobriu o segredo de quem lhe ensinou tudo, {b}: {segredo}.",
+			"{a} soube o que {b}, quem lhe ensinou tudo, escondia: {segredo}."
+		],
+		"protecao": [
+			"{a} passou a proteger {b}{motivo}.",
+			"{a} não sai de perto de {b}{motivo}."
+		],
+		"perseguicao": [
+			"{a} partiu de {de} para {lugar} atrás de {b}{motivo}.",
+			"{a} saiu de {de}: vai a {lugar} procurar {b}{motivo}."
+		]
+	},
+	"resultados": {
+		"venceu": ["venceu", "ganhou a luta", "levou a melhor"],
+		"perdeu": ["perdeu", "perdeu a luta", "levou a pior"],
+		"matou": ["acabou com a vida de {b}"],
+		"salvo": ["{c} apareceu e salvou {b}"]
+	},
+	"segredos": {
+		"conspiracao": "conspira com {c} contra {b}",
+		"traicao_amorosa": "estava com {c} às escondidas",
+		"morte": "matou {b}",
+		"traicao": "traiu {b}"
+	},
+	"feitos": {
+		"amou": "Começou a namorar {b}",
+		"casou": "Casou com {b}",
+		"venceu": "Venceu {b} em duelo",
+		"perdeu_duelo": "Perdeu para {b} em duelo",
+		"perdeu": "Perdeu {b}",
+		"traiu": "Traiu {b}",
+		"traido": "Sofreu a traição de {b}",
+		"vingou": "Vingou-se de {b}",
+		"jurou": "Jurou vingança contra {b}",
+		"salvou": "Salvou {b}",
+		"salvo": "Teve a vida salva por {b}",
+		"reconciliou": "Fez as pazes com {b}",
+		"herdou": "Herdou de {b}: {itens}",
+		"matou": "Matou {b}",
+		"morreu": "Morreu pelas mãos de {b}",
+		"rival": "Virou rival de {b}",
+		"recusado": "Ouviu um não de {b}",
+		"descobriu": "Descobriu o segredo de {b}"
+	}
+}

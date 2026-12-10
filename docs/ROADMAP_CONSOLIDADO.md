@@ -29,7 +29,7 @@ Documentos (em `docs/especificacoes/`):
 | 0.5.0 | CI 0–1 | Cinema: produção, cenas, timeline, câmeras, enquadramentos, ações reais, falas, textos, luz, busca temporal sem repetir lógica, vídeo real exportado |
 
 ## Mudança de direção pedida pelo criador (10/12/2026)
-Antes de seguir o roteiro: (1) **Meu Universo** — universo vivo e Mundo Principal numa coisa só (feito na 0.8.7); (2) **Nova história** — caminho guiado no Início (feito na 0.8.8); (3) **Vida social e drama** — sentimentos entre pessoas, memória e rumores, desejos sociais (romance, ciúme, traição, vingança), narrador que procura situações, surgimento de heróis e vilões, conversa com NPCs por falas prontas com escolhas, família e gerações, biografia viva, "enquanto você estava fora", grupos com agenda (pedidos E–I). Depois o roteiro continua de onde parou (Forja de Organizações, Oficina de Governos…).
+Antes de seguir o roteiro: (1) **Meu Universo** — universo vivo e Mundo Principal numa coisa só (feito na 0.8.7); (2) **Nova história** — caminho guiado no Início (feito na 0.8.8); (3) **Vida social e drama** — sentimentos entre pessoas, memória e rumores, desejos sociais (romance, ciúme, traição, vingança), narrador que procura situações e biografia viva (feito na 0.9.0); em seguida surgimento de heróis e vilões e família e gerações (0.9.1), conversa com NPCs por falas prontas e "enquanto você estava fora" (0.9.2), grupos com agenda e mão invisível do criador (0.9.3) — pedidos A–J. Depois o roteiro continua de onde parou (Forja de Organizações, Oficina de Governos…).
 
 ## Ordem daqui para a frente
 

@@ -1,9 +1,11 @@
 {
-	"versao": "0.8.8",
+	"versao": "0.9.0",
 	"data": "2026-12-10",
 	"notas": [
-		"Nova história, no Início: um caminho guiado da ideia ao capítulo filmado. 1) escreva uma frase (vira título e resumo); 2) escolha o herói e o vilão (ou crie na Forja de Personagem, que volta para a história); 3) monte o confronto — duelo, emboscada ou chegada do céu — numa cidade do seu universo no planeta (ou ajuste na Forja de Eventos no modo simples); 4) viva no Meu Universo, como o seu herói, enquanto o Cinema grava; 5) filme: a gravação vira uma produção do Cinema com direção automática no estilo que você escolher.",
-		"O capítulo vai para a crônica do universo quando é jogado e quando é filmado. Dá para pular etapas e voltar.",
-		"Gravações feitas no planeta agora abrem no Cinema com o mesmo chão e as cidades do lugar (antes, só as das arenas)."
+		"Vida social e drama (Parte 3, primeira fatia): as pessoas do universo agora sentem umas pelas outras — afeto, atração, confiança, ressentimento e admiração — e isso muda pelo que acontece (salvar, trair, matar um parente, treinar junto, perder um duelo, conviver na mesma cidade).",
+		"Cada um lembra quem fez o quê a quem; rumores andam de pessoa em pessoa e de região em região, e mudam o que quem ouve pensa.",
+		"Desejos sociais nascem disso: cortejar, casar, terminar, proteger quem ama, jurar e cumprir vingança, conspirar, trair por ambição, fazer as pazes. Romance só entre adultos e nunca entre parentes.",
+		"Um narrador procura situações com potencial (rivais na mesma cidade, triângulo amoroso, aprendiz que descobre o segredo do mestre) no ritmo que você escolher: calmo, normal ou novela (painel J, aba Drama). Vinganças podem matar, se você deixar; o herdeiro fica com o que o morto carregava.",
+		"A crônica conta tudo sozinha, com frases-modelo fixadas pela semente do universo, e a biografia de cada um (feitos) se preenche sozinha. Na aba Regiões, 'Povoar com gente comum' traz famílias e vizinhos gerados para a cidade."
 	]
 }

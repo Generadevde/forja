@@ -495,6 +495,8 @@ func advance(hours: float, seed_value: int = 0) -> Dictionary:
 	var target := now() + seconds
 	if not state.data.has("org_desde"):
 		state.data.org_desde = now()            # as organizações contam o tempo a partir daqui
+	if not social().d.has("desde"):
+		social().d.desde = now()                # a vida social também (nada de passado inventado)
 	var sim := DistantSim.new(self, seed_value if seed_value != 0 else int(now()) + 17)
 	var report := sim.run(target)
 	# Viagens: decidir partir (pelos objetivos) e andar o caminho no tempo que passou.
@@ -672,6 +674,16 @@ func organizations() -> Organizations:
 	for r in regions():
 		_orgs.territory_names["reg:" + str(r.id)] = str(r.get("nome", r.id))
 	return _orgs
+
+
+var _social: SocialWeb = null       # vida social (Parte 3): em state.data.social
+
+
+## A vida social do universo: sentimentos, memórias, rumores, desejos e o narrador.
+func social() -> SocialWeb:
+	if _social == null or not is_same(_social.d, state.data.get("social", null)):
+		_social = SocialWeb.new(self)
+	return _social
 
 
 # ------------------------------------------------------------------ Meu Universo: quem você é

@@ -48,7 +48,7 @@ func _ready() -> void:
 	var pad := Control.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(pad)
-	for t in [["geral", "Agora"], ["regioes", "Regiões"], ["gente", "Personagens"], ["avisos", "Avisos"], ["cronica", "Crônica"]]:
+	for t in [["geral", "Agora"], ["regioes", "Regiões"], ["gente", "Personagens"], ["drama", "Drama"], ["avisos", "Avisos"], ["cronica", "Crônica"]]:
 		var tid: String = t[0]
 		var b := Style.button(t[1], func() -> void:
 			_tab = tid
@@ -105,6 +105,7 @@ func _build() -> void:
 		"geral": _general()
 		"regioes": _regions()
 		"gente": _people()
+		"drama": _drama()
 		"avisos": _notices()
 		"cronica": _chronicle(40)
 
@@ -176,6 +177,12 @@ func _region_row(r: Dictionary) -> void:
 	_lbl(line, 14, Style.GOLD if bool(r.aqui) else Style.TEXT)
 	var who := (r.gente as Array).map(func(g: Dictionary) -> String: return str(g.nome) + ((" (%s)" % g.atividade) if not str(g.atividade).is_empty() else ""))
 	_lbl("   " + (", ".join(who) if not who.is_empty() else "ninguém do universo mora aqui agora"), 12, Style.TEXT_DIM)
+	var hp := HBoxContainer.new()
+	hp.add_child(Style.button("Povoar com gente comum (12)", func() -> void:
+		var res := uw.populate(rid, 12)
+		_say(("%d pessoas comuns (famílias e vizinhos) passaram a morar em %s — geradas, fora do seu cânone." % [(res.get("instancias", []) as Array).size(), r.nome]) if bool(res.ok) else "Não deu: %s" % str(res.get("erro", "")), Style.GOLD if bool(res.ok) else Style.WARN)
+		_build(), 28))
+	_box.add_child(hp)
 	if km < 0.0 or km < 0.5:
 		return
 	var h := HBoxContainer.new()
@@ -208,6 +215,13 @@ func _people() -> void:
 		var me := str(iid) == uw.player_iid
 		_lbl("%s%s — %s%s" % ["★ " if me else "", str(rec.get("def", {}).get("nome", "?")), uw.where_text(str(iid)),
 			"" if str(rec.get("estado", "ativo")) == "ativo" else " (%s)" % rec.estado], 14, Style.GOLD if me else Style.TEXT)
+		var sw := s.social()
+		var tt := sw.ties_text(str(iid))
+		if not tt.is_empty():
+			_lbl("   laços: " + tt, 12, Style.TEXT_DIM)
+		var ff := sw.deeds(str(iid))
+		if not ff.is_empty():
+			_lbl("   feitos: " + " • ".join(ff.slice(maxi(0, ff.size() - 4)).map(func(f: Dictionary) -> String: return "%s (dia %d)" % [f.texto, int(f.dia)])), 12, Style.TEXT_DIM)
 		if me or rec.has("viagem") or rids.is_empty():
 			continue
 		var h := HBoxContainer.new()
@@ -231,6 +245,63 @@ func _people() -> void:
 				nv.inst = who
 				Forja.goto(ARENA, {"mundo": nv}), 28))
 		_box.add_child(h)
+
+
+# ------------------------------------------------------------------ Drama (Parte 3)
+
+func _drama() -> void:
+	var sw := uw.session.social()
+	ForgeCommon.section(_box, "Regras do drama (deste universo)")
+	var h := HBoxContainer.new()
+	h.add_child(Style.label("Ritmo: ", 13, Style.TEXT))
+	var cur := str(sw.rule("frequencia"))
+	for f in ["calmo", "normal", "novela"]:
+		var fid: String = f
+		var txt := ("● " if fid == cur else "") + fid
+		h.add_child((Style.accent_button if fid == cur else Style.button).call(txt, func() -> void:
+			sw.set_rule("frequencia", fid)
+			_say("Ritmo do drama: %s — %s." % [fid, str(sw.cfg.get("frequencias", {}).get(fid, {}).get("texto", ""))])
+			_build(), 30))
+	_box.add_child(h)
+	var h2 := HBoxContainer.new()
+	var mortes := bool(sw.rule("mortes"))
+	h2.add_child(Style.button("Vinganças podem matar: %s" % ("sim" if mortes else "não"), func() -> void:
+		sw.set_rule("mortes", not mortes)
+		_build(), 30))
+	_box.add_child(h2)
+	ForgeCommon.section(_box, "Juras de vingança")
+	var any := false
+	for a in sw.d.juras:
+		var j: Dictionary = sw.d.juras[a]
+		any = true
+		_lbl("%s jurou vingança contra %s%s (dia %d)" % [sw.nome(str(a)), sw.nome(str(j.alvo)), str(j.get("motivo", "")), int(j.get("dia", 0))], 13, Style.TEXT)
+	if not any:
+		_lbl("Nenhuma.", 12, Style.TEXT_DIM)
+	ForgeCommon.section(_box, "Casais e rivalidades")
+	var rows := []
+	for k in sw.d.lacos:
+		var l: Dictionary = sw.d.lacos[k]
+		var ab: PackedStringArray = str(k).split("|")
+		var word := str({"casal": "casados", "namoro": "namoram", "rivais": "rivais"}.get(str(l.get("tipo", "")), str(l.get("tipo", ""))))
+		rows.append("%s e %s — %s desde o dia %d" % [sw.nome(ab[0]), sw.nome(ab[1]), word, int(l.get("desde", 0))])
+	if rows.is_empty():
+		_lbl("Nenhum ainda.", 12, Style.TEXT_DIM)
+	for r in rows:
+		_lbl(str(r), 13, Style.TEXT)
+	ForgeCommon.section(_box, "Segredos (só você vê)")
+	var secs := (sw.d.segredos as Array).filter(func(x: Dictionary) -> bool: return not bool(x.get("revelado", false)))
+	if secs.is_empty():
+		_lbl("Nenhum.", 12, Style.TEXT_DIM)
+	for sc in secs.slice(maxi(0, secs.size() - 10)):
+		_lbl("%s %s (sabem: %d)" % [sw.nome(str(sc.sobre[0])), str(sc.texto), (sc.conhecem as Dictionary).size()], 13, Style.TEXT)
+	ForgeCommon.section(_box, "Rumores que correm")
+	var rums: Array = sw.d.rumores
+	if rums.is_empty():
+		_lbl("Nenhum.", 12, Style.TEXT_DIM)
+	var recent := rums.slice(maxi(0, rums.size() - 10))
+	recent.reverse()
+	for r in recent:
+		_lbl("“%s” — %d pessoa(s) sabem, em %d lugar(es)" % [str(r.texto), (r.conhecem as Dictionary).size(), (r.regioes as Dictionary).size()], 12, Style.TEXT_DIM)
 
 
 # ------------------------------------------------------------------ Avisos (P-104)
