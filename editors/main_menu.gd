@@ -714,7 +714,7 @@ func _build_my_universe() -> void:
 			return
 		s3.save()
 		enter.call(iid), 34))
-	var keys := Style.label("F5 salva na hora; o universo também salva sozinho a cada 5 minutos e ao fechar o jogo. Esc pausa. A arena de uma região ficou no Laboratório (nada lá muda o universo).", 12, Style.TEXT_DIM)
+	var keys := Style.label(Forja.key_of("salvar_rapido") + " salva na hora; o universo também salva sozinho a cada 5 minutos e ao fechar o jogo. Esc pausa. A arena de uma região ficou no Laboratório (nada lá muda o universo).", 12, Style.TEXT_DIM)
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_box.add_child(keys)
 	right_box.add_child(Style.button("Gerenciar o universo (lugares, pôr personagens, estilo, realidades)", func(): Forja.goto("res://scenes/universo.tscn", {}), 32))

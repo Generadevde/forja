@@ -2,9 +2,9 @@
 "arquivos": {
 ".gitignore": "eca75498e539cc891526f8876b4aedbe796e240d6affc4ab6772fc816a940a8e",
 "ARCHITECTURE.md": "65671ec46df0d9c8a936521b889194830f2f4db9f0bc2d91239ae1f9958de840",
-"DECISIONS.md": "823c71f7dc475f27770cd8db1c435cb980c13b8f8b52815b0706a6f18bea199d",
-"PROBLEMAS.md": "fb1188d0bc74ef60354d025876c91e56a972c9888b98e1607920530f30bb2497",
-"PROJECT_STATE.md": "4ad16cb6ce60b253ee9605114cbec20f78083ce3813bad82f9fde970ddd96ca7",
+"DECISIONS.md": "0d00a3dd45d0cfba8ab7e2c620995dc63f2b31412e09f538972d1d79ed520610",
+"PROBLEMAS.md": "0291b6b9c892ca15b12fe159dda4d94cfbb737318b50a3bff3fa8d35a6c74669",
+"PROJECT_STATE.md": "21b95dc53115b36e3b105fc924054bc53a462175610d80ef8345433826667636",
 "README.md": "0f46f181f3d7591e1b8858ae0e7f8ba7d33a49ebc7344209e98c623de59dc59c",
 "TESTS.md": "f38fcc73e5fb3baffee95e3af3260d2c660161fcbd4d0533a861773ddd9331d5",
 "content/ajuda/ajuda.json": "e4beaeed8ec6d0b904b6125d3490be287a1bfbe93f716647385ffe61822b35e2",
@@ -127,7 +127,7 @@
 "core/content/universe_rules.gd.uid": "43ac5a50649c88e2534370d44f74dc12d5d05b2e72b058467799a86af669e798",
 "core/event_bus.gd": "1d3d6b8f22de9b44a5d5095f184b33980b1a923cbe5d8d3cd71b1bfbd29d94dd",
 "core/event_bus.gd.uid": "dcb3f3be76014e28108184e3f825c28f3c1026c0ed31346f55b37006d6332840",
-"core/forja.gd": "0231de8d74406533414164889e0bfe003f76cda1746109876837a9d5e34cdb6d",
+"core/forja.gd": "046e3dcc9904e284ed28aa14c9bf5d5402fdba814ba4f48c412ab752f840513b",
 "core/forja.gd.uid": "727fae1155ff7ab7efc5de78af49d10f1138dcb8991de266c922eff4dbaccf77",
 "core/help/help_index.gd": "b57509c8b19b806d85a8c592e3ea179c1ea8a9142b92c393842a93b6e62e16ef",
 "core/help/help_index.gd.uid": "4c3d51dfef4a641d0601b0a3ab652a9409f6705c3d759c563c5e98f4681116b0",
@@ -154,19 +154,19 @@
 "docs/FORJA_documento_mestre_v1.3.md": "3b64c0ee3a03ea798f821c6f50ba8f06d23c563cf63bd13029fa1b4e99a7b548",
 "docs/FORJA_documento_mestre_v1.4.md": "7a8d9ad94716d1b42ae2ff5fb2611c5a99e076a8724f3bd23ac76e2c09fcafb0",
 "docs/LACUNAS.md": "b50e605aafdf8153e1cf26d1f75163935bf911ecfbc1c2fd158d205ce2820678",
-"docs/PEDIDO_DIRECAO_v1.md": "8d27b58c54f513ad7c0b9efd415baa12c824b75b39e35323c9ac5b1ea5473b6e",
+"docs/PEDIDO_DIRECAO_v1.md": "05840ad60b453b827eafff7065a8844343230912305884278862f4225ebf26ec",
 "docs/PLANO_ETAPA2.md": "948ba7e50173a01c6b8436ac8e2a859309f87934998850d35c81e993d2e5acaa",
 "docs/RASTREABILIDADE_ANEXO.md": "f944c673921200fb05f00544aa6468716e13bca2953b89d92122db79f266a7a0",
 "docs/RASTREABILIDADE_AUDIO.md": "32ec5cb0b5ff3c313f316ba432688f907c10e85789e004dc826d4a3b7c450f85",
 "docs/RASTREABILIDADE_CINEMA.md": "041e11cb9b051e74617ef714381fbd22870ff47a7e40ac4063623f0d84605697",
-"docs/RASTREABILIDADE_DIRECAO.md": "149224fc5b8720878eb56e513b58da7e109581e9d8566032442523d1b0a17af6",
+"docs/RASTREABILIDADE_DIRECAO.md": "93a70b368790ce3ba58039a2f148af8374abbef7dbba7be2697781680ab996ba",
 "docs/RASTREABILIDADE_DRAMA.md": "25e19f9b10d2d3d7c5b735cdbbf3c207c461aab29b5ea3ded7993bbf5126cdc2",
 "docs/RASTREABILIDADE_JUPITER.md": "ccdd8be7585b5c73312116a14311f4f3dfcb4fa20000672173b8958dc5646f89",
 "docs/RASTREABILIDADE_PODERES.md": "e03ed8029b8137d3904577a1193c386b32ac371ee083cd8df04753ee857ce74f",
 "docs/RASTREABILIDADE_UNIVERSOS_VIVOS.md": "7a69ae70facf95fdd045c319ea3644130e8be838f24c2541b07452d16e9fca80",
 "docs/REVISAO_TECNICA.md": "bbfc53d7e9c1b4975074b19a370cf7317d3280fe82e24721232f470ca6f6c68c",
 "docs/ROADMAP_CONSOLIDADO.md": "fe5370bff9d6e1b9ac40e71d79bb7c21ecacabdf110e8be80d28fe984c5e6bda",
-"docs/capturas/etapa1/agora.jpg": "7e512f12b3a464865eddab5f7819a27d6f75252d8d3df7189a1b2b288165a6d1",
+"docs/capturas/etapa1/agora.jpg": "a6eb673c2e2e623befa14f5b7d37b6eddfa98a5fa847e8bfa99992db6ca1a77f",
 "docs/capturas/etapa1/criar.jpg": "dfe555cee67f3eb05074ce8a8a9e8b8873f1c9656810f079c7d0fe9983ed92f8",
 "docs/capturas/etapa1/descanso.jpg": "40780baaff1e90df89f93679595fe5e053434915cf3590ce9899b6c7fef8edd1",
 "docs/capturas/etapa1/mao.jpg": "605d52ab4899a0c3b7764d464666941e2878182fe478f5712fcab3549222284c",
@@ -221,7 +221,7 @@
 "editors/graph_editor.gd.uid": "e1296fd4a45eacf473bc951af43c752ae9637dbf6001ff7ed80473e13a0af702",
 "editors/hero_generator_screen.gd": "64dcf90c0e0005b405f3c4b46f3ccfabced3d1128f4e17aed88a0b71a8ae2231",
 "editors/hero_generator_screen.gd.uid": "d298bc246d765b7ed39d1251ae7536f05cde1a7e1b18520c895cda977628a831",
-"editors/main_menu.gd": "0a240909c4f1eccae9cce4c642ed3941e145d79da2d61742c62f68346f63f072",
+"editors/main_menu.gd": "0742412f88f26ab9e198a8389d5abb653395667404cdf2fccb6ae8d8c00e16bf",
 "editors/main_menu.gd.uid": "9a9b3f27de74c882c77b98b12b1659a33fdc8f58394e9b8b74c3f40c0e040b13",
 "editors/object_workshop.gd": "2d005e227bd2b31fbd7c06c95942df5053e27ab320e91ee2cc01f99ad8dc8476",
 "editors/object_workshop.gd.uid": "c69edc6805045cd0d7a46ca270963ae8cb64fea700418e22a40a4ade70f19948",
@@ -250,7 +250,7 @@
 "presentation/actor/body_baker.gd.uid": "4bb69e1dc1beafeb848f114c60cf06c7a0adc693dcc78e4af6ef723f7cd534f9",
 "presentation/actor/piece_builder.gd": "c758cf8094bdf2b6953553be1789f53d51727b325b6e79ed06d7b557e3fc8ab2",
 "presentation/actor/piece_builder.gd.uid": "46aca696f22b77a8e2adc75d709065250821bb3baa05dfb0bec9489c4e64120c",
-"presentation/arena/arena.gd": "165879aefb609808746f9fafc044e79a26aa597f78589c58dcb47ad7b66ba550",
+"presentation/arena/arena.gd": "3f5aed3ea23cb9efe6a43bde925f4191005bdebf7f9259834af0dbf9765e552b",
 "presentation/arena/arena.gd.uid": "e2bdfba9afb92b1cbcff9ec85d7c9f9d2f81bb381c8fd02abcab60b94db6ab79",
 "presentation/arena/arena_builder.gd": "2f32be538de9ad998e0b7bcc47e495a335cdb4c80693cc42d794632fee3650c3",
 "presentation/arena/arena_builder.gd.uid": "8c2f0dccc4504604ded6c8457730a4b3c3e864339d9011fbd9363f3e4e81597c",
@@ -278,7 +278,7 @@
 "presentation/planet/globe_view.gd.uid": "8ecd7499071adb19c85218a116990273b20374fe833b55a4483a9724e915b9d6",
 "presentation/planet/horizon_view.gd": "849cf37ef892796d3a8c450ed4b0d3a819d378fc8b5fea6eab48a7e956fdf598",
 "presentation/planet/horizon_view.gd.uid": "ade6e4c5cf4abe2b980d3d8e35b36465f4acae48d05ec869cde333305630828d",
-"presentation/planet/planet_mode.gd": "8167763868ed07c3444e9ae51ae776b5c83d448b263447fb3f39f02801c533cb",
+"presentation/planet/planet_mode.gd": "3d86dce1c8fc108c1bbb71ad6d6d1bfe4b2cdf438d820e4124816b8aaf0a8144",
 "presentation/planet/planet_mode.gd.uid": "5498f43d5f9f944f08d2a743b71e3f69e52e9301dafcd3fff0a9e7c5c627b7ed",
 "presentation/planet/planet_set.gd": "68061c67afe357ef4e993462da5d0c69a4941230145cac8e70124761ea19dd46",
 "presentation/planet/planet_set.gd.uid": "1b8856648f52b1bc5070c635e0e78c729fdf726eb57c4e36eb8328a3bd7126cf",
@@ -302,7 +302,7 @@
 "presentation/ui/line_chart.gd.uid": "1952cc38db7836db402d7b06abf76e6f0f1740bfc9b05fc5666a9a0a580e9cc5",
 "presentation/ui/tutorial_overlay.gd": "4330f9cd0324c487db06ec1bbd385037cf23dd10a18b61269b3fc2bcf6a442c7",
 "presentation/ui/tutorial_overlay.gd.uid": "dc1214a006f3d2ffb313732f2787625af721c8c261672721ef8b06b08fccdfe9",
-"presentation/ui/universe_panel.gd": "4f256e763a080c6eaffb3ffa880d86d3d3adc3df39a7ecdd475fa8270d5885a8",
+"presentation/ui/universe_panel.gd": "47e9860e5d3ee0d02a6f314cef7f7b694b848724578247787a95965191b931c5",
 "presentation/ui/universe_panel.gd.uid": "4c37c8c4d9a92beb8fb06c3609c58076e5c554991e9ab9d40e352339dc7c0e4a",
 "presentation/vfx/vfx_runtime.gd": "ee3cca1df3be7a68aa670900c3636a697b5effff89543b9455c2123c2a7fa408",
 "presentation/vfx/vfx_runtime.gd.uid": "0051c2076a41d8f474b2009b39d04ba679db496289745484d7b13178b1d4dc1f",
@@ -316,7 +316,7 @@
 "presentation/world/weather_view.gd.uid": "22561c2b7f979f41b32bf02303b6c75a60842e0c5e8e7cd18db898dda7905610",
 "presentation/world/world_mode.gd": "be621c84f9d3982d984267aa00442747325482eae6d9cbbf516403af89ab54db",
 "presentation/world/world_mode.gd.uid": "48e27369a8e5c14b9cc67461fe49422f08b5b9f67cba7cfeb3d9aee083e48a54",
-"project.godot": "9e9ab0f79b96bed1be59da718330db3fff4a93c325e003a2ffffb57405aa582a",
+"project.godot": "ce2ffbc5181727e2ff6ed4a39416a8c24f3e17d868b37eac14f8f467d8b8d9df",
 "runtime/ai/combat_ai.gd": "c796ee672ed0de1d435a65be8cb262af83e68ab39468a87504fd7e7303ae86a5",
 "runtime/ai/combat_ai.gd.uid": "f1de7bb920e6b03ee1f6fcf5c756cccc4c622ff9a8f15caee3eb4c60998ac75d",
 "runtime/ai/npc_life.gd": "22f286b7dc84a1504c566729afbb292d47557f4a6325d4164acd07c13a3242ef",
@@ -673,10 +673,16 @@
 "tools/testar.sh": "376188ac808aa34bb97b8ef336c26e7383a352bad81632683e1f473eef16e8a1",
 "tools/teste_pacote_real.gd": "19daab4a87e147a81e3e463218770a8a607262e540460bb6fb59e5e931af055a",
 "tools/teste_pacote_real.gd.uid": "f0aaf93bde19875f4ab97500da5280e74dbd045bfa7812d49d2c1f09df399696",
-"versao.json": "1b9f4e57c22d4c5a4bfb823d7107450489f092fbb70ea8065c110ddc25facb8a"
+"versao.json": "99660ea396c3303c0535e72861bd7b9427cc062d0abcefa1020461bc73c6a38c"
 },
 "forja_manifesto": 1,
 "removidos": {
+"core/tutorial/tutorial_overlay.gd": [
+"4330f9cd0324c487db06ec1bbd385037cf23dd10a18b61269b3fc2bcf6a442c7"
+],
+"core/tutorial/tutorial_overlay.gd.uid": [
+"dc1214a006f3d2ffb313732f2787625af721c8c261672721ef8b06b08fccdfe9"
+],
 "docs/referencias/01_menu_inicial.png.import": [
 "83676996f6e15a9e5aa9ef622647c1b053836c9926f06a03d47df281fc35a7a8"
 ],
@@ -710,6 +716,12 @@
 "docs/referencias/11_editor_grafo.png.import": [
 "b0cd1cb33955a6ddd65587de19ebaa4e6366fb57cabd4dfdbb5100c4b6c0d56f"
 ],
+"runtime/cinema/cinema_export.gd": [
+"19647cb19492af73e7a253f0ca12ee934a3566bb4b069fffbdb5bb7a5b7dbe9c"
+],
+"runtime/cinema/cinema_export.gd.uid": [
+"62d2b82f50b1b82c65e1521225aafc676158a202d20bbbb72b4d3025e11ee0e7"
+],
 "tests/test_zz_dbg.gd.uid": [
 "b0cbb974247434c3e59a9eabe2f5a922fbc7254059f61f56bcb2eea5fb26726e"
 ],
@@ -720,5 +732,5 @@
 "1d7230e6a93fc3664e8d4b6db850e7bc82913d3ddf41f3e54870fbb2c22847a6"
 ]
 },
-"versao": "0.9.3"
+"versao": "0.9.4"
 }

@@ -186,10 +186,7 @@ func _general() -> void:
 		_region_row(r, true)
 	ForgeCommon.section(_box, "Últimos acontecimentos")
 	_chronicle(8)
-	ForgeCommon.section(_box, "Mais")
-	_box.add_child(Style.button("Gerenciar o universo (lugares, pôr personagens, estilo, realidades) — salva antes", func() -> void:
-		if uw.save_all() == OK:
-			Forja.goto(MANAGE, {}), 32))
+	_lbl("Pôr personagens e itens, lugares, organizações, realidades e a tela de gerenciar: aba \"Pôr e criar\".", 12, Style.TEXT_DIM)
 
 
 func _advance(hours: float) -> void:
@@ -322,8 +319,8 @@ func _create() -> void:
 	var h1 := HBoxContainer.new()
 	var ents := []
 	for d in Forja.listed("entidade"):
-		if "objeto" in d.get("tags", []) or "alvo" in d.get("tags", []):
-			continue
+		if "objeto" in d.get("tags", []) or "alvo" in d.get("tags", []) or "populacao" in d.get("tags", []) or "surgido" in d.get("tags", []):
+			continue                     # gente comum gerada e surgidos já moram no universo
 		ents.append([Forja.registry.label_with_origin(d), str(d.id)])
 	var oe := _opt(ents)
 	var orr := _opt(regs)

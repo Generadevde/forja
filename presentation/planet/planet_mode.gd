@@ -99,7 +99,7 @@ static func encounter(s: WorldStore, nav: Dictionary, registry: ContentRegistry)
 	var y := g.surface_at(0.0, 0.0) + 0.3
 	var ll := coord.lat_lon(t.spec)
 	return {"forja_encontro": 1, "seed": 0, "modo": "mundo", "titulo": "Meu Universo" if not rec.is_empty() else "Mundo Principal (planeta)",
-		"premissa": ("%s • J: painel do universo (tempo, regiões, viagens, técnicas) • M: globo • K: crônica • F5: salvar" % str(rec.get("def", {}).get("nome", "Meu Universo"))) if not rec.is_empty() else
+		"premissa": ("%s • %s: painel do universo (tempo, regiões, viagens, técnicas) • %s: mapa • %s: crônica daqui • %s: salvar" % [str(rec.get("def", {}).get("nome", "Meu Universo")), Forja.key_of("painel_universo"), Forja.key_of("mapa"), Forja.key_of("cronica"), Forja.key_of("salvar_rapido")]) if not rec.is_empty() else
 			"%.3f° %s, %.3f° %s • M: globo • F4: painel planetário • Esc: salvar posição" % [absf(ll[0]), "N" if ll[0] >= 0.0 else "S", absf(ll[1]), "L" if ll[1] >= 0.0 else "O"],
 		"arena": {"raio": 1.0e9, "spawns": [[0.0, y, 0.0]], "cores": {"ceu_topo": "#3d78c6", "ceu_horizonte": "#cfe0ea", "neblina": "#c8d8e2", "sol": "#fff1dc"},
 			"sol": {"altura": 48.0, "azimute": 35.0}},
@@ -214,7 +214,7 @@ func scale_text() -> String:
 	if uw.in_action():
 		return "tempo 1:1 — %s" % ("conversa" if uw.talking else "ação por perto")
 	var x := uw.time_scale
-	return "tempo ×%d (1 s = %s) • B descansa" % [int(x), UniverseSession.duration_text(x / 3600.0) if x >= 60.0 else "%d s" % int(x)]
+	return "tempo ×%d (1 s = %s) • %s descansa" % [int(x), UniverseSession.duration_text(x / 3600.0) if x >= 60.0 else "%d s" % int(x), Forja.key_of("descansar")]
 
 
 ## Dentro de um prédio (algum interior aberto em volta de você): dormir; fora: acampar.
@@ -971,7 +971,7 @@ func _draw_universe_on_map() -> void:
 		var left_h := (L - float(v.progresso)) / maxf(float(v.velocidade), 0.1) / 3600.0
 		lines.append("%s: %s → %s, %s, %.0f%% (faltam ~%s)" % [rec.def.get("nome", "?"), session.region(str(v.de)).get("nome", "?") if not str(v.de).is_empty() else "estrada",
 			session.region(str(v.para)).get("nome", v.para), v.get("meio_nome", ""), 100.0 * float(v.progresso) / maxf(L, 1.0), UniverseSession.duration_text(left_h)])
-	_map_list.text = ("Viajando:\n" + "\n".join(lines.slice(0, 6))) if not lines.is_empty() else "Ninguém viajando agora (dá para mandar alguém viajar no painel J, aba Personagens)."
+	_map_list.text = ("Viajando:\n" + "\n".join(lines.slice(0, 6))) if not lines.is_empty() else "Ninguém viajando agora (dá para mandar alguém viajar no painel do universo, aba Personagens)."
 	if session.civs != null and is_instance_valid(get_parent()) and get_parent().get("controlled") != null:
 		var ce: EntityState = get_parent().get("controlled")
 		var pid := session.civs.id_at(PlanetMath.normalized(frame.to_global(ce.position)))

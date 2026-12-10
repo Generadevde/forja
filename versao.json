@@ -1,13 +1,9 @@
 {
-	"versao": "0.9.3",
+	"versao": "0.9.4",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 1 (Meu Universo): correções da revisão independente.",
-		"F9 (carregar instante) e F8 (reiniciar) não valem mais no Meu Universo: o F9 podia carregar um instante do Laboratório por cima do planeta e, no save seguinte, apagar itens da região. A dica de teclas do Meu Universo mostra as teclas certas.",
-		"Mapa: zoom (roda do mouse, + e −) e marcadores separados — clicar no globo escolhe o destino de verdade (antes só a lista funcionava).",
-		"Realidade alternativa agora é um universo novo de verdade (definição, estado e planeta copiados): aparece no seletor do Meu Universo e dá para ir na hora.",
-		"Painel J: viagem com a duração no botão (e confirmação quando é longa), população de cada região, organizações, lugar novo, equipe ao pôr alguém, 'até o próximo acontecimento', gerador de personagens e 'Gerenciar universo' voltando para o mundo.",
-		"A vida de quem está perto segue a escala do tempo escolhida; um acontecimento em andamento por perto também deixa o tempo em 1:1.",
-		"A simulação não referencia mais telas nem editores (teste novo confere); as teclas mostradas acompanham as que você trocar."
+		"Etapa 1 (Meu Universo): conferência final da revisão independente feita — só o '1:1 em conversa' fica para a Etapa 4.",
+		"Restos da conferência: o botão antigo de gerenciar saiu da aba Agora (está em 'Pôr e criar', voltando para o mundo); gente comum gerada não polui mais a lista de 'Pôr um personagem'; mais textos acompanham as teclas que você trocar.",
+		"Pedido de direção: entrou a Etapa 8 — Materiais que reagem (MT-01 a MT-08), como 'não feito' na rastreabilidade."
 	]
 }

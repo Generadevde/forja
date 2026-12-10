@@ -370,6 +370,30 @@ O universo ganha outros povos e criaturas além de humanos. Hoje não há espéc
 
 Na Forja de Espécies, sem JSON, crio uma espécie civilizada não humana e um monstro quadrúpede e coloco os dois no universo. Passo 1 ano e vejo uma cidade da espécie nova, um ninho de monstros que atacou uma vila e um titã que despertou, andou até uma cidade e foi enfrentado. Depois encarno alguém da espécie nova e luto com o monstro.
 
+## Etapa 8 — Materiais que reagem
+
+Cada material passa a reagir ao que acontece com ele, e essa reação muda como o item funciona. Hoje o FORJA só tem desgaste (o item gasta e quebra) e o material do chão para o som dos passos; itens e corpos não têm material.
+
+- **MT-01** Tipo `material` na biblioteca (aço, ferro, bronze, ouro, madeira, couro, tecido, pedra, vidro, cristal, osso, gelo), com dureza, elasticidade, resistência ao calor, ao frio e ao corte, condutividade e peso por volume.
+
+- **MT-02** Itens e peças de corpo (armas, escudos, armaduras, construções) têm material por peça. A Oficina de Objetos escolhe o material de cada peça.
+
+- **MT-03** Reações por material, em dados e editáveis: metal entorta e amassa com impacto ou vibração forte; madeira racha e queima; pedra trinca e esfarela; vidro e cristal estilhaçam; gelo derrete; tecido rasga e queima; metal enferruja com água e tempo (ligável por universo).
+
+- **MT-04** Cada reação vira um estado do item, com efeito: espada entortada bate menos e erra mais; armadura amassada defende menos e pesa no movimento; escudo trincado bloqueia menos e pode partir.
+
+- **MT-05** O estado aparece no visual (peça dobrada, amassado, rachaduras, chamuscado), no som e na ficha do item.
+
+- **MT-06** Conserto: ferreiro, carpinteiro ou poder de reparo devolvem o item ao normal, com custo e tempo. NPCs também consertam os próprios itens.
+
+- **MT-07** Poderes e efeitos podem mirar materiais: uma onda que entorta o aço, um fogo que só queima madeira. O ataque absoluto continua cortando tudo.
+
+- **MT-08** Forja de Materiais: eu crio materiais novos para o meu universo (um metal de falso deus, o cristal das esferas, uma madeira que não queima). No modo simples, parto de um material que já existe e ajusto propriedades, reações, cor, aparência e som; no avançado, edito as regras de reação; no especialista, vejo o JSON. Testo o material no Laboratório (bater, queimar, congelar, cortar) antes de usar, e os materiais criados aparecem na Oficina de Objetos e nos corpos.
+
+### Critério de aceite
+
+Um material criado por mim na Forja de Materiais, usado numa armadura, reage na luta como eu configurei.
+
 ## Revisão final
 
 O FORJA é grande demais para eu testar tudo jogando. Por isso, cada etapa termina numa revisão em três camadas, e nada é dado como pronto antes de a última aprovar.
@@ -378,7 +402,7 @@ O FORJA é grande demais para eu testar tudo jogando. Por isso, cada etapa termi
 
 2.  **Roteiro curto para mim.** No fim de cada etapa, um roteiro de até 10 minutos com o que olhar jogando. No fim do projeto, um roteiro de 30 minutos que passa pelo teste do cinema e por um ano de universo.
 
-3.  **Revisão independente.** Outra conversa do Claude, que não construiu o código, clona o repositório, roda todos os testes e as capturas, confere cada código (MU-01 a TI-05) contra o código e os testes, procura telas de fachada e testes que não verificam nada, mede o desempenho e devolve uma lista de feito, parcial, faltando e quebrado.
+3.  **Revisão independente.** Outra conversa do Claude, que não construiu o código, clona o repositório, roda todos os testes e as capturas, confere cada código (MU-01 a MT-08) contra o código e os testes, procura telas de fachada e testes que não verificam nada, mede o desempenho e devolve uma lista de feito, parcial, faltando e quebrado.
 
 Regras da revisão:
 

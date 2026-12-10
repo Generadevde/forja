@@ -453,7 +453,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_universe_panel()
 	elif event.is_action_pressed("carregar_rapido"):
 		if _in_my_universe():
-			hud.toast("No Meu Universo não há instante para carregar: tudo o que acontece vale (F5 salva o universo).", Style.TEXT_DIM, 3.0)
+			hud.toast("No Meu Universo não há instante para carregar: tudo o que acontece vale (%s salva o universo)." % Forja.key_of("salvar_rapido"), Style.TEXT_DIM, 3.0)
 		else:
 			_quick_load()
 	elif event.is_action_pressed("reiniciar"):
@@ -878,7 +878,7 @@ func _make_pause() -> Control:
 			_toggle_pause()
 			_open_universe_panel()))
 	if world_mode != null or planet_mode != null:
-		v.add_child(Style.button("Salvar posição (F5)" if planet_mode == null or planet_mode.uw == null else "Salvar o universo (F5)", _quick_save))
+		v.add_child(Style.button(("Salvar posição (%s)" if planet_mode == null or planet_mode.uw == null else "Salvar o universo (%s)") % Forja.key_of("salvar_rapido"), _quick_save))
 		v.add_child(Style.button("Salvar e voltar ao menu", func():
 			if planet_mode != null:
 				planet_mode.save_position(controlled)

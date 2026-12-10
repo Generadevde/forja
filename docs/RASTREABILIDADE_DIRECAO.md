@@ -1,18 +1,18 @@
 # Rastreabilidade — Pedido de direção v1 (docs/PEDIDO_DIRECAO_v1.md)
 
 Uma linha por código. **Status:** feito (com teste ou captura que prova), parcial (o que falta está dito), não feito.
-Atualizado na 0.9.3 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
+Atualizado na 0.9.4 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
 
 > As versões 0.9.0 e 0.9.1 foram feitas antes de o pedido chegar, sob o pedido anterior (partes 1–3), e adiantaram partes das Etapas 4, 5 e 6. Nada delas é declarado "feito" antes da vez da etapa e da revisão independente; aqui aparecem como **parcial** com o que existe (DECISIONS 221).
 
-## Etapa 1 — Meu Universo (0.9.3: revisão independente feita, apontamentos corrigidos; aguardando a conferência final dela)
+## Etapa 1 — Meu Universo (conferência final da revisão independente feita na 0.9.3/0.9.4: tudo feito, menos o 1:1 em conversa do MU-06, que é da Etapa 4)
 
 Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, criar, descanso, mao). Revisão: DECISIONS 236; apontamentos P-198 a P-210.
 
 | Código | Status | Arquivos | Prova | O que falta |
 |---|---|---|---|---|
 | MU-01 | feito | editors/main_menu.gd (`_build_my_universe`, MODES "meu") | test_meu_universo::test_menu_tem_uma_porta_so; captura menu.jpg | — |
-| MU-02 | feito | presentation/ui/universe_panel.gd (Agora, Regiões, Personagens, Pôr e criar, Drama, Mão invisível, Avisos, Crônica; atalhos do mapa e da crônica daqui), runtime/universe/universe_session.gd (`fork_universe`) | test_meu_universo::test_realidade_alternativa_e_um_universo_novo; capturas agora.jpg, regioes.jpg, criar.jpg, mao.jpg | editar uma organização (papéis, sede) continua só na tela "Gerenciar universo", que agora volta para o mundo; o painel em si não tem teste de tela (P-209) |
+| MU-02 | feito (dois restos pequenos fechados na conferência final) | presentation/ui/universe_panel.gd (Agora, Regiões, Personagens, Pôr e criar, Drama, Mão invisível, Avisos, Crônica; atalhos do mapa e da crônica daqui), runtime/universe/universe_session.gd (`fork_universe`) | test_meu_universo::test_realidade_alternativa_e_um_universo_novo; capturas agora.jpg, regioes.jpg, criar.jpg, mao.jpg | editar uma organização (papéis, sede) continua só na tela "Gerenciar universo", que agora volta para o mundo; o painel em si não tem teste de tela (P-209) |
 | MU-03 | feito | universe_world.gd (`map_destinations`, `go_to`, `go_to_dir`, `trip_to`), planet_mode.gd (mapa: zoom, clique, `go_region`, `go_dir`) | test_meu_universo::test_aceite_etapa1_pelo_mapa_e_item_de_um_morador, ::test_mapa_lugar_escala_da_vida_e_save_continuo; captura mapa.jpg; `FORJA_MAPA=1` na captura confere o clique no globo (11 de 11) | o clique em si não tem teste automático (P-209) |
 | MU-04 | feito | presentation/arena/arena.gd (arena da região sem salvar; `_in_my_universe`), universe_panel.gd (`_duel`) | revisão independente (roteiro duelo.gd); leitura do código | — |
 | MU-05 | feito | universe_world.gd (`tick`), multiscale.gd, distant_sim.gd, npc_life.gd (`minutes_per_second` pela escala) | test_meu_universo::test_a_vida_corre_enquanto_voce_anda, ::test_mapa_lugar_escala_da_vida_e_save_continuo | — |
@@ -102,6 +102,19 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 ## Etapa 7 — Forja de Espécies (não começada)
 
 ES-01 a ES-05, CO-01 a CO-04, MO-01 a MO-04, TI-01 a TI-05: **não feito**.
+
+## Etapa 8 — Materiais que reagem (não começada; acrescentada ao pedido em 10/12/2026)
+
+| Código | Status |
+|---|---|
+| MT-01 | não feito |
+| MT-02 | não feito |
+| MT-03 | não feito |
+| MT-04 | não feito |
+| MT-05 | não feito |
+| MT-06 | não feito |
+| MT-07 | não feito |
+| MT-08 | não feito |
 
 ## Revisão
 
