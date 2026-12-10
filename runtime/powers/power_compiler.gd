@@ -16,6 +16,8 @@ extends RefCounted
 ##   fonte = [0, constante] | [1, registrador] | [2, nome_param, padrao]
 
 const MAX_NODES := 256
+## Entradas de conjunto que podem ficar sem ligação de propósito.
+const OPTIONAL_PORTS := {"op.parar_feixe": ["alvos"]}
 
 var _nodes: Dictionary
 var _regs: Dictionary
@@ -175,8 +177,10 @@ func _arg(n: Dictionary, _t: Dictionary, port: String, code: Array, emitted: Dic
 	if not entradas.has(port):
 		# Referências sem valor padrão sensato: o nó vai executar sem efeito. Avisa no próprio nó.
 		var pt := str(_t.get("entradas", {}).get(port, ""))
-		# op.transferir usa massa_de/massa_para só em alguns modos: não avisa.
-		if pt in ["massa", "conjunto_massas", "conjunto"] and str(n.get("tipo", "")) != "op.transferir":
+		# op.transferir usa massa_de/massa_para só em alguns modos; "alvos" do Parar feixe é
+		# opcional (sem ele, para os próprios feixes): não avisa.
+		var optional: Array = OPTIONAL_PORTS.get(str(n.get("tipo", "")), [])
+		if pt in ["massa", "conjunto_massas", "conjunto"] and str(n.get("tipo", "")) != "op.transferir" and not port in optional:
 			_warn(n.id, "entrada '%s' sem ligação: o nó não terá em quem agir" % port)
 		return [0, null]
 	var v: Variant = entradas[port]

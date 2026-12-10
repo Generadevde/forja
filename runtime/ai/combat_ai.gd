@@ -291,6 +291,16 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 				options.append({"acao": "detonar", "verbo": explosao[0], "u": 0.8 + aggr * 0.2})
 	if p != null:
 		_generic_options(e, w, p, target, dist, aggr, caut, integ_frac, options)
+	# Vários poderes (Anomalia, copiados, de itens): os verbos dos outros também concorrem;
+	# escolher um deles troca o poder ativo antes de usar.
+	for pi in e.powers.size():
+		if pi == e.active_power or e.powers[pi].item_uid != "":
+			continue
+		var before := options.size()
+		_generic_options(e, w, e.powers[pi], target, dist, aggr, caut, integ_frac, options)
+		for k in range(before, options.size()):
+			options[k].poder = pi
+			options[k].u = float(options[k].u) - 0.05     # trocar custa um instante
 	if dist < 2.6:
 		options.append({"acao": "golpear", "u": 0.6 + aggr * 0.5})
 	options.append({"acao": "posicionar", "u": 0.3})
@@ -304,7 +314,7 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 	best.inicio = true
 	if best.get("acao", "") == "habilidade":
 		var cds: Dictionary = e.ai_state.get("recarga", {})
-		cds[best.verbo] = w.clock.time + float(best.recarga)
+		cds[str(best.get("cd", best.verbo))] = w.clock.time + float(best.recarga)
 		e.ai_state.recarga = cds
 	if not best.has("t"):
 		best.t = 0.25
@@ -365,6 +375,8 @@ func _execute(e: EntityState, w: SimWorld, target: EntityState, dist: float, pla
 				it.select_verb = str(plan.verbo)
 				it.channel_pressed = true
 		"habilidade":
+			if first and plan.has("poder") and int(plan.poder) != e.active_power:
+				it.select_power = int(plan.poder)
 			if first and p != null:
 				it.select_verb = str(plan.verbo)
 				it.channel_pressed = true
@@ -427,7 +439,7 @@ func _generic_options(e: EntityState, w: SimWorld, p: PowerInstance, target: Ent
 			continue
 		if role == "defesa_area" and not ia.has("alcance"):
 			continue
-		if float(cds.get(v, -1.0)) > w.clock.time:
+		if float(cds.get("%s/%s" % [p.def.get("id", ""), v], -1.0)) > w.clock.time:
 			continue
 		var rng_a: Array = ia.get("alcance", [0.0, 40.0])
 		if rng_a.size() >= 2 and (dist < float(rng_a[0]) or dist > float(rng_a[1])):
@@ -496,7 +508,7 @@ func _generic_options(e: EntityState, w: SimWorld, p: PowerInstance, target: Ent
 			"investida", "dreno", "ataque_distancia", "agarrar":
 				u += aggr * 0.2
 		u += rng.randf_range(-0.12, 0.12) - caut * 0.05
-		var opt := {"acao": "habilidade", "verbo": v, "u": u, "recarga": rec,
+		var opt := {"acao": "habilidade", "verbo": v, "cd": "%s/%s" % [p.def.get("id", ""), v], "u": u, "recarga": rec,
 			"segurar": float(ia.get("segurar", 0.0)), "alvo": str(ia.get("alvo", "inimigo"))}
 		opt.t = maxf(0.25, float(opt.segurar) + 0.05)
 		if opt.alvo == "objeto_ou_inimigo":

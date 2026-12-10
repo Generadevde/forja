@@ -1,0 +1,179 @@
+{
+	"id": "base:poder.densidade",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Densidade",
+	"descricao": "Fica pesado e duro como pedra por alguns segundos: massa ×20, resistência +60 e velocidade pela metade (empurrões quase não movem).",
+	"tags": [
+		"exemplo",
+		"incomum"
+	],
+	"cor": "#a07850",
+	"reserva": "energia",
+	"natureza": "energia",
+	"copiavel": true,
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 26,
+			"rotulo": "Energia",
+			"cor": "#a07850",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.3,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 1.0,
+	"energia_referencia": 25,
+	"verbo_padrao": "endurecer",
+	"verbo_primario": "endurecer",
+	"verbos": [
+		{
+			"id": "endurecer",
+			"nome": "Endurecer",
+			"icone": "revestir",
+			"grafo_embutido": {
+				"ia": {
+					"papel": "potencializar",
+					"alvo": "proprio",
+					"quando": "perto"
+				},
+				"parametros": {
+					"custo": {
+						"padrao": 40,
+						"min": 0,
+						"max": 1000000000.0,
+						"rotulo": "Custo"
+					},
+					"duracao": {
+						"padrao": 6,
+						"min": 0.2,
+						"max": 600,
+						"rotulo": "Duração (s)"
+					}
+				},
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "pagar"
+					},
+					{
+						"id": "eu",
+						"tipo": "ctx.conjurador"
+					},
+					{
+						"id": "pagar",
+						"tipo": "op.transferir",
+						"entradas": {
+							"entidade_de": "eu.saida",
+							"quantidade": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"de": "propriedade",
+							"chave_de": "",
+							"para": "vazio"
+						},
+						"proximo": "pagou_se"
+					},
+					{
+						"id": "pagou",
+						"tipo": "mat.comparar",
+						"entradas": {
+							"a": "pagar.movido",
+							"b": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"op": ">="
+						}
+					},
+					{
+						"id": "pagou_se",
+						"tipo": "fluxo.se",
+						"entradas": {
+							"condicao": "pagou.saida"
+						},
+						"verdadeiro": "m1"
+					},
+					{
+						"id": "m1",
+						"tipo": "op.modificador",
+						"entradas": {
+							"entidade": "eu.saida",
+							"valor": 20,
+							"duracao": {
+								"param": "duracao"
+							}
+						},
+						"params": {
+							"chave": "massa",
+							"operacao": "multiplicar",
+							"fonte": "densidade_massa"
+						},
+						"proximo": "m2"
+					},
+					{
+						"id": "m2",
+						"tipo": "op.modificador",
+						"entradas": {
+							"entidade": "eu.saida",
+							"valor": 60,
+							"duracao": {
+								"param": "duracao"
+							}
+						},
+						"params": {
+							"chave": "resistencia",
+							"operacao": "somar",
+							"fonte": "densidade_resist"
+						},
+						"proximo": "m3"
+					},
+					{
+						"id": "m3",
+						"tipo": "op.modificador",
+						"entradas": {
+							"entidade": "eu.saida",
+							"valor": 0.5,
+							"duracao": {
+								"param": "duracao"
+							}
+						},
+						"params": {
+							"chave": "velocidade",
+							"operacao": "multiplicar",
+							"fonte": "densidade_vel"
+						}
+					}
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "endurecer",
+			"nome": "Endurecer",
+			"passos": [
+				{
+					"verbo": "endurecer"
+				}
+			]
+		}
+	]
+}

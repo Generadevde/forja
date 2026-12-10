@@ -1,0 +1,213 @@
+{
+	"id": "base:poder.anulacao",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Anulação",
+	"descricao": "Em volta de quem usa: silencia os poderes dos inimigos, desfaz as manifestações deles (orbes, projéteis, muralhas) e corta os feixes deles.",
+	"tags": [
+		"exemplo",
+		"incomum"
+	],
+	"cor": "#9a9a9a",
+	"reserva": "energia",
+	"natureza": "conceito",
+	"copiavel": true,
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 26,
+			"rotulo": "Energia",
+			"cor": "#9a9a9a",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.3,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 1.0,
+	"energia_referencia": 25,
+	"verbo_padrao": "silencio",
+	"verbo_primario": "silencio",
+	"verbos": [
+		{
+			"id": "silencio",
+			"nome": "Silêncio de poder",
+			"icone": "detonar",
+			"grafo_embutido": {
+				"ia": {
+					"papel": "explosao",
+					"alcance": [
+						0,
+						8
+					],
+					"quando": "perto"
+				},
+				"parametros": {
+					"custo": {
+						"padrao": 120,
+						"min": 0,
+						"max": 1000000000.0,
+						"rotulo": "Custo"
+					},
+					"raio": {
+						"padrao": 8,
+						"min": 0.5,
+						"max": 200,
+						"rotulo": "Raio (m)"
+					},
+					"duracao": {
+						"padrao": 4,
+						"min": 0.2,
+						"max": 600,
+						"rotulo": "Silêncio (s)"
+					}
+				},
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "pagar"
+					},
+					{
+						"id": "eu",
+						"tipo": "ctx.conjurador"
+					},
+					{
+						"id": "pagar",
+						"tipo": "op.transferir",
+						"entradas": {
+							"entidade_de": "eu.saida",
+							"quantidade": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"de": "propriedade",
+							"chave_de": "",
+							"para": "vazio"
+						},
+						"proximo": "pagou_se"
+					},
+					{
+						"id": "pagou",
+						"tipo": "mat.comparar",
+						"entradas": {
+							"a": "pagar.movido",
+							"b": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"op": ">="
+						}
+					},
+					{
+						"id": "pagou_se",
+						"tipo": "fluxo.se",
+						"entradas": {
+							"condicao": "pagou.saida"
+						},
+						"verdadeiro": "sel"
+					},
+					{
+						"id": "pos",
+						"tipo": "ctx.posicao",
+						"entradas": {
+							"entidade": "eu.saida"
+						}
+					},
+					{
+						"id": "inimigos",
+						"tipo": "selecao.esfera",
+						"entradas": {
+							"centro": "pos.saida",
+							"raio": {
+								"param": "raio"
+							}
+						},
+						"params": {
+							"filtro": "inimigos"
+						}
+					},
+					{
+						"id": "massas",
+						"tipo": "selecao.massas_esfera",
+						"entradas": {
+							"centro": "pos.saida",
+							"raio": {
+								"param": "raio"
+							}
+						},
+						"params": {
+							"filtro": "inimigos"
+						}
+					},
+					{
+						"id": "sel",
+						"tipo": "op.aplicar_estado",
+						"entradas": {
+							"alvos": "inimigos.saida",
+							"duracao": {
+								"param": "duracao"
+							},
+							"intensidade": 1
+						},
+						"params": {
+							"estado": "silenciado"
+						},
+						"proximo": "desfazer"
+					},
+					{
+						"id": "desfazer",
+						"tipo": "op.dissipar",
+						"entradas": {
+							"massas": "massas.saida",
+							"restituicao": 0
+						},
+						"proximo": "cortar"
+					},
+					{
+						"id": "cortar",
+						"tipo": "op.parar_feixe",
+						"entradas": {
+							"alvos": "inimigos.saida"
+						},
+						"proximo": "fx"
+					},
+					{
+						"id": "fx",
+						"tipo": "apresentacao.efeito",
+						"entradas": {
+							"posicao": "pos.saida"
+						},
+						"params": {
+							"efeito": "revestir"
+						}
+					}
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "silencio",
+			"nome": "Silêncio",
+			"passos": [
+				{
+					"verbo": "silencio"
+				}
+			]
+		}
+	]
+}

@@ -300,6 +300,33 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 				_num(_a(ins, "alcance", ctx), 8.0), _num(_p(ins, "angulo", ctx), 35.0), str(_p(ins, "filtro", ctx)), me)
 			_out(ins, "saida", ctx, sel)
 			_tr(ctx, ins, {"alvos": sel.size()}, null)
+		"selecao.massas_esfera":
+			var c0 := _vec(_a(ins, "centro", ctx), me.center())
+			var rr := _num(_a(ins, "raio", ctx), 5.0)
+			var filtro := str(_p(ins, "filtro", ctx))
+			var found: Array = []
+			for m in w.masses:
+				if m.removed or m.position.distance_to(c0) > rr + m.radius():
+					continue
+				if filtro != "todas" and m.owner == me:
+					continue
+				if filtro == "inimigos" and (m.owner == null or not w.hostile(m.owner.team, me.team)):
+					continue
+				found.append(m)
+			_out(ins, "saida", ctx, found)
+			_tr(ctx, ins, {"massas": found.size()}, null)
+		"op.converter_lado":
+			var n := 0
+			var nat := str(_p(ins, "natureza", ctx))
+			var why := ""
+			for t in _entities(_a(ins, "alvos", ctx)):
+				var r := w.convert_side(t, me, _num(_a(ins, "duracao", ctx), 6.0), nat, ctx.power.def)
+				if bool(r.ok):
+					n += 1
+				else:
+					why = str(r.motivo)
+			_out(ins, "convertidos", ctx, float(n))
+			_tr(ctx, ins, {"convertidos": n}, null if n > 0 else (why if not why.is_empty() else "nenhum alvo"))
 		"selecao.mais_proximo":
 			_out(ins, "saida", ctx, _closest(_entities(_a(ins, "conjunto", ctx)), _vec(_a(ins, "ponto", ctx), me.center())))
 		# --- operações
@@ -318,6 +345,9 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			var to := str(_p(ins, "para", ctx))
 			if not to.is_empty():
 				d["para"] = to
+			var ch := _num(_p(ins, "chance", ctx), 1.0)
+			if ch < 1.0:
+				d["condicao"] = {"chance": clampf(ch, 0.0, 1.0)}
 			var n := 0
 			for t in _entities(_a(ins, "alvos", ctx)):
 				# Mesma fonte não empilha: renova.
@@ -486,7 +516,15 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			_out(ins, "em_confronto", ctx, bm.clash != null)
 			_tr(ctx, ins, {"fluxo": bm.flux, "confronto": bm.clash != null}, null)
 		"op.parar_feixe":
-			var bs := w.beams.beams_of(ctx.power)
+			var bs: Array[PowerBeam] = []
+			var who: Variant = _a(ins, "alvos", ctx)
+			if who == null:
+				bs = w.beams.beams_of(ctx.power)
+			else:
+				var owners := _entities(who)
+				for bm in w.beams.list:
+					if bm.alive and bm.owner in owners:
+						bs.append(bm)
 			for bm in bs:
 				w.beams.stop(bm, "soltou")
 			_out(ins, "parados", ctx, float(bs.size()))
@@ -633,7 +671,19 @@ func _op_invocar(ins: Dictionary, ctx: PowerContext) -> void:
 	var w := ctx.world
 	var spec: Variant = _p(ins, "entidade", ctx)
 	var d: Dictionary = {}
-	if typeof(spec) == TYPE_DICTIONARY:
+	if typeof(spec) == TYPE_STRING and str(spec) == "@conjurador":
+		# Duplicação: cópia de quem usa (forma atual), sem o poder que copia — nada de cópias de cópias.
+		d = me.def.duplicate(true)
+		var keep := []
+		for pid in d.get("poderes", []):
+			if str(pid) != str(ctx.power.def.get("id", "")):
+				keep.append(pid)
+		d.poderes = keep
+		d.id = ""
+		d.nome = "%s (cópia)" % me.nome
+		d.canon = "gerado"
+		d.tags = (d.get("tags", []) as Array).duplicate() + ["duplicata"]
+	elif typeof(spec) == TYPE_DICTIONARY:
 		d = spec
 	elif typeof(spec) == TYPE_STRING and not str(spec).is_empty():
 		d = w.registry.get_def(str(spec))
@@ -662,6 +712,11 @@ func _op_invocar(ins: Dictionary, ctx: PowerContext) -> void:
 			continue
 		s.summoner_uid = me.uid
 		s.summon_timer = _num(_a(ins, "duracao", ctx), 15.0)
+		var frac := clampf(_num(_p(ins, "fracao_integridade", ctx), 1.0), 0.01, 1.0)
+		if frac < 1.0:
+			var ik := w.combat.integrity_key()
+			if s.props.has(ik):
+				s.props.set_base(ik, s.props.max_value(ik) * frac)
 		s.facing = me.facing
 		w.bus.fx.emit("invocar", s.center(), s.height, ctx.power.color(), {"dono": me.uid})
 		out.append(s)

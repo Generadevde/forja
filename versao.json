@@ -1,10 +1,10 @@
 {
-	"versao": "0.6.1",
+	"versao": "0.6.2",
 	"data": "2026-12-09",
 	"notas": [
-		"Feixes contínuos: segure o comando e o feixe fica ligado, gastando energia por segundo. Quando dois feixes se encontram de frente, começa um confronto: o ponto de encontro anda para o lado mais fraco, a energia presa ali cresce e, se estiver muito parelho, pode ficar instável e explodir.",
-		"O confronto termina quando um lado vence (a energia presa explode nele), quando alguém fica sem energia, cai ou solta, quando fica instável demais, ou por uma regra do poder (ex.: um poder que absorve feixes). Um aliado que mira o ponto soma força; um terceiro que atira no ponto atrapalha.",
-		"Projéteis novos: ricocheteiam nas paredes, caem pela gravidade, perseguem um alvo, voltam para quem atirou (devolvendo parte da energia), se dividem em leque ou anel, giram em volta de alguém como escudo e podem mudar de elemento no caminho.",
-		"Novo arquétipo de exemplo: Emissor (raio sustentado, escudo de orbes e tiro de ricochete). A IA também usa os feixes e entra em confronto."
+		"Poderes fora do comum (nomes genéricos), todos montados só com os nós do editor e reunidos na nova personagem de exemplo Anomalia: Fase (intangível: golpes, tiros, feixes e paredes atravessam), Escala (vira gigante ou minúsculo), Sifão (rouba o poder do alvo por um tempo), Multiplicar-se (cria cópias), Domínio da vontade (o alvo luta do seu lado e depois volta), Sorte torta (metade dos golpes erra), Espelho de força (devolve 80% do dano), Anulação (silencia e desfaz poderes em volta) e Densidade (fica pesado como pedra).",
+		"A IA agora usa todos os poderes de um personagem, trocando o poder ativo quando vale a pena.",
+		"Quem acaba de se libertar de um controle mental resiste por um tempo (ninguém fica preso para sempre).",
+		"Novos nós: Converter lado, Manifestações em esfera; Invocar aceita '@conjurador' (cópias de si); defesas ganham 'atravessar' e 'chance'."
 	]
 }

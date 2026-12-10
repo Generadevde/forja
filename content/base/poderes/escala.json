@@ -1,0 +1,192 @@
+{
+	"id": "base:poder.escala",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Escala",
+	"descricao": "Muda de tamanho: gigante (forte, pesado, alcance maior) ou minúsculo (difícil de acertar, fraco). Força, massa e velocidade seguem a forma.",
+	"tags": [
+		"exemplo",
+		"incomum"
+	],
+	"cor": "#ffb347",
+	"reserva": "energia",
+	"natureza": "energia",
+	"copiavel": true,
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 26,
+			"rotulo": "Energia",
+			"cor": "#ffb347",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.3,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 1.0,
+	"energia_referencia": 25,
+	"verbo_padrao": "crescer",
+	"verbo_primario": "crescer",
+	"verbos": [
+		{
+			"id": "crescer",
+			"nome": "Crescer",
+			"icone": "transformar",
+			"grafo_embutido": {
+				"ia": {
+					"papel": "transformar",
+					"quando": "perto"
+				},
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "t"
+					},
+					{
+						"id": "t",
+						"tipo": "op.transformar",
+						"entradas": {
+							"duracao": 12
+						},
+						"params": {
+							"forma": "gigante"
+						}
+					}
+				]
+			}
+		},
+		{
+			"id": "encolher",
+			"nome": "Encolher",
+			"icone": "transformar",
+			"grafo_embutido": {
+				"ia": {
+					"papel": "transformar",
+					"quando": "ferido"
+				},
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "t"
+					},
+					{
+						"id": "t",
+						"tipo": "op.transformar",
+						"entradas": {
+							"duracao": 12
+						},
+						"params": {
+							"forma": "minusculo"
+						}
+					}
+				]
+			}
+		},
+		{
+			"id": "normal",
+			"nome": "Tamanho normal",
+			"icone": "transformar",
+			"grafo_embutido": {
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "r"
+					},
+					{
+						"id": "r",
+						"tipo": "op.reverter_forma"
+					}
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "gigante",
+			"nome": "Gigante",
+			"passos": [
+				{
+					"verbo": "crescer"
+				}
+			]
+		},
+		{
+			"id": "minusculo",
+			"nome": "Minúsculo",
+			"passos": [
+				{
+					"verbo": "encolher"
+				}
+			]
+		},
+		{
+			"id": "normal",
+			"nome": "Normal",
+			"passos": [
+				{
+					"verbo": "normal"
+				}
+			]
+		}
+	],
+	"formas_corpo": {
+		"gigante": {
+			"rotulo": "Gigante",
+			"corpo": {
+				"altura": 5.4,
+				"largura": 1.3,
+				"musculatura": 0.9
+			},
+			"propriedades": {
+				"forca": {
+					"base": 140
+				},
+				"massa": {
+					"base": 14
+				},
+				"velocidade": {
+					"base": 7.5
+				},
+				"resistencia": {
+					"base": 45
+				},
+				"alcance_golpe": {
+					"base": 3.0
+				}
+			}
+		},
+		"minusculo": {
+			"rotulo": "Minúsculo",
+			"corpo": {
+				"altura": 0.45,
+				"largura": 0.9
+			},
+			"propriedades": {
+				"forca": {
+					"base": 5
+				},
+				"massa": {
+					"base": 0.1
+				},
+				"velocidade": {
+					"base": 5.5
+				}
+			}
+		}
+	}
+}

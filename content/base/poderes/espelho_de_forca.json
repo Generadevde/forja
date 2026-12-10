@@ -1,0 +1,153 @@
+{
+	"id": "base:poder.espelho_de_forca",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Espelho de força",
+	"descricao": "Por alguns segundos devolve 80% de todo dano recebido a quem atacou; projéteis voltam contra quem os lançou.",
+	"tags": [
+		"exemplo",
+		"incomum"
+	],
+	"cor": "#e8f4ff",
+	"reserva": "energia",
+	"natureza": "energia",
+	"copiavel": true,
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 26,
+			"rotulo": "Energia",
+			"cor": "#e8f4ff",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.3,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 1.0,
+	"energia_referencia": 25,
+	"verbo_padrao": "refletir",
+	"verbo_primario": "refletir",
+	"verbos": [
+		{
+			"id": "refletir",
+			"nome": "Refletir",
+			"icone": "revestir",
+			"grafo_embutido": {
+				"ia": {
+					"papel": "potencializar",
+					"alvo": "proprio",
+					"quando": "perto"
+				},
+				"parametros": {
+					"custo": {
+						"padrao": 55,
+						"min": 0,
+						"max": 1000000000.0,
+						"rotulo": "Custo"
+					},
+					"duracao": {
+						"padrao": 3,
+						"min": 0.2,
+						"max": 600,
+						"rotulo": "Duração (s)"
+					},
+					"fator": {
+						"padrao": 0.8,
+						"min": 0,
+						"max": 1,
+						"rotulo": "Quanto volta"
+					}
+				},
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "pagar"
+					},
+					{
+						"id": "eu",
+						"tipo": "ctx.conjurador"
+					},
+					{
+						"id": "pagar",
+						"tipo": "op.transferir",
+						"entradas": {
+							"entidade_de": "eu.saida",
+							"quantidade": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"de": "propriedade",
+							"chave_de": "",
+							"para": "vazio"
+						},
+						"proximo": "pagou_se"
+					},
+					{
+						"id": "pagou",
+						"tipo": "mat.comparar",
+						"entradas": {
+							"a": "pagar.movido",
+							"b": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"op": ">="
+						}
+					},
+					{
+						"id": "pagou_se",
+						"tipo": "fluxo.se",
+						"entradas": {
+							"condicao": "pagou.saida"
+						},
+						"verdadeiro": "def"
+					},
+					{
+						"id": "def",
+						"tipo": "op.defesa",
+						"entradas": {
+							"alvos": "eu.saida",
+							"duracao": {
+								"param": "duracao"
+							},
+							"fator": {
+								"param": "fator"
+							}
+						},
+						"params": {
+							"dominio": "todos",
+							"efeito": "refletir",
+							"nome": "Espelho de força"
+						}
+					}
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "refletir",
+			"nome": "Refletir",
+			"passos": [
+				{
+					"verbo": "refletir"
+				}
+			]
+		}
+	]
+}

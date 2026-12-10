@@ -22,6 +22,7 @@ var app_released: bool = false
 var select_verb: String = ""          # troca de verbo ativo (menu radial)
 var intensity_steps: int = 0          # +1/-1 da roda do mouse
 var next_power: bool = false          # alterna entre poderes (copiados, formas, múltiplos)
+var select_power: int = -1            # vai direto a um poder (IA com vários poderes)
 var pick_pressed: bool = false        # itens: pegar o mais próximo ao alcance
 var drop_pressed: bool = false
 var throw_item_pressed: bool = false
@@ -41,6 +42,7 @@ func clear_edges() -> void:
 	intensity_steps = 0
 	cancel = false
 	next_power = false
+	select_power = -1
 	pick_pressed = false
 	drop_pressed = false
 	throw_item_pressed = false

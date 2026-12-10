@@ -1,0 +1,210 @@
+{
+	"id": "base:poder.sifao",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Sifão",
+	"descricao": "Absorve o poder de quem está na mira: fica com uma cópia temporária e deixa o alvo silenciado (sem poder) pelo mesmo tempo.",
+	"tags": [
+		"exemplo",
+		"incomum"
+	],
+	"cor": "#7dff9a",
+	"reserva": "energia",
+	"natureza": "energia",
+	"copiavel": false,
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 26,
+			"rotulo": "Energia",
+			"cor": "#7dff9a",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.3,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 1.0,
+	"energia_referencia": 25,
+	"verbo_padrao": "sugar",
+	"verbo_primario": "sugar",
+	"verbos": [
+		{
+			"id": "sugar",
+			"nome": "Sugar poder",
+			"icone": "copiar",
+			"grafo_embutido": {
+				"ia": {
+					"papel": "copiar",
+					"alcance": [
+						2,
+						12
+					],
+					"quando": "sem_copia"
+				},
+				"parametros": {
+					"custo": {
+						"padrao": 60,
+						"min": 0,
+						"max": 1000000000.0,
+						"rotulo": "Custo"
+					},
+					"duracao": {
+						"padrao": 15,
+						"min": 1,
+						"max": 600,
+						"rotulo": "Duração (s)"
+					}
+				},
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "tem_se"
+					},
+					{
+						"id": "alvo",
+						"tipo": "ctx.alvo_mirado",
+						"params": {
+							"alcance_max": 14,
+							"filtro": "outros"
+						}
+					},
+					{
+						"id": "tem",
+						"tipo": "consulta.existe",
+						"entradas": {
+							"valor": "alvo.saida"
+						}
+					},
+					{
+						"id": "tem_se",
+						"tipo": "fluxo.se",
+						"entradas": {
+							"condicao": "tem.saida"
+						},
+						"verdadeiro": "pagar"
+					},
+					{
+						"id": "eu",
+						"tipo": "ctx.conjurador"
+					},
+					{
+						"id": "pagar",
+						"tipo": "op.transferir",
+						"entradas": {
+							"entidade_de": "eu.saida",
+							"quantidade": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"de": "propriedade",
+							"chave_de": "",
+							"para": "vazio"
+						},
+						"proximo": "pagou_se"
+					},
+					{
+						"id": "pagou",
+						"tipo": "mat.comparar",
+						"entradas": {
+							"a": "pagar.movido",
+							"b": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"op": ">="
+						}
+					},
+					{
+						"id": "pagou_se",
+						"tipo": "fluxo.se",
+						"entradas": {
+							"condicao": "pagou.saida"
+						},
+						"verdadeiro": "copiar"
+					},
+					{
+						"id": "copiar",
+						"tipo": "op.copiar_poder",
+						"entradas": {
+							"alvo": "alvo.saida",
+							"duracao": {
+								"param": "duracao"
+							}
+						},
+						"proximo": "selar"
+					},
+					{
+						"id": "selar",
+						"tipo": "op.aplicar_estado",
+						"entradas": {
+							"alvos": "alvo.saida",
+							"duracao": {
+								"param": "duracao"
+							},
+							"intensidade": 1
+						},
+						"params": {
+							"estado": "silenciado"
+						}
+					}
+				]
+			}
+		},
+		{
+			"id": "devolver",
+			"nome": "Voltar ao próprio",
+			"icone": "trocar",
+			"grafo_embutido": {
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "t"
+					},
+					{
+						"id": "t",
+						"tipo": "op.trocar_poder",
+						"params": {
+							"modo": "original"
+						}
+					}
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "sugar",
+			"nome": "Sugar poder",
+			"passos": [
+				{
+					"verbo": "sugar"
+				}
+			]
+		},
+		{
+			"id": "voltar",
+			"nome": "Voltar",
+			"passos": [
+				{
+					"verbo": "devolver"
+				}
+			]
+		}
+	]
+}

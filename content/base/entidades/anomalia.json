@@ -1,0 +1,64 @@
+{
+	"id": "base:entidade.anomalia",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Anomalia",
+	"titulo": "poderes incomuns",
+	"descricao": "Carrega os poderes incomuns de exemplo (fase, escala, sifão, multiplicar-se, domínio da vontade, sorte torta, espelho de força, anulação, densidade). Tab troca o poder ativo.",
+	"tags": [
+		"exemplo",
+		"incomum",
+		"heroi"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Personagem de teste da FORJA para poderes fora do comum. Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.78,
+		"largura": 0.95,
+		"musculatura": 0.5,
+		"cabelo": "longo",
+		"capa": true,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#d2a27c",
+			"roupa": "#22182e",
+			"roupa2": "#130e1a",
+			"detalhe": "#d36bff",
+			"cabelo": "#f0f0f0",
+			"emissao": "#d36bff"
+		}
+	},
+	"poderes": [
+		"base:poder.fase",
+		"base:poder.escala",
+		"base:poder.sifao",
+		"base:poder.multiplicar",
+		"base:poder.vontade",
+		"base:poder.sorte",
+		"base:poder.espelho_de_forca",
+		"base:poder.anulacao",
+		"base:poder.densidade"
+	],
+	"propriedades": {
+		"velocidade": {
+			"base": 6.5
+		},
+		"forca": {
+			"base": 26
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.55,
+		"cautela": 0.55,
+		"paciencia": 0.6
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

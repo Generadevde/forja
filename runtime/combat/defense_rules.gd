@@ -6,10 +6,11 @@ extends RefCounted
 ##   {"dominio": {"tipo_dano": "fogo"} | {"natureza": "mental"} | {"elemento": "gelo"} |
 ##               {"etiqueta": "veneno"} | {"poder": "<id>"} | {"todos": true},
 ##    "efeito": "imune" | "resistir" | "vulneravel" | "absorver" | "converter" | "inverter" |
-##              "refletir" | "desviar",
+##              "refletir" | "desviar" | "atravessar" (intangível: nada acontece e o projétil segue),
 ##    "fator": 0.5, "para": "impacto" (converter), "recurso": "energia" (absorver),
 ##    "absoluto": false, "condicao": {"estado": "molhado"} | {"sem_estado": …} |
-##                {"propriedade": "foco", "min": 20}, "nome": "pele de brasa"}
+##                {"propriedade": "foco", "min": 20} | {"chance": 0.4} (sorteio do mundo, repetível),
+##    "nome": "pele de brasa"}
 ## Imune a fogo NÃO é imune ao impacto de uma explosão de fogo: o dano composto chega em partes
 ## (`componentes_dano`), e cada parte só encontra as defesas do domínio dela.
 ##
@@ -18,7 +19,7 @@ extends RefCounted
 ## ("defesa" | "ataque" | "autoridade" | "indeterminado", padrão indeterminado) — nunca a ordem
 ## de criação nem o acaso. Indeterminado = nada acontece e o criador recebe um diagnóstico.
 
-const EFEITOS := ["imune", "resistir", "vulneravel", "absorver", "converter", "inverter", "refletir", "desviar"]
+const EFEITOS := ["imune", "resistir", "vulneravel", "absorver", "converter", "inverter", "refletir", "desviar", "atravessar"]
 
 
 ## Defesas ativas da entidade: as da definição + as temporárias (op.defesa).
@@ -45,9 +46,13 @@ static func matches(dom: Dictionary, info: Dictionary) -> bool:
 	return false
 
 
-static func condition_ok(e: EntityState, cond: Dictionary) -> bool:
+static func condition_ok(e: EntityState, cond: Dictionary, rng: RandomNumberGenerator = null) -> bool:
 	if cond.is_empty():
 		return true
+	if cond.has("chance"):
+		var roll := rng.randf() if rng != null else 0.0
+		if roll >= clampf(float(cond.chance), 0.0, 1.0):
+			return false
 	if cond.has("estado") and not e.statuses.has(str(cond.estado)):
 		return false
 	if cond.has("sem_estado") and e.statuses.has(str(cond.sem_estado)):
@@ -66,14 +71,14 @@ static func condition_ok(e: EntityState, cond: Dictionary) -> bool:
 
 ## Defesas que valem contra este ataque (domínio, condição e absolutos já resolvidos).
 ## Devolve {"defesas": [...], "indeterminado": bool, "motivo": String}.
-static func applicable(e: EntityState, info: Dictionary, src: EntityState, rules: Dictionary) -> Dictionary:
+static func applicable(e: EntityState, info: Dictionary, src: EntityState, rules: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
 	var out := []
 	var indet := false
 	var why := ""
 	var atk_abs := bool(info.get("absoluto", false))
 	for d in of(e):
 		var dd: Dictionary = d
-		if not matches(dd.get("dominio", {}), info) or not condition_ok(e, dd.get("condicao", {})):
+		if not matches(dd.get("dominio", {}), info) or not condition_ok(e, dd.get("condicao", {}), rng):
 			continue
 		var def_abs := bool(dd.get("absoluto", false))
 		if atk_abs and not def_abs:
@@ -107,9 +112,9 @@ static func applicable(e: EntityState, info: Dictionary, src: EntityState, rules
 
 ## Aplica as defesas a uma quantidade de dano. Devolve {quantidade, tipo, absorvido, cura,
 ## refletido, motivos[]}. Ordem: converter → imune → inverter → absorver → resistir/vulnerável.
-static func apply_to_damage(e: EntityState, amount: float, info: Dictionary, src: EntityState, rules: Dictionary) -> Dictionary:
+static func apply_to_damage(e: EntityState, amount: float, info: Dictionary, src: EntityState, rules: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
 	var res := {"quantidade": amount, "tipo": str(info.get("tipo_dano", "")), "absorvido": 0.0, "cura": 0.0, "refletido": 0.0, "motivos": [], "indeterminado": false}
-	var ap := applicable(e, info, src, rules)
+	var ap := applicable(e, info, src, rules, rng)
 	if bool(ap.indeterminado):
 		res.quantidade = 0.0
 		res.indeterminado = true
@@ -125,7 +130,7 @@ static func apply_to_damage(e: EntityState, amount: float, info: Dictionary, src
 			# Depois de converter, valem as defesas do NOVO domínio.
 			var info2 := info.duplicate()
 			info2.tipo_dano = res.tipo
-			for d2 in applicable(e, info2, src, rules).defesas:
+			for d2 in applicable(e, info2, src, rules, rng).defesas:
 				if str(d2.get("efeito", "")) != "converter":
 					list.append(d2)
 			break
@@ -134,8 +139,8 @@ static func apply_to_damage(e: EntityState, amount: float, info: Dictionary, src
 		var nm := str(d.get("nome", ef))
 		var f := float(d.get("fator", 1.0))
 		match ef:
-			"imune":
-				(res.motivos as Array).append("%s: imune" % nm)
+			"imune", "atravessar":
+				(res.motivos as Array).append("%s: %s" % [nm, "imune" if ef == "imune" else "o golpe atravessa"])
 				res.quantidade = 0.0
 				return res
 			"inverter":
@@ -164,14 +169,27 @@ static func apply_to_damage(e: EntityState, amount: float, info: Dictionary, src
 
 
 ## Defesa contra uma manifestação que chega (projétil): imune, absorver, refletir ou desviar.
-static func against_mass(e: EntityState, m: EnergyMass, rules: Dictionary) -> Dictionary:
+static func against_mass(e: EntityState, m: EnergyMass, rules: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
 	var info := PowerInteraction.traits(m)
 	info.tipo_dano = str(m.power.def.get("tipo_dano", "energia")) if m.power != null else "energia"
-	var ap := applicable(e, info, m.owner, rules)
+	var ap := applicable(e, info, m.owner, rules, rng)
 	if bool(ap.indeterminado):
 		return {"acao": "indeterminado", "motivo": ap.motivo}
 	for d in ap.defesas:
 		var ef := str(d.get("efeito", ""))
-		if ef in ["imune", "absorver", "refletir", "desviar"]:
+		if ef in ["imune", "absorver", "refletir", "desviar", "atravessar"]:
 			return {"acao": ef, "defesa": d, "motivo": "%s (%s)" % [d.get("nome", ef), ef]}
 	return {}
+
+
+## Uma entidade está protegida de um efeito que não é dano (controle mental, selar, roubar…)?
+## Vale imune/atravessar no domínio do efeito, com condição e absolutos.
+static func shields_from(e: EntityState, info: Dictionary, src: EntityState, rules: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
+	var ap := applicable(e, info, src, rules, rng)
+	if bool(ap.indeterminado):
+		return {"protegido": true, "motivo": ap.motivo}
+	for d in ap.defesas:
+		if str(d.get("efeito", "")) in ["imune", "atravessar"]:
+			return {"protegido": true, "motivo": "%s (%s)" % [d.get("nome", "defesa"), d.get("efeito", "")]}
+	return {"protegido": false, "motivo": ap.motivo}
+

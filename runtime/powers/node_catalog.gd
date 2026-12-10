@@ -141,6 +141,9 @@ static func _ensure() -> void:
 		{"conjunto": "conjunto", "valor": "numero"}, {"saida": "conjunto"},
 		{"chave": {"tipo": "texto", "padrao": ""}, "op": {"tipo": "enum", "padrao": "<", "opcoes": [">", "<", ">=", "<="]},
 		 "fracao": {"tipo": "booleano", "padrao": false}, "etiqueta": {"tipo": "texto", "padrao": ""}}, false, 1.5)
+	_reg("selecao.massas_esfera", "Seleção", "Manifestações em esfera", "Massas de energia (orbes, projéteis, muralhas, campos de massa) dentro de uma esfera.",
+		{"centro": "posicao", "raio": "numero"}, {"saida": "conjunto_massas"},
+		{"filtro": {"tipo": "enum", "padrao": "inimigos", "opcoes": ["outros", "inimigos", "todas"]}}, false, 2.0)
 	_reg("selecao.mais_proximo", "Seleção", "Mais próximo", "A entidade do conjunto mais perto do ponto.", {"conjunto": "conjunto", "ponto": "posicao"}, {"saida": "entidade"})
 	# --- Fluxo --------------------------------------------------------------
 	_reg("fluxo.se", "Fluxo", "Se", "Segue por 'verdadeiro' ou 'falso'.", {"condicao": "booleano"}, {}, {}, true, 0.5)
@@ -161,7 +164,7 @@ static func _ensure() -> void:
 		{"ponto": "posicao", "atingido": "entidade", "em_confronto": "booleano"},
 		{"socket": {"tipo": "enum", "padrao": "mao_d", "opcoes": ["mao_d", "mao_e", "peito", "cabeca", "pes", "frente"]},
 		 "tipo_dano": {"tipo": "texto", "padrao": ""}, "dano": {"tipo": "numero", "padrao": 1.0}, "empurrao": {"tipo": "numero", "padrao": 0.0}}, true, 3.0)
-	_reg("op.parar_feixe", "Operações", "Parar feixe", "Corta na hora os feixes deste poder.", {}, {"parados": "numero"}, {}, true, 0.5)
+	_reg("op.parar_feixe", "Operações", "Parar feixe", "Corta na hora os feixes deste poder — ou, com 'alvos' ligado, os feixes dessas entidades (anulação).", {"alvos": "conjunto"}, {"parados": "numero"}, {}, true, 0.5)
 	_reg("op.comportamento_projetil", "Operações", "Comportamento do projétil", "Ricochete, queda pela gravidade, perseguição de um alvo e retorno ao dono — em projéteis já lançados.",
 		{"massas": "conjunto_massas", "alvo": "entidade"}, {"afetadas": "numero"},
 		{"ricochetes": {"tipo": "numero", "padrao": 0.0}, "perda": {"tipo": "numero", "padrao": 0.15}, "gravidade": {"tipo": "numero", "padrao": 0.0},
@@ -198,7 +201,7 @@ static func _ensure() -> void:
 		{"dominio": {"tipo": "enum", "padrao": "tipo_dano", "opcoes": ["tipo_dano", "natureza", "elemento", "etiqueta", "todos"]},
 		 "valor": {"tipo": "texto", "padrao": "fogo"}, "efeito": {"tipo": "enum", "padrao": "resistir", "opcoes": DefenseRules.EFEITOS},
 		 "recurso": {"tipo": "texto", "padrao": "energia"}, "para": {"tipo": "texto", "padrao": ""},
-		 "absoluto": {"tipo": "booleano", "padrao": false}, "nome": {"tipo": "texto", "padrao": ""}}, true, 2.5)
+		 "absoluto": {"tipo": "booleano", "padrao": false}, "chance": {"tipo": "numero", "padrao": 1.0}, "nome": {"tipo": "texto", "padrao": ""}}, true, 2.5)
 	_reg("op.aplicar_estado", "Operações", "Aplicar estado", "Aplica um estado definido no universo (queimando, congelado, lento…).",
 		{"alvos": "conjunto", "duracao": "numero", "intensidade": "numero"}, {"aplicados": "numero"},
 		{"estado": {"tipo": "texto", "padrao": ""}, "pilhas": {"tipo": "numero", "padrao": 1.0}}, true, 2.0)
@@ -219,9 +222,13 @@ static func _ensure() -> void:
 		{"massa_max": {"tipo": "numero", "padrao": 8.0}}, true, 2.0)
 	_reg("op.arremessar", "Operações", "Arremessar", "Solta o que está preso na direção dada; o corpo arremessado causa dano ao colidir.",
 		{"direcao": "vetor", "velocidade": "numero"}, {"arremessados": "numero"}, {"dano_por_impacto": {"tipo": "numero", "padrao": 0.8}, "ao_ponto_mirado": {"tipo": "booleano", "padrao": true}}, true, 2.0)
-	_reg("op.invocar", "Operações", "Invocar", "Traz entidades vinculadas ao conjurador (somem se ele cair ou o tempo acabar).",
+	_reg("op.invocar", "Operações", "Invocar", "Traz entidades vinculadas ao conjurador (somem se ele cair ou o tempo acabar). Entidade '@conjurador' = cópias de quem usa (sem o poder que copia).",
 		{"posicao": "posicao", "duracao": "numero", "quantidade": "numero"}, {"invocados": "conjunto"},
-		{"entidade": {"tipo": "texto", "padrao": ""}, "max_ativas": {"tipo": "numero", "padrao": 3.0}}, true, 6.0)
+		{"entidade": {"tipo": "texto", "padrao": ""}, "max_ativas": {"tipo": "numero", "padrao": 3.0},
+		 "fracao_integridade": {"tipo": "numero", "padrao": 1.0}}, true, 6.0)
+	_reg("op.converter_lado", "Operações", "Converter lado", "Controle da vontade: os alvos lutam do lado de quem usa por um tempo e depois voltam. Defesas do domínio (natureza) protegem.",
+		{"alvos": "conjunto", "duracao": "numero"}, {"convertidos": "numero"},
+		{"natureza": {"tipo": "texto", "padrao": "mental"}}, true, 5.0)
 	_reg("op.dispensar", "Operações", "Dispensar invocação", "Desfaz invocações (opcionalmente explodindo).", {"alvos": "conjunto"}, {"dispensados": "numero"},
 		{"explodir": {"tipo": "booleano", "padrao": false}, "potencia": {"tipo": "numero", "padrao": 60.0}}, true, 3.0)
 	_reg("op.transformar", "Operações", "Transformar", "Assume uma forma de 'formas_corpo' do poder, preservando identidade e proporções de recursos.",

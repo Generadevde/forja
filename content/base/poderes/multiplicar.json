@@ -1,0 +1,162 @@
+{
+	"id": "base:poder.multiplicar",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Multiplicar-se",
+	"descricao": "Cria cópias de si (com metade da integridade e sem este poder) que lutam ao seu lado e somem depois de um tempo.",
+	"tags": [
+		"exemplo",
+		"incomum"
+	],
+	"cor": "#ffe66b",
+	"reserva": "energia",
+	"natureza": "energia",
+	"copiavel": false,
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 26,
+			"rotulo": "Energia",
+			"cor": "#ffe66b",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.3,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 1.0,
+	"energia_referencia": 25,
+	"verbo_padrao": "duplicar",
+	"verbo_primario": "duplicar",
+	"verbos": [
+		{
+			"id": "duplicar",
+			"nome": "Duplicar",
+			"icone": "invocar",
+			"grafo_embutido": {
+				"ia": {
+					"papel": "invocar",
+					"alcance": [
+						0,
+						25
+					]
+				},
+				"parametros": {
+					"custo": {
+						"padrao": 90,
+						"min": 0,
+						"max": 1000000000.0,
+						"rotulo": "Custo"
+					},
+					"copias": {
+						"padrao": 2,
+						"min": 1,
+						"max": 12,
+						"rotulo": "Cópias"
+					},
+					"duracao": {
+						"padrao": 15,
+						"min": 1,
+						"max": 600,
+						"rotulo": "Duração (s)"
+					}
+				},
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "pagar"
+					},
+					{
+						"id": "eu",
+						"tipo": "ctx.conjurador"
+					},
+					{
+						"id": "pagar",
+						"tipo": "op.transferir",
+						"entradas": {
+							"entidade_de": "eu.saida",
+							"quantidade": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"de": "propriedade",
+							"chave_de": "",
+							"para": "vazio"
+						},
+						"proximo": "pagou_se"
+					},
+					{
+						"id": "pagou",
+						"tipo": "mat.comparar",
+						"entradas": {
+							"a": "pagar.movido",
+							"b": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"op": ">="
+						}
+					},
+					{
+						"id": "pagou_se",
+						"tipo": "fluxo.se",
+						"entradas": {
+							"condicao": "pagou.saida"
+						},
+						"verdadeiro": "inv"
+					},
+					{
+						"id": "pos",
+						"tipo": "ctx.socket",
+						"params": {
+							"socket": "frente"
+						}
+					},
+					{
+						"id": "inv",
+						"tipo": "op.invocar",
+						"entradas": {
+							"posicao": "pos.saida",
+							"duracao": {
+								"param": "duracao"
+							},
+							"quantidade": {
+								"param": "copias"
+							}
+						},
+						"params": {
+							"entidade": "@conjurador",
+							"max_ativas": 4,
+							"fracao_integridade": 0.5
+						}
+					}
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "duplicar",
+			"nome": "Duplicar",
+			"passos": [
+				{
+					"verbo": "duplicar"
+				}
+			]
+		}
+	]
+}

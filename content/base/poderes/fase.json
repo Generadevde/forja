@@ -1,0 +1,187 @@
+{
+	"id": "base:poder.fase",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Fase",
+	"descricao": "Intangibilidade: por alguns segundos golpes, projéteis e feixes atravessam o corpo, e o corpo atravessa paredes e outros corpos (mas não o chão).",
+	"tags": [
+		"exemplo",
+		"incomum"
+	],
+	"cor": "#b9a6ff",
+	"reserva": "energia",
+	"natureza": "energia",
+	"copiavel": true,
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 26,
+			"rotulo": "Energia",
+			"cor": "#b9a6ff",
+			"barra": true,
+			"ordem": 1
+		},
+		"fase": {
+			"tipo": "float",
+			"base": 0,
+			"min": 0,
+			"max": 1,
+			"rotulo": "Em fase"
+		}
+	},
+	"intensidade_min": 0.3,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 1.0,
+	"energia_referencia": 25,
+	"verbo_padrao": "atravessar",
+	"verbo_primario": "atravessar",
+	"verbos": [
+		{
+			"id": "atravessar",
+			"nome": "Entrar em fase",
+			"icone": "revestir",
+			"grafo_embutido": {
+				"ia": {
+					"papel": "potencializar",
+					"alvo": "proprio",
+					"quando": "ferido_recente"
+				},
+				"parametros": {
+					"custo": {
+						"padrao": 45,
+						"min": 0,
+						"max": 1000000000.0,
+						"rotulo": "Custo"
+					},
+					"duracao": {
+						"padrao": 3,
+						"min": 0.2,
+						"max": 600,
+						"rotulo": "Duração (s)"
+					}
+				},
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "pagar"
+					},
+					{
+						"id": "eu",
+						"tipo": "ctx.conjurador"
+					},
+					{
+						"id": "pagar",
+						"tipo": "op.transferir",
+						"entradas": {
+							"entidade_de": "eu.saida",
+							"quantidade": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"de": "propriedade",
+							"chave_de": "",
+							"para": "vazio"
+						},
+						"proximo": "pagou_se"
+					},
+					{
+						"id": "pagou",
+						"tipo": "mat.comparar",
+						"entradas": {
+							"a": "pagar.movido",
+							"b": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"op": ">="
+						}
+					},
+					{
+						"id": "pagou_se",
+						"tipo": "fluxo.se",
+						"entradas": {
+							"condicao": "pagou.saida"
+						},
+						"verdadeiro": "fase"
+					},
+					{
+						"id": "fase",
+						"tipo": "op.modificador",
+						"entradas": {
+							"entidade": "eu.saida",
+							"valor": 1,
+							"duracao": {
+								"param": "duracao"
+							}
+						},
+						"params": {
+							"chave": "fase",
+							"operacao": "sobrescrever",
+							"fonte": "fase"
+						},
+						"proximo": "def"
+					},
+					{
+						"id": "def",
+						"tipo": "op.defesa",
+						"entradas": {
+							"alvos": "eu.saida",
+							"duracao": {
+								"param": "duracao"
+							},
+							"fator": 1
+						},
+						"params": {
+							"dominio": "todos",
+							"efeito": "atravessar",
+							"nome": "Em fase"
+						},
+						"proximo": "fx"
+					},
+					{
+						"id": "pos",
+						"tipo": "ctx.posicao",
+						"entradas": {
+							"entidade": "eu.saida"
+						}
+					},
+					{
+						"id": "fx",
+						"tipo": "apresentacao.efeito",
+						"entradas": {
+							"posicao": "pos.saida"
+						},
+						"params": {
+							"efeito": "revestir"
+						}
+					}
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "fase",
+			"nome": "Fase",
+			"passos": [
+				{
+					"verbo": "atravessar"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,283 @@
+{
+	"id": "base:poder.sorte",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Sorte torta",
+	"descricao": "Probabilidade a favor: por um tempo, metade dos golpes recebidos simplesmente erra; e um golpe de sorte causa de nada a muito dano (sorteio do mundo).",
+	"tags": [
+		"exemplo",
+		"incomum"
+	],
+	"cor": "#6bffd8",
+	"reserva": "energia",
+	"natureza": "energia",
+	"copiavel": true,
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 26,
+			"rotulo": "Energia",
+			"cor": "#6bffd8",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.3,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 1.0,
+	"energia_referencia": 25,
+	"verbo_padrao": "virar",
+	"verbo_primario": "virar",
+	"verbos": [
+		{
+			"id": "virar",
+			"nome": "Virar a sorte",
+			"icone": "revestir",
+			"grafo_embutido": {
+				"ia": {
+					"papel": "potencializar",
+					"alvo": "proprio",
+					"quando": "ferido_recente"
+				},
+				"parametros": {
+					"custo": {
+						"padrao": 50,
+						"min": 0,
+						"max": 1000000000.0,
+						"rotulo": "Custo"
+					},
+					"duracao": {
+						"padrao": 6,
+						"min": 0.5,
+						"max": 600,
+						"rotulo": "Duração (s)"
+					},
+					"chance": {
+						"padrao": 0.5,
+						"min": 0,
+						"max": 1,
+						"rotulo": "Chance de errar"
+					}
+				},
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "pagar"
+					},
+					{
+						"id": "eu",
+						"tipo": "ctx.conjurador"
+					},
+					{
+						"id": "pagar",
+						"tipo": "op.transferir",
+						"entradas": {
+							"entidade_de": "eu.saida",
+							"quantidade": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"de": "propriedade",
+							"chave_de": "",
+							"para": "vazio"
+						},
+						"proximo": "pagou_se"
+					},
+					{
+						"id": "pagou",
+						"tipo": "mat.comparar",
+						"entradas": {
+							"a": "pagar.movido",
+							"b": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"op": ">="
+						}
+					},
+					{
+						"id": "pagou_se",
+						"tipo": "fluxo.se",
+						"entradas": {
+							"condicao": "pagou.saida"
+						},
+						"verdadeiro": "def"
+					},
+					{
+						"id": "def",
+						"tipo": "op.defesa",
+						"entradas": {
+							"alvos": "eu.saida",
+							"duracao": {
+								"param": "duracao"
+							},
+							"fator": 1
+						},
+						"params": {
+							"dominio": "todos",
+							"efeito": "atravessar",
+							"chance": {
+								"param": "chance"
+							},
+							"nome": "Sorte"
+						}
+					}
+				]
+			}
+		},
+		{
+			"id": "golpe",
+			"nome": "Golpe de sorte",
+			"icone": "projetar",
+			"grafo_embutido": {
+				"ia": {
+					"papel": "ataque_distancia",
+					"alcance": [
+						2,
+						18
+					]
+				},
+				"parametros": {
+					"custo": {
+						"padrao": 25,
+						"min": 0,
+						"max": 1000000000.0,
+						"rotulo": "Custo"
+					},
+					"maximo": {
+						"padrao": 90,
+						"min": 0,
+						"max": 1000000000.0,
+						"rotulo": "Dano máximo"
+					}
+				},
+				"nos": [
+					{
+						"id": "ini",
+						"tipo": "evento.pressionar",
+						"proximo": "tem_se"
+					},
+					{
+						"id": "alvo",
+						"tipo": "ctx.alvo_mirado",
+						"params": {
+							"alcance_max": 20,
+							"filtro": "inimigos"
+						}
+					},
+					{
+						"id": "tem",
+						"tipo": "consulta.existe",
+						"entradas": {
+							"valor": "alvo.saida"
+						}
+					},
+					{
+						"id": "tem_se",
+						"tipo": "fluxo.se",
+						"entradas": {
+							"condicao": "tem.saida"
+						},
+						"verdadeiro": "pagar"
+					},
+					{
+						"id": "eu",
+						"tipo": "ctx.conjurador"
+					},
+					{
+						"id": "pagar",
+						"tipo": "op.transferir",
+						"entradas": {
+							"entidade_de": "eu.saida",
+							"quantidade": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"de": "propriedade",
+							"chave_de": "",
+							"para": "vazio"
+						},
+						"proximo": "pagou_se"
+					},
+					{
+						"id": "pagou",
+						"tipo": "mat.comparar",
+						"entradas": {
+							"a": "pagar.movido",
+							"b": {
+								"param": "custo"
+							}
+						},
+						"params": {
+							"op": ">="
+						}
+					},
+					{
+						"id": "pagou_se",
+						"tipo": "fluxo.se",
+						"entradas": {
+							"condicao": "pagou.saida"
+						},
+						"verdadeiro": "dano"
+					},
+					{
+						"id": "rnd",
+						"tipo": "mat.aleatorio",
+						"entradas": {
+							"min": 0,
+							"max": {
+								"param": "maximo"
+							}
+						}
+					},
+					{
+						"id": "dano",
+						"tipo": "op.dano",
+						"entradas": {
+							"alvos": "alvo.saida",
+							"quantidade": "rnd.saida"
+						},
+						"params": {
+							"tipo_dano": "energia"
+						}
+					}
+				]
+			}
+		}
+	],
+	"aplicacoes": [
+		{
+			"id": "virar",
+			"nome": "Virar a sorte",
+			"passos": [
+				{
+					"verbo": "virar"
+				}
+			]
+		},
+		{
+			"id": "golpe",
+			"nome": "Golpe de sorte",
+			"passos": [
+				{
+					"verbo": "golpe"
+				}
+			]
+		}
+	]
+}

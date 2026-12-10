@@ -481,6 +481,7 @@ func step(dt: float) -> void:
 		status.tick(e, ldt)
 		e.props.tick(ldt)
 		_tick_temp_defenses(e, ldt)
+		_tick_mind_control(e, ldt)
 		combat.tick_entity(e, ldt)
 		_tick_powers_and_form(e, ldt)
 	effects.tick_after_motion(dt)
@@ -524,6 +525,55 @@ func shared_pool(cfg: Variant, resource: String, caster: EntityState) -> Propert
 	return shared_pools[key]
 
 
+## Controle da vontade (op.converter_lado): o alvo luta do lado de quem usa por um tempo.
+## Defesas imune/atravessar no domínio (natureza, padrão "mental") protegem; objetos e mortos não.
+func convert_side(t: EntityState, by: EntityState, duration: float, natureza: String, pdef: Dictionary) -> Dictionary:
+	if t == null or by == null or t == by or t.state == "morto" or "objeto" in t.tags:
+		return {"ok": false, "motivo": "alvo inválido"}
+	if allied(t.team, by.team) and not t.memory.has("controle_mental"):
+		return {"ok": false, "motivo": "já é aliado"}
+	var info := {"natureza": natureza, "elemento": str(pdef.get("elemento", "")), "etiquetas": pdef.get("tags", []),
+		"poder": str(pdef.get("id", "")), "tipo_dano": "", "absoluto": bool(pdef.get("absoluto", false))}
+	# Quem acabou de recobrar a vontade resiste por um tempo (evita prender alguém para sempre).
+	if clock.time < float(t.memory.get("vontade_resiste_ate", -1.0)):
+		return {"ok": false, "motivo": "%s ainda resiste (acabou de se libertar)" % t.nome}
+	var sh := DefenseRules.shields_from(t, info, by, rules, rng)
+	if bool(sh.protegido):
+		bus.record("defesa", t.nome, "%s resistiu ao controle de %s: %s" % [t.nome, by.nome, sh.motivo], {})
+		return {"ok": false, "motivo": "protegido: %s" % sh.motivo}
+	var cm: Dictionary = t.memory.get("controle_mental", {})
+	if cm.is_empty():
+		cm = {"lado": t.team, "controle": t.controller}
+	cm.restante = duration
+	cm.duracao = duration
+	cm.fonte = by.uid
+	t.memory["controle_mental"] = cm
+	t.team = by.team
+	if t.controller == "jogador" or t.controller == "nenhum":
+		t.controller = "ia"
+	t.last_attacker_uid = 0
+	bus.fx.emit("revestir", t.center(), 1.2, Color(0.75, 0.45, 1.0), {"dono": t.uid})
+	bus.record("poder", by.nome, "%s tomou a vontade de %s por %.0f s" % [by.nome, t.nome, duration], {})
+	entity_changed.emit(t)
+	return {"ok": true, "motivo": ""}
+
+
+func _tick_mind_control(e: EntityState, dt: float) -> void:
+	var cm: Dictionary = e.memory.get("controle_mental", {})
+	if cm.is_empty():
+		return
+	cm.restante = float(cm.restante) - dt
+	var src := find(int(cm.get("fonte", 0)))
+	if float(cm.restante) <= 0.0 or src == null or src.state == "morto":
+		e.team = int(cm.lado)
+		e.controller = str(cm.controle)
+		e.memory.erase("controle_mental")
+		e.memory["vontade_resiste_ate"] = clock.time + float(cm.get("duracao", 6.0)) * float(rules.get("controle_mental_resistencia", 1.5))
+		e.last_attacker_uid = 0
+		bus.record("poder", e.nome, "%s recobrou a própria vontade" % e.nome, {})
+		entity_changed.emit(e)
+
+
 ## Defesas temporárias (op.defesa): perdem tempo com o relógio da entidade.
 func _tick_temp_defenses(e: EntityState, dt: float) -> void:
 	var arr: Array = e.memory.get("defesas_temp", [])
@@ -554,6 +604,12 @@ func _apply_intent(e: EntityState, dt: float) -> void:
 		return
 	if it.next_power:
 		switch_power(e)
+	if it.select_power >= 0 and it.select_power < e.powers.size() and it.select_power != e.active_power:
+		var cur := e.power()
+		if cur != null:
+			cur.cancel_channel()
+		e.active_power = it.select_power
+		entity_changed.emit(e)
 	var p := e.power()
 	var power_blocked := status.blocks(e, "poder")
 	if p != null and power_blocked and not p.channel.is_empty():
@@ -1338,12 +1394,21 @@ func to_snapshot() -> Dictionary:
 			"estado": m.state, "pos": [m.position.x, m.position.y, m.position.z], "vel": [m.velocity.x, m.velocity.y, m.velocity.z],
 			"ori": [m.orient.x, m.orient.y, m.orient.z], "vida": m.life, "idade": m.age, "verbo": m.handler_verb,
 			"poder_item": m.power.item_uid,
+			"comportamento": m.behavior.duplicate(true), "orbita": _orbit_record(m), "troca": m.override.duplicate(true),
 		})
 	return {
 		"tipo_snapshot": "arena", "schema_version": DefTypes.SCHEMA_VERSION, "universo": universe.get("id", ""),
 		"relogio": clock.to_dict(), "entidades": ents, "massas": ms, "itens": items.to_dict(),
 		"reservas_compartilhadas": _pools_to_dict(),
 	}
+
+
+func _orbit_record(m: EnergyMass) -> Dictionary:
+	if m.orbit.is_empty():
+		return {}
+	var o := m.orbit.duplicate(true)
+	o.erase("toques")
+	return o
 
 
 func _pools_to_dict() -> Dictionary:
@@ -1397,6 +1462,21 @@ func from_snapshot(s: Dictionary) -> PackedStringArray:
 		m.life = float(md.vida)
 		m.age = float(md.idade)
 		m.handler_verb = str(md.verbo)
+		m.override = (md.get("troca", {}) as Dictionary).duplicate(true)
+		m.behavior = (md.get("comportamento", {}) as Dictionary).duplicate(true)
+		if m.behavior.has("perseguir"):
+			var tgt: EntityState = by_uid.get(int(m.behavior.perseguir))
+			if tgt != null:
+				m.behavior.perseguir = tgt.uid
+			else:
+				m.behavior.erase("perseguir")
+		var ob: Dictionary = md.get("orbita", {})
+		if not ob.is_empty():
+			var center: EntityState = by_uid.get(int(ob.get("centro", 0)))
+			if center != null:
+				m.orbit = ob.duplicate(true)
+				m.orbit.centro = center.uid
+				m.orbit.toques = {}
 	return problems
 
 

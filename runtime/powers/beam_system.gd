@@ -168,12 +168,28 @@ func _prepare(b: PowerBeam, dt: float) -> void:
 		return
 	rp.add_base(key, -take)
 	b.paid = take / dt
-	b.raw = trace(b.origin, b.dir, b.reach, b.width * 0.5, o)
+	b.raw = trace(b.origin, b.dir, b.reach, b.width * 0.5, o, _info(b))
 	b.end = b.raw.pos
 
 
+func _info(b: PowerBeam) -> Dictionary:
+	var info := b.traits()
+	info.tipo_dano = b.damage_type if not b.damage_type.is_empty() else str(b.power.def.get("tipo_dano", "energia"))
+	return info
+
+
+## Intangível para este feixe (defesa "atravessar" no domínio dele): o feixe segue reto.
+func _passes(e: EntityState, info: Dictionary, src: EntityState) -> bool:
+	if info.is_empty() or DefenseRules.of(e).is_empty():
+		return false
+	for d in DefenseRules.applicable(e, info, src, w.rules).defesas:
+		if str(d.get("efeito", "")) == "atravessar":
+			return true
+	return false
+
+
 ## O que o feixe encontra primeiro: chão, cenário, muralha (massa que bloqueia) ou entidade.
-func trace(from: Vector3, dir: Vector3, reach: float, r: float, ignore: EntityState) -> Dictionary:
+func trace(from: Vector3, dir: Vector3, reach: float, r: float, ignore: EntityState, info: Dictionary = {}) -> Dictionary:
 	var to := from + dir * reach
 	var best_t := 2.0
 	var best := {"tipo": "nada"}
@@ -200,7 +216,7 @@ func trace(from: Vector3, dir: Vector3, reach: float, r: float, ignore: EntitySt
 			continue
 		var cap: Array = e.capsule()
 		var te := Sweep.vs_capsule(from, to, r, cap[0], cap[1], cap[2])
-		if te >= 0.0 and te < best_t:
+		if te >= 0.0 and te < best_t and not _passes(e, info, ignore):
 			best_t = te
 			best = {"tipo": "entidade", "entidade": e}
 	best.pos = from.lerp(to, minf(best_t, 1.0))
@@ -522,7 +538,7 @@ func _apply(b: PowerBeam, dt: float) -> void:
 	if not b.redirect.is_empty():
 		start = b.redirect.ponto
 		var left := maxf(b.reach - b.origin.distance_to(start), 0.5)
-		hit = trace(start, b.redirect.dir, left, b.width * 0.5, b.owner)
+		hit = trace(start, b.redirect.dir, left, b.width * 0.5, b.owner, _info(b))
 		b.path.append(b.origin)
 	b.end = hit.pos
 	b.path.append_array([start, hit.pos])

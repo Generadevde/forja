@@ -92,7 +92,19 @@ func step(e: EntityState, dt: float, w: SimWorld) -> void:
 		var turn := clampf(ang, -14.0 * dt, 14.0 * dt) if not face_aim else ang
 		e.facing = cur.rotated(Vector3.UP, turn)
 	# --- integração
-	if e.body != null and is_instance_valid(e.body) and e.body is CharacterBody3D:
+	# Em fase (intangível): atravessa cenário e corpos, mas não o chão (§ poderes incomuns).
+	var phase_key := str(w.rules.get("propriedade_fase", "fase"))
+	var phasing := e.props.has(phase_key) and e.props.num(phase_key) > 0.5
+	if phasing:
+		e.position += e.velocity * dt
+		var gyp := w.ground_at(e.position.x, e.position.z)
+		e.on_ground = e.position.y <= gyp + 0.02
+		if e.position.y <= gyp:
+			e.position.y = gyp
+			e.velocity.y = maxf(e.velocity.y, 0.0)
+		if e.body != null and is_instance_valid(e.body):
+			(e.body as Node3D).global_position = e.position
+	elif e.body != null and is_instance_valid(e.body) and e.body is CharacterBody3D:
 		var b := e.body as CharacterBody3D
 		b.velocity = e.velocity
 		b.move_and_slide()

@@ -66,7 +66,7 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 	if not DefenseRules.of(t).is_empty():
 		var info := {"tipo_dano": tipo, "natureza": str(flags.get("natureza", "")), "elemento": str(flags.get("elemento", "")),
 			"etiquetas": flags.get("etiquetas", []), "poder": str(flags.get("poder", "")), "absoluto": bool(flags.get("absoluto", false))}
-		var dr := DefenseRules.apply_to_damage(t, amount, info, src, world.rules)
+		var dr := DefenseRules.apply_to_damage(t, amount, info, src, world.rules, world.rng)
 		if not (dr.motivos as Array).is_empty():
 			last_defense = {"alvo": t.nome, "tipo": tipo, "motivos": dr.motivos, "indeterminado": dr.indeterminado, "t": world.clock.time}
 			world.bus.record("defesa", t.nome, "%s: %s" % [t.nome, "; ".join(PackedStringArray(dr.motivos))], {"indeterminado": dr.indeterminado})

@@ -29,9 +29,8 @@ motivo), `DefenseRules` (defesas por domínio, dano composto, absolutos), reserv
   (ricochete, gravidade, perseguir, retorno, dividir, orbitar, alterar no caminho; §226–228),
   arquétipo Emissor, crateras pedidas pela simulação (`terrain_impact`, gravadas no planeta).
   Captura: cena `feixes` (FORJA_FLUXO_A/B).
-- 0.6.2: conjunto de validação de poderes incomuns com nomes genéricos (intangibilidade, mudar
-  de tamanho, absorver poderes, duplicação, controle mental, probabilidade, reflexão, anulação),
-  cada um só em dados ou com a lacuna registrada.
+- 0.6.2 (feita): nove poderes incomuns na Anomalia (`test_poderes_incomuns`), IA com vários
+  poderes, lacunas em `RASTREABILIDADE_PODERES.md`.
 - Depois volta ao Projeto Júpiter etapa 4 (abaixo).
 
 **Projeto Júpiter, etapa 4 — viagens em escala planetária** (Anexo VI §203–205, §207, §213 itens

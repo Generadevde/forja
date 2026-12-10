@@ -228,7 +228,7 @@ func _reflect(m: EnergyMass, point: Vector3, by: EnergyMass) -> void:
 ## Defesa de uma ENTIDADE contra a manifestação que chega (imune, absorver, refletir, desviar).
 ## Devolve vazio se nenhuma defesa vale — aí o golpe segue o caminho normal.
 func on_entity_hit(t: EntityState, m: EnergyMass, point: Vector3) -> Dictionary:
-	var dres := DefenseRules.against_mass(t, m, w.rules)
+	var dres := DefenseRules.against_mass(t, m, w.rules, w.rng)
 	if dres.is_empty():
 		return {}
 	var acao := str(dres.acao)
@@ -258,6 +258,9 @@ func on_entity_hit(t: EntityState, m: EnergyMass, point: Vector3) -> Dictionary:
 			m.orient = m.velocity.normalized()
 			m.hit_set[t.uid] = true
 			txt = "%s desviou %s" % [t.nome, _name(m)]
+		"atravessar":
+			m.hit_set[t.uid] = true
+			txt = "%s atravessou %s sem efeito (%s)" % [_name(m), t.nome, dres.motivo]
 	var out := {"resultado": acao, "motivo": txt, "t": w.clock.time, "alvo": t.nome}
 	log.append(out)
 	if log.size() > MAX_LOG:
