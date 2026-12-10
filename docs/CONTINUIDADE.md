@@ -122,9 +122,10 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.7.6 | EG 2 parte 1: corpo com esqueleto, expressões, voo/pouso | presentation/actor/body_baker.gd, presentation/actor/actor_visual.gd, presentation/planet/planet_shading.gd, tools/expressoes.gd |
 | 0.7.7 | Cinema 2: direção de personagens | runtime/cinema/cinema_model.gd, cinema_director.gd, presentation/cinema/cinema_stage.gd, presentation/actor/actor_visual.gd, editors/cinema_studio.gd, tools/cinema_cli.gd |
 | 0.7.8 | Cinema 3: diretor automático | runtime/cinema/auto_director.gd, runtime/cinema/cinema_playback.gd (momentos), editors/cinema_studio.gd (Direção automática), tools/cinema_cli.gd (demo3), runtime/procgen/arena_generator.gd (borda) |
+| 0.7.9 | Revisão: mundos descartados saem da memória (P-163); diretor com ação rápida (P-164) | runtime/world/sim_world.gd (dispose), runtime/cinema/cinema_playback.gd, runtime/cinema/auto_director.gd, tests/test_itens_b.gd |
 
 ## Decisões recentes
-DECISIONS.md 101–168 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
+DECISIONS.md 101–170 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
 (posições planetárias em precisão dupla fora do Vector3), 116 (referencial local por face),
 117 (detalhe do terreno não pode vir do ruído de 32 bits em coordenadas globais).
 

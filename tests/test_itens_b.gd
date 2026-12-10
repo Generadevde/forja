@@ -255,7 +255,9 @@ func test_painel_de_inventario() -> void:
 		if b is Button and not b.is_queued_for_deletion() and (b as Button).text == "Para a mão":
 			(b as Button).pressed.emit()
 	eq(pot.estado, "mao", "poção já estava na mão (nada muda)")
-	panel.queue_free()
+	# Sai da árvore antes do primeiro quadro: senão o _ready "de verdade" roda depois, com o mundo já descartado.
+	tree.root.remove_child(panel)
+	panel.free()
 	w.dispose()
 
 

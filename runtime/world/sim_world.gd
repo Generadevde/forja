@@ -1410,6 +1410,28 @@ func dispose() -> void:
 		e.body = null
 	entities.clear()
 	statics.clear()
+	# Os sistemas guardam o mundo e o mundo guarda os sistemas: sem cortar a volta, cada mundo
+	# descartado (arena, cena do Cinema, teste) ficava inteiro na memória até o programa fechar.
+	if combat != null:
+		combat.world = null
+	if status != null:
+		status.world = null
+	if sound != null:
+		sound.world = null
+	if effects != null:
+		effects.w = null
+	if events != null:
+		events.w = null
+	if items != null:
+		items.w = null
+	if evolution != null:
+		evolution.w = null
+	if life != null:
+		life.w = null
+	if interactions != null:
+		interactions.w = null
+	if beams != null:
+		beams.w = null
 
 
 # ------------------------------------------------------------------ snapshot

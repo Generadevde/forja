@@ -59,10 +59,11 @@ func reset() -> void:
 		world.statics.append(c)
 	if world_created.is_valid():
 		world_created.call(world)
+	if director == null:
+		director = CinemaDirector.new(self)
 	moments.clear()
 	world.sound.emitted.connect(_on_sound_moment)
-	world.bus.defeated.connect(func(target: EntityState, _src: EntityState) -> void:
-		moments.append({"t": t, "tipo": "derrota", "ator": str(target.memory.get("cinema_ator", "")), "pos": target.position, "peso": 5.0}))
+	world.bus.defeated.connect(_on_defeated_moment)
 	actors.clear()
 	for a in scene.get("atores", []):
 		var d := CinemaModel.cast_def(project, registry, str(a.def))
@@ -198,10 +199,23 @@ func actor_info(aid: String) -> Dictionary:
 	return {"pos": e.position, "altura": e.height}
 
 
+func _on_defeated_moment(target: EntityState, _src: EntityState) -> void:
+	moments.append({"t": t, "tipo": "derrota", "ator": str(target.memory.get("cinema_ator", "")), "pos": target.position, "peso": 5.0})
+
+
+## Solta o mundo e quebra a referência circular com o diretor de atores (sem isso, cada
+## reprodução descartada ficava presa na memória até o programa fechar).
 func dispose() -> void:
 	if world != null:
 		if world_disposing.is_valid():
 			world_disposing.call(world)
+		if world.sound.emitted.is_connected(_on_sound_moment):
+			world.sound.emitted.disconnect(_on_sound_moment)
+		if world.bus.defeated.is_connected(_on_defeated_moment):
+			world.bus.defeated.disconnect(_on_defeated_moment)
 		world.dispose()
 		world = null
 	actors.clear()
+	if director != null:
+		director.pb = null
+		director = null

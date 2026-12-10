@@ -8,7 +8,8 @@ extends ForjaTest
 func _battle(reg: ContentRegistry) -> Dictionary:
 	var p := CinemaModel.new_project("Batalha dirigida")
 	var sc := CinemaModel.template_scene("batalha", p, [reg.get_def("base:entidade.rajada"), reg.get_def("base:entidade.cacador_rubro")], "cidade")
-	sc.id = "teste_direcao"   # mesma arena em toda execução
+	sc.id = "teste_direcao"           # mesma luta…
+	sc.cenario.seed = "teste_direcao"  # …na mesma arena em toda execução
 	return p
 
 

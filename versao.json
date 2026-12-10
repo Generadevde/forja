@@ -1,12 +1,9 @@
 {
-	"versao": "0.7.8",
+	"versao": "0.7.9",
 	"data": "2026-12-10",
 	"notas": [
-		"FORJA Cinema — diretor automático: no estúdio, em \"Direção automática\", escolha o estilo e clique em \"Dirigir esta cena\". A cena é simulada (a luta é de verdade) e o diretor escolhe os planos e os cortes; tudo vira câmeras e cortes comuns, que você pode editar.",
-		"Seis estilos: anime de ação, cinema épico, drama, documentário, trailer e combate técnico — e dá para misturar dois (ex.: 70% anime, 30% épico).",
-		"Cada plano é conferido do começo ao fim: o personagem fica no quadro, perto o bastante, sem parede, rocha ou outro corpo na frente; se ele sai de vista, o plano corta ali. Teleporte no meio de um plano vira corte seco.",
-		"O estúdio mostra por que cada plano foi escolhido (e quando a câmera cruzou o eixo da luta, diz o motivo).",
-		"A mesma luta dirigida em estilos diferentes = versões diferentes da mesma luta: a direção nunca muda o resultado. Gerar de novo troca a direção anterior.",
-		"Arenas: as rochas da borda não entram mais na área de luta (antes, quem lutava encostado na borda ficava dentro delas)."
+		"Memória: cada mundo de simulação que a FORJA descartava (troca de arena, cena do Cinema, a vida dos personagens distantes que roda a cada poucos segundos enquanto você joga) ficava preso na memória até fechar o programa. Agora sai — sessões longas não acumulam mais.",
+		"Diretor automático do Cinema mais firme em lutas muito rápidas (investidas, arremessos): quando nenhuma câmera consegue seguir, o plano fica curto; o plano lateral gira para acompanhar o personagem.",
+		"Tudo da 0.7.8 (diretor automático com seis estilos) continua igual."
 	]
 }

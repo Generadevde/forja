@@ -160,8 +160,14 @@ static func direct(pb: CinemaPlayback, style: Dictionary, seed_value: int = 0) -
 			break
 		# Nenhuma câmera mantém o assunto à vista o trecho inteiro (a luta saiu do quadro, alguém
 		# teleportou, passou atrás de uma rocha)? Corta onde ele se perde, se der um plano legível.
+		var cut_at := -1.0
 		if float(best.get("cobertura", 1.0)) < 0.85 and float(best.get("perde", INF)) - t >= min_l and float(best.perde) < end - 0.3:
-			end = float(best.perde)
+			cut_at = float(best.perde)
+		elif float(best.get("cobertura", 1.0)) < 0.6 and end - t > min_l + 0.3:
+			# A ação é rápida demais para um plano longo (investidas, arremessos): plano mínimo do estilo.
+			cut_at = t + min_l
+		if cut_at > 0.0:
+			end = cut_at
 			pick = _pick(pb, style, ms, t, end, side, prev, rng)
 			best = pick.best
 			if best.is_empty():
@@ -307,6 +313,8 @@ static func _candidate(pb: CinemaPlayback, kind: String, subj: String, other: St
 		"lateral":
 			cam = mid + perp * maxf(sep * 1.4, 6.5) + Vector3.UP * h * 0.5
 			tgt = mid + Vector3.UP * h * 0.55
+			# Câmera parada que gira para acompanhar (panorâmica): a luta anda e continua no quadro.
+			key_target = {"alvo_ator": subj, "altura_alvo": 0.55}
 		"medio":
 			cam = sp + (S.frente as Vector3) * 3.0 * h / 1.8 * 1.3 + perp * 0.8 + Vector3.UP * h * 0.75
 			key_target = {"alvo_ator": subj, "altura_alvo": 0.72}
