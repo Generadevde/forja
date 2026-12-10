@@ -57,6 +57,12 @@ func _ready() -> void:
 	var pad := Control.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(pad)
+	top.add_child(Style.button("✎ Nova história", func() -> void:
+		if pm.save_position(pm.focus_entity()) != OK:
+			_say("Não salvou; a Nova história fica para depois.", Style.WARN)
+			return
+		Forja.settings["universo_principal"] = uw.session.universe_id
+		Forja.goto("res://scenes/nova_historia.tscn", {"voltar_mundo": pm.nav}), 32))
 	top.add_child(Style.button("Mapa (%s)" % Forja.key_of("mapa"), func() -> void: _short("mapa"), 32))
 	top.add_child(Style.button("Crônica daqui (%s)" % Forja.key_of("cronica"), func() -> void: _short("cronica"), 32))
 	top.add_child(Style.button("Fechar (%s)" % Forja.key_of("painel_universo"), close, 32))
@@ -891,13 +897,22 @@ func _hand() -> void:
 
 func _chronicle_tab() -> void:
 	var h := HBoxContainer.new()
-	h.add_child((Style.button if _only_hand else Style.accent_button).call("Tudo", func() -> void:
+	h.add_child((Style.button if _only_hand or _only_chapters else Style.accent_button).call("Tudo", func() -> void:
 		_only_hand = false
+		_only_chapters = false
 		_build(), 28))
 	h.add_child((Style.accent_button if _only_hand else Style.button).call("Minhas intervenções", func() -> void:
 		_only_hand = true
+		_only_chapters = false
+		_build(), 28))
+	h.add_child((Style.accent_button if _only_chapters else Style.button).call("Capítulos", func() -> void:
+		_only_chapters = true
+		_only_hand = false
 		_build(), 28))
 	_box.add_child(h)
+	if _only_chapters:
+		_chapters()
+		return
 	if not _only_hand:
 		var all: Array = uw.session.state.data.get("cronologia", [])
 		if _cron_focus >= 0 and _cron_focus < all.size():
@@ -923,6 +938,44 @@ func _chronicle_tab() -> void:
 			_lbl("   → dia %d — %s" % [int(c.get("dia", 0)), str(c.get("texto", ""))], 12, Style.TEXT_DIM)
 		if cons.size() > 12:
 			_lbl("   … e mais %d" % (cons.size() - 12), 12, Style.TEXT_DIM)
+
+
+var _only_chapters := false
+
+
+## Capítulos das suas histórias neste universo (NH-06), cada um com o que guarda: gravação e filme.
+func _chapters() -> void:
+	var s := uw.session
+	var ch := StoryPath.chapters(s)
+	if ch.is_empty():
+		_lbl("Nenhum capítulo ainda. \"✎ Nova história\" (no alto) leva da ideia ao capítulo jogado e filmado.", 13, Style.TEXT_DIM)
+	for c in ch:
+		_lbl("Capítulo %d — %s (dia %d)" % [int(c.capitulo), str(c.titulo), int(c.dia)], 15, Style.GOLD)
+		_lbl("   %s %s" % [str(c.resumo), str(c.desfecho)], 12, Style.TEXT_DIM)
+		_lbl("   guarda: %s • %s" % ["gravação (replay)" if bool(c.tem_replay) else "sem gravação", "filme no Cinema" if bool(c.tem_filme) else "ainda não filmado"], 12, Style.TEXT if bool(c.tem_replay) else Style.TEXT_DIM)
+		var row := HBoxContainer.new()
+		var hid := str(c.id)
+		var pid := str(c.producao)
+		if bool(c.tem_filme):
+			row.add_child(Style.button("Abrir o filme no Cinema", func() -> void:
+				if pm.save_position(pm.focus_entity()) == OK:
+					Forja.goto("res://scenes/cinema.tscn", {"cinema": pid, "voltar": {"cena": ARENA, "nav": {"mundo": pm.nav}, "rotulo": "vida no Meu Universo"}}), 28))
+		elif bool(c.tem_replay):
+			row.add_child(Style.button("Filmar este capítulo", func() -> void:
+				if pm.save_position(pm.focus_entity()) == OK:
+					Forja.settings["universo_principal"] = s.universe_id
+					Forja.goto("res://scenes/nova_historia.tscn", {"historia": hid, "etapa": "filmar", "voltar_mundo": pm.nav}), 28))
+		if row.get_child_count() > 0:
+			_box.add_child(row)
+	var dr := StoryPath.drafts(s).filter(func(x: Dictionary) -> bool: return not x.has("capitulo"))
+	if not dr.is_empty():
+		ForgeCommon.section(_box, "Rascunhos (histórias começadas)")
+		for x in dr:
+			var did := str(x.id)
+			_box.add_child(Style.button("Continuar \"%s\" (passo: %s)" % [str(x.get("titulo", "?")), str(x.get("etapa", "ideia"))], func() -> void:
+				if pm.save_position(pm.focus_entity()) == OK:
+					Forja.settings["universo_principal"] = s.universe_id
+					Forja.goto("res://scenes/nova_historia.tscn", {"historia": did, "etapa": str(x.get("etapa", "ideia")), "voltar_mundo": pm.nav}), 28))
 
 
 # ------------------------------------------------------------------ Avisos (P-104)

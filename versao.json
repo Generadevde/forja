@@ -1,12 +1,15 @@
 {
-	"versao": "0.9.7",
+	"versao": "0.9.8",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 2 aprovada na conferência final da revisão independente; últimos restos fechados.",
-		"Crianças (menores de 16) nunca recebem dano de combate — vale pela idade no universo, com ou sem marca na ficha.",
-		"Se você encarna alguém que viajava e a leva para outro lugar por escolha sua, o destino antigo deixa de valer.",
-		"Entrar pelo menu como criador (ou como outra pessoa) solta quem você era pela mesma regra de sair do corpo lá dentro.",
-		"Manchetes: o piso olha o tipo do acontecimento (rotina não entra nem com bônus); registros antigos de Estados continuam aparecendo.",
-		"Depois de 'Ficar aqui' no aviso de viagem, as manchetes abrem."
+		"Etapa 3 — Nova história: da ideia ao capítulo jogado e filmado, em seis passos.",
+		"Passo novo 'Lugar': um lugar do seu universo ou um lugar novo.",
+		"'✦ Usar sugestão' em todos os passos (a ideia sugerida, o elenco e o lugar combinam entre si).",
+		"Ficha simples: nome + arquétipo de poder criam herói ou vilão e o poder dele, já seus (autorais). Dá para trocar o poder por outro arquétipo e ajustar na Forja de Poderes.",
+		"'Testar no Laboratório' volta para o mesmo passo da história.",
+		"No passo Viver você escolhe quem encarnar: o herói, o vilão, ou só assistir sem corpo.",
+		"Rascunho: feche no meio e continue pelo Início ('Continuar a história') ou pelo painel do universo.",
+		"Painel do universo: botão 'Nova história' e, na Crônica, o filtro 'Capítulos' — cada capítulo com a gravação e o filme.",
+		"Quem foi salvo caído (fora de combate) já está de pé quando o mundo carrega de novo."
 	]
 }

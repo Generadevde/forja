@@ -437,6 +437,17 @@ func _build_home() -> void:
 	cont.disabled = last.is_empty()
 	right_box.add_child(cont)
 	right_box.add_child(Style.accent_button("✎  Nova história — da ideia ao capítulo filmado", func(): Forja.goto("res://scenes/nova_historia.tscn", {})))
+	# Rascunho salvo (NH-05): continua de onde parou.
+	var hu := str(Forja.settings.get("universo_principal", "base:universo.exemplos"))
+	if not Forja.registry.get_def(hu).is_empty():
+		var dr := StoryPath.drafts(UniverseSession.open(Forja.registry, hu))
+		if not dr.is_empty():
+			var d0: Dictionary = dr[0]
+			var passo := maxi(0, StoryPath.ETAPAS.find(str(d0.get("etapa", "ideia")))) + 1
+			var cb := Style.button("↻  Continuar a história \"%s\" (passo %d de %d)" % [str(d0.get("titulo", "?")), passo, StoryPath.ETAPAS.size()], func():
+				Forja.goto("res://scenes/nova_historia.tscn", {"historia": str(d0.id), "etapa": str(d0.get("etapa", "ideia"))}), 38)
+			cb.clip_text = true
+			right_box.add_child(cb)
 	right_box.add_child(Style.button("⚔  Batalha épica agora (seed aleatória)", _quick_battle, 42))
 	var sp := Control.new()
 	sp.custom_minimum_size.y = 8

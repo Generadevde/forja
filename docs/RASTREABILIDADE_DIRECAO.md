@@ -1,7 +1,7 @@
 # Rastreabilidade — Pedido de direção v1 (docs/PEDIDO_DIRECAO_v1.md)
 
 Uma linha por código. **Status:** feito (com teste ou captura que prova), parcial (o que falta está dito), não feito.
-Atualizado na 0.9.7 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
+Atualizado na 0.9.8 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
 
 > As versões 0.9.0 e 0.9.1 foram feitas antes de o pedido chegar, sob o pedido anterior (partes 1–3), e adiantaram partes das Etapas 4, 5 e 6. Nada delas é declarado "feito" antes da vez da etapa e da revisão independente; aqui aparecem como **parcial** com o que existe (DECISIONS 221).
 
@@ -42,18 +42,18 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | GP-13 | feito | planet_mode.gd (`leave_body(watch_rid)`, `_enter_as_creator`), universe_world.gd (`go_to_dir` sem corpo), encounter_runner.gd (o "olhar") | mesmo teste (o olhar vai, o tempo não passa, ninguém encarnado); docs/capturas/etapa2/criador.jpg | — |
 | Aceite E2 | feito | — | tests/test_gameplay_etapa2.gd::test_aceite_etapa2_manchetes_fio_encarnar_resolver_trocar_e_consequencia (semente fixa; 3 execuções seguidas iguais) | Feito pela API no teste (declarado): a morte inicial (`SocialWeb.kill`), a regra "vinganças podem matar" desligada, o golpe que resolve (`combat.damage`), a viagem por `UniverseWorld.go_to` e a recarga do mundo pelo ajudante `_enter` (as telas equivalentes foram conferidas por captura, P-217). Emergem do jogo: a jura, o fio, o desfecho, as repercussões e as manchetes do mês |
 
-## Etapa 3 — Nova história
+## Etapa 3 — Nova história (0.9.8: construída; aguardando a revisão independente)
 
 | Código | Status | Arquivos | Prova | O que falta |
 |---|---|---|---|---|
-| NH-01 | parcial | editors/main_menu.gd (Início) | test_nova_historia | botão no painel do Universo |
-| NH-02 | parcial | editors/story_wizard.gd (voltar, pular) | test_nova_historia | "usar sugestão" em cada passo |
-| NH-03 | não feito | — | — | testar o poder no Laboratório e voltar ao mesmo ponto |
-| NH-04 | parcial | story_path.gd | test_nova_historia | conferir que tudo o que nasce aqui é AUTORAL |
-| NH-05 | não feito | — | — | rascunho do caminho |
-| NH-06 | não feito | — | — | filtro "capítulos" na crônica com replay/vídeo |
-| (passos) | parcial | story_wizard.gd | — | "Lugar" como passo próprio (existente ou novo) |
-| Aceite E3 | parcial | — | P-185 | 15 min com biblioteca / 30 min do zero, cronometrado |
+| NH-01 | feito | editors/main_menu.gd (Início), presentation/ui/universe_panel.gd ("✎ Nova história") | docs/capturas/etapa3/inicio_continuar.jpg, painel_capitulos.jpg | — |
+| NH-02 | feito | editors/story_wizard.gd (`_suggest_button`, "Voltar um passo", "Pular este passo"), runtime/universe/story_path.gd (`suggest_idea_parts`, `suggest_cast`, `suggest_place`, `suggest_event`, `quick_character`), content/procgen/gameplay.json (`historia`) | tests/test_historia_etapa3.gd::test_sugestoes_em_cada_passo; roteiro pela tela `historia_roteiro` (sugestão apertada em 4 passos) | — |
+| NH-03 | feito | story_path.gd (`lab_nav`, `give_power`, `archetype_power`), story_wizard.gd ("Testar no Laboratório", "Ajustar o poder na Forja de Poderes"), editors/power_forge.gd (botão de volta) | tests/test_historia_etapa3.gd::test_laboratorio_lugar_rascunho_e_capitulos; roteiro `historia_roteiro2` ("no Laboratório como…", "de volta: passo 2, mesma história: true, mesmo herói: true") | a volta da Forja de Poderes foi conferida só por leitura |
+| NH-04 | feito | story_path.gd (`quick_character`, `give_power`, `save_event`, `prepare_play`) | tests/test_historia_etapa3.gd::test_ficha_simples_e_poder_de_arquetipo_nascem_autorais e test_aceite_etapa3_do_zero (personagens, poderes e acontecimento AUTORAIS; instância no universo escolhido) | — |
+| NH-05 | feito | story_path.gd (`drafts`), main_menu.gd ("Continuar a história"), universe_panel.gd (Capítulos → Rascunhos) | mesmo teste do laboratório (salva no meio, reabre, mesmo passo e escolhas); roteiro `historia_roteiro3` | a frase da ideia só vira rascunho quando você aperta "Próximo" no passo 1 |
+| NH-06 | feito | story_path.gd (`chapters`), universe_panel.gd (`_chapters`, filtro "Capítulos") | os dois testes de aceite (capítulo com replay e filme); docs/capturas/etapa3/painel_capitulos.jpg | o vídeo exportado não fica ligado ao capítulo (P-241) |
+| (passos) | feito | story_wizard.gd (`_idea`, `_cast`, `_place`, `_event`, `_live`, `_film`) | docs/capturas/etapa3/1_ideia.jpg … 6_filmado.jpg | lugar novo sem escolher o ponto no mapa (P-240) |
+| Aceite E3 | parcial | — | tests/test_historia_etapa3.gd::test_aceite_etapa3_com_a_biblioteca e test_aceite_etapa3_do_zero; docs/capturas/etapa3/roteiros_pela_tela.txt (11 e 13 apertos de botão, sem JSON nem grafo) | os 15 e 30 minutos precisam ser cronometrados por você (P-239). Nos testes e roteiros o capítulo é encerrado por dano direto no vilão, não por luta de teclado |
 
 ## Etapa 4 — Vida social e conversa (base adiantada na 0.9.0)
 

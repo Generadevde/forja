@@ -186,7 +186,7 @@ func _ready() -> void:
 		if planet_mode.session != null and not capture_mode:
 			if planet_mode.nav.has("ir"):
 				_go_after = 1.0            # encarnou para seguir um fio: viaja até o lugar dele
-			elif not Headlines.since(planet_mode.session).is_empty():
+			elif not planet_mode.nav.has("historia") and not Headlines.since(planet_mode.session).is_empty():   # vivendo um capítulo: as manchetes esperam
 				_headlines_wait = 1.2      # "Enquanto você estava fora" (GP-06)
 		if planet_mode.nav.has("historia") and planet_mode.session != null:
 			_story_wait = 1.5             # o lugar e quem mora nele aparecem antes do capítulo começar
@@ -1173,7 +1173,11 @@ func _story_begin() -> void:
 	ed.local = (ed.get("local", {}) as Dictionary).duplicate()
 	ed.local.centro = [p.position.x, 0.0, p.position.z]
 	_story = h
-	_story_inst = world.events.start(ed, {"herois": [p]})
+	# Você é quem escolheu ser no capítulo (herói, vilão) — ou ninguém, se só assiste como criador.
+	var binds := {}
+	if not _is_eye():
+		binds = {"vilao": [p]} if str(h.get("papel_jogador", "heroi")) == "vilao" else {"herois": [p]}
+	_story_inst = world.events.start(ed, binds)
 	if _rec == null:
 		_rec = ReplayRecorder.new()
 		_rec.start(world, _replay_opts({"titulo": "Capítulo — %s" % str(h.titulo), "motivo": "historia", "max_s": float(h.get("duracao", 300.0)) + 60.0}))

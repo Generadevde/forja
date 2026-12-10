@@ -308,7 +308,7 @@ func load_region(w: SimWorld, rid: String, mark_loaded: bool = true) -> Dictiona
 	for iid in instances_in(rid):
 		var rec: Dictionary = instances()[iid]
 		var e := w.restore_entity(rec, true)
-		mark_child(e, str(iid))
+		ready_body(w, e, str(iid))
 		if e == null:
 			continue
 		e.memory.inst_id = iid
@@ -708,6 +708,20 @@ func player_iid() -> String:
 
 func set_player(iid: String) -> void:
 	state.data.jogador = iid
+
+
+## Quem ganha corpo vindo do universo: criança marcada pela idade, e quem foi salvo caído (fora de
+## combate, não morto) já se levantou — o tempo passou —, ainda machucado (30% da integridade).
+func ready_body(w: SimWorld, e: EntityState, iid: String) -> void:
+	if e == null:
+		return
+	mark_child(e, iid)
+	if e.state == "incapacitado":
+		e.state = "ativo"
+		e.revive_timer = 0.0
+		var ik := w.combat.integrity_key()
+		if e.props.has(ik):
+			e.props.set_base(ik, maxf(e.props.num(ik), e.props.max_value(ik) * 0.3))
 
 
 ## Criança de corpo inteiro (menor de 16, pela idade no universo — não só pela etiqueta da ficha):

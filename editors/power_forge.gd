@@ -245,6 +245,7 @@ func _build_nav() -> void:
 	h.add_child(Style.button("Gerar 🎲", _generate, 32))
 	nav_box.add_child(h)
 	nav_box.add_child(Style.button("Duplicar", _duplicate, 32))
+	ForgeCommon.back_button(nav_box)       # veio da Nova história (ou de outra tela que espera a volta)
 	_status = ForgeCommon.status_label()
 	nav_box.add_child(_status)
 

@@ -115,6 +115,13 @@ func _process(delta: float) -> bool:
 			forja.settings["universo_principal"] = "base:universo.exemplos"
 			forja.nav = {"historia": OS.get_environment("FORJA_HIST"), "etapa": OS.get_environment("FORJA_ETAPA")} if not OS.get_environment("FORJA_HIST").is_empty() else {}
 			path = "res://scenes/nova_historia.tscn"
+		elif _scene in ["historia_roteiro", "historia_roteiro2", "historia_roteiro3"]:
+			# Etapa 3: o caminho inteiro pela TELA, apertando os botões de verdade (ver _roteiro_historia).
+			forja.call("tutorial_stop")
+			forja.settings["universo_principal"] = "base:universo.exemplos"
+			UniverseWorld.ensure_planet("base:universo.exemplos")
+			forja.nav = {}
+			path = "res://scenes/nova_historia.tscn"
 		elif _scene == "historia_viver":
 			# Nova história de ponta a ponta: cria a história, monta o acontecimento e vive em Varn.
 			forja.call("tutorial_stop")
@@ -454,6 +461,8 @@ func _process(delta: float) -> bool:
 				if c.has_method("_general"):
 					up = c
 			if up != null:
+				if OS.get_environment("FORJA_CAPITULOS") == "1":
+					up.set("_only_chapters", true)
 				up.set("_tab", OS.get_environment("FORJA_PAINEL"))
 				if not OS.get_environment("FORJA_PASSAR").is_empty():
 					up.call("_advance", float(OS.get_environment("FORJA_PASSAR")))
@@ -574,6 +583,12 @@ func _process(delta: float) -> bool:
 		var forja2 = root.get_node("Forja")
 		forja2.nav = {"mundo": pmi2.get("nav"), "captura": true}
 		change_scene_to_file("res://scenes/arena.tscn")
+	if _scene == "historia_roteiro":
+		_roteiro_historia()
+	if _scene == "historia_roteiro2":
+		_roteiro_do_zero()
+	if _scene == "historia_roteiro3":
+		_roteiro_rascunho()
 	# História: aos 13 s o vilão cai (para a captura terminar o capítulo e mostrar o fim).
 	if _scene == "historia_viver" and _t > 13.0 and current_scene != null and not current_scene.has_meta("hfim"):
 		var si: Dictionary = current_scene.get("_story_inst")
@@ -848,3 +863,207 @@ func _travel_universe(reg: ContentRegistry, sd: int) -> String:
 	us.advance(0.3, 1)
 	us.save()
 	return uid
+
+# ------------------------------------------------------------------ Etapa 3: roteiro pela tela
+
+var _rot := 0
+var _rot_t := 0.0
+var _rot_start := 0
+
+
+func _find_button(n: Node, prefix: String) -> BaseButton:
+	if n is BaseButton and n is Button and (n as Button).text.begins_with(prefix) and (n as Button).is_visible_in_tree():
+		return n as BaseButton
+	for c in n.get_children():
+		var b := _find_button(c, prefix)
+		if b != null:
+			return b
+	return null
+
+
+func _all_buttons(n: Node, prefix: String, out: Array) -> void:
+	if n is Button and (n as Button).text.begins_with(prefix) and (n as Button).is_visible_in_tree():
+		out.append(n)
+	for c in n.get_children():
+		_all_buttons(c, prefix, out)
+
+
+func _press(prefix: String, nth: int = 0) -> bool:
+	var list := []
+	_all_buttons(root, prefix, list)
+	var b: BaseButton = list[nth] if nth < list.size() else null
+	if b == null:
+		print("  [roteiro] NÃO ACHEI o botão: ", prefix)
+		return false
+	b.pressed.emit()
+	print("  [roteiro] %5.1f s  apertei: %s" % [_t, (b as Button).text.substr(0, 70)])
+	return true
+
+
+func _status_text() -> String:
+	return str(current_scene.get("_status").text) if current_scene != null and current_scene.get("_status") != null else ""
+
+
+## Aperta, um por segundo, os botões reais do caminho: sugestão em cada passo, viver, filmar.
+func _roteiro_historia() -> void:
+	if current_scene == null or _t < 2.0 or _t - _rot_t < 1.0:
+		return
+	_rot_t = _t
+	var in_wizard := current_scene.scene_file_path.ends_with("nova_historia.tscn")
+	var in_arena := current_scene.scene_file_path.ends_with("arena.tscn")
+	match _rot:
+		0:
+			_rot_start = Time.get_ticks_msec()
+			_press("✦ Usar sugestão")
+		1: _press("Próximo: herói e vilão")
+		2: _press("✦ Usar sugestão")
+		3: _press("Próximo: o lugar")
+		4: _press("✦ Usar sugestão")
+		5: _press("Próximo: o acontecimento")
+		6: _press("✦ Usar sugestão")
+		7: _press("Montar e seguir: viver")
+		8:
+			print("  [roteiro] no passo viver: ", _status_text())
+			_press("▶ Viver o capítulo")
+		9:
+			if not in_arena or current_scene.get("_story_inst") == null or (current_scene.get("_story_inst") as Dictionary).is_empty():
+				return                   # espera o mundo carregar e o capítulo começar
+			var si: Dictionary = current_scene.get("_story_inst")
+			var wv = current_scene.get("world")
+			var vs: Array = wv.events.members(si, "vilao")
+			if vs.is_empty():
+				return                   # o vilão ainda não chegou
+			print("  [roteiro] %5.1f s  capítulo em andamento; gravando: %s; o vilão cai agora" % [_t, current_scene.get("_rec") != null])
+			for e in vs:
+				wv.combat.damage(e, 1.0e6, current_scene.get("controlled"), "impacto", "roteiro")
+		10:
+			if not _press("🎬 Filmar o capítulo"):
+				return
+		11:
+			if not in_wizard:
+				return
+			_press("🎬 Filmar e guardar o capítulo")
+		12:
+			print("  [roteiro] fim: ", _status_text())
+			var ses: UniverseSession = current_scene.get("session")
+			var ch := StoryPath.chapters(ses)
+			print("  [roteiro] capítulos: ", ch.map(func(c: Dictionary) -> String: return "%d — %s (replay %s, filme %s)" % [c.capitulo, c.titulo, c.tem_replay, c.tem_filme]))
+			print("  [roteiro] tempo de máquina do começo ao fim: %.0f s, %d apertos de botão" % [(Time.get_ticks_msec() - _rot_start) / 1000.0, 11])
+		_:
+			return
+	_rot += 1
+
+
+var _rot_ids := {}
+
+
+## Etapa 3, caminho "do zero": ficha simples para herói e vilão (poder de arquétipo), teste no
+## Laboratório e volta ao mesmo passo, e o resto do caminho até o capítulo filmado.
+func _roteiro_do_zero() -> void:
+	if current_scene == null or _t < 2.0 or _t - _rot_t < 1.0:
+		return
+	_rot_t = _t
+	var in_wizard := current_scene.scene_file_path.ends_with("nova_historia.tscn")
+	var in_arena := current_scene.scene_file_path.ends_with("arena.tscn")
+	var forja = root.get_node("Forja")
+	match _rot:
+		0:
+			_rot_start = Time.get_ticks_msec()
+			_press("✦ Usar sugestão")
+		1: _press("Próximo: herói e vilão")
+		2: _press("Criar", 0)
+		3:
+			print("  [roteiro] ", _status_text())
+			_press("Criar", 1)
+		4:
+			print("  [roteiro] ", _status_text())
+			var h: Dictionary = current_scene.get("h")
+			_rot_ids = {"heroi": str(h.heroi), "vilao": str(h.vilao), "hist": str(h.id)}
+			_press("Testar no Laboratório", 0)
+		5:
+			if not in_arena or current_scene.get("controlled") == null:
+				return
+			var c: EntityState = current_scene.get("controlled")
+			print("  [roteiro] %5.1f s  no Laboratório como %s, com %d poder(es); oponentes: %d" % [_t, c.nome, c.powers.size(), (current_scene.get("runner").enemies as Array).size()])
+			current_scene.call("_toggle_pause")
+		6:
+			if not _press("Voltar à história"):
+				return
+		7:
+			if not in_wizard:
+				return
+			var h2: Dictionary = current_scene.get("h")
+			print("  [roteiro] de volta: passo %d, mesma história: %s, mesmo herói: %s" % [int(current_scene.get("step")) + 1, str(h2.get("id", "")) == str(_rot_ids.hist), str(h2.get("heroi", "")) == str(_rot_ids.heroi)])
+			_press("Próximo: o lugar")
+		8: _press("✦ Usar sugestão")
+		9: _press("Próximo: o acontecimento")
+		10: _press("Montar e seguir: viver")
+		11: _press("▶ Viver o capítulo")
+		12:
+			if not in_arena or current_scene.get("_story_inst") == null or (current_scene.get("_story_inst") as Dictionary).is_empty():
+				if int(_t) % 5 == 0:
+					print("  [roteiro] %5.1f s  esperando o capítulo começar (cena %s, espera %s)" % [_t, current_scene.scene_file_path.get_file(), current_scene.get("_story_wait")])
+				return
+			var si: Dictionary = current_scene.get("_story_inst")
+			var wv = current_scene.get("world")
+			var vs: Array = wv.events.members(si, "vilao")
+			if vs.is_empty():
+				if int(_t) % 5 == 0:
+					print("  [roteiro] %5.1f s  esperando o vilão: etapas %s, fim %s, desfecho %s, log %s" % [_t, si.get("etapas", {}).keys(), si.get("fim", false), si.get("desfecho", ""), (si.get("log", []) as Array).slice(-3)])
+				return
+			var me: EntityState = current_scene.get("controlled")
+			print("  [roteiro] %5.1f s  vivendo como %s contra %s; gravando: %s" % [_t, me.nome, (vs[0] as EntityState).nome, current_scene.get("_rec") != null])
+			for e in vs:
+				wv.combat.damage(e, 1.0e6, me, "impacto", "roteiro")
+		13:
+			if not _press("🎬 Filmar o capítulo"):
+				return
+		14:
+			if not in_wizard:
+				return
+			_press("🎬 Filmar e guardar o capítulo")
+		15:
+			print("  [roteiro] fim: ", _status_text())
+			var ses: UniverseSession = current_scene.get("session")
+			var reg: ContentRegistry = forja.registry
+			var h3: Dictionary = current_scene.get("h")
+			for k in ["heroi", "vilao"]:
+				var d := reg.get_def(str(h3[k]))
+				var pid := str(d.poderes[0] if typeof(d.poderes[0]) == TYPE_STRING else d.poderes[0].get("poder", ""))
+				print("  [roteiro] %s: %s [%s] • poder %s [%s]" % [k, d.nome, reg.origem_de(str(h3[k])), reg.get_def(pid).get("nome", "?"), reg.origem_de(pid)])
+			print("  [roteiro] capítulos: ", StoryPath.chapters(ses).map(func(c2: Dictionary) -> String: return "%d — %s (replay %s, filme %s)" % [c2.capitulo, c2.titulo, c2.tem_replay, c2.tem_filme]))
+			print("  [roteiro] tempo de máquina: %.0f s, 13 apertos de botão" % ((Time.get_ticks_msec() - _rot_start) / 1000.0))
+		_:
+			return
+	_rot += 1
+
+
+## Etapa 3, rascunho (NH-05): começa uma história, sai para o menu no meio e continua pelo Início.
+func _roteiro_rascunho() -> void:
+	if current_scene == null or _t < 2.0 or _t - _rot_t < 1.0:
+		return
+	_rot_t = _t
+	match _rot:
+		0: _press("✦ Usar sugestão")
+		1: _press("Próximo: herói e vilão")
+		2: _press("✦ Usar sugestão")
+		3: _press("Próximo: o lugar")
+		4:
+			_rot_ids = {"hist": str((current_scene.get("h") as Dictionary).id), "titulo": str((current_scene.get("h") as Dictionary).titulo)}
+			_press("Voltar ao menu")
+		5:
+			if not current_scene.scene_file_path.ends_with("main_menu.tscn"):
+				return
+			print("  [roteiro] no menu; rascunho esperado: ", _rot_ids.titulo)
+		6, 7, 8: pass
+		9:
+			if not _press("↻  Continuar a história"):
+				return
+		10:
+			if not current_scene.scene_file_path.ends_with("nova_historia.tscn"):
+				return
+			var h: Dictionary = current_scene.get("h")
+			print("  [roteiro] continuou: mesma história %s, passo %d (%s), herói %s" % [str(h.get("id", "")) == str(_rot_ids.hist), int(current_scene.get("step")) + 1, h.get("etapa", "?"), h.get("heroi", "?")])
+		_:
+			return
+	_rot += 1

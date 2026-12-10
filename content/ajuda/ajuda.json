@@ -928,6 +928,10 @@
 		"mundo_principal": {
 			"titulo": "Meu Universo — o planeta",
 			"texto": "O planeta do universo, gerado pela seed. Só o que está perto é montado; o resto é dado. M abre o mapa: clique numa região ou lugar (no globo ou na lista) e vá direto (criador) ou viajando (o tempo da viagem passa para todo mundo). F4 mostra o painel de chunks; F5 salva o universo (ele também salva sozinho a cada 5 minutos e ao fechar o jogo). As cidades estão nos lugares planos perto da água; as regiões do seu universo moram nelas, e quem vive lá aparece de corpo inteiro quando você chega perto. Enquanto você anda, o tempo do universo corre na escala escolhida (padrão 1 s = 1 min) e volta a 1:1 perto de ação. E perto de alguém pede o que ele carrega (quem confia em você dá; um artefato, só quem gosta muito)."
+		},
+		"nova_historia": {
+			"titulo": "Nova história",
+			"texto": "Da ideia a um capítulo jogado e filmado, em seis passos curtos: (1) Ideia — uma frase vira título e resumo; (2) Herói e vilão — da biblioteca, por ficha simples (nome + arquétipo de poder: nascem seus, autorais) ou na Forja de Personagem; dá para trocar o poder por outro arquétipo, ajustar na Forja de Poderes e testar no Laboratório, voltando ao mesmo passo; (3) Lugar — um lugar do seu universo ou um novo; (4) Acontecimento — como o vilão aparece, se há gente por perto e o tempo máximo (ajustável na Forja de Eventos, modo simples); (5) Viver — no Meu Universo, encarnando o herói, o vilão, ou só assistindo; o Cinema grava; (6) Filmar — a gravação vira um filme com direção automática e o capítulo fica na crônica (painel do universo → Crônica → Capítulos). Cada passo tem \"Voltar um passo\", \"Pular este passo\" e \"✦ Usar sugestão\". O rascunho fica salvo no universo: feche quando quiser e continue pelo Início (\"Continuar a história\") ou pelo painel do universo."
 		}
 	},
 	"essenciais_grafo": [

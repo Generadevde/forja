@@ -79,6 +79,7 @@ func attach_player(e: EntityState, iid: String) -> void:
 		return
 	player = e
 	player_iid = iid
+	session.ready_body(world, e, iid)     # salvo caído (não morto): já se levantou
 	e.memory.inst_id = iid
 	e.memory.jogador = true
 	session.set_player(iid)

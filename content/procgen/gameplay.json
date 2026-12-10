@@ -273,5 +273,34 @@
 		},
 		"desfecho_sem_registro": "A situação se desfez sem ninguém anotar como.",
 		"expirou": "Ninguém fez nada e o assunto esfriou."
+	},
+	"historia": {
+		"ideias": [
+			"{heroi} enfrenta {vilao} em {lugar} para proteger quem mora lá",
+			"{vilao} chega a {lugar} atrás de {heroi}",
+			"{heroi} descobre em {lugar} o que {vilao} veio buscar",
+			"{heroi} e {vilao} acertam as contas em {lugar}",
+			"{vilao} toma {lugar}, e só {heroi} fica para enfrentá-lo"
+		],
+		"nomes_heroi": [
+			"Aren",
+			"Lira",
+			"Tavi",
+			"Maro",
+			"Sena",
+			"Kael",
+			"Ione",
+			"Davi"
+		],
+		"nomes_vilao": [
+			"Vorn",
+			"Zara",
+			"Kruel",
+			"Mirth",
+			"Drago",
+			"Nix",
+			"Orla",
+			"Syr"
+		]
 	}
 }

@@ -1,7 +1,9 @@
 extends Control
-## "Nova história" (Início): ideia → herói e vilão → acontecimento → viver → filmar, usando as
-## ferramentas que já existem (biblioteca, Forja de Personagem, Forja de Eventos no modo simples,
-## Meu Universo, Cinema). Dá para pular etapas e voltar. O andamento fica no universo (StoryPath).
+## "Nova história" (Início e painel do universo — Etapa 3 do pedido de direção): ideia → herói e
+## vilão → lugar → acontecimento → viver → filmar, usando as ferramentas que já existem
+## (biblioteca, gerador de fichas, Forja de Personagem, Forja de Poderes, Laboratório, Forja de
+## Eventos no modo simples, Meu Universo, Cinema). Cada passo tem "voltar", "pular" e "usar
+## sugestão". O andamento é um rascunho salvo no universo (StoryPath): fechou, continua depois.
 
 const SELF := "res://scenes/nova_historia.tscn"
 const MENU := "res://scenes/main_menu.tscn"
@@ -9,7 +11,8 @@ const ARENA := "res://scenes/arena.tscn"
 const FORGE := "res://scenes/forja_personagem.tscn"
 const EVENTS := "res://scenes/forja_eventos.tscn"
 const CINEMA := "res://scenes/cinema.tscn"
-const NOMES := ["1 Ideia", "2 Herói e vilão", "3 Acontecimento", "4 Viver", "5 Filmar"]
+const POWERS := "res://scenes/forja_poderes.tscn"
+const NOMES := ["1 Ideia", "2 Herói e vilão", "3 Lugar", "4 Acontecimento", "5 Viver", "6 Filmar"]
 
 var session: UniverseSession
 var h: Dictionary = {}
@@ -17,6 +20,10 @@ var step := 0
 var _box: VBoxContainer
 var _steps: HBoxContainer
 var _status: Label
+var _idea_parts: Dictionary = {}     # a última ideia sugerida (de quem e de onde ela fala)
+var _sug_n := {}
+var _sug := 0                         # cada "usar sugestão" dá a próxima (mesma ordem sempre)
+var _world_nav: Dictionary = {}       # veio do painel do universo: dá para voltar para lá
 
 
 func _ready() -> void:
@@ -31,6 +38,8 @@ func _ready() -> void:
 		uid = "base:universo.exemplos"
 	session = UniverseSession.open(Forja.registry, uid)
 	var nav: Dictionary = Forja.nav
+	if nav.get("voltar_mundo") is Dictionary:
+		_world_nav = nav.voltar_mundo
 	h = StoryPath.find(session, str(nav.get("historia", "")))
 	if not h.is_empty():
 		# volta de uma ferramenta: o que foi criado lá entra na história
@@ -53,6 +62,10 @@ func _ready() -> void:
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(pad)
 	bar.add_child(Style.label("Universo: %s  " % str(session.universe_def().get("nome", uid)), 13, Style.TEXT_DIM))
+	if not _world_nav.is_empty():
+		bar.add_child(Style.button("Voltar ao Meu Universo", func() -> void:
+			session.save()
+			Forja.goto(ARENA, {"mundo": _world_nav}), 34))
 	bar.add_child(Style.button("Voltar ao menu", func() -> void:
 		session.save()
 		Forja.goto(MENU), 34))
@@ -71,11 +84,13 @@ func _ready() -> void:
 	_box.add_theme_constant_override("separation", 8)
 	sc.add_child(_box)
 	var foot := HBoxContainer.new()
-	foot.add_child(Style.button("◀ Etapa anterior", func() -> void: _go(step - 1), 38))
+	foot.add_child(Style.button("◀ Voltar um passo", func() -> void: _go(step - 1), 38))
+	var fl := Style.label("   O rascunho fica salvo no universo: pode fechar e continuar depois.", 12, Style.TEXT_DIM)
+	foot.add_child(fl)
 	var pad2 := Control.new()
 	pad2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(pad2)
-	foot.add_child(Style.button("Pular esta etapa ▶", func() -> void: _go(step + 1), 38))
+	foot.add_child(Style.button("Pular este passo ▶", func() -> void: _go(step + 1), 38))
 	root.add_child(foot)
 	_build()
 
@@ -117,9 +132,10 @@ func _build() -> void:
 	match step:
 		0: _idea()
 		1: _cast()
-		2: _event()
-		3: _live()
-		4: _film()
+		2: _place()
+		3: _event()
+		4: _live()
+		5: _film()
 
 
 func _done(i: int) -> bool:
@@ -127,11 +143,28 @@ func _done(i: int) -> bool:
 		return false
 	match i:
 		0: return not str(h.get("titulo", "")).is_empty()
-		1: return not str(h.get("heroi", "")).is_empty() and not str(h.get("vilao", "")).is_empty()
-		2: return not str(h.get("evento", "")).is_empty() and Forja.registry.has(str(h.evento))
-		3: return str(h.get("estado", "")) in ["jogado", "filmado"]
-		4: return str(h.get("estado", "")) == "filmado"
+		1: return Forja.registry.has(str(h.get("heroi", ""))) and Forja.registry.has(str(h.get("vilao", "")))
+		2: return not session.region(str(h.get("regiao", ""))).is_empty()
+		3: return not str(h.get("evento", "")).is_empty() and Forja.registry.has(str(h.evento))
+		4: return str(h.get("estado", "")) in ["jogado", "filmado"]
+		5: return str(h.get("estado", "")) == "filmado"
 	return false
+
+
+## A navegação de volta para este passo (as ferramentas devolvem o que foi criado nela).
+func _back(etapa: String, extra: Dictionary = {}) -> Dictionary:
+	var nv := {"historia": str(h.get("id", "")), "etapa": etapa}
+	if not _world_nav.is_empty():
+		nv.voltar_mundo = _world_nav
+	nv.merge(extra, true)
+	return nv
+
+
+func _suggest_button(label: String, cb: Callable) -> Button:
+	return Style.button("✦ Usar sugestão%s" % ((" — " + label) if not label.is_empty() else ""), func() -> void:
+		var n := int(_sug_n.get(step, 0))  # por passo: a primeira sugestão de cada passo combina com a ideia sugerida
+		_sug_n[step] = n + 1
+		cb.call(n), 36)
 
 
 # ------------------------------------------------------------------ 1. ideia
@@ -155,6 +188,11 @@ func _idea() -> void:
 			title_le.text = str(tr.titulo)
 	le.text_changed.connect(upd)
 	upd.call(le.text)
+	_box.add_child(_suggest_button("uma ideia com gente e lugar deste universo", func(n: int) -> void:
+		_idea_parts = StoryPath.suggest_idea_parts(session, n)
+		le.text = str(_idea_parts.texto)
+		title_le.text = ""
+		upd.call(le.text)))
 	_box.add_child(Style.accent_button("Próximo: herói e vilão ▶", func() -> void:
 		if le.text.strip_edges().is_empty():
 			_say("Escreva a frase da ideia.", Style.WARN)
@@ -167,12 +205,14 @@ func _idea() -> void:
 			h.resumo = tr.resumo
 		if not title_le.text.strip_edges().is_empty():
 			h.titulo = title_le.text.strip_edges()
+		if not _idea_parts.is_empty() and str(_idea_parts.texto) == le.text:
+			h.sugerido = {"heroi": _idea_parts.heroi, "vilao": _idea_parts.vilao, "regiao": _idea_parts.regiao}
 		session.save()
 		_say("Capítulo: %s" % h.titulo)
 		_go(1), 44))
-	var old := StoryPath.all(session).filter(func(x: Dictionary) -> bool: return str(x.get("estado", "")) != "filmado")
+	var old := StoryPath.drafts(session)
 	if not old.is_empty():
-		ForgeCommon.section(_box, "Ou continue uma história")
+		ForgeCommon.section(_box, "Ou continue uma história (rascunhos salvos neste universo)")
 		for x in old:
 			var hx: Dictionary = x
 			_box.add_child(Style.button("%s — etapa %s (%s)" % [hx.titulo, hx.get("etapa", "?"), hx.get("estado", "")], func() -> void:
@@ -197,39 +237,160 @@ func _people(sel: String) -> OptionButton:
 
 
 func _cast() -> void:
-	_lbl("Quem é o herói e quem é o vilão deste capítulo? Escolha da biblioteca ou crie na Forja de Personagem (ela volta para cá).", 15)
+	_lbl("Quem é o herói e quem é o vilão deste capítulo? Puxe da biblioteca, crie por ficha simples (nome + arquétipo de poder) ou abra a Forja de Personagem. O que nasce aqui é SEU (autoral).", 15)
+	_box.add_child(_suggest_button("herói e vilão da biblioteca", func(n: int) -> void:
+		var c := StoryPath.suggest_cast(Forja.registry, h, n)
+		if not str(c.heroi).is_empty():
+			h.heroi = c.heroi
+		if not str(c.vilao).is_empty():
+			h.vilao = c.vilao
+		session.save()
+		_say("Sugestão: %s contra %s." % [Forja.registry.get_def(str(h.heroi)).get("nome", "?"), Forja.registry.get_def(str(h.vilao)).get("nome", "?")])
+		_build()))
+	var arqs := StoryPath.archetypes()
 	for role in [["heroi", "Herói", "base:entidade.jhon_black"], ["vilao", "Vilão", "base:entidade.vilg_bronze"]]:
 		var key: String = role[0]
-		if str(h.get(key, "")).is_empty():
+		if str(h.get(key, "")).is_empty() or not Forja.registry.has(str(h.get(key, ""))):
 			h[key] = role[2] if Forja.registry.has(role[2]) else ""
+		ForgeCommon.section(_box, str(role[1]))
 		var row := HBoxContainer.new()
-		var l := Style.label(role[1], 15, Style.TEXT)
-		l.custom_minimum_size.x = 90
-		row.add_child(l)
 		var ob := _people(str(h.get(key, "")))
 		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ob.fit_to_longest_item = false
+		ob.clip_text = true
 		ob.item_selected.connect(func(i: int) -> void:
 			h[key] = str(ob.get_item_metadata(i))
-			session.save())
-		if ob.selected >= 0 and str(h.get(key, "")).is_empty():
-			h[key] = str(ob.get_item_metadata(ob.selected))
-		row.add_child(ob)
-		row.add_child(Style.button("Criar novo…", func() -> void:
 			session.save()
-			Forja.goto(FORGE, {"voltar": {"cena": SELF, "rotulo": "história", "nav": {"historia": str(h.id), "papel": key, "etapa": "elenco"}}}), 34))
+			_build())
+		row.add_child(ob)
+		row.add_child(Style.button("Forja de Personagem…", func() -> void:
+			session.save()
+			Forja.goto(FORGE, {"voltar": {"cena": SELF, "rotulo": "história", "nav": _back("elenco", {"papel": key})}}), 32))
 		_box.add_child(row)
+		var cur := Forja.registry.get_def(str(h.get(key, "")))
+		var pws: Array = cur.get("poderes", [])
+		var pname := ", ".join(pws.map(func(p: Variant) -> String: return str(Forja.registry.get_def(str(p if typeof(p) == TYPE_STRING else (p as Dictionary).get("poder", ""))).get("nome", "?")))) if not pws.is_empty() else "nenhum"
+		_lbl("   %s — %s • poder: %s" % [str(cur.get("nome", "?")), DefTypes.origin_label(Forja.registry.origem_de(str(cur.get("id", "")))), pname], 12, Style.TEXT_DIM)
+		# Ficha simples: nome + arquétipo → personagem e poder novos, seus.
+		var q := HBoxContainer.new()
+		q.add_child(Style.label("   Ficha simples: ", 13, Style.TEXT))
+		var nm := LineEdit.new()
+		nm.placeholder_text = "nome (vazio: sugerido)"
+		nm.custom_minimum_size.x = 200
+		q.add_child(nm)
+		var ao := OptionButton.new()
+		for a2 in arqs:
+			ao.add_item(str(a2.rotulo))
+			ao.set_item_metadata(ao.item_count - 1, str(a2.id))
+		q.add_child(Style.label(" poder a partir de ", 13, Style.TEXT_DIM))
+		q.add_child(ao)
+		q.add_child(Style.button("Criar", func() -> void:
+			if ao.item_count == 0:
+				return
+			var r := StoryPath.quick_character(session, key, nm.text, str(ao.get_item_metadata(ao.selected)), int(Time.get_ticks_usec() % 1000000))
+			if not bool(r.ok):
+				_say("Não deu: %s" % str(r.erro), Style.WARN)
+				return
+			h[key] = str(r.id)
+			session.save()
+			_say("%s criado(a), com o poder \"%s\" — são seus (autorais). Teste no Laboratório ou ajuste nas Forjas." % [r.nome, Forja.registry.get_def(str(r.poder)).get("nome", "?")])
+			_build(), 32))
+		_box.add_child(q)
+		var t := HBoxContainer.new()
+		t.add_child(Style.button("Dar outro poder (arquétipo ao lado)", func() -> void:
+			if ao.item_count == 0 or str(h.get(key, "")).is_empty():
+				return
+			var r2 := StoryPath.give_power(Forja.registry, str(h[key]), str(ao.get_item_metadata(ao.selected)), int(Time.get_ticks_usec() % 1000000))
+			if not bool(r2.ok):
+				_say("Não deu: %s" % str(r2.erro), Style.WARN)
+				return
+			h[key] = str(r2.id)
+			session.save()
+			_say("Poder novo: \"%s\"%s." % [Forja.registry.get_def(str(r2.poder)).get("nome", "?"), " — numa cópia sua do personagem (o original não mudou)" if bool(r2.copia) else ""])
+			_build(), 30))
+		t.add_child(Style.button("Ajustar o poder na Forja de Poderes…", func() -> void:
+			var pid := ""
+			var pl: Array = Forja.registry.get_def(str(h.get(key, ""))).get("poderes", [])
+			if not pl.is_empty():
+				pid = str(pl[0] if typeof(pl[0]) == TYPE_STRING else (pl[0] as Dictionary).get("poder", ""))
+			if pid.is_empty() or Forja.registry.is_base(pid):
+				_say("Este poder é da FORJA (exemplo): use \"Dar outro poder\" para ter um seu e depois ajuste.", Style.WARN)
+				return
+			session.save()
+			Forja.goto(POWERS, {"poder": pid, "voltar_entidade": str(h[key]), "voltar": {"cena": SELF, "rotulo": "história", "nav": _back("elenco")}}), 30))
+		t.add_child(Style.accent_button("Testar no Laboratório ▶ (volta para cá)", func() -> void:
+			if str(h.get(key, "")).is_empty():
+				return
+			session.save()
+			Forja.goto(ARENA, StoryPath.lab_nav(h, key, SELF, _back("elenco"))), 30))
+		_box.add_child(t)
 	session.save()
-	_box.add_child(Style.accent_button("Próximo: o acontecimento ▶", func() -> void:
+	_box.add_child(Style.accent_button("Próximo: o lugar ▶", func() -> void:
 		if str(h.get("heroi", "")) == str(h.get("vilao", "")):
 			_say("Herói e vilão precisam ser personagens diferentes.", Style.WARN)
 			return
 		_go(2), 44))
 
 
+# ------------------------------------------------------------------ 3. lugar
+
+func _place() -> void:
+	_lbl("Onde acontece? Escolha um lugar do seu universo (todos têm ponto no planeta) ou crie um novo.", 15)
+	_box.add_child(_suggest_button("onde o herói mora", func(_n: int) -> void:
+		h.regiao = StoryPath.suggest_place(session, h)
+		session.save()
+		_say("Sugestão: %s." % session.region(str(h.regiao)).get("nome", h.regiao))
+		_build()))
+	var rids := []
+	if session.region(str(h.get("regiao", ""))).is_empty() and not session.regions().is_empty():
+		h.regiao = StoryPath.suggest_place(session, h)
+	for r in session.regions():
+		var rid := str(r.id)
+		var pl := session.region_planet(rid)
+		var n := session.instances_in(rid).size()
+		rids.append(rid)
+		_box.add_child((Style.accent_button if rid == str(h.get("regiao", "")) else Style.button).call("%s%s — %s%s" % [
+			"● " if rid == str(h.get("regiao", "")) else "", r.get("nome", rid), str(pl.get("tipo", r.get("bioma", ""))), (" • %d morador(es) do universo" % n) if n > 0 else ""], func() -> void:
+				h.regiao = rid
+				session.save()
+				_build(), 34))
+	ForgeCommon.section(_box, "Ou crie um lugar novo")
+	var nh := HBoxContainer.new()
+	var nm := LineEdit.new()
+	nm.placeholder_text = "nome do lugar (ex.: Vila do Lago)"
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nh.add_child(nm)
+	var bio := OptionButton.new()
+	for b in ["cidade", "floresta", "ruinas", "deserto", "gelo", "montanha"]:
+		bio.add_item(b)
+	nh.add_child(bio)
+	nh.add_child(Style.button("Criar lugar", func() -> void:
+		var r := StoryPath.new_place(session, nm.text, bio.get_item_text(bio.selected))
+		if not bool(r.ok):
+			_say("Não deu: %s" % str(r.erro), Style.WARN)
+			return
+		h.regiao = str(r.id)
+		session.save()
+		_say("Lugar novo: %s. Ele ganhou um ponto no planeta." % nm.text)
+		_build(), 32))
+	_box.add_child(nh)
+	_box.add_child(Style.accent_button("Próximo: o acontecimento ▶", func() -> void:
+		if session.region(str(h.get("regiao", ""))).is_empty():
+			_say("Escolha ou crie um lugar.", Style.WARN)
+			return
+		_go(3), 44))
+
+
 # ------------------------------------------------------------------ 3. acontecimento
 
 func _event() -> void:
-	_lbl("Monte o confronto: como o vilão aparece, onde (uma cidade do seu universo, no planeta) e se há gente por perto. Para mais detalhes, ajuste na Forja de Eventos no modo simples.", 15)
+	_lbl("Monte o confronto em %s: quem participa e o que encerra a cena. Para mais detalhes, ajuste na Forja de Eventos no modo simples." % session.region(str(h.get("regiao", ""))).get("nome", "?"), 15)
+	_lbl("Participam: %s (herói), %s (vilão)%s. Encerra: um dos dois cair, ou o tempo acabar (impasse)." % [Forja.registry.get_def(str(h.get("heroi", ""))).get("nome", "?"), Forja.registry.get_def(str(h.get("vilao", ""))).get("nome", "?"), " e gente comum por perto" if bool(h.get("civis", true)) else ""], 13, Style.TEXT_DIM)
+	_box.add_child(_suggest_button("como o vilão aparece", func(n: int) -> void:
+		StoryPath.suggest_event(h, n)
+		session.save()
+		_say("Sugestão: %s." % StoryPath.TIPOS.get(str(h.tipo), ""))
+		_build()))
 	var tipo := OptionButton.new()
 	var tkeys := StoryPath.TIPOS.keys()
 	for k in tkeys:
@@ -238,18 +399,6 @@ func _event() -> void:
 			tipo.select(tipo.item_count - 1)
 	tipo.item_selected.connect(func(i: int) -> void: h.tipo = str(tkeys[i]))
 	ForgeCommon.row(_box, "Como", tipo, 120)
-	var lugar := OptionButton.new()
-	var rids := []
-	for r in session.regions():
-		var pl := session.region_planet(str(r.id))
-		lugar.add_item("%s%s" % [r.get("nome", r.id), (" — " + str(pl.get("tipo", ""))) if pl.has("tipo") else ""])
-		rids.append(str(r.id))
-		if str(r.id) == str(h.get("regiao", "")):
-			lugar.select(lugar.item_count - 1)
-	if str(h.get("regiao", "")).is_empty() and not rids.is_empty():
-		h.regiao = rids[0]
-	lugar.item_selected.connect(func(i: int) -> void: h.regiao = str(rids[i]))
-	ForgeCommon.row(_box, "Onde (no planeta)", lugar, 120)
 	var civ := CheckBox.new()
 	civ.text = "Gente comum por perto (foge quando o vilão chega)"
 	civ.button_pressed = bool(h.get("civis", true))
@@ -266,7 +415,7 @@ func _event() -> void:
 		var hero := Forja.registry.get_def(str(h.get("heroi", "")))
 		var vil := Forja.registry.get_def(str(h.get("vilao", "")))
 		if hero.is_empty() or vil.is_empty():
-			_say("Falta o herói ou o vilão (etapa 2).", Style.WARN)
+			_say("Falta o herói ou o vilão (passo 2).", Style.WARN)
 			return false
 		var place := str(session.region(str(h.regiao)).get("nome", h.regiao))
 		var d := StoryPath.build_event(h, hero, vil, place)
@@ -284,10 +433,10 @@ func _event() -> void:
 	hb.add_child(Style.accent_button("Montar e seguir: viver ▶", func() -> void:
 		if make.call():
 			_say("Acontecimento \"%s\" pronto em %s." % [h.titulo, session.region(str(h.regiao)).get("nome", h.regiao)])
-			_go(3), 44))
+			_go(4), 44))
 	hb.add_child(Style.button("Montar e ajustar na Forja de Eventos (modo simples)", func() -> void:
 		if make.call():
-			Forja.goto(EVENTS, {"evento": str(h.evento), "modo": "simples", "voltar": {"cena": SELF, "rotulo": "história", "nav": {"historia": str(h.id), "etapa": "viver"}}}), 44))
+			Forja.goto(EVENTS, {"evento": str(h.evento), "modo": "simples", "voltar": {"cena": SELF, "rotulo": "história", "nav": _back("viver")}}), 44))
 	_box.add_child(hb)
 	if not str(h.get("evento", "")).is_empty() and Forja.registry.has(str(h.evento)):
 		_lbl("Já montado: %s (montar de novo substitui)." % Forja.registry.get_def(str(h.evento)).get("nome", ""), 12, Style.TEXT_DIM)
@@ -298,7 +447,21 @@ func _event() -> void:
 func _live() -> void:
 	var hero := Forja.registry.get_def(str(h.get("heroi", "")))
 	var vil := Forja.registry.get_def(str(h.get("vilao", "")))
-	_lbl("Você entra no Meu Universo como %s, na cidade de %s. O acontecimento começa logo que você chega, e o Cinema grava tudo (● REC no alto). Quando terminar, o capítulo vai para a crônica e você volta aqui para filmar." % [hero.get("nome", "o herói"), session.region(str(h.get("regiao", ""))).get("nome", "?")], 15)
+	_lbl("Você entra no Meu Universo em %s, encarnando quem quiser. O acontecimento começa logo que você chega, e o Cinema grava tudo (● REC no alto). Quando terminar, o capítulo vai para a crônica e você volta aqui para filmar." % session.region(str(h.get("regiao", ""))).get("nome", "?"), 15)
+	var who := HBoxContainer.new()
+	who.add_child(Style.label("Você é: ", 14, Style.TEXT))
+	for rk in ["heroi", "vilao", "criador"]:
+		var role_k: String = rk
+		var lab := "Só assistir (sem corpo)" if rk == "criador" else "%s (%s)" % [str(hero.get("nome", "herói")) if rk == "heroi" else str(vil.get("nome", "vilão")), StoryPath.PAPEIS_JOGADOR[rk]]
+		who.add_child((Style.accent_button if str(h.get("papel_jogador", "heroi")) == rk else Style.button).call(lab, func() -> void:
+			h.papel_jogador = role_k
+			session.save()
+			_build(), 32))
+	_box.add_child(who)
+	_box.add_child(_suggest_button("viver como o herói", func(_n: int) -> void:
+		h.papel_jogador = "heroi"
+		session.save()
+		_build()))
 	_lbl("Vilão: %s • Como: %s • Tempo máximo: %d min" % [vil.get("nome", "?"), StoryPath.TIPOS.get(str(h.get("tipo", "duelo")), ""), int(float(h.get("duracao", 300.0)) / 60.0)], 13, Style.TEXT_DIM)
 	if str(h.get("estado", "")) in ["jogado", "filmado"]:
 		_lbl("Já jogado: %s" % str(h.get("desfecho_texto", h.get("desfecho", ""))), 14, Style.GOLD)
@@ -308,13 +471,14 @@ func _live() -> void:
 			_say("Não deu: %s" % str(r.erro), Style.WARN)
 			return
 		Forja.goto(ARENA, {"mundo": r.nav}), 48))
+	_box.add_child(Style.button("Já vivi: ir para filmar ▶", func() -> void: _go(5), 34))
 
 
 # ------------------------------------------------------------------ 5. filmar
 
 func _film() -> void:
 	if str(h.get("replay", "")).is_empty():
-		_lbl("Ainda não há gravação: viva o capítulo (etapa 4) — o Cinema grava enquanto você joga.", 15)
+		_lbl("Ainda não há gravação: viva o capítulo (passo 5) — o Cinema grava enquanto você joga.", 15)
 		return
 	_lbl("A gravação do capítulo vira um filme no Cinema, com os planos escolhidos pela direção automática no estilo que você quiser. Depois dá para trocar ângulos, textos e exportar o vídeo no estúdio.", 15)
 	var est := OptionButton.new()
@@ -322,6 +486,9 @@ func _film() -> void:
 	for k in ekeys:
 		est.add_item(str(AutoDirector.ESTILOS[k].get("rotulo", k)))
 	ForgeCommon.row(_box, "Estilo", est, 120)
+	_box.add_child(_suggest_button("um estilo de direção", func(n: int) -> void:
+		est.select(n % maxi(est.item_count, 1))
+		_say("Sugestão de estilo: %s." % est.get_item_text(est.selected))))
 	var hb := HBoxContainer.new()
 	hb.add_child(Style.accent_button("🎬 Filmar e guardar o capítulo", func() -> void:
 		_say("Dirigindo…")
@@ -335,7 +502,7 @@ func _film() -> void:
 		_build(), 44))
 	if not str(h.get("producao", "")).is_empty():
 		hb.add_child(Style.button("Abrir no Cinema (ver, ajustar, exportar vídeo)", func() -> void:
-			Forja.goto(CINEMA, {"cinema": str(h.producao), "voltar": {"cena": SELF, "rotulo": "história", "nav": {"historia": str(h.id), "etapa": "filmar"}}}), 44))
+			Forja.goto(CINEMA, {"cinema": str(h.producao), "voltar": {"cena": SELF, "rotulo": "história", "nav": _back("filmar")}}), 44))
 	_box.add_child(hb)
 	if str(h.get("estado", "")) == "filmado":
 		_lbl("Na crônica do universo: Capítulo %d — %s" % [int(h.get("capitulo", 0)), h.titulo], 14, Style.GOLD)

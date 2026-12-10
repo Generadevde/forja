@@ -1,0 +1,51 @@
+  [roteiro]   2.0 s  apertei: ✦ Usar sugestão — uma ideia com gente e lugar deste universo
+  [roteiro]   3.0 s  apertei: Próximo: herói e vilão ▶
+  [roteiro]   4.0 s  apertei: ✦ Usar sugestão — herói e vilão da biblioteca
+  [roteiro]   5.0 s  apertei: Próximo: o lugar ▶
+  [roteiro]   6.1 s  apertei: ✦ Usar sugestão — onde o herói mora
+  [roteiro]   7.1 s  apertei: Próximo: o acontecimento ▶
+  [roteiro]   8.1 s  apertei: ✦ Usar sugestão — como o vilão aparece
+  [roteiro]   9.1 s  apertei: Montar e seguir: viver ▶
+  [roteiro] no passo viver: Acontecimento "Raiz Viva descobre em Ruínas de Kael o que O Devorador veio…" pronto em Ruínas de Kael.
+  [roteiro]  10.1 s  apertei: ▶ Viver o capítulo no Meu Universo
+  [roteiro]  18.7 s  capítulo em andamento; gravando: true; o vilão cai agora
+  [roteiro]  19.7 s  apertei: 🎬 Filmar o capítulo
+  [roteiro]  20.7 s  apertei: 🎬 Filmar e guardar o capítulo
+  [roteiro] fim: Capítulo 1 filmado (3 planos, 7 s) e guardado na crônica.
+  [roteiro] capítulos: ["1 — Raiz Viva descobre em Ruínas de Kael o que O Devorador veio… (replay true, filme true)"]
+  [roteiro] tempo de máquina do começo ao fim: 88 s, 11 apertos de botão
+--- do zero
+  [roteiro]   2.0 s  apertei: ✦ Usar sugestão — uma ideia com gente e lugar deste universo
+  [roteiro]   3.0 s  apertei: Próximo: herói e vilão ▶
+  [roteiro]   4.0 s  apertei: Criar
+  [roteiro] Davi criado(a), com o poder "Reflexo Atento" — são seus (autorais). Teste no Laboratório ou ajuste nas Forjas.
+  [roteiro]   5.1 s  apertei: Criar
+  [roteiro] Vorn criado(a), com o poder "Reflexo Atento" — são seus (autorais). Teste no Laboratório ou ajuste nas Forjas.
+  [roteiro]   6.1 s  apertei: Testar no Laboratório ▶ (volta para cá)
+  [roteiro]   7.1 s  no Laboratório como Davi, com 1 poder(es); oponentes: 2
+  [roteiro]   8.2 s  apertei: Voltar à história
+  [roteiro] de volta: passo 2, mesma história: true, mesmo herói: true
+  [roteiro]   9.2 s  apertei: Próximo: o lugar ▶
+  [roteiro]  10.2 s  apertei: ✦ Usar sugestão — onde o herói mora
+  [roteiro]  11.2 s  apertei: Próximo: o acontecimento ▶
+  [roteiro]  12.2 s  apertei: Montar e seguir: viver ▶
+  [roteiro]  13.2 s  apertei: ▶ Viver o capítulo no Meu Universo
+  [roteiro]  15.4 s  esperando o vilão: etapas ["abertura"], fim false, desfecho , log [{ "t": 0.0, "etapa": "abertura" }]
+  [roteiro]  20.7 s  esperando o vilão: etapas ["abertura"], fim false, desfecho , log [{ "t": 0.0, "etapa": "abertura" }]
+  [roteiro]  21.8 s  vivendo como Davi contra Vorn; gravando: true
+  [roteiro]  22.8 s  apertei: 🎬 Filmar o capítulo
+  [roteiro]  23.8 s  apertei: 🎬 Filmar e guardar o capítulo
+  [roteiro] fim: Capítulo 2 filmado (3 planos, 7 s) e guardado na crônica.
+  [roteiro] heroi: Davi [autoral] • poder Reflexo Atento [autoral]
+  [roteiro] vilao: Vorn [autoral] • poder Reflexo Atento [autoral]
+  [roteiro] capítulos: ["1 — Raiz Viva descobre em Ruínas de Kael o que O Devorador veio… (replay true, filme true)", "2 — Raiz Viva descobre em Ruínas de Kael o que O Devorador veio… (replay true, filme true)"]
+  [roteiro] tempo de máquina: 97 s, 13 apertos de botão
+--- rascunho
+  [roteiro]   2.0 s  apertei: ✦ Usar sugestão — uma ideia com gente e lugar deste universo
+  [roteiro]   3.0 s  apertei: Próximo: herói e vilão ▶
+  [roteiro]   4.0 s  apertei: ✦ Usar sugestão — herói e vilão da biblioteca
+  [roteiro]   5.0 s  apertei: Próximo: o lugar ▶
+  [roteiro]   6.1 s  apertei: Voltar ao menu
+  [roteiro] no menu; rascunho esperado: Anomalia descobre em Ruínas de Kael o que Drago veio buscar
+  [roteiro]  11.4 s  apertei: ↻  Continuar a história "Anomalia descobre em Ruínas de Kael o que Dra
+  [roteiro] continuou: mesma história true, passo 3 (lugar), herói base:entidade.anomalia
