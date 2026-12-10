@@ -166,6 +166,8 @@ func wants_control(e: EntityState) -> bool:
 		return false
 	if str(e.ai_state.get("comportamento", "")) != "":
 		return false                 # um acontecimento mandou reagir: a IA de combate cuida
+	if w.sound != null and not w.sound.heard(e, SoundWorld.LOUD_DB).is_empty():
+		return false                 # ouviu algo alto (luta, explosão): sai da rotina para ver
 	# Olhar em volta custa: a cada ~0,3 s por NPC, escalonado (o resultado fica no cache de memória).
 	if w.clock.time >= float(e.memory.get("_vida_olhar", -1.0)):
 		e.memory["_vida_olhar"] = w.clock.time + 0.25 + rng.randf() * 0.1

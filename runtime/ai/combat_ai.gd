@@ -50,8 +50,10 @@ func update(e: EntityState, w: SimWorld, dt: float) -> void:
 	var pac := float(pers.get("paciencia", 0.5))
 	var target := _pick_target(e, w, float(pers.get("percepcao", 45.0)), str(st.get("comportamento", "")))
 	if target == null:
-		it.move = Vector2.ZERO
 		it.channel_held = false
+		if _investigate(e, w):
+			return
+		it.move = Vector2.ZERO
 		return
 	var to := target.center() - e.center()
 	var dist := Vector2(to.x, to.z).length()
@@ -76,6 +78,34 @@ func update(e: EntityState, w: SimWorld, dt: float) -> void:
 		plan = _decide(e, w, target, dist, aggr, caut, pac, plan)
 		st.plano = plan
 	_execute(e, w, target, dist, plan, dt)
+
+
+## Ouviu algo (Anexo VIII §321) e não vê ninguém: vai ver o que foi — som de inimigo, ou alto
+## demais para ignorar. Chegando lá sem achar nada, esquece.
+func _investigate(e: EntityState, w: SimWorld) -> bool:
+	if w.sound == null:
+		return false
+	var h := w.sound.heard(e)
+	if h.is_empty():
+		return false
+	var team := int(h.get("equipe", -1))
+	if not (float(h.nivel) >= SoundWorld.LOUD_DB or (team >= 0 and w.hostile(e.team, team))):
+		return false
+	var to: Vector3 = (h.pos as Vector3) - e.position
+	var flat := Vector3(to.x, 0.0, to.z)
+	if flat.length() < 3.0:
+		e.memory.erase("ouviu")
+		e.ai_state.erase("investigando")
+		return false
+	var dir := flat.normalized()
+	var it := e.intent
+	it.move_basis_yaw = 0.0
+	it.move = Vector2(dir.x, -dir.z) * 0.85
+	it.aim_dir = dir
+	if not e.ai_state.has("investigando"):
+		e.ai_state.investigando = true
+		w.bus.record("reacao", e.nome, "%s ouviu %s e foi ver" % [e.nome, SoundProfiles.ROTULO.get(str(h.natureza), str(h.natureza))], {"uid": e.uid, "nivel": h.nivel})
+	return true
 
 
 ## Desvio local de pilares e blocos (sem malha de navegação na arena).

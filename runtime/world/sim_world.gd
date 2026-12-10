@@ -22,6 +22,7 @@ var events: EventDirector
 var items: ItemSystem
 var evolution: EvolutionSystem
 var life: NpcLife
+var sound: SoundWorld                   # eventos sonoros do universo (Anexo VIII): existem sem áudio tocando
 var team_rel: Dictionary = {}           # "a|b" -> hostil | aliado | neutro (padrão: equipes diferentes são hostis)
 var shelters: Array[Vector3] = []       # pontos de abrigo do cenário (civis em perigo correm para cá)
 var rng := RandomNumberGenerator.new()
@@ -60,6 +61,7 @@ func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exe
 	events = EventDirector.new(self)
 	items = ItemSystem.new(self)
 	evolution = EvolutionSystem.new(self)
+	sound = SoundWorld.new(self)
 	life = NpcLife.new(self)
 
 
@@ -111,9 +113,18 @@ func ground_at(x: float, z: float) -> float:
 	return terrain.surface_at(origin.x + x, origin.y + z)
 
 
+## Material do chão (som dos passos): do terreno, ou pedra na arena.
+func ground_material(x: float, z: float) -> String:
+	if terrain == null:
+		return str(rules.get("material_chao", "pedra"))
+	return terrain.material_at(origin.x + x, origin.y + z)
+
+
 func set_terrain(t: GroundSource, origin_global: Vector2) -> void:
 	terrain = t
 	origin = origin_global
+	if sound != null:
+		sound.clear_cache()
 	arena_radius = 1.0e9          # sem borda de arena: o limite é o do mundo
 
 
@@ -123,6 +134,12 @@ func set_terrain(t: GroundSource, origin_global: Vector2) -> void:
 ## verdadeira no planeta não muda (Anexo VI, §195).
 func rebase(t: Transform3D) -> void:
 	var b := t.basis
+	sound.clear_cache()
+	for ev in sound.log:
+		ev.pos = t * (ev.pos as Vector3)
+	for e2 in entities:
+		if e2.memory.has("ouviu"):
+			e2.memory.ouviu.pos = t * (e2.memory.ouviu.pos as Vector3)
 	for e in entities:
 		e.position = t * e.position
 		e.prev_position = t * e.prev_position
@@ -470,6 +487,7 @@ func step(dt: float) -> void:
 		# Objeto parado no chão (item, rocha) não precisa de integração até algo mexer nele.
 		if not _resting(e):
 			motion.step(e, ldt, self)
+	sound.step(dt)
 	spatial.clear()
 	for e in entities:
 		spatial.insert(e)

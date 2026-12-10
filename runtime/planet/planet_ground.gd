@@ -105,3 +105,12 @@ func surface_at(lx: float, lz: float) -> float:
 func altitude_at(lx: float, lz: float) -> float:
 	var g := frame.to_global(Vector3(lx, surface_at(lx, lz), lz))
 	return PlanetMath.length(g) - terrain.spec.radius()
+
+
+func material_at(lx: float, lz: float) -> String:
+	var d := PlanetMath.normalized(frame.to_global(Vector3(lx, 0.0, lz)))
+	var h := terrain.height_dir(d)
+	if h < 0.0:
+		return "agua"
+	return GroundSource.material_of_biome(terrain.gen.biome(d, h))
+

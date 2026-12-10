@@ -2,7 +2,7 @@ extends Node
 ## Raiz de composição (autoload "Forja"): biblioteca, configurações, sessão e navegação.
 ## Propositalmente fino — lógica de jogo mora nos módulos, não aqui.
 
-const VERSION := "0.7.1"
+const VERSION := "0.7.2"
 const SETTINGS_PATH := "user://forja/configuracoes.json"
 const SESSION_PATH := "user://forja/sessao.json"
 
@@ -23,6 +23,12 @@ const DEFAULT_SETTINGS := {
 	"volume_mestre": 0.8,
 	"volume_combate": 1.0,
 	"volume_interface": 0.8,
+	"volume_mundo": 0.9,                 # passos, quedas, objetos (Anexo VIII §324)
+	"volume_ambiente": 0.8,
+	"volume_musica": 0.7,
+	"volume_voz": 1.0,
+	"legendas_sons": false,              # acessibilidade (§326): legenda do que soa e de onde
+	"audio_mono": false,
 	"escala_ui": 1.0,
 	"escala_render_3d": 1.0,
 	"mostrar_fps": true,
@@ -177,15 +183,16 @@ func save_settings() -> void:
 	KeyBindings.apply(bindings())
 
 
+## Canal do mixer → chave do volume nas configurações (Anexo VIII §324: uma fonte de verdade).
+const BUS_VOLUMES := {"Master": "volume_mestre", "Combate": "volume_combate", "Interface": "volume_interface",
+	"Mundo": "volume_mundo", "Ambiente": "volume_ambiente", "Musica": "volume_musica", "Voz": "volume_voz"}
+
+
 func _apply_settings() -> void:
-	var master := AudioServer.get_bus_index("Master")
-	AudioServer.set_bus_volume_db(master, linear_to_db(maxf(0.0001, float(settings.volume_mestre))))
-	var cb := AudioServer.get_bus_index("Combate")
-	if cb >= 0:
-		AudioServer.set_bus_volume_db(cb, linear_to_db(maxf(0.0001, float(settings.volume_combate))))
-	var ib := AudioServer.get_bus_index("Interface")
-	if ib >= 0:
-		AudioServer.set_bus_volume_db(ib, linear_to_db(maxf(0.0001, float(settings.volume_interface))))
+	for bus_name in BUS_VOLUMES:
+		var bi := AudioServer.get_bus_index(bus_name)
+		if bi >= 0:
+			AudioServer.set_bus_volume_db(bi, linear_to_db(maxf(0.0001, float(settings.get(BUS_VOLUMES[bus_name], 1.0)))))
 	if get_tree() and get_tree().root:
 		get_tree().root.content_scale_factor = float(settings.escala_ui)
 		get_tree().root.scaling_3d_scale = float(settings.escala_render_3d)

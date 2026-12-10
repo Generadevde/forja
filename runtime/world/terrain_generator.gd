@@ -264,3 +264,11 @@ func macro_image(px: int = 256) -> Image:
 				c = c.lightened(clampf((hx - h) / 40.0, -0.25, 0.25)) if hx > h else c.darkened(clampf((h - hx) / 40.0, 0.0, 0.25))
 			img.set_pixel(x, y, c)
 	return img
+
+
+func material_at(gx: float, gz: float) -> String:
+	var h := surface_at(gx, gz)
+	if h < 0.0:
+		return "agua"
+	return GroundSource.material_of_biome(biome_at(gx, gz, h))
+

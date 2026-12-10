@@ -82,6 +82,11 @@ Crie um JSON `tipo: "grafo"` com nós do catálogo e referencie no poder (`verbo
 - `UniverseSession`: `attach_planet`, `region_planet`, `travel_means`, `plan_planet_trip`, `planet_dir`, `blockades`/`add_blockade`, `replan_from`; viagens com `planeta: true` andam por `_advance_planet_travel`.
 - `runtime/planet/planet_presence.gd`: o universo em volta de quem joga (regiões e viajantes de corpo inteiro), sem desenho; o `PlanetMode` mostra (avisos, nomes dos lugares, globo M com rotas).
 
+### Áudio (Anexo VIII, 0.7.2)
+- `runtime/audio/sound_world.gd`: eventos sonoros da simulação (de `bus.fx`, derrotas, passos e quedas), audição dos NPCs (`heard`), sinal `emitted`. `sound_profiles.gd`: perfis de referência (o universo troca pela regra `sons`), passos e materiais. `audio_synth.gd`: síntese procedural e cache de WAV. `voice_pool.gd`: prioridade, virtualização, volume, direção.
+- `presentation/audio/audio_runtime.gd`: 24 vozes 3D, canal do mixer pelo evento, legendas de som, mono; acompanha a troca de origem.
+- Chão: `GroundSource.material_at` (plano: bioma do terreno; planeta: bioma do ponto; arena: pedra).
+
 ## Combate
 
 `CombatResolver` lê as chaves do RuleSet (`propriedade_integridade`, `propriedade_resistencia`, `dano.k_resistencia`, `derrota.limite`, `impulso_max`, `hitstop_mult`, `gravidade`). Derrota por entidade: `morrer`, `incapacitar` (imortal volta), `retorno` com condição genérica (`proximidade_tag`, `propriedade`). Projéteis: varredura segmento×cápsula/caixa/cilindro/chão por tick (sem atravessar a 800 m/s). Choque com muralhas e com explosões.

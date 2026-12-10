@@ -1,11 +1,11 @@
 {
-	"versao": "0.7.1",
+	"versao": "0.7.2",
 	"data": "2026-12-09",
 	"notas": [
-		"Viagens no planeta: as regiões do universo ganharam lugares de verdade no planeta (perto do começo, ou onde houver o bioma pedido — uma geleira pode ficar em outro continente).",
-		"Quem viaja escolhe o meio (a pé, voando — o universo pode definir outros) pelo tempo que leva, segue rotas pela curvatura do planeta, desvia do mar e de áreas bloqueadas, volta para casa ou fica parado se não houver caminho, e tenta de novo depois. Sem teletransporte.",
-		"Perto de você, quem viaja aparece de corpo inteiro no ponto certo do caminho e segue andando (ou voando). Dá para assumir o controle com Tab no meio da viagem; ao soltar, ele refaz o caminho dali.",
-		"Globo (M): regiões, viajantes e as rotas, com destino, meio e quanto falta. A tela do Universo mostra o meio da viagem e quem ficou parado no caminho.",
-		"Perto do lugar de uma região, quem mora lá aparece; o nome do lugar fica no alto (as construções vêm com as civilizações)."
+		"A FORJA agora tem som: golpes, impactos, explosões, disparos, feixes, teleportes, curas, passos e quedas — tudo sintetizado na hora, sem arquivos baixados. Cada som sai de um acontecimento da simulação, então nada toca duas vezes.",
+		"Passos mudam com o chão (grama, terra, areia, neve, pedra, água) e com o peso e a velocidade de quem anda; quedas soam pela altura.",
+		"Os NPCs ouvem: uma explosão longe chama a atenção e eles vão ver o que foi, mesmo sem enxergar ninguém; quem está na rotina para o que faz.",
+		"Configurações: volumes do mundo, do ambiente e da interface; legendas de som (o que soou e de onde) e áudio mono.",
+		"Os sons ainda não foram ouvidos por gente: são pontos de partida para a sua escuta e ajuste."
 	]
 }

@@ -43,6 +43,11 @@ viajante de corpo inteiro perto de você, assumir e soltar, globo com rotas. Eta
 critérios do §213 (11, 14, 15, 19); o que sobra está em P-151 a P-153. Próximo da fila: fundação
 de áudio (Anexo VIII A0–A2) com clima básico.
 
+**Áudio — fundação feita na 0.7.2** (`docs/RASTREABILIDADE_AUDIO.md`): auditoria (o jogo não tinha
+som nenhum), eventos sonoros da simulação, audição dos NPCs, síntese de 15 presets, mixer com
+canais, vozes 3D com prioridade, passos e quedas pelo material do chão, legendas de som. Próximo:
+clima básico (tempo por região, vento, chuva/neve, céu) com o som de ambiente.
+
 ### Histórico da etapa anterior
 **Forja de Poderes (Anexo VII, §217–231)** — "integração dos personagens e poderes" da ordem
 mestre. Parte 1 feita na 0.6.0: auditoria (`docs/RASTREABILIDADE_PODERES.md`), `PowerInteraction`
@@ -96,9 +101,10 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.6.0–0.6.2 | Forja de Poderes: interações, defesas, feixes, projéteis, poderes incomuns | runtime/powers/power_interaction.gd, beam_system.gd, runtime/combat/defense_rules.gd |
 | 0.7.0 | Júpiter 4 parte 1: voo, altitude, horizonte; fogo amigo e resistência ao controle como regras | runtime/entities/motion_controller.gd, runtime/planet/local_frame.gd, presentation/planet/horizon_view.gd, planet_shading.gd, planet_mode.gd |
 | 0.7.1 | Júpiter 4 parte 2: viagens autônomas no planeta | runtime/planet/planet_places.gd, planet_regions.gd, planet_route.gd, planet_presence.gd, runtime/universe/universe_session.gd, presentation/planet/planet_mode.gd |
+| 0.7.2 | FORJA Audio A0–A2 (fundação) | runtime/audio/*, presentation/audio/audio_runtime.gd, runtime/ai/combat_ai.gd (_investigate), tools/audio_amostras.gd |
 
 ## Decisões recentes
-DECISIONS.md 101–149 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
+DECISIONS.md 101–153 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
 (posições planetárias em precisão dupla fora do Vector3), 116 (referencial local por face),
 117 (detalhe do terreno não pode vir do ruído de 32 bits em coordenadas globais).
 

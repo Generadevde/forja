@@ -1024,9 +1024,12 @@ func _build_config() -> void:
 	_slider("Tremor de câmera", "tremor_camera", 0.0, 1.5, 0.1)
 	_slider("Volume geral", "volume_mestre", 0.0, 1.0, 0.05)
 	_slider("Volume do combate", "volume_combate", 0.0, 1.0, 0.05)
+	_slider("Volume do mundo (passos, quedas)", "volume_mundo", 0.0, 1.0, 0.05)
+	_slider("Volume do ambiente", "volume_ambiente", 0.0, 1.0, 0.05)
+	_slider("Volume da interface", "volume_interface", 0.0, 1.0, 0.05)
 	_slider("Escala da interface", "escala_ui", 0.8, 1.4, 0.05)
 	_slider("Resolução 3D (desempenho)", "escala_render_3d", 0.5, 1.0, 0.05)
-	for pair in [["inverter_y", "Inverter eixo vertical"], ["reduzir_flashes", "Reduzir flashes"], ["camera_lenta_radial", "Câmera lenta no menu radial"], ["mostrar_fps", "Mostrar FPS"], ["mostrar_exemplos", "Mostrar exemplos da FORJA nas listas (o Laboratório sempre mostra)"], ["menu_3d", "Menu em 3D (desligue em computador fraco: fundo estático)"]]:
+	for pair in [["inverter_y", "Inverter eixo vertical"], ["reduzir_flashes", "Reduzir flashes"], ["camera_lenta_radial", "Câmera lenta no menu radial"], ["mostrar_fps", "Mostrar FPS"], ["mostrar_exemplos", "Mostrar exemplos da FORJA nas listas (o Laboratório sempre mostra)"], ["menu_3d", "Menu em 3D (desligue em computador fraco: fundo estático)"], ["legendas_sons", "Legendas de sons (o que soou e de onde)"], ["audio_mono", "Áudio mono (os dois lados iguais)"]]:
 		var cb := CheckBox.new()
 		cb.text = pair[1]
 		cb.button_pressed = bool(s.get(pair[0], false))

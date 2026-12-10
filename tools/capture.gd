@@ -27,6 +27,8 @@ func _process(delta: float) -> bool:
 		_started = true
 		var forja = root.get_node("Forja")
 		var path := "res://scenes/main_menu.tscn"
+		if OS.get_environment("FORJA_LEGENDAS") == "1":
+			forja.settings["legendas_sons"] = true      # legendas de som na captura (§326)
 		if _scene.begins_with("planeta"):
 			forja.call("tutorial_stop")
 			forja.nav = {"seed": 2026}

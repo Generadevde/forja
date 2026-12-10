@@ -32,6 +32,7 @@ var session: UniverseSession            # universo vivo (nav "universo"): a regi
 var _universe_nav: Dictionary = {}
 var world_mode: WorldMode = null        # Mundo Principal plano (terreno contínuo, chunks)
 var planet_mode: PlanetMode = null      # Mundo Principal no planeta (Projeto Júpiter)
+var audio: AudioRuntime                  # toca o que o SoundWorld da simulação emite (Anexo VIII)
 var _world_store: WorldStore = null
 var _result_panel: Control
 var _prev_rmb := false
@@ -98,6 +99,9 @@ func _ready() -> void:
 	vfx = VfxRuntime.new()
 	add_child(vfx)
 	vfx.setup(world, rig.cam)
+	audio = AudioRuntime.new()
+	audio.name = "Audio"
+	add_child(audio)
 	vfx.reduce_flashes = bool(Forja.settings.get("reduzir_flashes", false))
 	vfx.shake_cb = rig.add_shake
 	runner = EncounterRunner.new()
@@ -122,6 +126,7 @@ func _ready() -> void:
 	hud = ForjaHUD.new()
 	hud.theme = Style.theme()
 	_ui_layer.add_child(hud)
+	audio.setup(world, rig.cam, _ui_layer)
 	hud.world = world
 	hud.runner = runner
 	hud.cam = rig.cam
@@ -290,6 +295,8 @@ func _nav_for_restart() -> Dictionary:
 ## Origem flutuante (planeta): a câmera, os visuais e os efeitos soltos vão junto, sem salto.
 func _on_rebased(t: Transform3D) -> void:
 	rig.global_transform = t * rig.global_transform
+	if audio != null:
+		audio.rebase(t)
 	for a in actors.values():
 		var vis: Node3D = a.visual
 		if is_instance_valid(vis):
