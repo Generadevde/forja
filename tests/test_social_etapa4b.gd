@@ -498,3 +498,118 @@ func test_ao_vivo_equipe_luta_e_viagem() -> void:
 	eq(str(s.instances()[foe].get("regiao", "")), "varn", "quem não segue ficou")
 	(w as SimWorld).dispose()
 	wipe(ROOT)
+
+
+## Conferência final da Etapa 4 (N1 a N5, M01, M26, M27).
+func test_traicao_de_lado_dura_e_distorcao_por_cada_caminho() -> void:
+	wipe(ROOT)
+	var reg := make_registry("vr_final")
+	ForjaUUID.set_test_seed(29)
+	var s := _vila(reg)
+	var r0 := str(s.regions()[0].id)
+	var r1 := str(s.regions()[1].id)
+	SocialWeb.populate(s, r0, 20, 29)
+	SocialWeb.populate(s, r1, 10, 30)
+	var me := s.add_instance("base:entidade.cacadora_cinza", r0)
+	s.set_player(me)
+	var sw := s.social()
+	var tk := sw.talk
+	s.loaded_region = ""
+	s.advance(1.0, 1)
+	sw.begin_now()
+	var folk: Array = s.instances_in(r0).filter(func(i: String) -> bool: return i != me and sw.can_fight(i))
+	var who := str(folk[0])
+	var enemy := str(folk[1])
+	var npc_lead := str(folk[2])
+	var other := str(folk[3])
+	# M01: a função recusa quem já segue outro.
+	sw.d.sent[who] = {me: [50.0, 0.0, 60.0, 0.0, 70.0, 0.0]}
+	check(bool(tk.recruit(me, who).ok), "recrutado")
+	check(not bool(tk.recruit(npc_lead, who).ok), "quem já segue alguém não é recrutado por outro (na função, não só na conversa)")
+	eq(tk.leader_of(who), me, "continua comigo")
+	check(not tk.oath_of(who).is_empty(), "e jurou lealdade (admiração alta)")
+	sw.d.seguidores[me][who].equipe_antes = 3
+	s.instances()[who].equipe = 0
+	sw.d.juras[enemy] = {"alvo": me, "dia": sw._dia, "motivo": "", "origem": "", "ultima": sw._dia}
+	check(tk.betray_leader(who, me), "trai e passa para o lado do meu inimigo")
+	sw.end_now()
+	eq(tk.leader_of(who), enemy, "agora segue o inimigo")
+	check(tk.oath_of(who).is_empty() and (s.state.data.cronologia as Array).any(func(c: Dictionary) -> bool: return str(c.tipo) == "juramento_quebrado" and who in c.envolvidos), "o juramento quebrado está na crônica")
+	eq(int(s.instances()[who].get("equipe", -1)), 3, "e a ficha voltou à equipe de origem")
+	eq((s.state.data.cronologia as Array).filter(func(c: Dictionary) -> bool: return str(c.tipo) == "abandono" and who in c.envolvidos).size(), 0, "sem linha de 'abandono' (foi traição)")
+	for k in 20:
+		s.advance(24.0, 70 + k)
+	eq(tk.leader_of(who), enemy, "vinte dias depois, continua do lado que escolheu (a troca de lado dura)")
+	# N4: ninguém passa a ME seguir sozinho.
+	sw.begin_now()
+	sw.d.sent[other] = {npc_lead: [50.0, 0.0, 60.0, 0.0, 50.0, 0.0]}
+	check(bool(tk.recruit(npc_lead, other).ok), "um NPC tem um seguidor")
+	sw.d.juras.erase(enemy)
+	sw.d.juras[me] = {"alvo": npc_lead, "dia": sw._dia, "motivo": "", "origem": "", "ultima": sw._dia}
+	for k2 in sw.d.lacos.keys():
+		if npc_lead in str(k2).split("|"):
+			sw.d.lacos.erase(k2)
+	var betr := tk.betray_leader(other, npc_lead)
+	check(tk.leader_of(other) != me, "quem trai um NPC não vira meu seguidor sem eu chamar (traiu: %s)" % str(betr))
+	# N5: no limite de promessas, a conversa não oferece mais nenhuma.
+	var a := str(folk[4])
+	sw.d.sent[a] = {me: [40.0, 0.0, 40.0, 0.0, 0.0, 0.0], enemy: [0.0, 0.0, 10.0, 60.0, 0.0, 0.0]}
+	tk.say(me, a, "prometer", "voltar")
+	tk.say(me, a, "prometer", "proteger")
+	tk.say(me, a, "prometer", "vingar|" + enemy)
+	var po: Dictionary = tk.options(me, a).filter(func(o: Dictionary) -> bool: return str(o.id) == "prometer")[0]
+	check((po.escolhas as Array).is_empty() and str(po.motivo).contains("3 promessas"), "com 3 promessas abertas, prometer fica apagado com o motivo")
+	var over := tk.say(me, a, "prometer", "voltar")
+	check(not str(over.get("fala", "x")).contains(": .") and not str(over.get("fala", "")).contains("{"), "e a fala não sai em branco: %s" % over.get("fala", ""))
+	# Cortejar quem mal conhece você: é não, sem sorteio.
+	var st := str(folk[5])
+	sw.d.idade[st] = 25.0
+	sw.d.idade[me] = 26.0
+	sw.d.sent[st] = {me: [0.0, 0.0, 30.0, 0.0, 0.0, 0.0]}
+	if sw.romance_ok(me, st):
+		eq(str(tk.say(me, st, "cortejar").resultado), "nao", "desconhecido não aceita corte")
+		eq(sw.bond(me, st), "", "nenhum namoro por insistência")
+	sw.end_now()
+	# M26 e M27: cada caminho de distorção, sozinho.
+	for path in ["pessoa", "regiao"]:
+		ForjaUUID.set_test_seed(31 if path == "pessoa" else 32)
+		var s2 := _vila(reg, "Vila " + path)
+		var a0 := str(s2.regions()[0].id)
+		SocialWeb.populate(s2, a0, 16, 31)
+		SocialWeb.populate(s2, str(s2.regions()[1].id), 10, 32)
+		var sw2 := s2.social()
+		var dist: Dictionary = sw2.cfg.distorcao
+		var keep := dist.duplicate(true)
+		dist.chance_pessoa = 1.0 if path == "pessoa" else 0.0
+		dist.chance_regiao = 1.0 if path == "regiao" else 0.0
+		sw2.set_rule("fios_por_regiao", 0)
+		s2.loaded_region = ""
+		s2.advance(1.0, 1)
+		sw2.begin_now()
+		var f2: Array = s2.instances_in(a0).filter(func(i: String) -> bool: return sw2.can_fight(i))
+		for i in 6:
+			sw2.rumor("duelo", "%s venceu %s num duelo" % [sw2.nome(str(f2[i])), sw2.nome(str(f2[i + 6]))], [str(f2[i]), str(f2[i + 6])], a0)
+			sw2.rumor("traicao", "%s traiu %s" % [sw2.nome(str(f2[i + 6])), sw2.nome(str(f2[i]))], [str(f2[i + 6]), str(f2[i])], a0)
+		sw2.end_now()
+		for m in 4:
+			s2.advance(24.0 * 30.0, 90 + m)
+		var by_mouth := 0
+		var by_road := 0
+		for r in sw2.d.rumores:
+			for who2 in r.get("versao_de", {}):
+				if int(r.versao_de[who2]) > 0 and str(s2.instances().get(who2, {}).get("regiao", "")) == a0:
+					by_mouth += 1
+			for rg in r.get("versao_regiao", {}):
+				if int(r.versao_regiao[rg]) > 0 and str(rg) != a0:
+					by_road += 1
+		if path == "pessoa":
+			check(by_mouth >= 1, "só boca a boca ligado: há versões tortas na própria cidade (%d)" % by_mouth)
+			eq(by_road, 0, "e nenhuma nasceu na viagem")
+		else:
+			check(by_road >= 1, "só a viagem ligada: o rumor chegou torto a outra região (%d)" % by_road)
+		sw2.cfg.distorcao = keep
+		for kk in keep:
+			dist[kk] = keep[kk]
+		reg.delete_def(s2.universe_id, true)
+	reg.delete_def(s.universe_id, true)
+	wipe(ROOT)

@@ -49,24 +49,58 @@ func place_item(def_id: String, rid: String) -> Dictionary:
 const RUMOR_TIPOS := {"traicao": "traiu a confiança de alguém", "heroismo": "fez algo heroico", "poder": "tem um poder escondido", "segredo": "esconde um segredo", "boato": ""}
 
 
-## Um rumor sobre alguém (ou um texto seu), plantado em duas ou três pessoas do lugar.
-func spread_rumor(about: String, kind: String, rid: String = "", text: String = "") -> Dictionary:
+## Coisas que aconteceram de verdade com `about` (da crônica), para espalhar como rumor verdadeiro.
+func true_facts(about: String = "", limit: int = 10) -> Array:
+	var out := []
+	var cron: Array = sw.s.state.data.get("cronologia", [])
+	for i in range(cron.size() - 1, -1, -1):
+		var c: Dictionary = cron[i]
+		var who: Array = c.get("envolvidos", [])
+		if not bool(c.get("social", false)) or who.is_empty() or str(c.get("tipo", "")) in ["rumor", "crenca"]:
+			continue
+		if not about.is_empty() and not about in who:
+			continue
+		if not sw.s.instances().has(str(who[0])):
+			continue
+		out.append({"i": i, "texto": str(c.texto), "sobre": who.duplicate(), "regiao": str(c.get("regiao", "")), "tipo": str(c.get("tipo", "")), "dia": int(c.get("dia", 0))})
+		if out.size() >= limit:
+			break
+	return out
+
+
+## Um rumor sobre alguém, plantado em duas ou três pessoas do lugar (MI-01). FALSO: inventado por
+## você (um dos tipos prontos, ou um texto seu). VERDADEIRO: passe `fato` (um item de `true_facts`)
+## — algo que aconteceu de verdade e que nem todo mundo sabe. Depois disso ele corre, distorce e
+## pesa como qualquer rumor (MI-02); o criador vê na ficha de cada um se o que ouviu é verdade.
+func spread_rumor(about: String, kind: String, rid: String = "", text: String = "", fato: Dictionary = {}) -> Dictionary:
+	var is_true := not fato.is_empty()
+	if is_true:
+		about = str((fato.get("sobre", [about]) as Array)[0])
 	if not sw.s.instances().has(about):
 		return {"ok": false, "erro": "pessoa inexistente"}
 	sw.begin_now()
 	var where := rid if not rid.is_empty() else str(sw._region_of.get(about, ""))
+	if where.is_empty():
+		where = str(fato.get("regiao", ""))
 	var txt := text.strip_edges()
-	if txt.is_empty():
+	if is_true:
+		txt = str(fato.get("texto", "")).trim_suffix(".")
+	elif txt.is_empty():
 		txt = "dizem que %s %s" % [sw.nome(about), str(RUMOR_TIPOS.get(kind, "anda estranho"))]
-	var id := _log("rumor", "Você espalhou em %s: \"%s\"." % [sw.place_name(where), txt], {"sobre": about, "regiao": where})
-	var r := sw.rumor(kind if RUMOR_TIPOS.has(kind) else "boato", txt, [about], where)
+	var id := _log("rumor", "Você espalhou em %s (%s): \"%s\"." % [sw.place_name(where), "verdade" if is_true else "mentira sua", txt], {"sobre": about, "regiao": where, "verdadeiro": is_true})
+	var tipo := kind if RUMOR_TIPOS.has(kind) else "boato"
+	if is_true:
+		tipo = str({"surgimento": "poder", "dominio": "poder", "traicao": "traicao", "duelo": "duelo", "vinganca": "vinganca", "romance": "romance", "casamento": "romance"}.get(str(fato.get("tipo", "")), "boato"))
+	var r := sw.rumor(tipo, txt, (fato.get("sobre", [about]) as Array).duplicate() if is_true else [about], where)
 	r.mao = id
+	if not is_true:
+		r.inventado = true
 	(r.conhecem as Dictionary).erase(about)     # quem é o assunto não ficou sabendo por você
 	var people: Array = (sw._by_region.get(where, []) as Array).filter(func(x: Variant) -> bool: return str(x) != about)
 	for i in mini(3, people.size()):
 		sw.hear(str(people[sw.rng.randi() % people.size()]), r)
 	sw.end_now()
-	return {"ok": true, "id": id}
+	return {"ok": true, "id": id, "rumor": str(r.id), "verdadeiro": is_true}
 
 
 func reveal_secret(secret_id: String, to: String) -> Dictionary:

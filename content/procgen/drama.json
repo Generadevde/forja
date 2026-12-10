@@ -347,7 +347,13 @@
 		"promessa_quebrada": 7,
 		"crenca": 3,
 		"ameaca": 3,
-		"presente": 2
+		"presente": 2,
+		"virada": 8,
+		"plano": 6,
+		"dominio": 9,
+		"plano_frustrado": 8,
+		"reacao": 6,
+		"libertacao": 8
 	},
 	"frases": {
 		"romance": [
@@ -571,6 +577,90 @@
 		"presente": [
 			"{a} deu um presente a {b} em {lugar}.",
 			"Em {lugar}, {a} apareceu com um presente para {b}."
+		],
+		"virada_vilao": [
+			"{a}, que era visto como herói, passou para o outro lado: {motivo}.",
+			"Ninguém em {lugar} chama mais {a} de herói — {motivo}."
+		],
+		"virada_heroi": [
+			"{a}, que todos temiam, mudou de lado: {motivo}.",
+			"Em {lugar}, {a} deixou de ser ameaça — {motivo}."
+		],
+		"plano_dominar": [
+			"{a} quer mandar em {lugar}.",
+			"{a} decidiu que {lugar} vai ser seu."
+		],
+		"plano_artefato": [
+			"{a} quer {item} — e vai atrás dele.",
+			"{a} pôs na cabeça que {item} tem de ser seu."
+		],
+		"plano_vinganca": [
+			"{a} só pensa em acabar com {b}.",
+			"O plano de {a} tem um nome: {b}."
+		],
+		"plano_intimidar": [
+			"{a} começou a meter medo em {lugar}: quem não obedece, apanha.",
+			"Em {lugar}, ninguém mais olha {a} nos olhos."
+		],
+		"plano_capangas": [
+			"{a} juntou gente em {lugar}: {b} agora obedece.",
+			"{a} já tem quem faça o serviço sujo em {lugar}: {b}."
+		],
+		"plano_dominou": [
+			"{a} tomou {lugar}. Quem manda agora é o medo.",
+			"{lugar} tem novo dono: {a}."
+		],
+		"plano_frustrado": [
+			"O plano de {a} acabou: {b} o derrubou em {lugar}.",
+			"{b} pôs fim ao que {a} tramava em {lugar}."
+		],
+		"plano_desistiu": [
+			"{a} largou o que tramava em {lugar}.",
+			"O plano de {a} não deu em nada."
+		],
+		"reacao_heroi": [
+			"{b} não aceitou: foi enfrentar {a} em {lugar}.",
+			"{b} decidiu parar {a} antes que {lugar} caísse."
+		],
+		"libertou": [
+			"{b} libertou {lugar} de {a}.",
+			"{lugar} respira de novo: {b} derrubou {a}."
+		],
+		"atraido_desafio": [
+			"{a} ouviu falar do poder de {b} e saiu de {de} para medir forças em {lugar}.",
+			"A fama de {b} chegou a {de}: {a} pegou a estrada para {lugar}."
+		],
+		"atraido_deter": [
+			"{a} soube do que {b} anda fazendo e saiu de {de} para detê-lo em {lugar}.",
+			"As notícias de {lugar} chegaram a {de}: {a} foi atrás de {b}."
+		],
+		"atraido_mestre": [
+			"{a} ouviu falar de {b} e saiu de {de} para aprender com ele em {lugar}.",
+			"{a} deixou {de}: quer ser aprendiz de {b}, em {lugar}."
+		],
+		"chegou_poder": [
+			"{a} chegou a {lugar}, vindo de {de}, atrás de {b}.",
+			"Depois da viagem desde {de}, {a} encontrou {b} em {lugar}."
+		],
+		"mudanca_poder_ambicao": [
+			"Desde que ganhou poder, {a} quer mais do que tinha.",
+			"O poder abriu o apetite de {a}."
+		],
+		"mudanca_poder_medo": [
+			"Desde que ganhou poder, {a} tem medo do que pode fazer.",
+			"{a} passou a ter medo de si."
+		],
+		"mudanca_poder_orgulho": [
+			"Desde que ganhou poder, {a} anda de cabeça erguida demais.",
+			"O poder subiu à cabeça de {a}."
+		],
+		"mudanca_poder_dever": [
+			"Desde que ganhou poder, {a} sente que deve usá-lo pelos outros.",
+			"{a} passou a carregar o poder como um dever."
+		],
+		"mudanca_poder_sombra": [
+			"O pacto cobra: algo sombrio cresce em {a}.",
+			"Desde o pacto, {a} não é mais a mesma pessoa."
 		]
 	},
 	"resultados": {
@@ -629,7 +719,13 @@
 		"seguiu": "Passou a seguir {b}",
 		"jurou_lealdade": "Jurou lealdade a {b}",
 		"quebrou_juramento": "Quebrou o juramento com {b}",
-		"cumpriu": "Cumpriu o que prometeu a {b}"
+		"cumpriu": "Cumpriu o que prometeu a {b}",
+		"virou_vilao": "Passou para o lado sombrio",
+		"virou_heroi": "Mudou de lado: passou a proteger",
+		"dominou": "Tomou {b}",
+		"frustrado": "Teve o plano desfeito por {b}",
+		"deteve": "Deteve {b}",
+		"pactuou": "Fez um pacto e pagou o preço"
 	},
 	"eventos_rotulos": {
 		"salvar": "Salvar uma vida",
@@ -690,6 +786,24 @@
 			"morte": "{a} matou {b}",
 			"traicao": "{a} traiu {b}",
 			"heroismo": "{a} salvou a cidade inteira"
+		}
+	},
+	"surgimento_regra": {
+		"nunca": {
+			"fator": 0.0,
+			"texto": "ninguém ganha poder sozinho"
+		},
+		"raro": {
+			"fator": 0.4,
+			"texto": "de vez em quando"
+		},
+		"normal": {
+			"fator": 1.0,
+			"texto": "o ritmo de sempre"
+		},
+		"comum": {
+			"fator": 2.5,
+			"texto": "muita gente ganha poder"
 		}
 	}
 }

@@ -181,7 +181,7 @@
 			"rivais": {
 				"titulo": [
 					"{a} e {b}, rivais, estão na mesma cidade: {lugar}",
-					"{lugar} é pequena demais para {a} e {b}"
+					"{a} e {b} não cabem os dois em {lugar}"
 				],
 				"muda": "Um novo duelo pode acabar em respeito, em humilhação ou em jura de vingança.",
 				"expira_dias": 150
@@ -281,6 +281,20 @@
 				],
 				"muda": "O desfecho sai do que as pessoas fizerem nos próximos minutos.",
 				"expira_dias": 2
+			},
+			"situacao": {
+				"titulo": [
+					"{titulo}"
+				],
+				"muda": "{muda}",
+				"expira_dias": 120
+			},
+			"plano_vilao": {
+				"titulo": [
+					"{titulo}"
+				],
+				"muda": "{muda}",
+				"expira_dias": 240
 			}
 		},
 		"desfecho_sem_registro": "A situação se desfez sem ninguém anotar como.",

@@ -1,14 +1,13 @@
 {
-	"versao": "0.9.12",
+	"versao": "0.9.13",
 	"data": "2026-12-10",
 	"notas": [
-		"Correções da revisão independente da Etapa 4 (vida social e conversa).",
-		"Promessas sem atalho: uma aberta por tipo e pessoa, no máximo 3 por pessoa; 'voltar' só vale com conversa amistosa; 'proteger' exige ficar por perto; 'trazer' exige que o artefato passe pela sua mão.",
-		"Romance: a regra 'não existe' e a trava por personagem agora valem também para os NPCs e para o casamento; parentes de sangue incluem avós, tios, sobrinhos e primos.",
-		"Quem você recruta agora pode trair você (passa para o lado de um inimigo seu ou espalha um segredo); quem segue por medo fica enquanto tiver medo.",
-		"Conversa: cortejar e ameaçar valem uma vez por dia por pessoa; todas as escolhas aparecem sempre (as que não dão ficam apagadas, com o motivo); frases corrigidas.",
-		"NPCs se aproximam de quem gostam, dão presentes, e a proteção deles vira promessa registrada.",
-		"Painel J → Drama: limite de gente com vida social completa por região (50, 100, 200, 400).",
-		"O recruta de outra equipe volta à equipe de origem quando deixa de seguir, mesmo depois de salvar."
+		"Etapa 4 (vida social e conversa) aprovada na conferência final da revisão independente; últimos restos corrigidos (o recruta que troca de lado fica do lado que escolheu; cortejar quem mal conhece você é 'não').",
+		"Etapa 5 — Narrador, novos heróis e vilões, mão invisível.",
+		"Narrador: procura situações com potencial (triângulo amoroso, aprendiz perto do segredo do mestre, rivais na mesma cidade, ressentimento com chance de poder, artefato perto de alguém ambicioso). Cada uma vira um fio e, quando amadurece, um acontecimento. Se você está no lugar, o confronto acontece na sua frente.",
+		"Painel J → Drama → Narrador: quantas situações por região, ligar e desligar padrões, e criar o seu padrão (nome, o que procurar, o que pode acontecer).",
+		"Surgimento de heróis e vilões agora tem quatro níveis (nunca, raro, normal, comum; padrão: raro), uma origem nova (pacto), e quem surge pode mudar de lado ao longo da vida. O poder muda quem o recebe.",
+		"Vilões fazem planos (dominar a cidade, pegar um artefato, vingar-se) que viram fios; heróis do lugar reagem e podem libertar a cidade.",
+		"Mão invisível: você escolhe espalhar um rumor falso (inventado) ou verdadeiro (algo que aconteceu). A fama de alguém poderoso traz gente de outras regiões."
 	]
 }

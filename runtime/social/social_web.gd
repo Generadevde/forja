@@ -66,6 +66,8 @@ var family: SocialFamily              # filhos e gerações (F)
 var items: SocialItems                # artefatos: achar, disputar, mudar quem carrega, vir de longe (J)
 var hand: CreatorHand                 # a sua mão invisível (J)
 var talk: SocialTalk                  # conversa, recrutas, juramentos e promessas (Etapa 4)
+var narrator: Narrator                # situações que viram fios e acontecimentos (Etapa 5)
+var plans: SocialPlans                # planos de vilão, reação dos heróis, quem vem de longe (Etapa 5)
 
 
 func _init(session: UniverseSession) -> void:
@@ -91,6 +93,8 @@ func _init(session: UniverseSession) -> void:
 	items = SocialItems.new(self)
 	hand = CreatorHand.new(self)
 	talk = SocialTalk.new(self)
+	narrator = Narrator.new(self)
+	plans = SocialPlans.new(self)
 
 
 static func data() -> Dictionary:
@@ -108,7 +112,7 @@ static func data() -> Dictionary:
 ## Regras do drama (no estado do universo, não na definição): frequencia (calmo|normal|novela),
 ## mortes (duelos podem matar), surgimento (gente comum pode ganhar poder sozinha).
 func rule(key: String) -> Variant:
-	var defaults := {"frequencia": "normal", "mortes": true, "surgimento": true, "morte_encarnado": "definitiva", "romance": "livre", "vida_social_max": 200}
+	var defaults := {"frequencia": "normal", "mortes": true, "surgimento": "raro", "morte_encarnado": "definitiva", "romance": "livre", "vida_social_max": 200, "fios_por_regiao": 3}
 	var from_def: Dictionary = s.universe_def().get("regras", {}).get("drama", {})
 	if (d.regras as Dictionary).has(key):
 		return d.regras[key]
@@ -594,6 +598,8 @@ func rumor_version(r: Dictionary, iid: String) -> Dictionary:
 
 ## A versão é falsa? (fala de outra pessoa, ou de outro fato, que a verdade)
 static func rumor_false(r: Dictionary, ver: int) -> bool:
+	if bool(r.get("inventado", false)):
+		return true                      # plantado por você como mentira: falso em qualquer versão
 	var vs := _versions(r)
 	if ver <= 0 or ver >= vs.size():
 		return false
@@ -1229,7 +1235,7 @@ func act(a: String, o: Dictionary) -> void:
 				d.ultimos["presente|" + a + "|" + b] = _dia
 				_apply_event("presente", a, b)
 				remember(b, a, "presenteou", "")
-				if rng.randf() < 0.4:
+				if rng.randf() < 0.12:           # só de vez em quando vira notícia
 					chron("presente", line("presente", {"a": nome(a), "b": nome(b), "lugar": lugar}, a + b + str(_dia)), [a, b], rid)
 		"recrutar":
 			var sworn_to := str(d.juras.get(a, {}).get("alvo", ""))
@@ -1393,6 +1399,9 @@ func _pursuits() -> void:
 		_relocate(str(a), to, str(p.de))
 		if str(p.tipo) == "item":
 			items.arrived(str(a), p)
+			continue
+		if str(p.tipo) == "poder":
+			plans.arrived(str(a), p)
 			continue
 		var b := str(p.get("alvo", ""))
 		if str(p.tipo) == "vinganca" and _alive_set.has(b) and str(_region_of.get(b, "")) == to and bool(_phys.get(b, false)):
@@ -1856,67 +1865,15 @@ func _take_item(a: String, b: String, uid: String) -> void:
 ## da regra (calmo/normal/novela). Um por vez; cada situação tem um tempo antes de se repetir.
 func _narrator(n: int) -> void:
 	_due_conspiracies()
-	var p := 1.0 - pow(1.0 - clampf(0.22 * factor(), 0.0, 0.95), float(n))
-	if rng.randf() >= p:
-		return
-	var kinds := ["rivais", "triangulo", "segredo_mestre", "segredo"]
-	for i in kinds.size():
-		var j := rng.randi() % kinds.size()
-		var tmp: Variant = kinds[i]
-		kinds[i] = kinds[j]
-		kinds[j] = tmp
-	for k in kinds:
-		if _situation(str(k)):
-			return
+	# Quem foi enganado (ou o alvo de uma conspiração) descobre, com o tempo.
+	if rng.randf() < 1.0 - pow(1.0 - clampf(0.05 * factor(), 0.0, 0.9), float(n)):
+		_situation("segredo")
+	narrator.step(n)
+	plans.step(n)
 
 
 func _situation(kind: String) -> bool:
 	match kind:
-		"rivais":
-			for key in d.lacos:
-				if str(d.lacos[key].get("tipo", "")) != "rivais":
-					continue
-				var ab: PackedStringArray = str(key).split("|")
-				var a := ab[0]
-				var b := ab[1]
-				if not (_alive_set.has(a) and _alive_set.has(b)) or str(_region_of.get(a, "")) != str(_region_of.get(b, "")):
-					continue
-				if not (bool(_phys.get(a, false)) and bool(_phys.get(b, false))) or _dia - int(d.ultimos.get(str(key) + "|luta", -999)) < 40:
-					continue
-				var challenger := a if value(a, b, "ressentimento") >= value(b, a, "ressentimento") else b
-				_confront(challenger, b if challenger == a else a, "duelo")
-				return true
-		"triangulo":
-			for key in d.lacos:
-				var l: Dictionary = d.lacos[key]
-				if not str(l.get("tipo", "")) in ["namoro", "casal"]:
-					continue
-				var ab: PackedStringArray = str(key).split("|")
-				for side in 2:
-					var a := ab[side]
-					var b := ab[1 - side]
-					var rid := str(_region_of.get(a, ""))
-					for c in _by_region.get(rid, []):
-						var cc := str(c)
-						if cc == a or cc == b or value(cc, b, "atracao") < 65.0 or value(cc, b, "afeto") < 35.0 or d.ultimos.has("tri|" + cc + "|" + str(key)):
-							continue
-						d.ultimos["tri|" + cc + "|" + str(key)] = _dia
-						_apply_event("ciume", cc, a)
-						change(a, cc, {"ressentimento": 15.0, "confianca": -10.0})
-						remember(cc, a, "ciume", b)
-						remember(a, cc, "ciume", b)
-						chron("ciume", line("ciume", {"a": nome(a), "b": nome(b), "c": nome(cc), "lugar": place_name(rid)}, cc + str(key)), [cc, a, b], rid)
-						_check_rivalry(cc, a, " por causa de %s" % nome(b))
-						return true
-		"segredo_mestre":
-			for ap in d.mestres:
-				var m := str(d.mestres[ap])
-				if not (_alive_set.has(str(ap)) and _alive_set.has(m)):
-					continue
-				for sc in secrets_of(m):
-					if not (sc.conhecem as Dictionary).has(str(ap)):
-						reveal(sc, str(ap), "segredo_mestre")
-						return true
 		"segredo":
 			# Quem foi enganado (ou o alvo de uma conspiração) descobre, com o tempo.
 			for sc in d.segredos:
@@ -1951,12 +1908,20 @@ func forget_person(iid: String) -> void:
 	for l in d.get("seguidores", {}).keys():
 		(d.seguidores[l] as Dictionary).erase(iid)
 	d.get("seguidores", {}).erase(iid)
+	d.get("planos", {}).erase(iid)
+	for rid in d.get("dominios", {}).keys():
+		if str(d.dominios[rid]) == iid:
+			d.dominios.erase(rid)
+	if d.has("narrador"):
+		d.narrador.abertas = (d.narrador.get("abertas", []) as Array).filter(func(x: Dictionary) -> bool: return not iid in [str(x.get("a", "")), str(x.get("b", "")), str(x.get("c", ""))])
 	d.get("juramentos", {}).erase(iid)
 	for j in d.get("juramentos", {}).keys():
 		if str(d.juramentos[j].get("a", "")) == iid:
 			d.juramentos.erase(j)
 	if d.has("promessas"):
 		d.promessas = (d.promessas as Array).filter(func(p: Dictionary) -> bool: return str(p.de) != iid and str(p.para) != iid and str(p.get("alvo", "")) != iid)
+	for x in d.get("memorias", {}):
+		d.memorias[x] = (d.memorias[x] as Array).filter(func(m: Array) -> bool: return str(m[1]) != iid and (m.size() < 4 or str(m[3]) != iid))
 	d.sent.erase(iid)
 	for a in d.sent:
 		(d.sent[a] as Dictionary).erase(iid)

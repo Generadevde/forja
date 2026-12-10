@@ -55,7 +55,7 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | (passos) | feito | story_wizard.gd (`_idea`, `_cast`, `_place`, `_event`, `_live`, `_film`) | docs/capturas/etapa3/1_ideia.jpg … 6_filmado.jpg | lugar novo sem escolher o ponto no mapa (P-240) |
 | Aceite E3 | parcial | — | tests/test_historia_etapa3.gd::test_aceite_etapa3_com_a_biblioteca e test_aceite_etapa3_do_zero; docs/capturas/etapa3/roteiros_pela_tela.txt (11 e 13 apertos de botão, sem JSON nem grafo) | os 15 e 30 minutos precisam ser cronometrados por você (P-239); as telas não têm teste automático (P-259). Nos testes e roteiros o capítulo é encerrado por dano direto no vilão, não por luta de teclado |
 
-## Etapa 4 — Vida social e conversa (construída na 0.9.11; revisão independente na 0.9.11, correções na 0.9.12; conferência final a seguir)
+## Etapa 4 — Vida social e conversa (PRONTA: revisão independente na 0.9.11, correções na 0.9.12, conferência final aprovada; restos N1–N6 fechados na 0.9.13)
 
 | Código | Status | Arquivos | Prova | O que falta |
 |---|---|---|---|---|
@@ -70,29 +70,30 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | VS-09 | feito | social_web.gd (`hear` age pela versão ouvida; `beliefs`; crônica "crenca") | ::test_rumor_distorce… (o irmão passa a odiar quem "matou" alguém que está vivo) | — |
 | VS-10 | feito | runtime/social/social_talk.gd (`options`, `say`, `greeting`), content/procgen/conversa.json, presentation/ui/talk_panel.gd, arena.gd (`_talk_near`, tecla F) | ::test_conversa_resultado_depende_de_quem_ouve; ::test_conversa_ao_vivo…; docs/capturas/etapa4/conversa.jpg, recrutar.jpg, prometer.jpg (botões apertados pela tela) | — |
 | VS-11 | feito | social_talk.gd (`say` usa `_apply_event`, `_court`, `hear`, `reveal` — as mesmas funções dos NPCs) | ::test_conversa_resultado_depende_de_quem_ouve (amiga × quem tem mágoa × quem tem medo) | — |
-| VS-12 | feito | social_talk.gd (`recruit`, `leave`, `backing`, `step`), universe_world.gd (`mark_followers`, seguidores viajam junto), combat_ai.gd (`_follow`) | ::test_recrutar_seguir_abandonar_e_trair; ::test_conversa_ao_vivo_recruta_segue_e_luta_do_seu_lado; test_social_etapa4b::test_recruta_por_medo_fica_e_recruta_trai_voce, ::test_ao_vivo_equipe_luta_e_viagem | luta real contra inimigo com o recruta ao lado não tem teste (prova-se a troca de equipe); recruta que fica para trás numa viagem para fora de uma região não alcança você sozinho — P-268 |
+| VS-12 | feito | social_talk.gd (`recruit`, `leave`, `backing`, `step`), universe_world.gd (`mark_followers`, seguidores viajam junto), combat_ai.gd (`_follow`) | ::test_recrutar_seguir_abandonar_e_trair; ::test_conversa_ao_vivo_recruta_segue_e_luta_do_seu_lado; test_social_etapa4b::test_recruta_por_medo_fica_e_recruta_trai_voce, ::test_ao_vivo_equipe_luta_e_viagem | luta real contra inimigo com o recruta ao lado não tem teste (prova-se a troca de equipe); troca de lado que dura: test_social_etapa4b::test_traicao_de_lado_dura…; recruta que fica para trás numa viagem para fora de uma região não alcança você sozinho — P-268 |
 | VS-13 | feito | social_talk.gd (`promise`, `check_promises`, `_close`), conversa.json (`promessas`) | ::test_promessas_cumpridas_e_quebradas; ::test_aceite_etapa4; test_social_etapa4b::test_promessas_sem_atalho | quatro tipos de promessa (proteger, trazer artefato, derrubar alguém, voltar) — P-269 |
 | VS-14 | feito | social_web.gd (`relations_report`), presentation/ui/relations_view.gd, universe_panel.gd (`_relations`), talk_panel.gd (botão Relações) | ::test_relacoes_o_que_sente_sabe_e_a_verdade; docs/capturas/etapa4/relacoes.jpg (criador) e relacoes_sem.jpg | — |
-| Aceite | feito (em dados) / parcial (pela tela) | tests/test_social_etapa4.gd | ::test_aceite_etapa4_um_ano_e_depois_eu_converso (semente 404 posta antes de criar o universo, ritmo normal: 30 comuns + 2 heróis, 1 ano → assinatura 328 entradas, 18 romances e casamentos, 6 términos e traições, 23 rumores em outra região, igual em 3 execuções; depois pergunto, recruto em 4 dias de conversa, prometo, quebro e vejo a consequência) | a parte "eu converso" é provada em dados e por capturas com botões reais; não há teste automático da tela (P-259) |
+| Aceite | feito (em dados) / parcial (pela tela) | tests/test_social_etapa4.gd | ::test_aceite_etapa4_um_ano_e_depois_eu_converso (semente 404 posta antes de criar o universo, ritmo normal: 30 comuns + 2 heróis, 1 ano → a assinatura do ano é impressa pelo teste e foi igual em 3 execuções do revisor na 0.9.12 (328|18|6|23); muda quando a simulação muda — na 0.9.13, com o narrador novo, é outra, também fixa; depois pergunto, recruto em 4 dias de conversa, prometo, quebro e vejo a consequência) | a parte "eu converso" é provada em dados e por capturas com botões reais; não há teste automático da tela (P-259) |
 
-## Etapa 5 — Narrador, novos heróis e vilões, mão invisível (base adiantada na 0.9.0–0.9.1)
+## Etapa 5 — Narrador, novos heróis e vilões, mão invisível (construída na 0.9.13; revisão independente a seguir)
 
 | Código | Status | Arquivos | Prova | O que falta |
 |---|---|---|---|---|
-| NR-01 | parcial | social_web.gd (`_narrator`), social_items.gd | test_vida_social | ligar ao EventDirector; padrões como dados |
-| NR-02 | não feito | — | — | situação → fio → acontecimento |
-| NR-03 | parcial | regra `frequencia` (aba Drama) | test_vida_social::test_ritmo_calmo_e_novela | limite de fios por região |
-| NR-04 | não feito | — | — | padrões na biblioteca |
-| SH-01 | parcial | runtime/social/social_rise.gd | test_drama_surgimento | origem "pacto" |
-| SH-02 | parcial | social_rise.gd (`alignment`) | test_drama_surgimento::test_heroi_e_vilao_pela_historia | mudar de lado ao longo da vida; gratidão |
-| SH-03 | parcial | runtime/social/social_items.gd (`_drift`) | test_drama_surgimento::test_aceite_arma_largada_na_vila | revisão independente |
-| SH-04 | parcial | social_rise.gd (`promote`, `erase`), aba Drama | test_drama_surgimento | regra nunca/raro/normal/comum (hoje sim/não) |
-| SH-05 | parcial | social_rise.gd | test_drama_surgimento::test_aceite_surgido_encontrado_no_planeta | entrar nas manchetes (GP-06); encarnar |
-| SH-06 | não feito | — | — | planos de vilão como fios |
-| MI-01 | parcial | runtime/social/creator_hand.gd, aba Mão invisível | test_drama_surgimento::test_mao_rumor_segredo_encontro_e_dom | rumor verdadeiro × falso escolhido por você |
-| MI-02 | parcial | social_items.gd, social_web.gd | test_drama_surgimento | achar/disputar também pela percepção do mundo de corpo inteiro |
-| MI-03 | parcial | creator_hand.gd (`history`), aba Crônica | test_drama_surgimento | revisão independente |
-| MI-04 | parcial | social_items.gd (`_far`) | test_drama_surgimento::test_aceite_arma_largada_na_vila | rumores de pessoas poderosas também atraírem gente |
+| NR-01 | feito | runtime/story/narrator.gd (`candidates`, `open`, `step`), content/procgen/situacoes.json, universe_world.gd (`narrator_live` → EventDirector) | test_narrador_etapa5::test_cinco_padroes_viram_fio_e_acontecimento (os 5 padrões pedidos enxergam a situação certa), ::test_situacao_madura_vira_acontecimento_do_eventdirector | — |
+| NR-02 | feito | narrator.gd (`fire`, `_do`, `live_event_def`, `live_done`), story_threads.gd (fio "situacao") | ::test_cinco_padroes… (fio aberto, acontecimento na crônica marcado com a situação, fio resolvido com desfecho); ::test_situacao_madura… (acontecimento do EventDirector em andamento, hostis só entre si, desfecho) | de corpo inteiro só os confrontos passam pelo EventDirector (P-290) |
+| NR-03 | feito | regra `frequencia` (já existia) e `fios_por_regiao`; universe_panel.gd (`_narrator_rules`) | ::test_intensidade_e_limite_por_regiao (novela abre mais que calmo; nunca passa do limite; 0 desliga; gravado); docs/capturas/etapa5/drama.jpg | — |
+| NR-04 | feito | narrator.gd (`patterns`, `validate`, `save_user_pattern`, `delete_user_pattern`, `set_enabled`), situacoes.json, painel (criar padrão) | ::test_padrao_meu | os seus ficam num arquivo do usuário, não na Biblioteca; 6 tipos de condição (P-291) |
+| SH-01 | feito | runtime/social/social_rise.gd (`_trigger`: acidente, artefato, dom, treino, pacto; herança) | test_drama_surgimento; test_narrador_etapa5::test_surgimento_regra_pacto_gratidao_e_virada | — |
+| SH-02 | feito | social_rise.gd (`alignment` com gratidão, `_review_sides`, `turn`) | test_drama_surgimento::test_heroi_e_vilao_pela_historia; ::test_surgimento_regra_pacto_gratidao_e_virada (herói vira vilão e volta, com motivo na crônica) | — |
+| SH-03 | feito | social_rise.gd (`_power_changes`), social_items.gd (`_drift`, artefato amaldiçoado) | ::test_surgimento_regra… (pacto → sombra, crônica "mudanca"); test_drama_surgimento::test_aceite_arma_largada_na_vila | — |
+| SH-04 | feito | social_rise.gd (`rate_name`, `rate`, `region_free`, `promote`, `erase`), painel (nunca/raro/normal/comum) | ::test_surgimento_regra… (4 níveis, compatível com sim/não, "nunca" não deixa surgir em 8 meses com artefato na mão); test_drama_surgimento (promover, apagar) | — |
+| SH-05 | feito | social_rise.gd (`awaken`), headlines (peso 9) | ::test_aceite_etapa5_arma_na_vila_e_surgido_no_planeta (corpo no planeta, origem na crônica e na ficha, GERADO, encarnar) | — |
+| SH-06 | feito | runtime/social/social_plans.gd (`make`, `_advance`, `_heroes_react`, `drop`), story_threads.gd (fio "plano_vilao", domínio) | ::test_plano_de_vilao_vira_fio_e_o_heroi_reage (dominar em 3 fases, fio, herói reage e liberta; planos de vingança e de artefato) | vilão AUTORAL também planeja, sem trava (P-292) |
+| MI-01 | feito | runtime/social/creator_hand.gd (`place_item`, `spread_rumor` falso/verdadeiro, `true_facts`, `reveal_secret`, `provoke_meeting`, `awaken`), aba Mão invisível | test_drama_surgimento::test_mao_rumor_segredo_encontro_e_dom; ::test_mao_rumor_verdadeiro_falso_e_gente_que_vem_de_longe | — |
+| MI-02 | feito | social_web.gd (`rumor`, `hear`, `_spread_rumors`), social_items.gd (`_pick_up`, `covet`, `dispute`) | os dois aceites (arma achada, disputada); rumor plantado corre e distorce como qualquer outro | achar pela percepção de corpo inteiro: o item largado está no mundo e pode ser pego por quem passa (regra dos itens), sem teste próprio desta etapa |
+| MI-03 | feito | creator_hand.gd (`history`), aba Crônica ("minhas intervenções") | ::test_mao_rumor… (a crônica não fala de você; 2 intervenções no seu filtro); os aceites | — |
+| MI-04 | feito | social_items.gd (`_far`: artefatos), social_plans.gd (`_drawn`, `arrived`: pessoas poderosas) | ::test_mao_rumor… (alguém sai de outra região pela fama e chega); aceite (quem veio de longe pela arma) | — |
+| Aceite | feito (em dados) / parcial (pela tela) | tests/test_narrador_etapa5.gd | ::test_aceite_etapa5_arma_na_vila_e_surgido_no_planeta (semente 555, regras padrão: quem achou, quem disputou, como o portador mudou, quem veio de longe; um surgido com origem explicada, encontrado de corpo inteiro e encarnado) | pela tela: capturas do painel (P-259) |
 
 ## Etapa 6 — Família, gerações, biografia e grupos (base adiantada na 0.9.0–0.9.1)
 

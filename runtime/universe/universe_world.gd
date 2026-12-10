@@ -265,6 +265,10 @@ func tick(dt: float, focus: Vector3) -> Array:
 	if _fol_t >= 0.5:
 		_fol_t = 0.0
 		mark_followers()
+	_nar_t += dt
+	if _nar_t >= 2.0:
+		_nar_t = 0.0
+		narrator_live()
 	_fios_t += dt
 	if _fios_t >= 5.0:
 		_fios_t = 0.0
@@ -632,7 +636,7 @@ func mark_followers() -> void:
 	var fs := session.social().talk.followers(player_iid)
 	for e in world.entities:
 		var iid := str(e.memory.get("inst_id", ""))
-		if e == player or iid.is_empty():
+		if e == player or iid.is_empty() or e.memory.has("duelo_narrador"):
 			continue
 		if iid in fs:
 			var frec: Dictionary = session.social().d.seguidores[player_iid][iid]
@@ -646,6 +650,73 @@ func mark_followers() -> void:
 			e.memory.erase("segue_uid")
 			e.team = int(e.memory.get("equipe_antes", e.team))
 			e.memory.erase("equipe_antes")
+
+
+# ------------------------------------------------------------------ narrador de corpo inteiro (Etapa 5, NR-02)
+
+const EQUIPE_DUELO_X := 41
+const EQUIPE_DUELO_Y := 42
+var _nar_t := 0.0
+var _nar_live: Dictionary = {}        # id da situação -> {inst, corpos: [[entidade, equipe de antes]]}
+
+
+## As situações do narrador que amadureceram num lugar que está de corpo inteiro viram um
+## acontecimento do EventDirector: os dois se enfrentam ali, na sua frente (equipes hostis só entre
+## si). Quando acaba, cada um volta à equipe que tinha e a situação fecha com o desfecho.
+## Devolve o que começou ou terminou agora (para testes e avisos).
+func narrator_live() -> Array:
+	var out := []
+	if world.events == null:
+		return out
+	var sw := session.social()
+	var nar := sw.narrator
+	for sid in _nar_live.keys():
+		var st: Dictionary = _nar_live[sid]
+		var inst: Dictionary = st.inst
+		if not bool(inst.get("fim", false)):
+			continue
+		for pair in st.corpos:
+			var e: EntityState = pair[0]
+			if is_instance_valid(e) and e in world.entities:
+				e.team = int(pair[1])
+				e.memory.erase("duelo_narrador")
+		var txt := ""
+		for o in (inst.def as Dictionary).get("desfechos", []):
+			if str(o.id) == str(inst.get("desfecho", "")):
+				txt = str(o.get("texto", ""))
+		sw.begin_now()
+		nar.live_done(str(sid), txt)
+		sw.end_now()
+		_nar_live.erase(sid)
+		out.append({"tipo": "situacao_fim", "id": str(sid), "texto": txt})
+	if not _nar_live.is_empty() or not world.events.active.is_empty():
+		return out
+	for sit in nar.pending_live():
+		var rv: Array = nar.rivals_of(sit)
+		var ex := live_entity(str(rv[0]))
+		var ey := live_entity(str(rv[1]))
+		if ex == null or ey == null or not ex.is_active() or not ey.is_active():
+			continue
+		var teams := {}
+		for o2 in world.entities:
+			teams[o2.team] = true
+		for t in teams:
+			world.set_relation(EQUIPE_DUELO_X, int(t), "neutro")
+			world.set_relation(EQUIPE_DUELO_Y, int(t), "neutro")
+		var def := nar.live_event_def(sit, EQUIPE_DUELO_X, EQUIPE_DUELO_Y)
+		var mid := (ex.position + ey.position) * 0.5
+		def.local.centro = [mid.x, 0.0, mid.z]
+		var corpos := [[ex, ex.team], [ey, ey.team]]
+		ex.team = EQUIPE_DUELO_X
+		ey.team = EQUIPE_DUELO_Y
+		ex.memory.duelo_narrador = true
+		ey.memory.duelo_narrador = true
+		var inst2 := world.events.start(def, {"x": [ex], "y": [ey]})
+		_nar_live[str(sit.id)] = {"inst": inst2, "corpos": corpos}
+		_calm = 0.0
+		out.append({"tipo": "situacao_inicio", "id": str(sit.id), "texto": str(sit.titulo)})
+		break
+	return out
 
 
 ## Dá para conversar com `iid` agora? "" se sim; senão o motivo.

@@ -71,6 +71,26 @@ func derive() -> Array:
 	var sw := s.social()
 	var sd := sw.d
 	var day := s.day()
+	# Situações que o narrador abriu (Etapa 5) e planos de vilão em andamento.
+	for sit in sw.narrator.open_list():
+		var ppl: Array = sw.narrator._people(sit)
+		var left := int(sit.amadurece) - day
+		out.append({"id": "situacao|" + str(sit.id), "tipo": "situacao", "titulo": str(sit.titulo), "muda": str(sit.muda), "envolvidos": ppl,
+			"lugar": str(sit.regiao), "lugar_nome": _lugar(str(sit.regiao)) if not str(sit.regiao).is_empty() else "",
+			"urgencia": 3 if left <= 5 or str(sit.estado) == "madura" else 2, "sugestoes": ppl.filter(func(x: String) -> bool: return _alive(x) and sw.can_fight(x)),
+			"padrao": str(sit.nome), "item": str(sit.get("item", "")), "situacao": str(sit.id)})
+	for pl in sw.plans.active():
+		var v := str(pl.vilao)
+		var ppl2: Array = [v] + ([str(pl.alvo)] if pl.has("alvo") and _alive(str(pl.alvo)) else [])
+		out.append({"id": "plano_vilao|" + v + "|" + str(pl.tipo), "tipo": "plano_vilao", "titulo": str(pl.titulo), "muda": str(pl.muda), "envolvidos": ppl2,
+			"lugar": str(pl.regiao), "lugar_nome": _lugar(str(pl.regiao)) if not str(pl.regiao).is_empty() else "", "urgencia": 3 if int(pl.fase) >= 2 else 2,
+			"sugestoes": ppl2.filter(func(x: String) -> bool: return _alive(x) and sw.can_fight(x)), "item": str(pl.get("item", "")), "fase": int(pl.fase)})
+	for rid_d in sd.get("dominios", {}):
+		var ruler := sw.plans.ruler_of(str(rid_d))
+		if not ruler.is_empty():
+			out.append({"id": "dominio|" + str(rid_d), "tipo": "plano_vilao", "titulo": "%s manda em %s" % [_nome(ruler), _lugar(str(rid_d))],
+				"muda": "Enquanto ninguém derrubar %s, %s vive com medo. Um herói pode libertar o lugar." % [_nome(ruler), _lugar(str(rid_d))],
+				"envolvidos": [ruler], "lugar": str(rid_d), "lugar_nome": _lugar(str(rid_d)), "urgencia": 3, "sugestoes": [ruler], "fase": 3})
 	# Vingança jurada.
 	for a in sd.juras:
 		var b := str(sd.juras[a].get("alvo", ""))
@@ -108,6 +128,8 @@ func derive() -> Array:
 		var r0 := Ambitions.where_rid(s, pr[0])
 		if r0.is_empty() or r0 != Ambitions.where_rid(s, pr[1]):
 			continue
+		if sw.narrator.open_list().any(func(x: Dictionary) -> bool: return str(x.get("c", "")).is_empty() and str(x.a) in pr and str(x.b) in pr and str(x.padrao) == "rivais_cidade"):
+			continue                     # o narrador já abriu essa situação: um fio só
 		if sd.juras.has(pr[0]) and str(sd.juras[pr[0]].get("alvo", "")) == pr[1] or sd.juras.has(pr[1]) and str(sd.juras[pr[1]].get("alvo", "")) == pr[0]:
 			continue                     # já virou vingança
 		out.append(_thread("rivais", str(key), {"a": _nome(pr[0]), "b": _nome(pr[1]), "lugar": _lugar(r0)}, [pr[0], pr[1]], r0, 2, [pr[0], pr[1]]))

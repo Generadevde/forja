@@ -8,7 +8,9 @@ extends RefCounted
 ## e continua no universo com o mesmo corpo, a mesma casa (região) e objetivos novos. Você pode
 ## promover a autoral, apagar ou proibir o surgimento nas regras do drama.
 
-const POR_DIA := {"acidente": 0.00016, "artefato": 0.012, "dom_odio": 0.0035, "dom_luto": 0.006, "treino": 0.0012}
+const POR_DIA := {"acidente": 0.00016, "artefato": 0.012, "dom_odio": 0.0035, "dom_luto": 0.006, "treino": 0.0012, "pacto": 0.004}
+const REVER_LADO_DIAS := 30           # de quanto em quanto tempo a vida de quem surgiu é pesada de novo
+const MARGEM_VIRADA := 0.35           # quanto um lado tem de passar o outro para a pessoa mudar
 const INTERVALO_REGIAO := 90          # dias entre dois surgimentos na mesma região
 const IDADE_MIN := 16.0
 
@@ -42,9 +44,24 @@ func commoner(iid: String) -> bool:
 	return (df.get("poderes", []) as Array).is_empty() and (rec.get("evolucao", {}).get("poderes_ganhos", []) as Array).is_empty()
 
 
+## Quanto o surgimento acontece neste universo (SH-04): nunca 0, raro 0,4, normal 1, comum 2,5.
+## Universos antigos guardavam sim/não: sim vale "normal", não vale "nunca".
+func rate_name() -> String:
+	var v: Variant = sw.rule("surgimento")
+	if typeof(v) == TYPE_BOOL:
+		return "normal" if bool(v) else "nunca"
+	var k := str(v)
+	return k if (sw.cfg.get("surgimento_regra", {}) as Dictionary).has(k) else "raro"
+
+
+func rate() -> float:
+	return float(sw.cfg.get("surgimento_regra", {}).get(rate_name(), {}).get("fator", 1.0))
+
+
 func step(n: int) -> void:
-	var allowed := bool(sw.rule("surgimento"))
-	var f := sw.factor()
+	var allowed := rate() > 0.0
+	var f := sw.factor() * rate()
+	_review_sides()
 	for iid in sw._alive.duplicate():
 		var k := str(iid)
 		if not bool(sw._phys.get(k, false)) or not commoner(k):
@@ -59,12 +76,20 @@ func step(n: int) -> void:
 		if not allowed or age < IDADE_MIN:
 			continue
 		var rid := str(sw._region_of.get(k, ""))
-		if sw._dia - int(sw.d.ultimos.get("surge|" + rid, -9999)) < INTERVALO_REGIAO:
+		if not region_free(rid):
 			continue
 		var why := _trigger(k, n, f)
 		if not why.is_empty():
 			sw.d.ultimos["surge|" + rid] = sw._dia
 			awaken(k, why)
+
+
+## Passou tempo bastante desde o último surgimento neste lugar? (90 dias no normal; mais no raro)
+func region_free(rid: String) -> bool:
+	var r := rate()
+	if r <= 0.0:
+		return false
+	return sw._dia - int(sw.d.ultimos.get("surge|" + rid, -9999)) >= int(float(INTERVALO_REGIAO) / minf(r, 2.5))
 
 
 func _p(per_day: float, n: int, f: float) -> float:
@@ -101,6 +126,11 @@ func _trigger(iid: String, n: int, f: float) -> Dictionary:
 	var disc := float(df.get("vida", {}).get("personalidade", {}).get("disciplina", 0.4))
 	if bool(sw.traits(iid).forte) and disc >= 0.6 and rng.randf() < _p(POR_DIA.treino * disc, n, f):
 		return {"origem": "treino"}
+	# Pacto: quem quer muito (ambição) e não tem como (perdeu, odeia, teme) aceita um preço.
+	var t := sw.traits(iid)
+	var lost := mem.any(func(x: Array) -> bool: return SocialWeb.memory_fact(x) in ["duelo_perdeu", "humilhou"] and sw._dia - int(x[0]) <= 120)
+	if float(t.amb) >= 0.7 and (hv >= 55.0 or lost) and rng.randf() < _p(POR_DIA.pacto * float(t.amb), n, f):
+		return {"origem": "pacto", "alvo": hate}
 	if rng.randf() < _p(POR_DIA.acidente, n, f):
 		return {"origem": "acidente"}
 	return {}
@@ -137,11 +167,25 @@ func alignment(iid: String, why: Dictionary) -> Dictionary:
 		dark_why = "não perdoa %s" % sw.nome(max_re_who)
 	elif float(t.amb) >= 0.6:
 		dark_why = "sempre quis mais do que tinha"
+	# Gratidão: quem foi salvo ou protegido por alguém deve algo ao mundo.
+	for m in sw.memories(iid):
+		if SocialWeb.memory_fact(m) in ["salvou"] and str(m[3]) == iid:
+			light += 0.3
+			light_why = "nunca esqueceu que %s lhe salvou a vida" % sw.nome(str(m[1]))
+			break
+	for fdeed in sw.deeds(iid):
+		if str(fdeed.get("tipo", "")) == "salvo" and light_why.is_empty():
+			light += 0.3
+			light_why = "deve a vida a alguém e quer retribuir"
+			break
+	if str(why.get("origem", "")) == "pacto":
+		dark += 0.5
+		dark_why = "aceitou um pacto, e o pacto cobra"
 	if str(why.get("emocao", "")) == "odio":
 		dark += 0.4
 		dark_why = "não perdoa %s" % sw.nome(str(why.get("alvo", "")))
 	if str(why.get("origem", "")) == "artefato":
-		var idf: Dictionary = sw.s.items().get(str(why.item), {}).get("def", {})
+		var idf: Dictionary = sw.s.items().get(str(why.get("item", "")), {}).get("def", {})
 		if "amaldicoado" in idf.get("categorias", []) or "amaldicoado" in idf.get("tags", []):
 			dark += 0.7
 			dark_why = "%s puxa para o lado sombrio" % str(idf.get("nome", "o artefato"))
@@ -179,6 +223,8 @@ func _origin_text(iid: String, why: Dictionary, pname: String) -> String:
 			return "anos de treino até o limite abriram uma porta: %s" % pname
 		"heranca":
 			return "o dom que veio dos pais despertou: %s" % pname
+		"pacto":
+			return "sem saída, aceitou um pacto com algo que não se mostra, e recebeu um poder: %s" % pname
 		"mao":
 			return "um dom despertou sem aviso: %s" % pname
 	return pname
@@ -269,7 +315,7 @@ func awaken(iid: String, why: Dictionary) -> Dictionary:
 	nd.importante = true
 	var origin_txt := _origin_text(iid, why, power_name)
 	var ident: Dictionary = (nd.get("identidade", {}) as Dictionary).duplicate(true)
-	ident.origem = {"acidente": "acidente", "artefato": "artefato", "dom": "dom que despertou", "treino": "treino", "heranca": "herança", "mao": "dom que despertou"}.get(str(why.origem), str(why.origem))
+	ident.origem = {"acidente": "acidente", "artefato": "artefato", "dom": "dom que despertou", "treino": "treino", "heranca": "herança", "mao": "dom que despertou", "pacto": "pacto"}.get(str(why.origem), str(why.origem))
 	ident.surgimento = _cap(origin_txt) + ". " + _destiny(iid, villain, str(al.motivo))
 	nd.identidade = ident
 	nd.surgido = {"dia": sw._dia, "origem": str(why.origem), "papel": "vilao" if villain else "heroi", "de": str(nd.variante_de), "regiao": str(sw._region_of.get(iid, rec.get("regiao", "")))}
@@ -299,7 +345,7 @@ func awaken(iid: String, why: Dictionary) -> Dictionary:
 	rec.importante = true
 	rec.origem = "gerado"
 	rec.equipe = 2 if villain else int(rec.get("equipe", 0))
-	var entry := {"dia": sw._dia, "papel": "vilao" if villain else "heroi", "origem": str(why.origem), "poder": power_id,
+	var entry := {"dia": sw._dia, "papel": "vilao" if villain else "heroi", "origem": str(why.origem), "poder": power_id, "item": str(why.get("item", "")),
 		"poder_gerado": made_power, "texto": str(ident.surgimento), "de": str(nd.variante_de), "regiao": str(nd.surgido.regiao)}
 	sw.d.surgidos[iid] = entry
 	var lugar := sw.place_name(str(nd.surgido.regiao))
@@ -311,11 +357,95 @@ func awaken(iid: String, why: Dictionary) -> Dictionary:
 	sw.deed(iid, "ganhou_poder", {"b": power_name, "origem": str(ident.origem)})
 	sw.rumor("poder", "%s ganhou poder em %s" % [sw.nome(iid), lugar], [iid], str(nd.surgido.regiao))
 	sw._str.erase(iid)
+	_power_changes(iid, str(why.origem))
 	if villain and not str(al.alvo_odio).is_empty() and not sw.d.juras.has(iid) and sw.value(iid, str(al.alvo_odio), "ressentimento") >= 50.0:
 		sw.d.juras[iid] = {"alvo": str(al.alvo_odio), "dia": sw._dia, "motivo": "", "origem": "", "ultima": sw._dia - 50}
 	if own_cause:
 		sw._cause = ""
 	return {"ok": true, "vilao": villain, "poder": power_id, "def": str(saved.id), "texto": str(ident.surgimento)}
+
+
+## O poder muda quem o recebe (SH-03): conforme a personalidade e a origem, cresce a ambição, o
+## medo, o orgulho ou o senso de dever; o pacto (como o artefato amaldiçoado) puxa para a sombra.
+## Fica nos traços da pessoa (pesa em `alignment`, nos desejos e nas viradas) e na crônica.
+func _power_changes(iid: String, origin: String) -> void:
+	var t := sw.traits(iid)
+	var caut := float(sw.s.instances()[iid].get("def", {}).get("personalidade", {}).get("cautela", 0.5))
+	var dim := "orgulho"
+	if origin == "pacto":
+		dim = "sombra"
+	elif float(t.dev) >= 0.4:
+		dim = "dever"
+	elif float(t.amb) >= 0.5:
+		dim = "ambicao"
+	elif caut >= 0.65 or origin == "acidente":
+		dim = "medo"
+	if not sw.d.tracos.has(iid):
+		sw.d.tracos[iid] = {}
+	var tr: Dictionary = sw.d.tracos[iid]
+	tr[dim] = minf(1.0, float(tr.get(dim, 0.0)) + (0.45 if origin == "pacto" else 0.3))
+	var rid := str(sw._region_of.get(iid, ""))
+	sw.chron("mudanca", sw.line("mudanca_poder_" + dim, {"a": sw.nome(iid)}, iid + dim + "poder"), [iid], rid, {"traco": dim, "fonte": "poder", "origem_poder": origin})
+	sw.deed(iid, "pactuou" if origin == "pacto" else "mudou_" + dim, {"b": "ganhou poder"})
+
+
+## Herói ou vilão não é para sempre (SH-02): de tempos em tempos a vida de quem surgiu é pesada de
+## novo, e quem passou com folga para o outro lado MUDA — com o motivo na crônica.
+func _review_sides() -> void:
+	for iid in sw.d.surgidos.keys():
+		var k := str(iid)
+		var e: Dictionary = sw.d.surgidos[iid]
+		if not sw._alive_set.has(k) or sw._dia - int(e.get("revisto", e.get("dia", 0))) < REVER_LADO_DIAS:
+			continue
+		e.revisto = sw._dia
+		var al := alignment(k, {"origem": str(e.get("origem", "")), "item": str(e.get("item", ""))})
+		var was_villain := str(e.get("papel", "")) == "vilao"
+		var gap := float(al.sombra) - float(al.luz)
+		if was_villain and gap <= -MARGEM_VIRADA:
+			turn(k, false, str(al.motivo))
+		elif not was_villain and gap >= MARGEM_VIRADA:
+			turn(k, true, str(al.motivo))
+
+
+## Muda o lado de quem surgiu: etiquetas, objetivos e equipe da ficha, crônica, feito e rumor.
+func turn(iid: String, to_villain: bool, why: String) -> bool:
+	var rec: Dictionary = sw.s.instances().get(iid, {})
+	if rec.is_empty() or not sw.d.surgidos.has(iid):
+		return false
+	var e: Dictionary = sw.d.surgidos[iid]
+	if (str(e.get("papel", "")) == "vilao") == to_villain:
+		return false
+	e.papel = "vilao" if to_villain else "heroi"
+	e.virou_dia = sw._dia
+	e.viradas = int(e.get("viradas", 0)) + 1
+	var df: Dictionary = rec.get("def", {})
+	var tags: Array = (df.get("tags", []) as Array).duplicate()
+	tags.erase("heroi")
+	tags.erase("vilao")
+	tags.append(str(e.papel))
+	df.tags = tags
+	var su: Dictionary = df.get("surgido", {})
+	su.papel = str(e.papel)
+	df.surgido = su
+	rec.def = df
+	if sw.s.registry.has(str(rec.get("def_id", ""))) and sw.s.registry.origem_de(str(rec.def_id)) != "autoral":
+		var raw := sw.s.registry.get_raw(str(rec.def_id))
+		raw.tags = tags
+		raw.surgido = su
+		var r := sw.s.registry.save_def(raw)
+		if bool(r.get("ok", false)):
+			rec.def = r.def
+			rec.def_rev = int(r.def.get("revision", 1))
+	rec.equipe = 2 if to_villain else 0
+	var rid := str(sw._region_of.get(iid, rec.get("regiao", "")))
+	var motivo := why if not why.is_empty() else ("o poder falou mais alto" if to_villain else "encontrou a quem proteger")
+	sw.chron("virada", sw.line("virada_vilao" if to_villain else "virada_heroi", {"a": sw.nome(iid), "lugar": sw.place_name(rid), "motivo": motivo}, iid + str(sw._dia)), [iid], rid,
+		{"papel": str(e.papel)})
+	sw.deed(iid, "virou_vilao" if to_villain else "virou_heroi")
+	sw.rumor("poder", "%s mudou de lado" % sw.nome(iid), [iid], rid)
+	if not to_villain:
+		sw.plans.drop(iid, "mudou de lado")
+	return true
 
 
 static func _cap(t: String) -> String:

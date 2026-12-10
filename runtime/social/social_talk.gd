@@ -113,9 +113,10 @@ func leave(leader: String, who: String, how: String, motivo: String = "") -> voi
 		sw.d.juramentos.erase(who)
 	if how == "dispensado":
 		return
-	sw.chron("abandono", sw.line("abandono", {"a": sw.nome(leader), "b": sw.nome(who), "motivo": motivo}, who + leader + str(sw._dia)), [who, leader], rid)
-	sw._apply_event("abandonar", who, leader)
-	sw.remember(leader, who, "abandonou", "")
+	if how != "traicao":                 # a traição tem a sua própria linha na crônica
+		sw.chron("abandono", sw.line("abandono", {"a": sw.nome(leader), "b": sw.nome(who), "motivo": motivo}, who + leader + str(sw._dia)), [who, leader], rid)
+		sw._apply_event("abandonar", who, leader)
+		sw.remember(leader, who, "abandonou", "")
 	if had_oath:
 		sw.chron("juramento_quebrado", sw.line("juramento_quebrado", {"a": sw.nome(leader), "b": sw.nome(who), "motivo": motivo}, who + leader + "j"), [who, leader], rid)
 		sw.change(leader, who, {"ressentimento": 20.0, "confianca": -20.0})
@@ -297,7 +298,9 @@ func step(n: int) -> void:
 			var t := sw.traits(who)
 			# Quem segue por medo fica enquanto tiver medo (e vai embora quando passa); quem segue por
 			# vontade vai embora quando a mágoa cresce ou a lealdade acaba — e o ambicioso trai antes.
-			if by_fear:
+			if bool(sw.d.seguidores[l][f].get("virou", false)) and sw._dia - int(sw.d.seguidores[l][f].get("desde", -999)) < 30 and float(v[SocialWeb.RE]) < 55.0:
+				pass                     # acabou de chegar: dá um tempo antes de pesar a lealdade
+			elif by_fear:
 				if float(v[SocialWeb.ME]) < 30.0:
 					leave(leader, who, "abandono", " — o medo passou")
 			elif float(v[SocialWeb.RE]) >= 55.0 or loyal < 55.0:
@@ -326,7 +329,7 @@ func betray_leader(who: String, leader: String) -> bool:
 	# Passar para o lado de um inimigo do líder (quem jurou vingança contra ele, ou um rival).
 	var enemy := ""
 	for a in sw.d.juras:
-		if str(sw.d.juras[a].get("alvo", "")) == leader and sw._alive_set.has(str(a)) and str(a) != who:
+		if str(sw.d.juras[a].get("alvo", "")) == leader and sw._alive_set.has(str(a)) and str(a) != who and str(a) != me:
 			enemy = str(a)
 	if enemy.is_empty():
 		for k in sw.d.lacos:
@@ -335,6 +338,8 @@ func betray_leader(who: String, leader: String) -> bool:
 				var o := ab[1] if ab[0] == leader else ab[0]
 				if sw._alive_set.has(o) and o != who:
 					enemy = o
+	if enemy == me:
+		enemy = ""                       # ninguém passa a seguir você sem você chamar (é pela conversa)
 	if enemy.is_empty():
 		return false
 	var rid := _rid(who)
@@ -344,12 +349,14 @@ func betray_leader(who: String, leader: String) -> bool:
 	sw.deed(who, "traiu", {"b": sw.nome(leader)})
 	sw.deed(leader, "traido", {"b": sw.nome(who)})
 	sw.rumor("traicao", "%s traiu %s e passou para o lado de %s" % [sw.nome(who), sw.nome(leader), sw.nome(enemy)], [who, leader], rid)
-	(sw.d.seguidores[leader] as Dictionary).erase(who)
-	sw.d.juramentos.erase(who)
+	leave(leader, who, "traicao", " ao passar para o lado de %s" % sw.nome(enemy))   # juramento quebrado e equipe de origem
 	if leader_of(enemy) != who and sw.can_fight(who):
 		if not sw.d.seguidores.has(enemy):
 			sw.d.seguidores[enemy] = {}
-		sw.d.seguidores[enemy][who] = {"desde": sw._dia, "motivo": " contra %s" % sw.nome(leader), "medo": false}
+		sw.d.seguidores[enemy][who] = {"desde": sw._dia, "motivo": " contra %s" % sw.nome(leader), "medo": false, "virou": true}
+		# Trocou de lado por conta própria: chega com disposição para ficar.
+		sw.change(who, enemy, {"confianca": 25.0, "admiracao": 20.0, "afeto": 12.0})
+		sw.change(enemy, who, {"confianca": 8.0})
 	sw._check_rivalry(leader, who, " por traição")
 	return true
 
@@ -394,7 +401,11 @@ func options(me: String, other: String) -> Array:
 					proms.append({"id": "vingar|" + str(b), "rotulo": "%s: %s" % [str(spec.rotulo), sw.nome(str(b))]})
 		elif open_promise(me, other, str(k)).is_empty():
 			proms.append({"id": str(k), "rotulo": str(spec.rotulo)})
-	add.call("prometer", proms, "" if not proms.is_empty() else "Você já prometeu o que dava para prometer a esta pessoa.")
+	var open_n := promises(me).filter(func(q: Dictionary) -> bool: return str(q.de) == me and str(q.para) == other).size()
+	if open_n >= PROMESSAS_ABERTAS_MAX:
+		add.call("prometer", [], "Você já tem %d promessas em aberto com esta pessoa. Cumpra uma primeiro." % PROMESSAS_ABERTAS_MAX)
+	else:
+		add.call("prometer", proms, "" if not proms.is_empty() else "Você já prometeu o que dava para prometer a esta pessoa.")
 	add.call("elogiar", [])
 	add.call("ameacar", [], str(why.get("crianca", "")) if child else "")
 	add.call("cortejar", [], "" if sw.romance_ok(me, other) and sw.romance_rate() > 0.0 else str(why.get("crianca" if child else "sem_romance", "")))
@@ -550,6 +561,7 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 			var parts := arg.split("|")
 			var kind := str(parts[0])
 			var tgt := str(parts[1]) if parts.size() > 1 else ""
+			vars.x = str(promise_kinds().get(kind, {}).get("rotulo", "isso")).to_lower()
 			var p_alvo := tgt if kind == "vingar" else ""
 			var p_item := tgt if kind == "trazer_item" else ""
 			if promise_kinds().has(kind) and not open_promise(me, other, kind, p_alvo, p_item).is_empty():
@@ -602,6 +614,15 @@ func say(me: String, other: String, opt: String, arg: String = "") -> Dictionary
 			else:
 				var before := sw.bond(me, other)
 				var secrets0 := (sw.d.segredos as Array).size()
+				if float(v[SocialWeb.AT]) < 15.0 and af < 20.0:
+					# Mal conhece você: não há o que aceitar (aproxime-se primeiro).
+					sw.remember(other, me, "foi_cortejado", "")
+					sw.change(other, me, {"confianca": -2.0})
+					out.resultado = "nao"
+					out.efeito = "%s mal conhece você. Sem afeto nem atração, é não — conviva primeiro." % sw.nome(other)
+					out.fala = _line("falas", opt, "", key, vars)
+					out.resposta = _line("respostas", opt, "nao", key, vars).strip_edges()
+					return out
 				sw._court(me, other, rid)
 				if sw.bond(me, other) == "namoro" and before != "namoro":
 					out.resultado = "sim"

@@ -754,11 +754,18 @@ func _drama() -> void:
 	h2.add_child(Style.button("Vinganças podem matar: %s" % ("sim" if mortes else "não"), func() -> void:
 		sw.set_rule("mortes", not mortes)
 		_build(), 30))
-	var surge := bool(sw.rule("surgimento"))
-	h2.add_child(Style.button("Gente comum pode ganhar poder: %s" % ("sim" if surge else "não (proibido)"), func() -> void:
-		sw.set_rule("surgimento", not surge)
-		_build(), 30))
 	_box.add_child(h2)
+	var hs := HBoxContainer.new()
+	hs.add_child(Style.label("Gente comum ganha poder sozinha: ", 13, Style.TEXT))
+	var rn := sw.rise.rate_name()
+	for f3 in ["nunca", "raro", "normal", "comum"]:
+		var sid3: String = f3
+		hs.add_child((Style.accent_button if sid3 == rn else Style.button).call(("● " if sid3 == rn else "") + sid3, func() -> void:
+			sw.set_rule("surgimento", sid3)
+			_say("Surgimento de heróis e vilões: %s — %s." % [sid3, str(sw.cfg.get("surgimento_regra", {}).get(sid3, {}).get("texto", ""))])
+			_build(), 28))
+	_box.add_child(hs)
+	_narrator_rules(sw)
 	ForgeCommon.section(_box, "Regras dos sentimentos (deste universo)")
 	var hr := HBoxContainer.new()
 	hr.add_child(Style.label("Romance: ", 13, Style.TEXT))
@@ -871,6 +878,134 @@ func _drama() -> void:
 		_lbl("“%s” — %d pessoa(s) sabem, em %d lugar(es)" % [str(r.texto), (r.conhecem as Dictionary).size(), (r.regioes as Dictionary).size()], 12, Style.TEXT_DIM)
 
 
+# ------------------------------------------------------------------ Narrador (Etapa 5)
+
+var _new_pat := {"nome": "", "tipo": "sentimento", "sentimento": "ressentimento", "minimo": 60, "acontecimentos": {}}
+
+
+## O narrador: quantas situações por região, o que está aberto agora, os padrões (ligar, desligar)
+## e o formulário para criar o seu.
+func _narrator_rules(sw: SocialWeb) -> void:
+	ForgeCommon.section(_box, "Narrador (procura situações com potencial e faz acontecer)")
+	_lbl("A intensidade é o ritmo lá de cima (calmo, normal, novela). Cada situação vira um fio (aba Fios) e, quando amadurece, um acontecimento.", 12, Style.TEXT_DIM)
+	var nar := sw.narrator
+	var hl := HBoxContainer.new()
+	hl.add_child(Style.label("Situações abertas ao mesmo tempo por região: ", 13, Style.TEXT))
+	var cur := nar.limit()
+	for v in [0, 1, 2, 3, 5]:
+		var vv: int = v
+		hl.add_child((Style.accent_button if vv == cur else Style.button).call(("● " if vv == cur else "") + (str(vv) if vv > 0 else "nenhuma"), func() -> void:
+			sw.set_rule("fios_por_regiao", vv)
+			_say("Narrador: até %d situação(ões) por região." % vv if vv > 0 else "Narrador desligado: nenhuma situação nova.")
+			_build(), 28))
+	_box.add_child(hl)
+	var open_s := nar.open_list()
+	if open_s.is_empty():
+		_lbl("Nenhuma situação aberta agora.", 12, Style.TEXT_DIM)
+	for sit in open_s:
+		_lbl("• %s — %s (%s; amadurece no dia %d)%s" % [str(sit.titulo), str(sit.nome), sw.place_name(str(sit.regiao)), int(sit.amadurece), " • esperando acontecer na sua frente" if str(sit.estado) == "madura" else ""], 13, Style.TEXT)
+	for sit2 in nar.closed_list(4):
+		_lbl("  encerrada (dia %d): %s → %s" % [int(sit2.get("fim_dia", 0)), str(sit2.titulo), str(sit2.get("desfecho", ""))], 12, Style.TEXT_DIM)
+	_lbl("Padrões de situação (os da FORJA e os seus):", 13, Style.GOLD)
+	var conds: Dictionary = Narrator.cfg().get("condicoes", {})
+	var evs: Dictionary = Narrator.cfg().get("acontecimentos", {})
+	for p in nar.patterns():
+		var pid := str(p.id)
+		var on := bool(p.ligado)
+		var row := HBoxContainer.new()
+		row.add_child(Style.button("ligado" if on else "desligado", func() -> void:
+			nar.set_enabled(pid, not on)
+			_build(), 26))
+		var lb := Style.label("%s%s — procura: %s • pode virar: %s" % [str(p.nome), " (seu)" if str(p.get("origem", "")) == "seu" else "", str(conds.get(str(p.condicao.tipo), "?")).to_lower(),
+			", ".join((p.acontecimentos as Array).map(func(e: Variant) -> String: return str(evs.get(str(e), e)).to_lower()))], 12, Style.TEXT if on else Style.TEXT_DIM)
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb.clip_text = true
+		lb.tooltip_text = lb.text
+		row.add_child(lb)
+		if str(p.get("origem", "")) == "seu":
+			row.add_child(Style.button("Apagar…", func() -> void:
+				Style.confirm(self, "Apagar o seu padrão \"%s\"? Vale para todos os universos. Não dá para desfazer." % str(p.nome), "Apagar", func() -> void:
+					Narrator.delete_user_pattern(pid)
+					_build()), 26))
+		_box.add_child(row)
+	# Criar o meu padrão
+	_lbl("Criar um padrão meu:", 13, Style.GOLD)
+	var f1 := HBoxContainer.new()
+	var name_e := LineEdit.new()
+	name_e.placeholder_text = "Nome (ex.: Inveja do vizinho)"
+	name_e.text = str(_new_pat.nome)
+	name_e.custom_minimum_size.x = 260
+	name_e.text_changed.connect(func(t: String) -> void: _new_pat.nome = t)
+	f1.add_child(name_e)
+	f1.add_child(Style.label(" procura: ", 12, Style.TEXT))
+	var oc := _opt(conds.keys().map(func(k: String) -> Array: return [str(conds[k]), k]))
+	for i in oc.item_count:
+		if str(oc.get_item_metadata(i)) == str(_new_pat.tipo):
+			oc.selected = i
+	oc.fit_to_longest_item = false
+	oc.custom_minimum_size.x = 420
+	oc.clip_text = true
+	oc.item_selected.connect(func(i2: int) -> void:
+		_new_pat.tipo = str(oc.get_item_metadata(i2))
+		_build())
+	f1.add_child(oc)
+	_box.add_child(f1)
+	if str(_new_pat.tipo) == "sentimento":
+		var f2 := HBoxContainer.new()
+		f2.add_child(Style.label("   sentimento: ", 12, Style.TEXT))
+		for k in SocialWeb.KEYS:
+			var kk: String = k
+			f2.add_child((Style.accent_button if kk == str(_new_pat.sentimento) else Style.button).call(str(RelationsView.NAMES.get(kk, kk)), func() -> void:
+				_new_pat.sentimento = kk
+				_build(), 24))
+		f2.add_child(Style.label("  a partir de: ", 12, Style.TEXT))
+		for mv in [40, 60, 80]:
+			var mm: int = mv
+			f2.add_child((Style.accent_button if mm == int(_new_pat.minimo) else Style.button).call(str(mm), func() -> void:
+				_new_pat.minimo = mm
+				_build(), 24))
+		_box.add_child(f2)
+	var f3 := HFlowContainer.new()
+	f3.add_child(Style.label("   pode virar: ", 12, Style.TEXT))
+	for e in evs:
+		var ee := str(e)
+		var sel: bool = (_new_pat.acontecimentos as Dictionary).has(ee)
+		f3.add_child((Style.accent_button if sel else Style.button).call(("✓ " if sel else "") + str(evs[e]), func() -> void:
+			if sel:
+				(_new_pat.acontecimentos as Dictionary).erase(ee)
+			else:
+				_new_pat.acontecimentos[ee] = true
+			_build(), 24))
+	_box.add_child(f3)
+	var mk := Style.accent_button("Criar padrão", func() -> void:
+		var cond := {"tipo": str(_new_pat.tipo)}
+		if str(_new_pat.tipo) == "sentimento":
+			cond.sentimento = str(_new_pat.sentimento)
+			cond.minimo = int(_new_pat.minimo)
+			cond.mesma_cidade = true
+		var r := Narrator.save_user_pattern({"nome": str(_new_pat.nome), "condicao": cond, "acontecimentos": (_new_pat.acontecimentos as Dictionary).keys()})
+		if bool(r.ok):
+			_say("Padrão \"%s\" criado. O narrador já procura por ele." % str(_new_pat.nome).strip_edges())
+			_new_pat = {"nome": "", "tipo": "sentimento", "sentimento": "ressentimento", "minimo": 60, "acontecimentos": {}}
+		else:
+			_say("Não deu: %s." % str(r.erro), Style.WARN)
+		_build(), 30)
+	mk.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_box.add_child(mk)
+	ForgeCommon.section(_box, "Planos de vilão e lugares dominados")
+	var any_p := false
+	for pl in sw.plans.active():
+		any_p = true
+		_lbl("%s — fase %d (%s)" % [str(pl.titulo), int(pl.fase) + 1, sw.place_name(str(pl.regiao))], 13, Style.WARN)
+	for rid in sw.d.get("dominios", {}):
+		var ru := sw.plans.ruler_of(str(rid))
+		if not ru.is_empty():
+			any_p = true
+			_lbl("%s manda em %s" % [sw.nome(ru), sw.place_name(str(rid))], 13, Style.WARN)
+	if not any_p:
+		_lbl("Nenhum agora.", 12, Style.TEXT_DIM)
+
+
 # ------------------------------------------------------------------ Mão invisível (Parte 3, J)
 
 var _only_hand := false
@@ -929,7 +1064,7 @@ func _hand() -> void:
 		go.call(sw.hand.place_item(str(oa.get_item_metadata(oa.selected)), str(orr.get_item_metadata(orr.selected))), "Está lá, largado. Alguém vai achar."), 30))
 	_box.add_child(h1)
 	# Espalhar um rumor
-	ForgeCommon.section(_box, "Espalhar um rumor")
+	ForgeCommon.section(_box, "Espalhar um rumor FALSO (inventado por você)")
 	var h2 := HBoxContainer.new()
 	var op := _opt(_people_pairs())
 	var ok := _opt(CreatorHand.RUMOR_TIPOS.keys().filter(func(k: String) -> bool: return k != "boato").map(func(k: String) -> Array: return [str(CreatorHand.RUMOR_TIPOS[k]), k]))
@@ -941,6 +1076,25 @@ func _hand() -> void:
 			return
 		go.call(sw.hand.spread_rumor(str(op.get_item_metadata(op.selected)), str(ok.get_item_metadata(ok.selected))), "O rumor começou a correr."), 30))
 	_box.add_child(h2)
+	ForgeCommon.section(_box, "Espalhar um rumor VERDADEIRO (algo que aconteceu)")
+	var facts := sw.hand.true_facts("", 14)
+	if facts.is_empty():
+		_lbl("Ainda não aconteceu nada digno de virar rumor.", 12, Style.TEXT_DIM)
+	else:
+		var h2b := HBoxContainer.new()
+		var of := _opt(facts.map(func(x: Dictionary) -> Array: return ["dia %d: %s" % [int(x.dia), str(x.texto)], int(x.i)]))
+		of.fit_to_longest_item = false
+		of.clip_text = true
+		of.custom_minimum_size.x = 620
+		var orf := _opt(_region_pairs())
+		h2b.add_child(of)
+		h2b.add_child(Style.label(" em ", 13, Style.TEXT))
+		h2b.add_child(orf)
+		h2b.add_child(Style.accent_button("Espalhar", func() -> void:
+			var fi := int(of.get_item_metadata(of.selected))
+			var fact: Dictionary = facts.filter(func(x: Dictionary) -> bool: return int(x.i) == fi)[0]
+			go.call(sw.hand.spread_rumor("", "", str(orf.get_item_metadata(orf.selected)), "", fact), "A verdade começou a correr."), 30))
+		_box.add_child(h2b)
 	# Revelar um segredo
 	ForgeCommon.section(_box, "Revelar um segredo a alguém")
 	var secs := (sw.d.segredos as Array).filter(func(x: Dictionary) -> bool: return not bool(x.get("revelado", false)))
