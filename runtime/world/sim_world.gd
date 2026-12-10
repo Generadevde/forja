@@ -537,6 +537,8 @@ func step(dt: float) -> void:
 			motion.step(e, ldt, self)
 	sound.step(dt)
 	_tick_weather(dt)
+	if not orgs.is_empty():
+		OrgPresence.tick(self, dt)
 	spatial.clear()
 	for e in entities:
 		spatial.insert(e)
@@ -565,6 +567,11 @@ func step(dt: float) -> void:
 
 ## Reservas compartilhadas (§223): um PropertySet por chave (escopo + grupo + recurso).
 var shared_pools: Dictionary = {}
+## Organizações com membros neste mundo (os mesmos dicionários do estado do universo) e a âncora
+## da reserva de cada uma (a sede, se ela fica aqui) — ver OrgPresence.
+var orgs: Dictionary = {}
+var org_anchor: Dictionary = {}
+var org_listener: OrgPresence = null
 
 
 static func pool_key(cfg: Dictionary, resource: String, caster: EntityState) -> String:
@@ -577,6 +584,12 @@ static func pool_key(cfg: Dictionary, resource: String, caster: EntityState) -> 
 
 func shared_pool(cfg: Variant, resource: String, caster: EntityState) -> PropertySet:
 	var c: Dictionary = cfg if cfg is Dictionary else {"escopo": "grupo", "grupo": str(cfg)}
+	if str(c.get("escopo", "")) == "organizacao":
+		# Reserva da organização: só quem tem direito agora (membro, cargo, alcance); senão, a própria.
+		var oid := str(c.get("org", ""))
+		if caster != null and orgs.has(oid) and OrgPresence.entitled(self, oid, caster):
+			return OrgPresence.pool(self, oid)
+		return caster.props if caster != null else PropertySet.new()
 	var key := pool_key(c, resource, caster)
 	if not shared_pools.has(key):
 		var ps := PropertySet.new()
@@ -1463,6 +1476,13 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, ignore: EntityState) 
 
 ## Quebra referências cíclicas (entidade ↔ poder ↔ mundo) ao fechar a simulação.
 func dispose() -> void:
+	orgs = {}
+	org_anchor = {}
+	if org_listener != null:
+		if bus != null and bus.defeated.is_connected(org_listener._on_defeated):
+			bus.defeated.disconnect(org_listener._on_defeated)
+		org_listener.w = null
+		org_listener = null
 	effects.clear()
 	beams.clear()
 	if evolution != null:

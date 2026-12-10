@@ -1,0 +1,467 @@
+{
+	"versao": 1,
+	"descricao": "Organizações (anexo III §69–72; documento de universos vivos §19): tipos, hierarquias, nomes, filosofias, códigos e símbolos. Dados editáveis, sem cânone — o usuário amplia em user://forja/procgen/.",
+	"organizacoes": {
+		"liga_herois": {
+			"rotulo": "liga de heróis",
+			"categoria": "herois",
+			"membros": "personagens",
+			"hierarquia": [
+				"líder",
+				"veterano",
+				"membro",
+				"reservista"
+			],
+			"nomes": [
+				"Liga de %s",
+				"Guardiões de %s",
+				"Vigília de %s",
+				"Aliança de %s",
+				"Sentinelas de %s"
+			],
+			"aceita": {
+				"tags": [
+					"heroi"
+				],
+				"sem_tags": [
+					"vilao"
+				],
+				"objetivos": [
+					"proteger"
+				]
+			},
+			"filosofias": [
+				"proteger_todos",
+				"lei_e_ordem",
+				"independencia"
+			],
+			"recursos": 0.2,
+			"renda": 0.0,
+			"prestigio": 0.45,
+			"cargo_entrada": 2
+		},
+		"liga_governamental": {
+			"rotulo": "liga oficial",
+			"categoria": "herois",
+			"membros": "personagens",
+			"vinculo": "estado",
+			"hierarquia": [
+				"comandante",
+				"agente sênior",
+				"agente",
+				"recruta"
+			],
+			"nomes": [
+				"Força Especial de %s",
+				"Liga Oficial de %s",
+				"Divisão Extraordinária de %s"
+			],
+			"aceita": {
+				"sem_tags": [
+					"vilao"
+				]
+			},
+			"filosofias": [
+				"lei_e_ordem"
+			],
+			"recursos": 0.6,
+			"renda": 0.02,
+			"prestigio": 0.5,
+			"efetivo": [
+				20,
+				120
+			],
+			"cargo_entrada": 3
+		},
+		"academia_poderes": {
+			"rotulo": "academia de poderes",
+			"categoria": "conhecimento",
+			"membros": "personagens",
+			"hierarquia": [
+				"mestre",
+				"instrutor",
+				"aluno"
+			],
+			"nomes": [
+				"Academia %s",
+				"Escola de %s",
+				"Casa do Treino de %s"
+			],
+			"aceita": {
+				"sem_tags": []
+			},
+			"filosofias": [
+				"conhecimento",
+				"independencia"
+			],
+			"recursos": 0.3,
+			"renda": 0.005,
+			"prestigio": 0.4,
+			"cargo_entrada": 2
+		},
+		"exercito": {
+			"rotulo": "forças armadas",
+			"categoria": "militar",
+			"membros": "efetivo",
+			"vinculo": "estado",
+			"antiga": true,
+			"hierarquia": [
+				"comandante-geral",
+				"general",
+				"oficial",
+				"soldado"
+			],
+			"nomes": [
+				"Exército de %s",
+				"Forças Armadas de %s",
+				"Guarda de %s"
+			],
+			"filosofias": [
+				"lei_e_ordem"
+			],
+			"recursos": 0.8,
+			"renda": 0.0,
+			"prestigio": 0.5,
+			"efetivo_por_mil": 4.0
+		},
+		"milicia": {
+			"rotulo": "milícia popular",
+			"categoria": "militar",
+			"membros": "efetivo",
+			"vinculo": "estado",
+			"antiga": true,
+			"hierarquia": [
+				"porta-voz",
+				"veterano",
+				"voluntário"
+			],
+			"nomes": [
+				"Milícia de %s",
+				"Voluntários de %s"
+			],
+			"filosofias": [
+				"independencia"
+			],
+			"recursos": 0.2,
+			"renda": 0.0,
+			"prestigio": 0.4,
+			"efetivo_por_mil": 2.0
+		},
+		"protecao_civil": {
+			"rotulo": "proteção civil",
+			"categoria": "protecao",
+			"membros": "efetivo",
+			"vinculo": "estado",
+			"hierarquia": [
+				"coordenador",
+				"chefe de equipe",
+				"socorrista"
+			],
+			"nomes": [
+				"Defesa Civil de %s",
+				"Brigada de Resgate de %s"
+			],
+			"filosofias": [
+				"proteger_todos"
+			],
+			"recursos": 0.4,
+			"renda": 0.01,
+			"prestigio": 0.55,
+			"efetivo": [
+				40,
+				400
+			]
+		},
+		"corporacao": {
+			"rotulo": "corporação",
+			"categoria": "economica",
+			"membros": "efetivo",
+			"antiga": true,
+			"hierarquia": [
+				"presidente",
+				"diretor",
+				"gerente",
+				"funcionário"
+			],
+			"nomes": [
+				"%s Indústrias",
+				"Companhia %s",
+				"Grupo %s",
+				"%s & Filhos",
+				"Consórcio %s"
+			],
+			"filosofias": [
+				"lucro"
+			],
+			"recursos": 0.5,
+			"renda": 0.01,
+			"prestigio": 0.4,
+			"efetivo": [
+				200,
+				9000
+			]
+		},
+		"instituto": {
+			"rotulo": "instituto científico",
+			"categoria": "conhecimento",
+			"membros": "efetivo",
+			"antiga": true,
+			"hierarquia": [
+				"diretor",
+				"pesquisador-chefe",
+				"pesquisador",
+				"assistente"
+			],
+			"nomes": [
+				"Instituto %s",
+				"Observatório de %s",
+				"Centro de Estudos de %s"
+			],
+			"filosofias": [
+				"conhecimento"
+			],
+			"recursos": 0.4,
+			"renda": 0.005,
+			"prestigio": 0.5,
+			"efetivo": [
+				30,
+				600
+			]
+		},
+		"ordem_religiosa": {
+			"rotulo": "ordem religiosa",
+			"categoria": "fe",
+			"membros": "efetivo",
+			"antiga": true,
+			"hierarquia": [
+				"sumo-sacerdote",
+				"sacerdote",
+				"devoto"
+			],
+			"nomes": [
+				"Ordem do %s Eterno",
+				"Irmandade de %s",
+				"Templo de %s"
+			],
+			"filosofias": [
+				"fe"
+			],
+			"recursos": 0.3,
+			"renda": 0.004,
+			"prestigio": 0.5,
+			"efetivo": [
+				50,
+				3000
+			]
+		},
+		"crime": {
+			"rotulo": "organização criminosa",
+			"categoria": "crime",
+			"membros": "personagens",
+			"hierarquia": [
+				"chefe",
+				"tenente",
+				"soldado"
+			],
+			"nomes": [
+				"Sindicato de %s",
+				"Família %s",
+				"Rede %s",
+				"Os Corvos de %s"
+			],
+			"aceita": {
+				"tags": [
+					"vilao"
+				],
+				"sem_tags": [
+					"heroi"
+				]
+			},
+			"filosofias": [
+				"poder",
+				"lucro"
+			],
+			"recursos": 0.3,
+			"renda": 0.01,
+			"prestigio": 0.3,
+			"efetivo": [
+				15,
+				300
+			],
+			"cargo_entrada": 2
+		},
+		"revolucionarios": {
+			"rotulo": "grupo revolucionário",
+			"categoria": "politica",
+			"membros": "personagens",
+			"hierarquia": [
+				"comandante",
+				"líder de célula",
+				"militante"
+			],
+			"nomes": [
+				"Frente Popular de %s",
+				"Movimento Livre de %s",
+				"Aurora de %s"
+			],
+			"aceita": {
+				"sem_tags": []
+			},
+			"filosofias": [
+				"revolucao"
+			],
+			"recursos": 0.15,
+			"renda": 0.0,
+			"prestigio": 0.35,
+			"efetivo": [
+				30,
+				2000
+			],
+			"cargo_entrada": 2
+		},
+		"sociedade_secreta": {
+			"rotulo": "sociedade secreta",
+			"categoria": "politica",
+			"membros": "efetivo",
+			"antiga": true,
+			"hierarquia": [
+				"grão-mestre",
+				"iniciado",
+				"neófito"
+			],
+			"nomes": [
+				"Círculo de %s",
+				"Os Silenciosos de %s"
+			],
+			"filosofias": [
+				"segredo",
+				"poder"
+			],
+			"recursos": 0.5,
+			"renda": 0.006,
+			"prestigio": 0.2,
+			"efetivo": [
+				12,
+				120
+			]
+		},
+		"personalizada": {
+			"rotulo": "organização",
+			"categoria": "outra",
+			"membros": "personagens",
+			"hierarquia": [
+				"líder",
+				"membro"
+			],
+			"nomes": [
+				"%s"
+			],
+			"filosofias": [
+				"independencia"
+			],
+			"recursos": 0.2,
+			"renda": 0.0,
+			"prestigio": 0.4,
+			"cargo_entrada": 1
+		}
+	},
+	"filosofias_org": {
+		"proteger_todos": {
+			"rotulo": "proteger todos, sem exceção",
+			"codigo": [
+				"não matar",
+				"salvar civis primeiro",
+				"não usar poderes contra inocentes"
+			]
+		},
+		"lei_e_ordem": {
+			"rotulo": "a lei acima de tudo",
+			"codigo": [
+				"obedecer à cadeia de comando",
+				"entregar criminosos à justiça",
+				"agir dentro da lei do Estado"
+			]
+		},
+		"independencia": {
+			"rotulo": "ninguém manda em nós",
+			"codigo": [
+				"não aceitar ordens de governos",
+				"cada membro decide por si"
+			]
+		},
+		"conhecimento": {
+			"rotulo": "compreender o extraordinário",
+			"codigo": [
+				"registrar tudo o que se descobre",
+				"ensinar quem quer aprender"
+			]
+		},
+		"lucro": {
+			"rotulo": "crescer e lucrar",
+			"codigo": [
+				"cumprir contratos",
+				"proteger os bens da casa"
+			]
+		},
+		"poder": {
+			"rotulo": "mais poder, a qualquer custo",
+			"codigo": [
+				"lealdade ao chefe",
+				"não deixar testemunhas"
+			]
+		},
+		"fe": {
+			"rotulo": "servir ao sagrado",
+			"codigo": [
+				"respeitar os ritos",
+				"acolher os fiéis"
+			]
+		},
+		"revolucao": {
+			"rotulo": "derrubar o regime",
+			"codigo": [
+				"o povo acima do governo",
+				"não trair os companheiros"
+			]
+		},
+		"segredo": {
+			"rotulo": "governar das sombras",
+			"codigo": [
+				"nunca revelar a ordem",
+				"influenciar sem aparecer"
+			]
+		}
+	},
+	"simbolos_org": {
+		"formas": [
+			"estrela",
+			"escudo",
+			"sol",
+			"olho",
+			"espada",
+			"onda",
+			"coroa",
+			"anel",
+			"raio",
+			"árvore",
+			"asa",
+			"chave",
+			"montanha",
+			"lua",
+			"engrenagem",
+			"chama"
+		],
+		"cores": [
+			"#c8102e",
+			"#1f4e9c",
+			"#e0a526",
+			"#2e7d4f",
+			"#6b2d8f",
+			"#e8e6e1",
+			"#202428",
+			"#d2691e",
+			"#3fa7c9",
+			"#8b1e3f"
+		]
+	}
+}

@@ -39,7 +39,7 @@ Revisado contra o código em 07/12/2026, versão 0.2.7.
 | 10 | Universo compartilhado, região-vitrine densa | — | A | Fase 4 | 4–6 | T16 |
 | 11 | Forja de Eventos completa (formulários, timeline) | Forja de Eventos (formulário + JSON validado) | C | formulários de ações (já existem para itens) | 5 | test_eventos, test_editores_dados |
 | 11 | Ameaça e reação; eventos espontâneos por objetivos | diretor, civis, oportunistas, gerador de eventos | C | objetivos de NPC | 5 | test_eventos |
-| 12 | Diálogo estruturado, organizações, reputação | — (relações de equipe existem) | A | — | 5 | — |
+| 12 | Diálogo estruturado, organizações, reputação | organizações com prestígio pelos feitos (0.8.6); diálogo estruturado ainda não | P | — | 5 | test_organizacoes |
 | 13 | ECO (comunidade simulada offline) | — | A/E | fatos do diretor (cronologia já existe) | após 1.0 | T19–T21 |
 | 14 | Direção artística low poly | provisório de propósito (cap. 29) | C | Fase 3 | 3 / patch | T22 |
 | 15 | Modos simples/avançado/especialista, ajuda, tutoriais | seletor de modo, central de ajuda F1, formulários | C (sem tutoriais interativos) | — | G | T23 |

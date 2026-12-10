@@ -132,6 +132,7 @@ static func advance_aggregates(s: UniverseSession, live: Dictionary = {}) -> Arr
 			s.state.add_chronicle({"dia": s.day(), "tipo": "populacao", "texto": "%s: %s → %s" % [nome, before, p.estado]})
 			out.append({"tipo": "populacao", "regiao": rid, "antes": before, "agora": p.estado})
 	out.append_array(advance_states(s))
+	out.append_array(advance_orgs(s))
 	var ind: Dictionary = s.state.data.get("indicadores", {})
 	if s.now() - float(ind.get("em", -1e18)) >= DIA:
 		s.state.data.indicadores = indicators(s)
@@ -155,6 +156,14 @@ static func advance_states(s: UniverseSession) -> Array:
 		for ev in s.civs.advance(s.state.data, str(pid), s.now()):
 			s.state.add_chronicle({"dia": s.day(), "tipo": "estado", "texto": str(ev.texto)})
 			out.append(ev)
+	return out
+
+
+## As organizações andam até agora (surgem, recrutam, racham, somem); o que acontece vai para a crônica.
+static func advance_orgs(s: UniverseSession) -> Array:
+	var out := s.organizations().advance(s.state.data, s.now(), s.org_people())
+	for ev in out:
+		s.state.add_chronicle({"dia": s.day(), "tipo": "organizacao", "texto": str(ev.texto)})
 	return out
 
 

@@ -158,6 +158,8 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 
 | # | Data | Problema | Como foi resolvido |
 |---|---|---|---|
+| P-174 | 10/12/2026 | Duas corporações do mesmo Estado podiam nascer com o mesmo nome ("Consórcio X" duas vezes) | Nome único no território: outro modelo de nome, ou número no fim; teste |
+| P-173 | 10/12/2026 | O ouvinte de feitos das organizações ligado como função estática com `bind(w)` deixava o processo de teste com corrupção de memória na saída | Ouvinte é um objeto por mundo (`SimWorld.org_listener`), desligado e solto no `dispose` |
 | P-172 | 10/12/2026 | Capturas antigas com explosão deixaram prédios derrubados no estado salvo da cidade; a captura de interior escolhia um prédio destruído (que não abre) | A captura pula prédios com estado; prédio destruído nunca abre, danificado abre só com os andares que sobraram |
 | P-171 | 10/12/2026 | Primeiro desenho das plantas: num prédio raso o núcleo da escada invadia o corredor (sobrava 0,55 m para passar) e numa casa a escada ficava dentro da sala, separando cômodos | Núcleo com fundo pela altura do andar, atrás do corredor (prédio raso demais vira planta de casa); escada da casa numa faixa própria; teste com corpo de 0,35 m de raio em 4 sementes |
 | P-170 | 10/12/2026 | Revisão: perto de uma cidade (centenas de caixas de colisão), cada passo da simulação ficava ~8× mais caro — projéteis, mira, feixes e desvio da IA olhavam todas as caixas | Índice espacial do cenário estático (`statics_near`, `statics_on_segment`); 900 caixas: 4,36 → 0,71 ms por passo; teste de equivalência com a busca completa |

@@ -16,6 +16,7 @@ var session: UniverseSession
 var universe_id := "base:universo.exemplos"
 var _region := ""
 var _inst := ""
+var _org := ""
 var _left: VBoxContainer
 var _right: VBoxContainer
 var _status: Label
@@ -183,6 +184,7 @@ func _build() -> void:
 			var ls := Style.label("   %s: queria ir a %s — %s (tenta de novo quando o tempo passa)" % [session.instances()[iid].def.get("nome", "?"), session.region(str(pr.get("queria_ir", ""))).get("nome", "?"), pr.get("motivo", "")], 12, Style.WARN)
 			ls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_left.add_child(ls)
+	_orgs_box()
 	if session.instances().is_empty():
 		var empty := Style.label("Ninguém vive aqui ainda. Ponha um personagem seu (painel à direita) — nenhum herói de exemplo entra sozinho.", 12, Style.TEXT_DIM)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -191,6 +193,57 @@ func _build() -> void:
 	_style_box()
 	_demo_box()
 	_right_panel()
+
+
+## Organizações (anexo III §69–72): as que têm personagens do universo primeiro, depois as de
+## maior prestígio nos territórios das regiões. Clicar mostra fundadores, cargos, código, missões.
+func _orgs_box() -> void:
+	var data := session.state.data
+	var terr := {}
+	for r in session.regions():
+		var pl := session.region_planet(str(r.id))
+		terr[session.civs.id_at(PlanetMath.of(pl.dir)) if session.civs != null and pl.has("dir") else "reg:" + str(r.id)] = true
+	var list := []
+	for oid in Organizations.all(data):
+		var o: Dictionary = Organizations.all(data)[oid]
+		if Organizations.active(o) and (Organizations.member_count(o) > 0 or terr.has(str(o.territorio))):
+			list.append(o)
+	if list.is_empty():
+		return
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ma := Organizations.member_count(a)
+		var mb := Organizations.member_count(b)
+		return ma > mb if ma != mb else float(a.prestigio) > float(b.prestigio))
+	ForgeCommon.section(_left, "Organizações (%d)" % list.size())
+	for o in list.slice(0, 10):
+		var oid := str(o.id)
+		var lid := str(o.lider)
+		var lname := str(session.instances().get(lid, {}).get("def", {}).get("nome", "")) if (o.membros as Dictionary).has(lid) else ""
+		var line := "   %s — %s%s%s • prestígio %d%%" % [o.nome, o.rotulo, (" • " + Organizations.rank_name(o, 0) + " " + lname) if not lname.is_empty() else "",
+			(" • %d membro(s)" % Organizations.member_count(o)) if Organizations.member_count(o) > 0 else (" • efetivo %s" % PlanetSpec._thousands(int(o.efetivo)) if int(o.efetivo) > 0 else ""),
+			int(float(o.prestigio) * 100)]
+		var ob := Style.button(line, func() -> void:
+			_org = oid
+			_inst = ""
+			_build(), 28)
+		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_left.add_child(ob)
+
+
+func _org_panel(oid: String) -> void:
+	var o: Dictionary = Organizations.all(session.state.data)[oid]
+	ForgeCommon.section(_right, str(o.nome))
+	var names := {}
+	for iid in o.membros:
+		names[iid] = str(session.instances().get(iid, {}).get("def", {}).get("nome", iid))
+	var d := Style.label(session.organizations().describe(o, names), 13, Style.TEXT)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_right.add_child(d)
+	_right.add_child(Style.label("Símbolo: %s (%s sobre %s) • sede: %s" % [o.simbolo.forma, o.simbolo.cor, o.simbolo.fundo, str(o.sede.get("nome", o.sede.get("regiao", "—")))], 12, Style.TEXT_DIM))
+	if not (o.codigo as Array).is_empty():
+		_right.add_child(Style.label("Código: " + "; ".join(o.codigo), 12, Style.TEXT_DIM))
+	for h in (o.historico as Array).slice(maxi(0, (o.historico as Array).size() - 6)):
+		_right.add_child(Style.label("  dia %d — %s" % [int(float(h.t) / 86400.0), h.texto], 12, Style.TEXT_DIM))
 
 
 ## Estilo visual do universo (céu, luz, névoa, cores): vale nas regiões e no Mundo Principal.
@@ -390,6 +443,8 @@ func _right_panel() -> void:
 		_right.add_child(Style.label("Aplicar só o que escolher: anos de evolução da instância continuam.", 12, Style.TEXT_DIM))
 	if not _inst.is_empty() and session.instances().has(_inst):
 		_instance_panel(_inst)
+	if not _org.is_empty() and Organizations.all(session.state.data).has(_org):
+		_org_panel(_org)
 	ForgeCommon.section(_right, "Cronologia do universo")
 	var chron: Array = session.state.data.get("cronologia", [])
 	for c in chron.slice(maxi(0, chron.size() - 12)):
@@ -431,6 +486,9 @@ func _instance_panel(iid: String) -> void:
 			carried.append(str(session.items()[uid].get("def", {}).get("nome", uid)))
 	if not carried.is_empty():
 		_right.add_child(Style.label("Leva: " + ", ".join(carried), 13, Style.TEXT))
+	var mine := Organizations.of_person(session.state.data, iid)
+	if not mine.is_empty():
+		_right.add_child(Style.label("Organizações: " + ", ".join(mine.map(func(o: Dictionary) -> String: return "%s (%s)" % [o.nome, Organizations.rank_name(o, int(o.membros[iid].cargo))])), 13, Style.GOLD))
 	var move := HBoxContainer.new()
 	var dest := OptionButton.new()
 	var rids := []

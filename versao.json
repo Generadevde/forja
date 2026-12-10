@@ -1,10 +1,11 @@
 {
-	"versao": "0.8.5",
+	"versao": "0.8.6",
 	"data": "2026-12-10",
 	"notas": [
-		"Dá para entrar nos prédios das cidades: chegando perto da porta da rua o prédio abre por dentro — corredor, cômodos com uso (escritório, quarto, enfermaria, sala de aula, loja…), escada em dois lances até os andares de cima.",
-		"Só o andar em que você está, o de baixo e o de cima são montados (uma torre de 69 andares nunca carrega mais que 3); longe da porta, o prédio fecha de novo.",
-		"Casas têm hall e escada junto à parede; galpões, armazéns, mercados e templos são salões abertos. Em terreno inclinado aparece uma escadinha na porta.",
-		"Por dentro a luz é das luminárias (o céu entra pouco). Ainda sem móveis nem gente dentro dos prédios."
+		"Organizações que surgem sozinhas: o governo cria a liga oficial e a defesa civil quando precisa; a insegurança faz nascer o crime; a crise, os revolucionários; heróis ameaçados no mesmo lugar fundam uma liga; vilões se juntam; quem gosta de ensinar abre uma academia. Cada Estado já tem forças armadas, empresas, institutos e ordens.",
+		"Cada uma tem fundadores, nome, símbolo, sede, líder, cargos, filosofia e código, recursos, prestígio, missões, aliados e rivais. Recrutam (e o personagem pode recusar), perdem quem discorda, trocam de líder, às vezes racham em duas e somem quando ficam sem ninguém.",
+		"Agem de verdade: o crime aumenta a violência no Estado, revolucionários desestabilizam o governo, a liga dá segurança e enfrenta o crime. O prestígio vem do que os membros fazem (vencer ameaças sobe, ferir inocentes derruba).",
+		"Reserva de energia da organização: membros perto da sede (e com o cargo certo) recebem dela quando estão fracos e repassam a sobra; quem não é membro não toca nela.",
+		"Veja na tela do Universo (seção Organizações) e no mapa do planeta (M)."
 	]
 }

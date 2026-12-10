@@ -89,6 +89,10 @@ func _process(delta: float) -> bool:
 				us.loaded_region = "varn"
 				us.advance(24.0 * 30, 5)
 				us.save()
+			if not OS.get_environment("FORJA_AVANCAR_DIAS").is_empty():
+				us.advance(24.0 * float(OS.get_environment("FORJA_AVANCAR_DIAS")), 7)
+				us.save()
+				print("organizações: ", Organizations.all(us.state.data).values().map(func(o: Dictionary) -> String: return "%s (%d)" % [o.nome, Organizations.member_count(o)]))
 			if OS.get_environment("FORJA_VIAGEM") == "1" and us.travelers().is_empty():
 				var who := us.instances_in("ruinas_kael")
 				if not who.is_empty():

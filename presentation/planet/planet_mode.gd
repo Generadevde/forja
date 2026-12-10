@@ -681,7 +681,12 @@ func _draw_universe_on_map() -> void:
 	if session.civs != null and is_instance_valid(get_parent()) and get_parent().get("controlled") != null:
 		var ce: EntityState = get_parent().get("controlled")
 		var pid := session.civs.id_at(PlanetMath.normalized(frame.to_global(ce.position)))
-		_map_list.text = "Aqui: " + session.civs.describe(session.state.data, pid) + "\n\n" + _map_list.text
+		var here := "Aqui: " + session.civs.describe(session.state.data, pid)
+		var orgs_here := Organizations.in_territory(session.state.data, pid)
+		if not orgs_here.is_empty():
+			orgs_here.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.prestigio) > float(b.prestigio))
+			here += "\norganizações (%d): " % orgs_here.size() + ", ".join(orgs_here.slice(0, 5).map(func(o: Dictionary) -> String: return "%s (%s)" % [o.nome, o.rotulo]))
+		_map_list.text = here + "\n\n" + _map_list.text
 
 
 func _globe_point(d: PackedFloat64Array, lift: float) -> Vector3:

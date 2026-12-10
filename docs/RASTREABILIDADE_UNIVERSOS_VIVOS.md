@@ -33,7 +33,7 @@ Fatos da auditoria que valem para tudo abaixo:
 | 16 | Níveis de simulação A/B/C/D sem duplicar | 0.7.5: nível 0 (corpo inteiro), 1 (perto, só dados, visto de longe), 2 (distante: DistantSim em blocos enquanto se joga, uma região por vez, nunca a de corpo inteiro) + agregados (população, mundo) — `Multiscale` | C | — | 3 | test_multiescala, test_universo_vivo |
 | 17 | Relações individuais/unilaterais, memórias, conhecimento limitado, rumores | relações coletivas no estado do universo; mentor; `conhecido` do NPC | C | — | 4 | test_eventos, test_vida_npc |
 | 18 | Diálogo estruturado validado pelo motor | — | A | conhecimento | 4 | — |
-| 19 | Forja de Organizações (energia compartilhada etc.) | facções só como texto na ficha | A | — | 4 | — |
+| 19 | Forja de Organizações (energia compartilhada etc.) | 0.8.6: `Organizations` (tipos dos dados: guildas/ordens/academias/exércitos/grupos de heróis/crime/corporações…; nome, símbolo, fundadores, liderança, hierarquia, membros, requisitos, código, objetivos pela filosofia, recursos, território, sede, inimigos e aliados, história); NPCs fundam, entram, recusam, saem, disputam a liderança e racham; reserva compartilhada com posse, alcance, limites e cargo (validação do §19 em teste); benefícios por cargo | P (a Forja como editor para criar à mão, técnicas e poderes exclusivos, artefatos da organização: próxima fatia) | 4 | test_organizacoes |
 | 20 | Itens/artefatos com identidade única, estados, NPCs disputando | `ItemSystem` (posse única, estados, gatilhos, poderes, vínculo, retorno) | C (sem "perdido/selado/em outra dimensão") | — | — | test_itens* |
 | 21 | Poderes reagem com o mundo; o editor diz o que não é suportado | `PowerCompiler`/`PowerVM`, 72 tipos de nó; lacunas em `LACUNAS.md` | C | destruição | — | test_powers, test_arquetipos |
 | 22 | Evolução rastreável, sem crescimento duplicado | `EvolutionSystem` | D | — | — | test_evolucao |
@@ -75,7 +75,7 @@ Fatos da auditoria que valem para tudo abaixo:
 | 56 | População com estado social agregado e grupos | 0.7.5: população por lugar com comida, segurança, ânimo e estado (tranquila, próspera, assustada, com fome, sitiada…), cerco e violência com consequência que fica, crônica; 0.8.2: gente de corpo inteiro na rua da cidade em que você está (quantidade pela densidade do distrito e pela hora), andando pelas calçadas, virando IA civil diante do perigo | P (sem grupos sociais, classes, migração entre lugares) | UV 3 | 4 | test_multiescala |
 | 57 | Emoções individuais influenciando decisões | civis fogem/abrigam (`CombatAI` modo civil), sem emoções explícitas | C | conhecimento | 4–5 |
 | 58–59 | Reputação com escopo e consequências físicas | — | A | conhecimento, notícias | 5 |
-| 60 | Heróis como instituição | — | A | organizações | 4 |
+| 60 | Heróis como instituição | 0.8.6: liga oficial criada pela lei do Estado; ligas de heróis com prestígio pelos feitos e missões | P | organizações | 4 |
 | 61 | Ameaças e alertas | — | A | governos | 5 |
 | 62 | Notícias e rumores com origem e confiabilidade | — | A | conhecimento | 5 |
 | 63 | Leis, crimes, investigação | "leis da realidade" (físicas) por lugar; leis sociais ausentes | A | governos | 5 |
@@ -89,7 +89,7 @@ Fatos da auditoria que valem para tudo abaixo:
 
 | § | Requisito | Hoje | Estado | Depende de | Etapa |
 |---|---|---|---|---|---|
-| 69–70 | Organizações e ligas que surgem sozinhas | — | A | organizações (19) | 4–5 |
+| 69–70 | Organizações e ligas que surgem sozinhas | 0.8.6: surgimento por motivo (governo, insegurança, crise, ameaça, vontade de ensinar) e antigas por Estado; ligas com fundadores, nome, símbolo, sede, liderança, hierarquia, ativos e reservistas (cargo), requisitos, filosofia, código, recursos, reputação, território, missões, rivais e aliados; competem por membros; heróis recusam, saem, lideram, fundam outras, agem sozinhos | P (ligas internacionais/interdimensionais, técnicas próprias, classificação de ameaças) | organizações (19) | 4–5 | test_organizacoes |
 | 71 | Forças militares | — | A | governos | 4 |
 | 72 | Corporações e mineradoras com lugar físico | — | A | recursos, economia | 4 |
 | 73 | Geografia extraordinária com regras ambientais | biomas de arena; leis da realidade por lugar (gravidade) | C (só arena) | terreno | 5 |

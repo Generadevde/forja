@@ -330,6 +330,12 @@ func load_region(w: SimWorld, rid: String, mark_loaded: bool = true) -> Dictiona
 	w.items.add_from_list(list, uid_map)
 	w.clock.time = 0.0
 	_unstick(w)
+	# Organizações dos presentes: reserva compartilhada, benefícios por cargo, feitos (§19, §70).
+	var anchors := {}
+	for oid in Organizations.all(state.data):
+		if str(Organizations.all(state.data)[oid].get("sede", {}).get("regiao", "")) == rid:
+			anchors[oid] = Vector3.ZERO
+	OrgPresence.attach(w, Organizations.all(state.data), by_iid, anchors)
 	return by_iid
 
 
@@ -342,6 +348,9 @@ func load_region_at(w: SimWorld, rid: String, offset: Vector3) -> Dictionary:
 	for uid in w.items.items:
 		before[uid] = true
 	var by := load_region(w, rid, false)
+	for oid in w.org_anchor.keys():
+		if str(Organizations.all(state.data).get(oid, {}).get("sede", {}).get("regiao", "")) == rid:
+			w.org_anchor[oid] = offset
 	for iid in by:
 		var e: EntityState = by[iid]
 		e.position = Vector3(e.position.x + offset.x, 0.0, e.position.z + offset.z)
@@ -484,6 +493,8 @@ func _advance_clock(seconds: float) -> void:
 func advance(hours: float, seed_value: int = 0) -> Dictionary:
 	var seconds := maxf(0.0, hours) * 3600.0
 	var target := now() + seconds
+	if not state.data.has("org_desde"):
+		state.data.org_desde = now()            # as organizações contam o tempo a partir daqui
 	var sim := DistantSim.new(self, seed_value if seed_value != 0 else int(now()) + 17)
 	var report := sim.run(target)
 	# Viagens: decidir partir (pelos objetivos) e andar o caminho no tempo que passou.
@@ -651,6 +662,48 @@ const MEIOS_PADRAO := [
 var planet: WorldStore = null      # universo no Mundo Principal planetário: lugares e rotas na esfera
 var _pplaces: PlanetPlaces = null
 var civs: Civilizations = null     # Estados do planeta (anexo II §52–55): o que muda fica em state.data.estados
+var _orgs: Organizations = null     # organizações (anexo III §69–72): em state.data.organizacoes
+
+
+## As organizações do universo (com planeta, o território é o Estado; sem planeta, a região).
+func organizations() -> Organizations:
+	if _orgs == null or _orgs.civs != civs:
+		_orgs = Organizations.new(civs, civs.terrain.seed_value if civs != null else absi(hash(universe_id)) + 1)
+	for r in regions():
+		_orgs.territory_names["reg:" + str(r.id)] = str(r.get("nome", r.id))
+	return _orgs
+
+
+## Território de uma instância agora (Estado onde está, ou "reg:<região>").
+func territory_of(iid: String) -> String:
+	var rec: Dictionary = instances().get(iid, {})
+	if civs != null:
+		var d := planet_dir(iid)
+		if not d.is_empty():
+			return civs.id_at(d)
+	return "reg:" + str(rec.get("regiao", ""))
+
+
+## Os personagens do universo como as organizações os veem (força, tags, personalidade, onde estão).
+func org_people() -> Array:
+	var out := []
+	for iid in instances():
+		var rec: Dictionary = instances()[iid]
+		var d: Dictionary = rec.get("def", {})
+		if d.is_empty() and registry.has(str(rec.get("def_id", ""))):
+			d = registry.get_def(str(rec.def_id))
+		var vida: Dictionary = d.get("vida", {})
+		var pers: Dictionary = (d.get("personalidade", {}) as Dictionary).duplicate()
+		pers.merge(vida.get("personalidade", {}), true)
+		var ps := PropertySet.new()
+		ps.from_dict(rec.get("props", {}))
+		var poder := ps.num("forca", 10.0) * sqrt(maxf(1.0, ps.max_value("integridade") if ps.has("integridade") else 100.0)) / 10.0 * (1.0 + 0.25 * float((rec.get("poderes", []) as Array).size()))
+		var rid := str(rec.get("regiao", ""))
+		out.append({"iid": iid, "nome": str(d.get("nome", "?")), "tags": d.get("tags", []), "poder": poder, "poderes": (rec.get("poderes", []) as Array).size(),
+			"territorio": territory_of(iid), "regiao": rid, "equipe": int(rec.get("equipe", 0)), "regiao_nome": str(region(rid).get("nome", rid)), "pers": pers,
+			"objetivos": (vida.get("objetivos", []) as Array).map(func(o: Variant) -> String: return str(o.get("tipo", "")) if o is Dictionary else str(o)),
+			"vivo": str(rec.get("estado", "ativo")) != "morto"})
+	return out
 
 
 ## Liga o universo ao planeta: cada região ganha um lugar (perto do começo do mundo, ou onde houver
