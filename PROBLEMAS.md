@@ -158,6 +158,7 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 
 | # | Data | Problema | Como foi resolvido |
 |---|---|---|---|
+| P-170 | 10/12/2026 | Revisão: perto de uma cidade (centenas de caixas de colisão), cada passo da simulação ficava ~8× mais caro — projéteis, mira, feixes e desvio da IA olhavam todas as caixas | Índice espacial do cenário estático (`statics_near`, `statics_on_segment`); 900 caixas: 4,36 → 0,71 ms por passo; teste de equivalência com a busca completa |
 | P-169 | 10/12/2026 | Teste do clima falhava ~4% das vezes: o trovão é um sorteio (~3 por minuto) e às vezes nenhum caía em 60 s | Semente fixa no mundo do teste (o jogo continua sorteando) |
 | P-163 | 10/12/2026 | Cada mundo de simulação descartado (arena, cena do Cinema, vida distante a cada poucos segundos, validação de confronto) continuava na memória: os sistemas guardavam o mundo e o mundo os sistemas | `SimWorld.dispose` corta as referências dos sistemas; `CinemaPlayback.dispose` solta o diretor e desliga os sinais; conferido com `--verbose` (0 objetos presos num mundo criado, simulado e descartado) |
 | P-164 | 10/12/2026 | Teste do diretor automático dependia da arena sorteada (a semente do cenário era aleatória) e, em lutas muito rápidas, estilos de plano longo deixavam o assunto fora de vista mais da metade do tempo | Teste com cena e cenário fixos; diretor encurta o plano quando nenhuma câmera serve e o plano lateral acompanha o assunto girando (6 arenas × 5 estilos: ≥77% à vista) |

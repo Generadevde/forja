@@ -38,3 +38,10 @@ Medido em 07/12/2026, FORJA 0.3.1, **sem renderização** (só a simulação, `g
 ## Cinema (0.5.0) — exportação medida aqui (CPU de nuvem, llvmpipe, xvfb)
 - Demo de 3 cenas (37 s), 854×480 a 24 fps, renderizador de compatibilidade em software: 888 quadros em 196,6 s (~4,5 quadros/s), arquivo AVI MJPEG de 36 MB. Não representa a Radeon 680M: medir com `tools/cinema_cli.gd` na sua máquina.
 - Prévia: a busca para trás remonta a cena e simula até o instante (custo cresce com a duração da cena; checkpoints ficam para a CI 4).
+
+## Cenário estático em cidade (revisão 0.8.4)
+Simulação headless, 6 combatentes com IA, 600 passos de 1/60 s, aqui (CPU do contêiner, sem GPU):
+sem estáticos 0,55 ms por passo; **900 caixas espalhadas em 700×700 m (uma cidade por perto): 4,36 ms
+antes do índice espacial, 0,71 ms depois**. Mede a simulação, não a tela; no hardware-alvo os números
+absolutos serão outros.
+

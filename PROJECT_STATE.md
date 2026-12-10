@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 10/12/2026 • versão 0.8.3 • Godot 4.7.2
+Atualizado em 10/12/2026 • versão 0.8.4 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,7 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 313 testes, 4819 verificações, 0 falhas)
+### Funciona (com teste automatizado — 314 testes, 4827 verificações, 0 falhas)
 - **Civilizações (0.8.3)**: Estados no planeta com 17 modelos de governo, líder e ministros, economia e tesouro, leis decretadas e revogadas pelo governo diante do que acontece, eleições, golpes e revoluções, diplomacia e guerra — tudo na crônica.
 - **Cidades vivas (0.8.2)**: prédios que levam dano e caem de verdade (e continuam caídos ao voltar), moradores andando nas calçadas que fogem e se abrigam diante do perigo.
 - **Cidades no planeta (0.8.1)**: aldeias, vilas, cidades e metrópoles de milhões de habitantes geradas por hierarquia (distritos, vias, quadras, lotes, prédios, pavimentos, moradores) sob demanda; fachadas com janelas que acendem à noite, ruas, praças, parques, silhueta de longe e colisão.

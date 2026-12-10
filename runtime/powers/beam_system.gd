@@ -197,7 +197,7 @@ func trace(from: Vector3, dir: Vector3, reach: float, r: float, ignore: EntitySt
 	if tg >= 0.0 and tg < best_t:
 		best_t = tg
 		best = {"tipo": "cenario", "chao": true}
-	for s in w.statics:
+	for s in w.statics_on_segment(from, to, r):
 		var ts := Sweep.vs_aabb(from, to, r, s.aabb) if s.tipo == "caixa" else Sweep.vs_cylinder(from, to, r, s.base, s.raio, s.altura)
 		if ts >= 0.0 and ts < best_t:
 			best_t = ts

@@ -114,7 +114,7 @@ func _avoid_statics(e: EntityState, w: SimWorld, want: Vector3) -> Vector3:
 		return want
 	var dir := want.normalized()
 	var out := want
-	for c in w.statics:
+	for c in w.statics_near(AABB(e.position - Vector3(6, 4, 6), Vector3(12, 8, 12))):
 		var center: Vector3
 		var r := 0.0
 		if c.tipo == "cilindro":

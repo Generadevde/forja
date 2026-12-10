@@ -132,9 +132,10 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.8.1 | Cidades parte 1: geração hierárquica, metrópoles no planeta | runtime/city/city_plan.gd, presentation/city/city_view.gd, presentation/planet/planet_mode.gd (_update_cities), planet_surface_view.gd (mato fora da cidade), runtime/planet/planet_places.gd (metrópole), tools/cidade_amostra.gd |
 | 0.8.2 | Cidades parte 2: dano/destruição persistentes, gente na rua | runtime/city/city_state.gd, runtime/city/city_crowd.gd, presentation/city/city_view.gd (entulho, refresh), presentation/planet/planet_mode.gd (_on_city_fx, multidão) |
 | 0.8.3 | Civilizações parte 1: Estados, governo, economia, diplomacia | runtime/civ/civilizations.gd, content/procgen/governos.json, runtime/universe/multiscale.gd (advance_states), universe_session.gd (civs), presentation/planet/planet_mode.gd |
+| 0.8.4 | Revisão: índice espacial do cenário estático (P-170), teste do trovão sem acaso (P-169) | runtime/world/sim_world.gd (statics_near), runtime/ai/combat_ai.gd, runtime/powers/beam_system.gd |
 
 ## Decisões recentes
-DECISIONS.md 101–187 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
+DECISIONS.md 101–188 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
 (posições planetárias em precisão dupla fora do Vector3), 116 (referencial local por face),
 117 (detalhe do terreno não pode vir do ruído de 32 bits em coordenadas globais).
 

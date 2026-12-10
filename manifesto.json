@@ -2,11 +2,11 @@
 "arquivos": {
 ".gitignore": "eca75498e539cc891526f8876b4aedbe796e240d6affc4ab6772fc816a940a8e",
 "ARCHITECTURE.md": "281c99e1eeecac0e8386f4276cfbac7487c90a4547cd1cc25421141c7447d7d4",
-"DECISIONS.md": "60729351c4412a7cca27a5f0c5751db28934852bc93bec0399be9feaf624865e",
-"PROBLEMAS.md": "93b2f3131b6b261fd35baeb185b995cb540ce42d1c6e91e56cc689aec187ca53",
-"PROJECT_STATE.md": "441f41d1e069ae1032c12726aa9df4a2e804aa58756556e46f5de9aa578408fd",
+"DECISIONS.md": "16ebc8a93ecf4a3216887e4417376b93f1a93828aa195009f2acb9f27ed2844d",
+"PROBLEMAS.md": "7bb80f04f65230bf397ef29b9f0ead5990c7751b27ae8329ff518d751cc50601",
+"PROJECT_STATE.md": "2b90c6a6a1a43daa091616c427cb746e17bd69a3ef9661bde89b7a134a850089",
 "README.md": "0f46f181f3d7591e1b8858ae0e7f8ba7d33a49ebc7344209e98c623de59dc59c",
-"TESTS.md": "10a1a5e6777dba30159f21e7fc0a801e3e8f562d4a7b47072086752e3c205d1f",
+"TESTS.md": "76a8e431303ba501906a8770e73c633ab0e28dd59896a50c04cbdf979fae025b",
 "content/ajuda/ajuda.json": "93894c37750149b69e9ba01cc3991eec31cb4ccc20455dce2820cab5ade8e8c0",
 "content/ajuda/tutoriais.json": "8a0c7d35f4dcfaf6865be0bbc88a2138f47fe375494fbafd441dfdc60eac3f1f",
 "content/base/entidades/adaptavel.json": "0e7497783b1a5b717896fd7f420ad47b20aef69148f3e3e31bc99a0c11412a63",
@@ -123,7 +123,7 @@
 "core/content/def_types.gd.uid": "8de504182aee8a2fe8bbad464de1dc5592d5ce2224206211f60b9766a839df0a",
 "core/event_bus.gd": "1d3d6b8f22de9b44a5d5095f184b33980b1a923cbe5d8d3cd71b1bfbd29d94dd",
 "core/event_bus.gd.uid": "dcb3f3be76014e28108184e3f825c28f3c1026c0ed31346f55b37006d6332840",
-"core/forja.gd": "6e50743329dace476c2686af0ef9d51fa38ccd63c55cc2c2b0e2899990b182fc",
+"core/forja.gd": "db64a967635fb5507e24671fe02193c5bc27e996d8164e0d82b4f353d9752cc9",
 "core/forja.gd.uid": "727fae1155ff7ab7efc5de78af49d10f1138dcb8991de266c922eff4dbaccf77",
 "core/help/help_index.gd": "39702f587a3567abf6d07125d2fd35a147e624bd93d9547a3f2838a524d4f536",
 "core/help/help_index.gd.uid": "4c3d51dfef4a641d0601b0a3ab652a9409f6705c3d759c563c5e98f4681116b0",
@@ -144,8 +144,8 @@
 "default_bus_layout.tres": "99661c9ed1ab945c26a26ed5b027344aebdc4c963e44104f0a870c93a1c96fa9",
 "docs/.gdignore": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 "docs/AUDITORIA_ITENS_EVOLUCAO.md": "015572d7efa5cc386d28d8847b462962adcb6195e143d988d5db7c8a13481141",
-"docs/CONTINUIDADE.md": "5e02cd7d093b72810aa3094a872d7a23d1cf0e8723e2b40c89a6432ab80aab5d",
-"docs/DESEMPENHO.md": "0e42ff87bd3e2edaf3c207be0563c20c408a1696f2881d0932c72636b38bc8cf",
+"docs/CONTINUIDADE.md": "bacacc9a9b584c78fd82e9b95089e356850ca7325aea757ccb06a15481c5495a",
+"docs/DESEMPENHO.md": "64425168818764b02061651966ab92479e7d868f732ad72c103196a7266f582e",
 "docs/FORJA_documento_mestre_v1.0_original.md": "f371227f3dcf5c9496cf617969a07192c5a4dd28ff6fab3c16c6e3f1f89b91a1",
 "docs/FORJA_documento_mestre_v1.1.md": "d3cd7904c3d31598f0f11c67418f237d97964ea5cd868acd6d3845d9d94caf37",
 "docs/FORJA_documento_mestre_v1.2.md": "d551e56fbdd7d1f689ac004c22a682b4d74cdb84434d1a13fec9fa7bca67cd17",
@@ -290,8 +290,8 @@
 "presentation/world/weather_view.gd.uid": "22561c2b7f979f41b32bf02303b6c75a60842e0c5e8e7cd18db898dda7905610",
 "presentation/world/world_mode.gd": "be621c84f9d3982d984267aa00442747325482eae6d9cbbf516403af89ab54db",
 "presentation/world/world_mode.gd.uid": "48e27369a8e5c14b9cc67461fe49422f08b5b9f67cba7cfeb3d9aee083e48a54",
-"project.godot": "befebfb477cbcebf0d7f7616c044a6848c4ef4af8c5e3b2d68a4c475815441f1",
-"runtime/ai/combat_ai.gd": "112ccb4a77b31a4d18f96b98120a6fc1967af000b592ec5d55cc171043e9779a",
+"project.godot": "accbc94953324dd03d7511144b360a19170d2e682c157a7cae3cbe8c91441253",
+"runtime/ai/combat_ai.gd": "e9ab31db473284ab87d256ded4f503fe3ac6bc956a117dc7a7947a6218f88b79",
 "runtime/ai/combat_ai.gd.uid": "f1de7bb920e6b03ee1f6fcf5c756cccc4c622ff9a8f15caee3eb4c60998ac75d",
 "runtime/ai/npc_life.gd": "6d5549eb6d0275c56b8cdb59d0364530376ae9ac08e845751a8c417a98e8677b",
 "runtime/ai/npc_life.gd.uid": "766079f9ade5a8938fc59cdaf3e6bba4105a892e37e57ccdd2eb1a140f64255d",
@@ -383,7 +383,7 @@
 "runtime/planet/precise_noise.gd.uid": "d93c55515dd6f2a615a8698f41a4dce41922726c646b6f04b3d3f3600479ce57",
 "runtime/powers/beam_clash.gd": "55f9d6ad34d20727f2181fbaba2eb2d88bf9f0ba868704f7f879c417e3087cb0",
 "runtime/powers/beam_clash.gd.uid": "e6abf004599fff8446c374b79becfb260141c325173fd135fd2d326b0b2ae9ca",
-"runtime/powers/beam_system.gd": "b1e1a04a26510211c4ed4b58fcd77d0870f4adf43baee0f598cd4d3ca86f819c",
+"runtime/powers/beam_system.gd": "89adceb30e1622552e366fb1c01032a56733909b05f7a8e6c4ffabb24945e726",
 "runtime/powers/beam_system.gd.uid": "d47e1a8d1f0395b244de79d5577a71bf72e4261ec353aef562ce3eee0931ed2b",
 "runtime/powers/energy_mass.gd": "93342bf539f952ad9c9ce56116bc3fc6bf1913e438e2082cb39f544635667b3f",
 "runtime/powers/energy_mass.gd.uid": "ddaab7a0165b3780f4c5e063d69243da0934da9994fe43006bdb964e2fd12a74",
@@ -437,7 +437,7 @@
 "runtime/world/route_planner.gd.uid": "a95acc7fe6beef23416998c286f07d6a7dab2687589d7f7428c58b4762ef69f7",
 "runtime/world/settlement_generator.gd": "75e872b102a7b254f3957787bdc6573aede038bef56d29b903290d9fad7bac67",
 "runtime/world/settlement_generator.gd.uid": "0a39389778e326a8105deea6bf5634092d7e3a6014498f347dd7d7545c95424f",
-"runtime/world/sim_world.gd": "aeaf05ceee2806cbd7176a1a727bd41cfb0edcb65b31383ff13fd2460de9c2eb",
+"runtime/world/sim_world.gd": "da116a55272c18713de615f192aa77698a8f1f8e2a297ce3a25fc451692e5a07",
 "runtime/world/sim_world.gd.uid": "0f4c612c93e6f980e3af845f9efbb0a774738667eb5b68d2b2e7977c9c5fa222",
 "runtime/world/spatial_hash.gd": "91e1af4839ad0dea1e5432f23ea04ea0e48daf8409de9e3ddf3ecfd46feae91c",
 "runtime/world/spatial_hash.gd.uid": "5940d2cb5b8da6d89e6ca8bc1e375d47fd17c1a88b8c4d0f0822609d49bfe4cb",
@@ -515,6 +515,8 @@
 "tests/test_editor_grafo.gd.uid": "43b9be64fcd7df77eec4218dc75381fd04bcb87921a978ebb8abe598c0c32182",
 "tests/test_editores_dados.gd": "ab964d6546c89b2e0415646b4f150919eda550ffc4513e26f243d2d5d649b877",
 "tests/test_editores_dados.gd.uid": "fc56a6c5ebdabee52b96af3182d79d7a6cd655f05587256fc43c792f3c05bcaa",
+"tests/test_estaticos_indice.gd": "8dfa7d0b306d4501c628310deb5bbf540d98b7e9e2f76ff84c07cdc322eecd38",
+"tests/test_estaticos_indice.gd.uid": "53926ed5659a0be3de52b6ad29a294cd8fc0b09328a24fda5780dda758f8de77",
 "tests/test_eventos.gd": "cf4c80eb0eb710dcb59f3cdf2bdb2458a5bcabdb0c2c4a8203c0d21dc71adb03",
 "tests/test_eventos.gd.uid": "d593f17bfeca224439a259ea68fbb2fb010dac2bb01f740f6db82500ede28780",
 "tests/test_evolucao.gd": "7726a2e1b7fd6c1fcfde8cffaf9d4d5884447a1eeac07746bfbdfe7c58cf8ba5",
@@ -607,7 +609,7 @@
 "tools/testar.sh": "376188ac808aa34bb97b8ef336c26e7383a352bad81632683e1f473eef16e8a1",
 "tools/teste_pacote_real.gd": "19daab4a87e147a81e3e463218770a8a607262e540460bb6fb59e5e931af055a",
 "tools/teste_pacote_real.gd.uid": "f0aaf93bde19875f4ab97500da5280e74dbd045bfa7812d49d2c1f09df399696",
-"versao.json": "81b1d39e286710f16917784c4778aac91109eaf8a1c31433a388e75911c5c5df"
+"versao.json": "1f775d559d6e79540e43e35b1879ee3e2f6398ca3c445cc668001e4b7fe05743"
 },
 "forja_manifesto": 1,
 "removidos": {
@@ -654,5 +656,5 @@
 "1d7230e6a93fc3664e8d4b6db850e7bc82913d3ddf41f3e54870fbb2c22847a6"
 ]
 },
-"versao": "0.8.3"
+"versao": "0.8.4"
 }

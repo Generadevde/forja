@@ -1,11 +1,8 @@
 {
-	"versao": "0.8.3",
+	"versao": "0.8.4",
 	"data": "2026-12-10",
 	"notas": [
-		"Civilizações: o planeta agora é dividido em Estados (cada um com uns 100 km), cada um com nome, capital, forma de governo (democracia, república, monarquia, império, ditadura, teocracia, federação, conselho de anciãos, governo corporativo, governo de IA e outros), líder, conselho e ministros.",
-		"Os Estados vivem: economia, tesouro, segurança, comida, popularidade e estabilidade mudam semana a semana. O governo reage ao que acontece: toque de recolher ou lei marcial quando falta segurança, racionamento na fome, fundo de reconstrução quando prédios caem, registro obrigatório de super-humanos ou liga oficial de heróis (conforme a ideologia de cada Estado).",
-		"Eleições no fim do mandato, sucessão nas monarquias, golpes e revoluções em crise longa, relações com os vizinhos, guerras e paz. Tudo entra na crônica do universo.",
-		"No planeta: ao entrar numa cidade aparece de que Estado ela é e quem governa; no mapa (M), \"Aqui:\" mostra o governo, as leis em vigor e como o Estado está.",
-		"Destruir prédios agora tem consequência política; a economia do Estado mexe na comida das populações."
+		"Revisão: perto de uma cidade grande a simulação ficava bem mais pesada — projéteis, mira, feixes e a IA olhavam todas as centenas de prédios a cada passo. Agora só olham os prédios por perto (aqui, sem GPU: 4,4 → 0,7 ms por passo com 900 prédios).",
+		"Um teste do clima que às vezes falhava por sorteio ficou com semente fixa (o jogo continua sorteando os trovões)."
 	]
 }

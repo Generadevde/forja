@@ -1106,7 +1106,7 @@ func _tick_projectile(m: EnergyMass, dt_world: float) -> void:
 	if tg >= 0.0 and tg < best_t:
 		best_t = tg
 		best = {"tipo": "cenario", "chao": true}
-	for s in statics:
+	for s in statics_on_segment(p0, p1, r):
 		var ts := -1.0
 		if s.tipo == "caixa":
 			ts = Sweep.vs_aabb(p0, p1, r, s.aabb)
@@ -1317,6 +1317,73 @@ func _tick_orbit(m: EnergyMass, dt_world: float) -> void:
 
 func add_static_box(aabb: AABB, chave: String = "") -> void:
 	statics.append({"tipo": "caixa", "aabb": aabb, "chave": chave})
+	_sgrid_dirty = true
+
+
+## Índice espacial do cenário estático (células de 64 m): uma cidade põe centenas de caixas, e
+## projéteis, mira, desvio da IA e feixes só olham as das células que tocam. Refeito sozinho
+## quando a lista muda (tamanho diferente ou alguém tirou/pôs pelas funções daqui).
+const SGRID := 64.0
+var _sgrid: Dictionary = {}
+var _sgrid_n := -1
+var _sgrid_dirty := true
+var _sgrid_big: Array = []           # estáticos enormes (mais de 8×8 células): sempre testados
+
+
+func _static_bounds(st: Dictionary) -> AABB:
+	if st.tipo == "caixa":
+		return st.aabb
+	var b: Vector3 = st.base
+	var r := float(st.raio)
+	return AABB(Vector3(b.x - r, b.y, b.z - r), Vector3(r * 2.0, float(st.altura), r * 2.0))
+
+
+func _rebuild_sgrid() -> void:
+	_sgrid.clear()
+	_sgrid_big.clear()
+	for i in statics.size():
+		var bb := _static_bounds(statics[i])
+		var c0 := Vector2i(floori(bb.position.x / SGRID), floori(bb.position.z / SGRID))
+		var c1 := Vector2i(floori(bb.end.x / SGRID), floori(bb.end.z / SGRID))
+		if (c1.x - c0.x + 1) * (c1.y - c0.y + 1) > 64:
+			_sgrid_big.append(i)
+			continue
+		for x in range(c0.x, c1.x + 1):
+			for z in range(c0.y, c1.y + 1):
+				var k := Vector2i(x, z)
+				if not _sgrid.has(k):
+					_sgrid[k] = []
+				_sgrid[k].append(i)
+	_sgrid_n = statics.size()
+	_sgrid_dirty = false
+
+
+## Estáticos que podem tocar a caixa (x, z) dada — os demais nem são olhados.
+func statics_near(box: AABB) -> Array:
+	if statics.size() < 24:
+		return statics                     # arena comum: poucos, sem índice
+	if _sgrid_dirty or _sgrid_n != statics.size():
+		_rebuild_sgrid()
+	var out := []
+	var seen := {}
+	var c0 := Vector2i(floori(box.position.x / SGRID), floori(box.position.z / SGRID))
+	var c1 := Vector2i(floori(box.end.x / SGRID), floori(box.end.z / SGRID))
+	if (c1.x - c0.x + 1) * (c1.y - c0.y + 1) > 400:
+		return statics                     # consulta enorme: lista inteira
+	for x in range(c0.x, c1.x + 1):
+		for z in range(c0.y, c1.y + 1):
+			for i in _sgrid.get(Vector2i(x, z), []):
+				if not seen.has(i):
+					seen[i] = true
+					out.append(statics[i])
+	for i in _sgrid_big:
+		out.append(statics[i])
+	return out
+
+
+func statics_on_segment(a: Vector3, b: Vector3, r: float) -> Array:
+	var box := AABB(a, Vector3.ZERO).expand(b).grow(r + 0.5)
+	return statics_near(box)
 
 
 ## Mundo Principal: o cenário de um chunk sai junto com ele.
@@ -1326,15 +1393,17 @@ func remove_statics(chave: String) -> void:
 		if str(st.get("chave", "")) != chave:
 			kept.append(st)
 	statics = kept
+	_sgrid_dirty = true
 
 
 func add_static_cylinder(base: Vector3, raio: float, altura: float) -> void:
 	statics.append({"tipo": "cilindro", "base": base, "raio": raio, "altura": altura})
+	_sgrid_dirty = true
 
 
 ## Sem corpo físico (headless): empurra a entidade para fora de pilares e caixas.
 func resolve_static_overlap(e: EntityState) -> void:
-	for s in statics:
+	for s in statics_near(AABB(e.position - Vector3(2, 2, 2), Vector3(4, 4, 4))):
 		if s.tipo == "cilindro":
 			var d := Vector2(e.position.x - s.base.x, e.position.z - s.base.z)
 			var min_d: float = s.raio + e.radius
@@ -1362,7 +1431,7 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, ignore: EntityState) 
 	var tg := ground_hit(from, to, 0.0)
 	if tg >= 0.0:
 		best_t = tg
-	for s in statics:
+	for s in statics_on_segment(from, to, 0.0):
 		var ts := Sweep.vs_aabb(from, to, 0.0, s.aabb) if s.tipo == "caixa" else Sweep.vs_cylinder(from, to, 0.0, s.base, s.raio, s.altura)
 		if ts >= 0.0 and ts < best_t:
 			best_t = ts
