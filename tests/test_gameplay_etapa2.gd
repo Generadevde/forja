@@ -108,6 +108,16 @@ func test_manchetes_pela_importancia_configuravel() -> void:
 	eq(str(hl[0].tipo), "morte", "a morte vem primeiro")
 	eq(str(hl[1].tipo), "guerra", "depois a guerra")
 	check(not hl.any(func(h: Dictionary) -> bool: return str(h.tipo) in ["rotina", "viagem", "populacao"]), "rotina, passeio e humor da cidade não são manchete")
+	check(float(Headlines.rules(s).piso) > float(Headlines.rules(s).peso.viagem), "passeio fica abaixo do piso")
+	var quiet: Dictionary = Headlines.cfg().duplicate(true)
+	quiet.peso.morte = 0
+	quiet.peso.guerra = 0
+	quiet.peso.artefato = 0
+	quiet.peso.romance = 0
+	quiet.peso.casamento = 0
+	quiet.peso.nascimento = 0
+	var qh := Headlines.since(s, -2.0, quiet)
+	eq(qh.map(func(h: Dictionary) -> String: return str(h.tipo)), ["duelo"], "dia parado: só entra o que passa do piso — o mínimo de 3 não enche com rotina")
 	# Quem sugerir: nunca um morto nem uma criança.
 	var kid := s.add_instance("base:entidade.habitante", "varn", Vector3(5, 0, 0))
 	s.social().d.idade[kid] = 9.0
@@ -180,6 +190,20 @@ func test_fios_abrem_resolvem_e_expiram() -> void:
 	check(str(v.titulo).contains(sw.nome(a)) and str(v.titulo).contains(sw.nome(b)) and not str(v.titulo).contains("{"), "título: %s" % v.titulo)
 	check(not str(v.muda).is_empty() and not str(v.muda).contains("{"), "o que pode mudar: %s" % v.muda)
 	check(a in v.sugestoes and b in v.sugestoes, "sugere os dois lados para encarnar")
+	sw.d.idade[b] = 8.0
+	th.refresh()
+	check(not b in th.list({"de": a})[0].sugestoes and a in th.list({"de": a})[0].sugestoes, "criança envolvida não é sugerida para encarnar")
+	sw.d.idade[b] = 30.0
+	th.refresh()
+	var walker := s.add_instance("base:entidade.habitante", "varn", Vector3(8, 0, 0))
+	s.instances()[walker].importante = false
+	check(bool(s.start_travel(walker, "ruinas_kael", "quer conhecer Ruínas de Kael").ok), "gente comum saiu a passeio")
+	th.refresh()
+	check(not th.list().any(func(t: Dictionary) -> bool: return str(t.tipo) == "viagem"), "passeio de gente comum não vira fio")
+	s.instances()[walker].importante = true
+	th.refresh()
+	check(th.list().any(func(t: Dictionary) -> bool: return str(t.tipo) == "viagem" and walker in t.envolvidos), "a viagem de alguém importante vira")
+	s.instances()[walker].importante = false
 	check(th.list({"perto": "ruinas_kael"}).any(func(t: Dictionary) -> bool: return str(t.tipo) == "artefato_largado"), "filtro: perto de mim")
 	var R: float = s.planet.planet.spec.radius()
 	var far_km: float = PlanetMath.angle(PlanetMath.of(s.region_planet("geleira_ossa").dir), PlanetMath.of(s.region_planet("varn").dir)) * R / 1000.0
@@ -197,7 +221,7 @@ func test_fios_abrem_resolvem_e_expiram() -> void:
 	eq(str(res.tipo), "vinganca", "derrubar o alvo da jura cumpre a vingança")
 	var rep2 := th.refresh()
 	check(rep2.resolvidos.any(func(t: Dictionary) -> bool: return str(t.id) == str(v.id)), "o fio se resolveu")
-	var done: Dictionary = th.closed()[0]
+	var done: Dictionary = th.closed(60).filter(func(t: Dictionary) -> bool: return str(t.id) == str(v.id))[0]
 	eq(str(done.status), "resolvido", "guardado como resolvido")
 	check(str(done.desfecho).contains(sw.nome(a)) and str(done.desfecho).contains(sw.nome(b)), "com o desfecho da crônica: %s" % done.desfecho)
 	check(th.list({"de": a}).is_empty(), "e saiu dos abertos")
@@ -289,6 +313,7 @@ func test_encarnar_qualquer_pessoa_e_a_ia_retoma() -> void:
 	var me := s.add_instance("base:entidade.aprendiz", "varn")
 	var pop := SocialWeb.populate(s, "varn", 6, 9)
 	var sw := s.social()
+	sw.d.idade[str(pop.instancias[pop.instancias.size() - 1])] = 9.0      # garante um menor sem etiqueta "crianca" na ficha
 	var adults: Array = (pop.instancias as Array).filter(func(x: Variant) -> bool: return sw.can_fight(str(x)))
 	var kids: Array = (pop.instancias as Array).filter(func(x: Variant) -> bool: return not sw.can_fight(str(x)))
 	check(adults.size() >= 2, "gente comum adulta (%d)" % adults.size())
@@ -309,14 +334,13 @@ func test_encarnar_qualquer_pessoa_e_a_ia_retoma() -> void:
 	eq(uw.can_incarnate(other), "", "gente comum também pode ser encarnada")
 	check(not uw.can_incarnate(me).is_empty(), "você já é você")
 	var kid := str(kids[0]) if not kids.is_empty() else str(adults[adults.size() - 1])
-	sw.d.idade[kid] = minf(sw.age(kid), 10.0)
+	check(not sw.can_fight(kid), "há um menor de 16 na cidade (%.0f anos)" % sw.age(kid))
 	check(not bool(uw.incarnate(kid).ok), "criança não é encarnada")
-	# Criança nunca é alvo: nenhum dano entra, e nada vira duelo.
+	# Criança nunca é alvo: nenhum dano entra, e nada vira duelo — pela idade, com ou sem etiqueta na ficha.
 	var kid_body := _live(w, kid)
-	check(kid_body != null and "crianca" in kid_body.tags or kid_body != null, "a criança está na cidade")
+	check(kid_body != null, "a criança está na cidade")
 	if kid_body != null:
-		if not "crianca" in kid_body.tags:
-			kid_body.tags.append("crianca")
+		check("crianca" in kid_body.tags, "ganhou corpo já marcada como criança (pela idade no universo)")
 		var hp0 := kid_body.props.num(w.combat.integrity_key())
 		w.combat.damage(kid_body, 1.0e6, g.p, "impacto", "teste")
 		eq(kid_body.props.num(w.combat.integrity_key()), hp0, "dano em criança não entra")
@@ -390,6 +414,12 @@ func test_morte_de_quem_encarno_devolve_o_papel_de_criador() -> void:
 	eq(s.player_iid(), me, "continua sendo você")
 	check(str(s.instances()[me].get("estado", "ativo")) != "morto", "vivo")
 	check((s.state.data.cronologia as Array).any(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "ferido"), "a crônica registra o socorro")
+	_run(uw, w, g.p.position, 8.0)
+	g.p.state = "ativo"
+	g.p.props.set_base(w.combat.integrity_key(), 50.0)
+	w.combat.damage(g.p, 1.0e6, enemy, "impacto", "teste")
+	_run(uw, w, g.p.position, 0.2)
+	eq((s.state.data.cronologia as Array).filter(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "ferido").size(), 1, "cair de novo no mesmo dia não repete o registro")
 	check((s.state.data.cronologia as Array).any(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "vinganca" and str(c.get("resultado", "")) == "venceu" and bool(c.get("ao_vivo", false))),
 		"quem jurou vingança e derrubou você cumpriu a jura (ao vivo)")
 	check(not sw.d.juras.has(foe), "a jura acabou")
@@ -620,6 +650,23 @@ func test_revisao_viajante_aliado_e_morte_de_npc() -> void:
 	eq(str(rec.viagem.get("motivo", "")), "vai ver a irmã", "pelo mesmo motivo")
 	s.advance(24.0 * 3.0, 9)
 	eq(str(s.instances()[trav].get("regiao", "")), "bosque_antigo", "e chegou")
+	# Se você mesmo a leva para outro lugar, o destino antigo deixa de valer: ela fica onde você a deixou.
+	check(bool(s.start_travel(trav, "varn", "volta para casa").ok), "partiu de novo")
+	s.advance(0.3, 4)
+	var mk := _world(s, reg, s.planet_dir(trav))
+	var uwk := UniverseWorld.new(s, mk.w, mk.fr)
+	check(bool(uwk.incarnate(trav).ok), "encarnei de novo")
+	(mk.w as SimWorld).dispose()
+	var gk := _enter(s, reg, trav)
+	_run(gk.uw, gk.w, gk.p.position, 0.5)
+	check(bool((gk.uw as UniverseWorld).go_to("ruinas_kael", gk.p.position, s.planet, "inst:" + trav, true).ok), "levei-a para Kael")
+	(gk.w as SimWorld).dispose()
+	var gk2 := _enter(s, reg, trav)
+	_run(gk2.uw, gk2.w, gk2.p.position, 0.5)
+	check(bool((gk2.uw as UniverseWorld).leave_body().ok), "saí do corpo em Kael")
+	(gk2.w as SimWorld).dispose()
+	eq(str(s.instances()[trav].get("regiao", "")), "ruinas_kael", "ela ficou em Kael (não parte para o destino antigo)")
+	check(not s.instances()[trav].has("viagem") and not s.instances()[trav].has("destino_assumido"), "sem viagem pendurada")
 	# Aliado derruba você: não é morte, mesmo com a regra definitiva.
 	sw.set_rule("morte_encarnado", "definitiva")
 	check(bool(UniverseWorld.new(s, _world(s, reg, PlanetMath.of(s.region_planet("varn").dir)).w, LocalFrame.at_global(s.planet.planet.spec, PlanetMath.scale(PlanetMath.of(s.region_planet("varn").dir), s.planet.planet.spec.radius()))).incarnate(me).ok), "encarnei outra pessoa")

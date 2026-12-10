@@ -70,12 +70,18 @@ static func people_of(s: UniverseSession, e: Dictionary) -> Array:
 	return out
 
 
+## O peso do TIPO de acontecimento (sem os bônus): é ele que o piso olha.
+static func base_weight(e: Dictionary, c: Dictionary) -> float:
+	var pesos: Dictionary = c.get("peso", {})
+	var kind := kind_of(e)
+	return float(pesos[kind]) if pesos.has(kind) else float(e.get("peso", pesos.get(str(e.get("tipo", "")), 2)))
+
+
 ## Quanto pesa uma entrada da crônica (regras em dados; `rules` troca as do arquivo, para teste).
 static func score(s: UniverseSession, e: Dictionary, rules: Dictionary = {}) -> float:
 	var c := rules if not rules.is_empty() else Headlines.rules(s)
-	var pesos: Dictionary = c.get("peso", {})
+	var base := base_weight(e, c)
 	var kind := kind_of(e)
-	var base := float(pesos[kind]) if pesos.has(kind) else float(e.get("peso", pesos.get(str(e.get("tipo", "")), 2)))
 	if base <= 0.0:
 		return 0.0
 	var bonus: Dictionary = c.get("bonus", {})
@@ -125,7 +131,7 @@ static func since(s: UniverseSession, from_clock: float = -2.0, rules: Dictionar
 		var sc := score(s, e, c)
 		if sc <= 0.0:
 			continue
-		cand.append({"e": e, "pontos": sc, "indice": i})
+		cand.append({"e": e, "pontos": sc, "indice": i, "base": base_weight(e, c)})
 	cand.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a.pontos) > float(b.pontos) if float(a.pontos) != float(b.pontos) else int(a.indice) > int(b.indice))
 	var mx := int(c.get("max", 5))
@@ -135,7 +141,7 @@ static func since(s: UniverseSession, from_clock: float = -2.0, rules: Dictionar
 	for x in cand:
 		if out.size() >= mx:
 			break
-		if float(x.pontos) < cut and (out.size() >= mn or float(x.pontos) < float(c.get("piso", 0))):
+		if float(x.pontos) < cut and (out.size() >= mn or float(x.base) < float(c.get("piso", 0))):
 			break                        # abaixo do corte só completa o mínimo, e rotina (abaixo do piso) nunca entra
 		out.append(_headline(s, x.e, float(x.pontos), int(x.indice)))
 	return out

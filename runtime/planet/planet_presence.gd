@@ -106,6 +106,7 @@ func _materialize(iid: String, p: Vector3, flying: bool) -> EntityState:
 	var e := world.restore_entity(rec, true)
 	if e == null:
 		return null
+	session.mark_child(e, iid)
 	e.memory.inst_id = iid
 	e.memory.viajante = true
 	e.position = p
@@ -222,6 +223,7 @@ func _on_arrived(iid: String) -> Dictionary:
 	var e := world.restore_entity(rec, true)
 	if e == null:
 		return ev
+	session.mark_child(e, iid)
 	var off: Vector3 = live[rid]
 	var p: Array = rec.get("pos", [0.0, 0.0, 0.0])
 	e.position = Vector3(off.x + float(p[0]), 0.0, off.z + float(p[2]))

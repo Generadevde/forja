@@ -806,8 +806,12 @@ func _ask_trip(to: String) -> void:
 			var gr := planet_mode.go_region(to, true)
 			if not bool(gr.get("ok", false)):
 				hud.toast("Não deu para ir até lá: %s" % str(gr.get("motivo", gr.get("erro", "?"))), Style.WARN, 4.0))
+	dlg.theme = Style.theme()
 	dlg.cancel_button_text = "Ficar aqui"
-	dlg.canceled.connect(resume)
+	dlg.canceled.connect(func() -> void:
+		resume.call()
+		if not Headlines.since(planet_mode.session).is_empty():
+			_headlines_wait = 0.4)
 
 
 ## Encarnar quem está perto (GP-01): a primeira vez pergunta, a segunda confirma.

@@ -1,14 +1,12 @@
 {
-	"versao": "0.9.6",
+	"versao": "0.9.7",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 2: correções da revisão independente.",
-		"Quem viajava e você encarnou retoma a viagem, para o mesmo lugar, quando você sai do corpo.",
-		"'Ir até lá' mostra quanto tempo a viagem leva e pede confirmação acima de 7 dias; 'encarnar e ir até lá' pergunta antes de viajar.",
-		"O que você faz repercute: depois de uma vingança cumprida por você, a cidade comenta e quem caiu responde nos dias seguintes (jura de volta ou recua) — e isso aparece nas manchetes.",
-		"Crianças nunca recebem dano de combate, e nada com elas vira duelo.",
-		"'Ver na crônica' leva à entrada da manchete, com o que veio antes e depois.",
-		"Fios: passeio de gente comum não vira fio; fio expirado não volta sozinho; quando um envolvido morre, o desfecho é a morte.",
-		"Manchetes: rotina (viagem curta, humor da cidade) não completa mais a lista."
+		"Etapa 2 aprovada na conferência final da revisão independente; últimos restos fechados.",
+		"Crianças (menores de 16) nunca recebem dano de combate — vale pela idade no universo, com ou sem marca na ficha.",
+		"Se você encarna alguém que viajava e a leva para outro lugar por escolha sua, o destino antigo deixa de valer.",
+		"Entrar pelo menu como criador (ou como outra pessoa) solta quem você era pela mesma regra de sair do corpo lá dentro.",
+		"Manchetes: o piso olha o tipo do acontecimento (rotina não entra nem com bônus); registros antigos de Estados continuam aparecendo.",
+		"Depois de 'Ficar aqui' no aviso de viagem, as manchetes abrem."
 	]
 }

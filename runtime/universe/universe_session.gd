@@ -308,6 +308,7 @@ func load_region(w: SimWorld, rid: String, mark_loaded: bool = true) -> Dictiona
 	for iid in instances_in(rid):
 		var rec: Dictionary = instances()[iid]
 		var e := w.restore_entity(rec, true)
+		mark_child(e, str(iid))
 		if e == null:
 			continue
 		e.memory.inst_id = iid
@@ -709,6 +710,71 @@ func set_player(iid: String) -> void:
 	state.data.jogador = iid
 
 
+## Criança de corpo inteiro (menor de 16, pela idade no universo — não só pela etiqueta da ficha):
+## nunca é alvo de combate. Quem cresceu perde a marca.
+func mark_child(e: EntityState, iid: String) -> void:
+	if e == null or iid.is_empty():
+		return
+	var kid := not social().can_fight(iid)
+	if kid and not "crianca" in e.tags:
+		e.tags.append("crianca")
+	elif not kid and "crianca" in e.tags:
+		var t := Array(e.tags)
+		t.erase("crianca")
+		e.tags = PackedStringArray(t)
+
+
+## Quem você encarnava volta a viver por conta própria (GP-03): a IA retoma; fica morando na região
+## mais perto (até 3 km), ou no mundo onde estava; se viajava quando você assumiu, retoma a viagem.
+func release_instance(iid: String) -> void:
+	if iid.is_empty() or not instances().has(iid):
+		return
+	var rec: Dictionary = instances()[iid]
+	rec.controle = "ia"                  # a IA retoma a vida dela de onde você parou (GP-03)
+	var here := PlanetMath.of(rec.get("mundo", {}).get("dir", [])) if rec.has("mundo") else PackedFloat64Array()
+	if planet == null:
+		if player_iid() == iid:
+			set_player("")
+		return
+	var R: float = planet.planet.spec.radius()
+	var best := ""
+	var bd := 3000.0
+	if not here.is_empty():
+		for r in regions():
+			var pl := region_planet(str(r.id))
+			if pl.has("dir"):
+				var d: float = PlanetMath.angle(here, PlanetMath.of(pl.dir)) * R
+				if d < bd:
+					bd = d
+					best = str(r.id)
+	# Viajava quando você assumiu e ainda não chegou: retoma o caminho de onde você a deixou (GP-01, GP-03).
+	var took: Dictionary = rec.get("destino_assumido", {})
+	rec.erase("destino_assumido")
+	var to := str(took.get("para", ""))
+	if not to.is_empty() and to != best and not region(to).is_empty() and not here.is_empty():
+		var why := str(took.get("motivo", ""))
+		var r := start_travel(iid, to, why)
+		if bool(r.get("ok", false)):
+			rec.erase("mundo")
+			_life_note(rec, "viagem", "retomou a viagem para %s" % region(to).get("nome", to))
+		else:
+			rec.parado = {"dir": PlanetMath.to_array(here), "motivo": "ficou no caminho", "desde": now(), "queria_ir": to}
+			rec.erase("mundo")
+		if player_iid() == iid:
+			set_player("")
+		return
+	if not best.is_empty():
+		rec.regiao = best
+		rec.pos = [3.0, 0.0, 3.0]
+		rec.erase("mundo")
+		for uid in items():
+			if str(items()[uid].get("portador_inst", "")) == iid:
+				items()[uid].regiao = best
+		_life_note(rec, "mundo", "ficou em %s" % region(best).get("nome", best))
+	if player_iid() == iid:
+		set_player("")
+
+
 ## A instância sai da região (ou da viagem) e passa a estar no mundo, num ponto do planeta: é ali
 ## que você a controla. Leva o que carrega. Nunca fica em dois lugares (a região não a carrega).
 func to_world(iid: String, dir: PackedFloat64Array) -> void:
@@ -723,6 +789,8 @@ func to_world(iid: String, dir: PackedFloat64Array) -> void:
 		rec.destino_assumido = {"para": str(rec.viagem.get("para", "")), "motivo": str(rec.viagem.get("motivo", ""))}
 		rec.erase("viagem")
 		_life_note(rec, "viagem", "o criador assumiu a viagem")
+		state.add_chronicle({"dia": day(), "tipo": "mundo", "texto": "%s parou a viagem para %s: você assumiu o caminho dela." % [str(rec.get("def", {}).get("nome", "?")),
+			str(region(str(rec.destino_assumido.para)).get("nome", rec.destino_assumido.para))], "quem": iid})
 	rec.erase("parado")
 	for uid in items():
 		if str(items()[uid].get("portador_inst", "")) == iid:

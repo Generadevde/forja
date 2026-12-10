@@ -570,6 +570,8 @@ func go_to_dir(dest: PackedFloat64Array, nome: String, focus: Vector3, store: Wo
 		store.meta.ultimo = who
 		info.ok = e0 == OK and store.save_meta() == OK
 		return info
+	# Você levou a pessoa para outro lugar por escolha sua: o destino que ela tinha antes deixa de valer.
+	(session.instances()[player_iid] as Dictionary).erase("destino_assumido")
 	if travel:
 		var t := trip_to(dest, focus)
 		if not bool(t.ok):
@@ -761,48 +763,7 @@ func switch_to(iid: String) -> Dictionary:
 
 
 func release_player() -> void:
-	if player_iid.is_empty() or not session.instances().has(player_iid):
-		return
-	var rec: Dictionary = session.instances()[player_iid]
-	rec.controle = "ia"                  # a IA retoma a vida dela de onde você parou (GP-03)
-	var here := PlanetMath.of(rec.get("mundo", {}).get("dir", [])) if rec.has("mundo") else PackedFloat64Array()
-	var R := session.planet.planet.spec.radius()
-	var best := ""
-	var bd := 3000.0
-	if not here.is_empty():
-		for r in session.regions():
-			var pl := session.region_planet(str(r.id))
-			if pl.has("dir"):
-				var d := PlanetMath.angle(here, PlanetMath.of(pl.dir)) * R
-				if d < bd:
-					bd = d
-					best = str(r.id)
-	# Viajava quando você assumiu e ainda não chegou: retoma o caminho de onde você a deixou (GP-01, GP-03).
-	var took: Dictionary = rec.get("destino_assumido", {})
-	rec.erase("destino_assumido")
-	var to := str(took.get("para", ""))
-	if not to.is_empty() and to != best and not session.region(to).is_empty() and not here.is_empty():
-		var why := str(took.get("motivo", ""))
-		var r := session.start_travel(player_iid, to, why)
-		if bool(r.get("ok", false)):
-			rec.erase("mundo")
-			session._life_note(rec, "viagem", "retomou a viagem para %s" % session.region(to).get("nome", to))
-		else:
-			rec.parado = {"dir": PlanetMath.to_array(here), "motivo": "ficou no caminho", "desde": session.now(), "queria_ir": to}
-			rec.erase("mundo")
-		if session.player_iid() == player_iid:
-			session.set_player("")
-		return
-	if not best.is_empty():
-		rec.regiao = best
-		rec.pos = [3.0, 0.0, 3.0]
-		rec.erase("mundo")
-		for uid in session.items():
-			if str(session.items()[uid].get("portador_inst", "")) == player_iid:
-				session.items()[uid].regiao = best
-		session._life_note(rec, "mundo", "ficou em %s" % session.region(best).get("nome", best))
-	if session.player_iid() == player_iid:
-		session.set_player("")
+	session.release_instance(player_iid)
 
 
 # ------------------------------------------------------------------ abrir

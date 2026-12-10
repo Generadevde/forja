@@ -687,19 +687,13 @@ func _build_my_universe() -> void:
 			var pd := s2.planet_dir(s2.player_iid()) if s2.planet != null else PackedFloat64Array()
 			if not pd.is_empty():
 				s2.state.data.olhar = {"dir": PlanetMath.to_array(pd)}
-		if iid.is_empty() and not s2.player_iid().is_empty():
-			# Entrar como criador: quem você era volta a viver por conta própria, onde estava.
-			var rec0: Dictionary = s2.instances()[s2.player_iid()]
-			rec0.controle = "ia"
+		if left_body:
+			# Entrar como criador: quem você era volta a viver por conta própria (mesma regra de sair do corpo lá dentro).
 			s2.state.data.ultimo_encarnado = s2.player_iid()
-			var near := Ambitions.nearest_region(s2, s2.planet_dir(s2.player_iid()), 3000.0) if s2.planet != null else ""
-			if not near.is_empty() and str(rec0.get("regiao", "")).is_empty() and not rec0.has("viagem"):
-				rec0.regiao = near
-				rec0.pos = [3.0, 0.0, 3.0]
-				rec0.erase("mundo")
-				for iu in s2.items():
-					if str(s2.items()[iu].get("portador_inst", "")) == s2.player_iid():
-						s2.items()[iu].regiao = near
+			s2.release_instance(s2.player_iid())
+		elif not iid.is_empty() and iid != s2.player_iid() and not s2.player_iid().is_empty():
+			s2.state.data.ultimo_encarnado = s2.player_iid()
+			s2.release_instance(s2.player_iid())
 		s2.set_player(iid)
 		s2.save()
 		Forja.goto(ARENA, {"mundo": {"universo": uid, "inst": iid, "criador": iid.is_empty(), "olhar_novo": left_body}})

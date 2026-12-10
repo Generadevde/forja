@@ -1,7 +1,7 @@
 # Rastreabilidade — Pedido de direção v1 (docs/PEDIDO_DIRECAO_v1.md)
 
 Uma linha por código. **Status:** feito (com teste ou captura que prova), parcial (o que falta está dito), não feito.
-Atualizado na 0.9.6 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
+Atualizado na 0.9.7 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
 
 > As versões 0.9.0 e 0.9.1 foram feitas antes de o pedido chegar, sob o pedido anterior (partes 1–3), e adiantaram partes das Etapas 4, 5 e 6. Nada delas é declarado "feito" antes da vez da etapa e da revisão independente; aqui aparecem como **parcial** com o que existe (DECISIONS 221).
 
@@ -23,7 +23,7 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | MU-10 | feito | universe_world.gd (`ensure_planet`) | test_meu_universo::test_mundo_plano_antigo_abre_no_planeta_sem_perder_nada (instâncias, itens, crônica, viajantes) | a posição no mundo plano não vem (DECISIONS 203) |
 | Aceite E1 | feito | runtime/world/sim_world.gd (`_ask_for_item`), universe_world.gd (`_ask_rule`) | test_meu_universo::test_aceite_etapa1_pelo_mapa_e_item_de_um_morador (seed fixa); roteiro da revisão pela interface (mapa → Bosque Antigo → morador → E → 1 dia → F5 → reabrir); capturas | — |
 
-## Etapa 2 — Gameplay: encarnar, fios e manchetes (0.9.6: revisão independente feita, achados corrigidos; aguardando a conferência final dela)
+## Etapa 2 — Gameplay: encarnar, fios e manchetes (PRONTA na 0.9.7: revisão independente e conferência final feitas — GP-04 e GP-11 parciais, declarados)
 
 | Código | Status | Arquivos | Prova | O que falta |
 |---|---|---|---|---|
