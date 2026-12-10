@@ -72,10 +72,25 @@ static func encounter(s: WorldStore, nav: Dictionary, registry: ContentRegistry)
 	var iid := str(nav.get("inst", ""))
 	var rec := {}
 	var start_dir := PackedFloat64Array()
-	if not iid.is_empty():
+	var creator := bool(nav.get("criador", false))
+	if not iid.is_empty() or creator:
 		var us := UniverseSession.open(registry, str(nav.get("universo", "")))
-		rec = us.instances().get(iid, {})
-		if not rec.is_empty():
+		rec = us.instances().get(iid, {}) if not creator else {}
+		if not creator and (rec.is_empty() or str(rec.get("estado", "ativo")) == "morto"):
+			creator = true               # quem você era não existe mais (ou morreu): você é o criador
+			rec = {}
+		if creator:
+			# O criador sem corpo: um olhar onde você estava (ou na primeira região do universo).
+			iid = ""
+			key = "olhar"
+			var od: Array = us.state.data.get("olhar", {}).get("dir", [])
+			if od.size() == 3:
+				start_dir = PlanetMath.of(od)
+			elif not us.regions().is_empty():
+				var pl0 := us.region_planet(str(us.regions()[0].id))
+				if pl0.has("dir"):
+					start_dir = PlanetMath.of(pl0.dir)
+		elif not rec.is_empty():
 			key = "inst:" + iid
 			hero = rec.get("def", hero)
 			if rec.has("mundo") and str(rec.get("regiao", "")).is_empty():
@@ -84,7 +99,7 @@ static func encounter(s: WorldStore, nav: Dictionary, registry: ContentRegistry)
 				start_dir = us.planet_dir(iid)
 	var coord: PlanetCoord
 	var fr: LocalFrame
-	if s.has_planet_position(key):
+	if s.has_planet_position(key) and not (creator and not start_dir.is_empty() and bool(nav.get("olhar_novo", false))):
 		var p: Dictionary = s.meta.posicoes[key]
 		coord = PlanetCoord.from_dict(p.planeta)
 		var ex: Array = p.get("ex", [])
@@ -98,6 +113,14 @@ static func encounter(s: WorldStore, nav: Dictionary, registry: ContentRegistry)
 	var g := PlanetGround.new(t, fr)
 	var y := g.surface_at(0.0, 0.0) + 0.3
 	var ll := coord.lat_lon(t.spec)
+	if creator:
+		return {"forja_encontro": 1, "seed": 0, "modo": "mundo", "titulo": "Meu Universo — criador",
+			"premissa": "Você é o criador (sem corpo): voe e olhe • %s: painel — manchetes, fios e encarnar • %s: encarnar quem está perto • %s: mapa" % [Forja.key_of("painel_universo"), Forja.key_of("encarnar"), Forja.key_of("mapa")],
+			"arena": {"raio": 1.0e9, "spawns": [[0.0, y, 0.0]], "cores": {"ceu_topo": "#3d78c6", "ceu_horizonte": "#cfe0ea", "neblina": "#c8d8e2", "sol": "#fff1dc"},
+				"sol": {"altura": 48.0, "azimute": 35.0}},
+			"jogador": {"olhar": true, "pos": [0.0, y + 9.0, 0.0]},
+			"aliados": [], "inimigos": [], "objetos": [], "itens": [], "objetivo": {"tipo": "livre", "texto": "Meu Universo • criador (sem corpo) • %s painel • %s encarnar quem está perto • %s mapa" % [Forja.key_of("painel_universo"), Forja.key_of("encarnar"), Forja.key_of("mapa")]},
+			"escala": "super", "mundo": {"formato": "planeta", "quem": key, "inst": "", "criador": true, "universo": str(nav.get("universo", "")), "frame": fr.to_dict()}, "opcoes": nav}
 	return {"forja_encontro": 1, "seed": 0, "modo": "mundo", "titulo": "Meu Universo" if not rec.is_empty() else "Mundo Principal (planeta)",
 		"premissa": ("%s • %s: painel do universo (tempo, regiões, viagens, técnicas) • %s: mapa • %s: crônica daqui • %s: salvar" % [str(rec.get("def", {}).get("nome", "Meu Universo")), Forja.key_of("painel_universo"), Forja.key_of("mapa"), Forja.key_of("cronica"), Forja.key_of("salvar_rapido")]) if not rec.is_empty() else
 			"%.3f° %s, %.3f° %s • M: globo • F4: painel planetário • Esc: salvar posição" % [absf(ll[0]), "N" if ll[0] >= 0.0 else "S", absf(ll[1]), "L" if ll[1] >= 0.0 else "O"],
@@ -203,6 +226,18 @@ func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
 	_scale_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	_scale_lbl.visible = false
 	ui_layer.add_child(_scale_lbl)
+	# Quem você é, onde está e as ambições da pessoa (GP-02).
+	_id_lbl = Style.label("", 13, Style.TEXT)
+	_id_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_id_lbl.position = Vector2(-440, 258)
+	_id_lbl.custom_minimum_size = Vector2(420, 0)
+	_id_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_id_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_id_lbl.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_id_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_id_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	_id_lbl.visible = false
+	ui_layer.add_child(_id_lbl)
 
 
 var _scale_lbl: Label
@@ -214,7 +249,7 @@ func scale_text() -> String:
 	if uw.in_action():
 		return "tempo 1:1 — %s" % ("conversa" if uw.talking else "ação por perto")
 	var x := uw.time_scale
-	return "tempo ×%d (1 s = %s) • %s descansa" % [int(x), UniverseSession.duration_text(x / 3600.0) if x >= 60.0 else "%d s" % int(x), Forja.key_of("descansar")]
+	return "tempo ×%d (1 s = %s)%s" % [int(x), UniverseSession.duration_text(x / 3600.0) if x >= 60.0 else "%d s" % int(x), "" if uw.is_creator() else " • %s descansa" % Forja.key_of("descansar")]
 
 
 ## Dentro de um prédio (algum interior aberto em volta de você): dormir; fora: acampar.
@@ -264,16 +299,22 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 			_far_t = 99.0                 # marcadores de longe: recalcula já no referencial novo
 		rebases += 1
 		rebased.emit(t)
+	_last_e = e
 	if uw != null:
 		for ev in uw.tick(dt, e.position):
 			_on_universe_event(ev)
 		_update_labels()
+		_tick_identity(dt)
+		if _death_t > 0.0:
+			_death_t -= dt
+			if _death_t <= 0.0:
+				_become_creator(e)
 		if _scale_lbl != null:
 			_scale_lbl.visible = true
 			_scale_lbl.text = scale_text()
 			_scale_lbl.add_theme_color_override("font_color", Style.GOLD if uw.in_action() else Style.TEXT_DIM)
-		if uw.autosave_due(dt) and uw.player != null:
-			if save_position(uw.player) == OK and hud != null:
+		if uw.autosave_due(dt) and _death_t <= 0.0:
+			if save_position(uw.player if uw.player != null else e) == OK and hud != null:
 				hud.toast("Universo salvo sozinho (dia %d)" % session.day(), Style.TEXT_DIM, 1.5)
 		_far_t += dt
 		if _far_t >= 0.5:
@@ -536,6 +577,16 @@ func _on_universe_event(ev: Dictionary) -> void:
 	if hud == null:
 		return
 	match str(ev.get("tipo", "")):
+		"encarnado_morreu":
+			hud.toast("%s morreu%s. A história segue — você volta a ser o criador." % [ev.nome, (" pelas mãos de %s" % ev.por) if not str(ev.por).is_empty() else ""], Style.WARN, 6.0)
+			_death_t = 4.0
+			_id_t = 99.0
+		"encarnado_caiu":
+			hud.toast("%s caiu%s, mas foi socorrido (regra do universo: ferido e resgatado)." % [ev.nome, (" diante de %s" % ev.por) if not str(ev.por).is_empty() else ""], Style.WARN, 4.0)
+		"morreu":
+			hud.toast("%s morreu%s. Está na crônica." % [ev.nome, (" pelas mãos de %s" % ev.por) if not str(ev.por).is_empty() else ""], Style.WARN, 4.0)
+		"derrota":
+			hud.toast("%s caiu diante de %s%s." % [ev.nome, ev.por, " — vingança cumprida" if str(ev.get("subtipo", "")) == "vinganca" else ""], Style.GOLD, 3.0)
 		"chegada":
 			hud.toast("%s chegou a %s" % [ev.nome, ev.nome_regiao], Style.GOLD, 2.5)
 		"regiao":
@@ -741,6 +792,9 @@ func toggle_map(e: EntityState) -> void:
 		go.add_child(_map_go_direct)
 		go.add_child(_map_go_travel)
 		right.add_child(go)
+		# Quem mora na região escolhida: dá para encarnar daqui (GP-01, pelo mapa).
+		_map_people = VBoxContainer.new()
+		right.add_child(_map_people)
 		var sc := ScrollContainer.new()
 		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -802,7 +856,48 @@ func _map_select(t: Dictionary) -> void:
 		extra = ("\nViajando: %s (%s, %.0f km)." % [UniverseSession.duration_text(float(tr.horas)), tr.meio, float(tr.km)]) if bool(tr.get("ok", false)) else "\nViajando: %s." % str(tr.get("motivo", "sem caminho"))
 	_map_sel.text = "%s — %s, %s, a %.0f km.%s" % [t.nome, t.rotulo, where, float(t.km), extra]
 	_map_go_direct.disabled = uw == null
-	_map_go_travel.disabled = uw == null
+	_map_go_travel.disabled = uw == null or uw.is_creator()
+	_fill_map_people(t)
+
+
+var _map_people: VBoxContainer
+
+
+## As pessoas da região escolhida no mapa que você pode encarnar (as mais notáveis primeiro).
+func map_people(rid: String, limit: int = 5) -> Array:
+	if uw == null or rid.is_empty():
+		return []
+	var rows := []
+	for iid in session.instances_in(rid):
+		if not uw.can_incarnate(str(iid)).is_empty():
+			continue
+		var rec: Dictionary = session.instances()[iid]
+		rows.append({"iid": str(iid), "nome": str(rec.get("def", {}).get("nome", "?")),
+			"peso": (2 if session.instance_origin(str(iid)) == "autoral" else 0) + (1 if bool(rec.get("importante", false)) else 0)})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.peso) > int(b.peso) if int(a.peso) != int(b.peso) else str(a.nome) < str(b.nome))
+	return rows.slice(0, limit)
+
+
+func _fill_map_people(t: Dictionary) -> void:
+	if _map_people == null:
+		return
+	for c in _map_people.get_children():
+		c.queue_free()
+	if str(t.get("tipo", "")) != "regiao":
+		return
+	var rows := map_people(str(t.rid))
+	if rows.is_empty():
+		return
+	_map_people.add_child(Style.label("Encarnar alguém de %s:" % str(t.nome), 12, Style.TEXT_DIM))
+	for r in rows:
+		var iid := str(r.iid)
+		var b := Style.button("Encarnar %s" % str(r.nome), func() -> void:
+			var res := incarnate(iid)
+			if not bool(res.get("ok", false)):
+				_map_sel.text += "\nNão deu: %s" % str(res.get("erro", "")), 26)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_map_people.add_child(b)
 
 
 var _map_alt := -1.0
@@ -874,23 +969,161 @@ func _map_go(travel: bool) -> void:
 		_map_sel.text += "\nNão deu: %s" % str(r.get("motivo", r.get("erro", "")))
 
 
+## Onde você está: o seu corpo, ou o olhar do criador.
+func focus_pos() -> Vector3:
+	if uw != null and uw.player != null:
+		return uw.player.position
+	return _last_e.position if _last_e != null else Vector3.ZERO
+
+
+func focus_entity() -> EntityState:
+	return uw.player if uw != null and uw.player != null else _last_e
+
+
 ## Ir até uma região / um ponto do planeta (painel e mapa): grava, e o mundo recarrega lá.
+## Sem corpo (criador), vai direto: é um olhar, não uma viagem.
 func go_region(rid: String, travel: bool) -> Dictionary:
-	if uw == null or uw.player == null:
+	if uw == null:
 		return {"ok": false, "motivo": "sem universo"}
-	var r := uw.go_to(rid, uw.player.position, store, who, travel)
+	var r := uw.go_to(rid, focus_pos(), store, who, travel)
 	if bool(r.get("ok", false)):
+		nav.erase("ir")
 		Forja.goto("res://scenes/arena.tscn", {"mundo": nav})
 	return r
 
 
 func go_dir(d: PackedFloat64Array, nome: String, travel: bool) -> Dictionary:
-	if uw == null or uw.player == null:
+	if uw == null:
 		return {"ok": false, "motivo": "sem universo"}
-	var r := uw.go_to_dir(d, nome, uw.player.position, store, who, travel)
+	var r := uw.go_to_dir(d, nome, focus_pos(), store, who, travel)
 	if bool(r.get("ok", false)):
+		nav.erase("ir")
 		Forja.goto("res://scenes/arena.tscn", {"mundo": nav})
 	return r
+
+
+# ------------------------------------------------------------------ encarnar e papel de criador (Etapa 2)
+
+var _last_e: EntityState = null
+var _death_t := -1.0
+var _id_lbl: Label
+var _id_t := 99.0
+
+
+## Encarnar alguém do universo (GP-01): grava tudo e o mundo recarrega no corpo novo. Com
+## `go_rid`, depois de entrar você viaja até lá (o tempo da viagem passa).
+func incarnate(iid: String, go_rid: String = "") -> Dictionary:
+	if uw == null:
+		return {"ok": false, "erro": "sem universo"}
+	var r := uw.incarnate(iid)
+	if not bool(r.ok):
+		return r
+	(store.meta.get("posicoes", {}) as Dictionary).erase("inst:" + iid)   # entra onde a pessoa está AGORA
+	store.save_meta()
+	var nv := nav.duplicate(true)
+	nv.inst = iid
+	nv.erase("criador")
+	nv.erase("olhar_novo")
+	nv.erase("ir")
+	if not go_rid.is_empty() and Ambitions.where_rid(session, iid) != go_rid:
+		nv.ir = go_rid
+	Forja.goto("res://scenes/arena.tscn", {"mundo": nv})
+	return r
+
+
+## Sair do corpo: você volta a ser o criador (um olhar no mesmo lugar) e a pessoa segue a vida.
+## Com `watch_rid`, o olhar vai para essa região (assistir um fio, GP-13).
+func leave_body(watch_rid: String = "") -> Dictionary:
+	if uw == null:
+		return {"ok": false, "erro": "sem universo"}
+	var pos := focus_pos()
+	if not uw.is_creator():
+		var r := uw.leave_body()
+		if not bool(r.ok):
+			return r
+	_enter_as_creator(pos, watch_rid)
+	return {"ok": true}
+
+
+func _enter_as_creator(pos: Vector3, watch_rid: String = "") -> void:
+	var d := PlanetMath.normalized(frame.to_global(pos))
+	if not watch_rid.is_empty():
+		var wd := uw.arrival_dir(watch_rid)
+		if not wd.is_empty():
+			d = wd
+	if uw.is_creator():
+		uw.save_all()                    # quem está de corpo inteiro por perto volta para o universo
+	session.state.data.olhar = {"dir": PlanetMath.to_array(d)}
+	session.save()
+	var c := PlanetCoord.from_global(terrain.spec, PlanetMath.scale(d, terrain.spec.radius()))
+	(store.meta.posicoes as Dictionary)["olhar"] = {"planeta": c.to_dict(), "salvo_em": DefTypes.now_iso(), "universo": universe_id}
+	store.save_meta()
+	var nv := nav.duplicate(true)
+	nv.inst = ""
+	nv.criador = true
+	nv.erase("ir")
+	Forja.goto("res://scenes/arena.tscn", {"mundo": nv})
+
+
+## Quem você encarnava morreu: o mundo fica um instante como está e você volta a ser o criador.
+func _become_creator(e: EntityState) -> void:
+	_enter_as_creator(e.position if e != null else focus_pos())
+
+
+## Quem está mais perto e pode ser encarnado (tecla "encarnar"): [iid, nome] ou [].
+func nearest_person(from: Vector3, max_m: float) -> Array:
+	if uw == null:
+		return []
+	var best := ""
+	var bd := max_m
+	var bn := ""
+	for o in world.entities:
+		var iid := str(o.memory.get("inst_id", ""))
+		if iid.is_empty() or iid == uw.player_iid or not o.is_active():
+			continue
+		var dd := o.position.distance_to(from)
+		if dd < bd and uw.can_incarnate(iid).is_empty():
+			bd = dd
+			best = iid
+			bn = o.nome
+	return [best, bn] if not best.is_empty() else []
+
+
+## HUD de quem você é (GP-02): nome, onde está e até 3 ambições da pessoa. Atualiza a cada 2 s.
+func _tick_identity(dt: float) -> void:
+	if _id_lbl == null or session == null:
+		return
+	_id_t += dt
+	if _id_t < 2.0:
+		return
+	_id_t = 0.0
+	_id_lbl.visible = true
+	var where := where_text()
+	if uw.is_creator():
+		_id_lbl.text = "Criador (sem corpo) — %s\n%s: encarnar quem está perto • %s: painel" % [where, Forja.key_of("encarnar"), Forja.key_of("painel_universo")]
+		return
+	var amb := Ambitions.texts(session, uw.player_iid)
+	var t := "%s — %s" % [uw.player.nome, where]
+	for a in amb:
+		t += "\n• " + str(a)
+	if amb.is_empty():
+		t += "\n(sem ambição forte agora)"
+	_id_lbl.text = t
+
+
+## "em Varn (Estado de X)" / "no mundo, perto de Varn".
+func where_text() -> String:
+	var f := focus_pos()
+	var rows := uw.region_rows(f)
+	var st := ""
+	if session.civs != null:
+		st = str(session.civs.at(uw.dir_of(f)).get("nome", ""))
+	var place := ""
+	if not rows.is_empty() and float(rows[0].km) >= 0.0:
+		place = ("em %s" % rows[0].nome) if float(rows[0].km) < 1.5 else "a %.0f km de %s" % [float(rows[0].km), rows[0].nome]
+	if place.is_empty():
+		place = "no mundo"
+	return place + ((" (%s)" % st) if not st.is_empty() else "")
 
 
 func _update_map(e: EntityState) -> void:

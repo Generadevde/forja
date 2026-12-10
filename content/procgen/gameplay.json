@@ -1,0 +1,271 @@
+{
+	"versao": 1,
+	"descricao": "Gameplay do Meu Universo (Etapa 2): ambições das pessoas, importância das manchetes e fios de história. Tudo aqui é regra em dados — pode ser ajustado sem mexer no código. Textos por frases-modelo (sem IA de linguagem).",
+	"ambicoes": {
+		"max": 3,
+		"textos": {
+			"vingar_morte": "Vingar a morte de {c} (contra {b})",
+			"vingar": "Vingar-se de {b}",
+			"alcancar": "Alcançar {b} em {lugar}",
+			"buscar_item": "Conseguir {item}",
+			"proteger": "Proteger {b}",
+			"casar": "Casar com {b}",
+			"conquistar": "Conquistar {b}",
+			"vencer_rival": "Vencer {b}, o rival",
+			"acertar_contas": "Acertar as contas com {b}",
+			"mestre_morto": "Honrar a memória do mestre {b}",
+			"mestre_longe": "Reencontrar o mestre {b}",
+			"aprender": "Aprender com {b}",
+			"familia": "Cuidar da família",
+			"ficar_mais_forte": "Virar o mais forte de {lugar}",
+			"dominar_poder": "Dominar o próprio poder",
+			"encontrar_artefato": "Encontrar um artefato de poder",
+			"encontrar_mentor": "Encontrar um mestre",
+			"proteger_lugar": "Proteger {lugar}",
+			"explorar": "Conhecer o mundo além de {lugar}",
+			"sobreviver": "Sobreviver",
+			"superar": "Superar os próprios limites",
+			"viagem": "Chegar a {lugar}"
+		},
+		"forca": {
+			"vingar_morte": 98,
+			"vingar": 95,
+			"alcancar": 90,
+			"buscar_item": 72,
+			"proteger": 80,
+			"casar": 60,
+			"conquistar": 55,
+			"vencer_rival": 70,
+			"acertar_contas": 65,
+			"mestre_morto": 50,
+			"mestre_longe": 52,
+			"aprender": 45,
+			"familia": 25,
+			"objetivo_base": 30,
+			"objetivo_prioridade": 30,
+			"viagem": 58
+		}
+	},
+	"manchetes": {
+		"min": 3,
+		"max": 5,
+		"corte": 4,
+		"peso": {
+			"morte": 10,
+			"surgimento": 9,
+			"guerra": 9,
+			"regime": 9,
+			"vinganca": 8,
+			"traicao": 7,
+			"evento": 7,
+			"paz": 6,
+			"sucessao": 6,
+			"artefato": 6,
+			"achado": 6,
+			"emboscada": 6,
+			"casamento": 6,
+			"nascimento": 6,
+			"salvamento": 6,
+			"eleicao": 5,
+			"disputa_item": 5,
+			"disputa": 5,
+			"heranca": 5,
+			"romance": 5,
+			"rivalidade": 5,
+			"jura": 5,
+			"segredo": 5,
+			"perseguicao": 4,
+			"mudanca": 4,
+			"organizacao": 4,
+			"ciume": 4,
+			"reconciliacao": 4,
+			"viagem": 3,
+			"duelo": 3,
+			"protecao": 3,
+			"lei": 3,
+			"populacao": 3,
+			"estado": 3,
+			"recusa": 2,
+			"rotina": 0,
+			"mundo": 2
+		},
+		"bonus": {
+			"importante": 2,
+			"canone": 3,
+			"meu_personagem": 3,
+			"minha_intervencao": 1,
+			"recente_dias": 3,
+			"recente": 1,
+			"destaque": 4
+		},
+		"grupos": {
+			"mortes": {
+				"rotulo": "Mortes e vinganças",
+				"tipos": [
+					"morte",
+					"vinganca",
+					"emboscada"
+				]
+			},
+			"poder": {
+				"rotulo": "Poder ganho",
+				"tipos": [
+					"surgimento"
+				]
+			},
+			"estados": {
+				"rotulo": "Guerras e governos",
+				"tipos": [
+					"guerra",
+					"regime",
+					"paz",
+					"eleicao",
+					"sucessao"
+				]
+			},
+			"artefatos": {
+				"rotulo": "Artefatos",
+				"tipos": [
+					"artefato",
+					"achado",
+					"disputa_item",
+					"heranca"
+				]
+			},
+			"romance": {
+				"rotulo": "Romance e traição",
+				"tipos": [
+					"romance",
+					"casamento",
+					"traicao",
+					"ciume"
+				]
+			}
+		},
+		"opcoes_max": [
+			3,
+			5,
+			8
+		]
+	},
+	"fios": {
+		"historico_max": 60,
+		"perto_km": 60,
+		"tipos": {
+			"vinganca": {
+				"titulo": [
+					"{a} jurou vingança contra {b}{motivo}",
+					"{b} tem alguém no seu encalço: {a}{motivo}"
+				],
+				"muda": "{a} pode matar {b}, ser humilhado outra vez ou desistir; alguém pode proteger {b}.",
+				"expira_dias": 240
+			},
+			"rivais": {
+				"titulo": [
+					"{a} e {b}, rivais, estão na mesma cidade: {lugar}",
+					"{lugar} é pequena demais para {a} e {b}"
+				],
+				"muda": "Um novo duelo pode acabar em respeito, em humilhação ou em jura de vingança.",
+				"expira_dias": 150
+			},
+			"artefato_largado": {
+				"titulo": [
+					"{item} está largado em {lugar}",
+					"Ninguém pegou ainda: {item}, em {lugar}"
+				],
+				"muda": "Quem achar muda de vida; quem ouvir falar pode vir de longe atrás dele.",
+				"expira_dias": 200
+			},
+			"artefato_cobicado": {
+				"titulo": [
+					"{a} quer {item}, que está com {b}",
+					"{item} mudou {b} — e {a} está de olho"
+				],
+				"muda": "{a} pode tentar tomar {item}; {b} pode perder o que carrega ou quem o defende.",
+				"expira_dias": 200
+			},
+			"perseguicao": {
+				"titulo": [
+					"{a} está indo atrás de {b} em {lugar}",
+					"{a} deixou {de} e vai a {lugar} atrás de {b}"
+				],
+				"muda": "Quando {a} chegar, os dois se enfrentam; no caminho, muita coisa pode acontecer.",
+				"expira_dias": 90
+			},
+			"busca_item": {
+				"titulo": [
+					"{a} está a caminho de {lugar} atrás de {item}",
+					"{item} atraiu {a} de longe"
+				],
+				"muda": "{a} pode chegar e disputar {item} com quem estiver com ele.",
+				"expira_dias": 90
+			},
+			"viagem": {
+				"titulo": [
+					"{a} está a caminho de {lugar}: {motivo}",
+					"{a} pegou a estrada para {lugar} ({motivo})"
+				],
+				"muda": "A viagem pode ser interrompida, e a chegada muda quem está em {lugar}.",
+				"expira_dias": 60
+			},
+			"mestre_morto": {
+				"titulo": [
+					"{a} ficou sem mestre: {b} morreu",
+					"Quem vai terminar de ensinar {a}, agora que {b} morreu?"
+				],
+				"muda": "{a} pode procurar outro mestre, seguir sozinho ou ir atrás de quem matou {b}.",
+				"expira_dias": 180
+			},
+			"mestre_sumido": {
+				"titulo": [
+					"O mestre de {a} sumiu perto de {lugar}",
+					"{b}, mestre de {a}, saiu de {de} e não voltou"
+				],
+				"muda": "{a} pode ir atrás de {b}; os dois podem se reencontrar ou se perder de vez.",
+				"expira_dias": 150
+			},
+			"guerra": {
+				"titulo": [
+					"{a} e {b} estão em guerra",
+					"Guerra entre {a} e {b}"
+				],
+				"muda": "A guerra cansa os dois lados: pode acabar em paz, em queda de regime ou em mais destruição.",
+				"expira_dias": 720
+			},
+			"crise": {
+				"titulo": [
+					"{a} em crise: o governo de {lider} balança",
+					"O regime de {a} pode cair"
+				],
+				"muda": "Se a crise durar, o regime cai; se a estabilidade voltar, {lider} fica.",
+				"expira_dias": 200
+			},
+			"eleicao": {
+				"titulo": [
+					"{a} vai escolher quem governa",
+					"Eleição chegando em {a}"
+				],
+				"muda": "{lider} pode ser reeleito ou perder o cargo.",
+				"expira_dias": 120
+			},
+			"evento": {
+				"titulo": [
+					"Algo está para acontecer: {evento} (dia {dia})",
+					"{evento} está marcado para o dia {dia}"
+				],
+				"muda": "Quem estiver lá decide como termina.",
+				"expira_dias": 400
+			},
+			"evento_agora": {
+				"titulo": [
+					"Está acontecendo agora: {evento}",
+					"{evento} — em andamento"
+				],
+				"muda": "O desfecho sai do que as pessoas fizerem nos próximos minutos.",
+				"expira_dias": 2
+			}
+		},
+		"desfecho_sem_registro": "A situação se desfez sem ninguém anotar como.",
+		"expirou": "Ninguém fez nada e o assunto esfriou."
+	}
+}

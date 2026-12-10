@@ -80,6 +80,17 @@ func setup(w: SimWorld, p_enc: Dictionary, player_controller: String = "jogador"
 func _spawn(entry: Dictionary, team: int, controller: String) -> EntityState:
 	var d: Dictionary = entry.get("def", {})
 	var p: Array = entry.get("pos", [0, 0, 0])
+	if bool(entry.get("olhar", false)):
+		# O criador sem corpo (Meu Universo): só um ponto de vista. Não entra no mundo — não é alvo,
+		# não luta, não colide e não é salvo como pessoa.
+		var eye := EntityState.new()
+		eye.nome = "Criador"
+		eye.tags = PackedStringArray(["olhar"])
+		eye.team = -1
+		eye.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+		eye.flying = true
+		eye.controller = "nenhum"
+		return eye
 	if entry.has("registro"):
 		# Uma instância do universo (Meu Universo): o mesmo registro, com tudo o que ela viveu.
 		var ei := world.restore_entity(entry.registro, true)

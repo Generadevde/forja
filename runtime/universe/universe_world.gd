@@ -34,6 +34,9 @@ const ACAO_RAIO := 60.0             # golpe a até 60 m de você: o tempo volta 
 const ACAO_PERIGO := 30.0           # alguém hostil e de pé a até 30 m: 1:1
 const ACAO_CALMA := 8.0             # segundos sem ação para voltar a acelerar
 var talking := false                # em conversa: 1:1
+var _falls: Array = []              # quem caiu de verdade desde o último passo: [quem caiu, quem derrubou]
+var _focus := Vector3.ZERO          # onde você está olhando (o seu corpo, ou o olhar do criador)
+var _fios_t := 0.0
 var _calm := 999.0
 var _look_danger := 0.0
 
@@ -51,6 +54,7 @@ func _init(s: UniverseSession, w: SimWorld, fr: LocalFrame) -> void:
 		w.items.changed.connect(_on_item_changed)
 	if w.bus != null:
 		w.bus.struck.connect(_on_struck)
+		w.bus.defeated.connect(_on_defeated)
 	w.ask_rule = _ask_rule
 	for p in pending_all():
 		_seen[_pkey(p)] = true          # o que já esperava antes de entrar não vira aviso novo
@@ -243,6 +247,7 @@ func _danger_near() -> bool:
 ## Um passo do jogo. Devolve os acontecimentos para a interface.
 func tick(dt: float, focus: Vector3) -> Array:
 	world.world_time = session.now()
+	_focus = focus
 	_calm += dt
 	_look_danger += dt
 	if _look_danger >= 0.5:
@@ -253,6 +258,11 @@ func tick(dt: float, focus: Vector3) -> Array:
 	var sc := scale_now()
 	world.life_minutes_per_second = sc / 60.0     # quem vive de corpo inteiro segue o mesmo relógio
 	var out := presence.tick(dt, focus, sc)
+	out.append_array(_resolve_falls())
+	_fios_t += dt
+	if _fios_t >= 5.0:
+		_fios_t = 0.0
+		_live_threads()
 	out.append_array(multiscale.tick(dt, dir_of(focus), presence.bodies, presence.live))
 	# A cada hora do universo, quem tem motivo decide partir (P-126/P-153).
 	_hour += dt * sc
@@ -414,6 +424,8 @@ func save_all() -> Error:
 		presence.sync(str(iid))
 	sync_player()
 	sync_loose()
+	if player == null:
+		session.state.data.olhar = {"dir": PlanetMath.to_array(dir_of(_focus))}
 	return session.save()
 
 
@@ -539,6 +551,21 @@ func go_to_dir(dest: PackedFloat64Array, nome: String, focus: Vector3, store: Wo
 	if dest.is_empty():
 		return {"ok": false, "motivo": "lugar sem ponto no planeta"}
 	var info := {"ok": true, "horas": 0.0}
+	if player_iid.is_empty():
+		# O criador (sem corpo) vai direto: é um olhar, não uma viagem.
+		session.state.data.olhar = {"dir": PlanetMath.to_array(dest)}
+		for rid in presence.live:
+			session.save_region_world(world, str(rid), presence.live[rid])
+		for iid in presence.bodies:
+			presence.sync(str(iid))
+		sync_loose()
+		var e0 := session.save()
+		var spec0 := session.planet.planet.spec
+		(store.meta.posicoes as Dictionary)[who] = {"planeta": PlanetCoord.from_global(spec0, PlanetMath.scale(dest, spec0.radius())).to_dict(),
+			"salvo_em": DefTypes.now_iso(), "universo": session.universe_id}
+		store.meta.ultimo = who
+		info.ok = e0 == OK and store.save_meta() == OK
+		return info
 	if travel:
 		var t := trip_to(dest, focus)
 		if not bool(t.ok):
@@ -571,6 +598,147 @@ func send_travel(iid: String, rid: String) -> Dictionary:
 	return session.start_travel(iid, rid, "mandado pelo criador")
 
 
+# ------------------------------------------------------------------ encarnar (Etapa 2)
+
+## "" se dá para encarnar esta pessoa; senão, o motivo (GP-01: qualquer pessoa viva).
+func can_incarnate(iid: String) -> String:
+	var rec: Dictionary = session.instances().get(iid, {})
+	if rec.is_empty():
+		return "essa pessoa não está no universo"
+	if str(rec.get("estado", "ativo")) == "morto":
+		return "essa pessoa morreu"
+	if iid == player_iid:
+		return "você já é essa pessoa"
+	if not session.social().can_fight(iid):
+		return "crianças não são encarnadas (elas não lutam nem são alvo)"
+	return ""
+
+
+## Encarnar: você passa a ser essa pessoa — a instância dela, com o que carrega, os poderes, a
+## evolução, as relações e a memória (GP-02). Quem você era volta a viver por conta própria
+## (GP-03). Grava tudo; quem chama recarrega o mundo no corpo novo.
+func incarnate(iid: String) -> Dictionary:
+	var why := can_incarnate(iid)
+	if not why.is_empty():
+		return {"ok": false, "erro": why}
+	return switch_to(iid)
+
+
+## Sair do corpo e voltar ao papel de criador: um olhar sem corpo, no mesmo lugar. A pessoa segue
+## a vida dela pela IA, de onde você parou (GP-03). Grava tudo; quem chama recarrega o mundo.
+func leave_body() -> Dictionary:
+	if player_iid.is_empty():
+		return {"ok": false, "erro": "você já é o criador"}
+	if player != null:
+		_focus = player.position
+	session.state.data.olhar = {"dir": PlanetMath.to_array(dir_of(_focus))}
+	if save_all() != OK:
+		return {"ok": false, "erro": "falha ao salvar"}
+	session.state.data.ultimo_encarnado = player_iid
+	release_player()
+	session.set_player("")
+	player = null
+	player_iid = ""
+	return {"ok": session.save() == OK}
+
+
+## Você é o criador agora (sem corpo)?
+func is_creator() -> bool:
+	return player == null
+
+
+func _on_defeated(t: EntityState, src: EntityState) -> void:
+	if t != null and t.memory.has("inst_id"):
+		_falls.append([t, src])
+
+
+## O que aconteceu de verdade perto de você entra na história (GP-05, GP-10): quem caiu, por
+## quem; juras cumpridas ou frustradas; e a morte — a de quem você encarna devolve você ao papel
+## de criador (regra do universo "morte_encarnado": definitiva | ferido).
+func _resolve_falls() -> Array:
+	var out := []
+	if _falls.is_empty():
+		return out
+	var list := _falls
+	_falls = []
+	var sw := session.social()
+	for f in list:
+		var t: EntityState = f[0]
+		var src: EntityState = f[1]
+		var l := str(t.memory.get("inst_id", ""))
+		if l.is_empty() or not session.instances().has(l) or str(session.instances()[l].get("estado", "")) == "morto":
+			continue
+		var w := str(src.memory.get("inst_id", "")) if src != null else ""
+		var rid := Ambitions.nearest_region(session, dir_of(t.position))
+		var lugar := str(session.region(rid).get("nome", "algum lugar"))
+		if t == player:
+			var friendly := src != null and not world.hostile(src.team, t.team)
+			var rule := str(sw.rule("morte_encarnado"))
+			if friendly or rule != "definitiva":
+				sw.begin_now()
+				sw.live_defeat(w, l, false, rid)
+				if not friendly:
+					sw.chron("ferido", sw.line("ferido", {"v": sw.nome(l), "lugar": lugar}, l + str(session.day())), [l] + ([w] if session.instances().has(w) else []), rid)
+				sw.end_now()
+				out.append({"tipo": "encarnado_caiu", "inst": l, "nome": t.nome, "por": src.nome if src != null else ""})
+				continue
+			# Morte de verdade: o registro fica como estava no último instante, e a pessoa morre.
+			sync_player()
+			session.state.data.olhar = {"dir": PlanetMath.to_array(dir_of(t.position))}
+			session.state.data.ultimo_encarnado = l
+			t.state = "morto"
+			t.memory.erase("inst_id")
+			t.memory.erase("jogador")
+			sw.begin_now()
+			sw.live_defeat(w, l, true, rid)
+			sw.end_now()
+			session.set_player("")
+			player = null
+			player_iid = ""
+			_held.clear()
+			out.append({"tipo": "encarnado_morreu", "inst": l, "nome": t.nome, "por": src.nome if src != null else "", "lugar": lugar})
+		else:
+			var died := t.state == "morto"
+			sw.begin_now()
+			var res := sw.live_defeat(w, l, died, rid, false)
+			sw.end_now()
+			if died:
+				# O corpo fica no chão como está; o que carregava cai ali mesmo e a pessoa sai do mundo vivo.
+				for uid in world.items.items.keys():
+					var it: ItemInstance = world.items.items[uid]
+					if it.portador == t:
+						world.items.drop(t, it)
+						if not rid.is_empty():
+							session._world_items[str(uid)] = str(t.memory.get("regiao", rid))
+				t.memory.erase("inst_id")
+				presence.bodies.erase(l)
+				out.append({"tipo": "morreu", "inst": l, "nome": t.nome, "por": src.nome if src != null else ""})
+			elif not str(res.get("tipo", "")).is_empty():
+				out.append({"tipo": "derrota", "inst": l, "nome": t.nome, "por": src.nome if src != null else "", "subtipo": str(res.tipo)})
+	session.threads().refresh()
+	return out
+
+
+## Acontecimentos em andamento aqui viram fios "agora" (GP-11).
+func _live_threads() -> void:
+	var evs := []
+	if world.events != null:
+		for inst in world.events.active:
+			var df: Dictionary = inst.get("def", {})
+			var people := []
+			for role in inst.get("papeis", {}):
+				for e in inst.papeis[role]:
+					if e is EntityState and (e as EntityState).memory.has("inst_id") and not str((e as EntityState).memory.inst_id) in people:
+						people.append(str((e as EntityState).memory.inst_id))
+			evs.append({"id": str(df.get("id", inst.get("id", "evento"))), "nome": str(df.get("nome", "Acontecimento")),
+				"envolvidos": people, "regiao": Ambitions.nearest_region(session, dir_of(_focus), 3000.0)})
+	var th := session.threads()
+	var had := not th.live_events.is_empty()
+	th.live_events = evs
+	if had or not evs.is_empty():
+		th.refresh()
+
+
 ## Você passa a controlar outra instância. Quem você era fica: mora na região mais perto (até
 ## 3 km) ou fica onde estava no mundo. Grava tudo; quem chama recarrega o mundo.
 func switch_to(iid: String) -> Dictionary:
@@ -578,6 +746,8 @@ func switch_to(iid: String) -> Dictionary:
 		return {"ok": false, "erro": "personagem inválido"}
 	if save_all() != OK:
 		return {"ok": false, "erro": "falha ao salvar"}
+	if not player_iid.is_empty():
+		session.state.data.ultimo_encarnado = player_iid
 	release_player()
 	session.set_player(iid)
 	return {"ok": session.save() == OK}
@@ -587,6 +757,7 @@ func release_player() -> void:
 	if player_iid.is_empty() or not session.instances().has(player_iid):
 		return
 	var rec: Dictionary = session.instances()[player_iid]
+	rec.controle = "ia"                  # a IA retoma a vida dela de onde você parou (GP-03)
 	var here := PlanetMath.of(rec.get("mundo", {}).get("dir", [])) if rec.has("mundo") else PackedFloat64Array()
 	var R := session.planet.planet.spec.radius()
 	var best := ""

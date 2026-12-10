@@ -176,8 +176,18 @@ func _ready() -> void:
 				runner.player = e
 				break
 	_set_controlled(runner.player)
+	if _is_eye():
+		# O criador sem corpo: câmera livre; nada no mundo responde a você.
+		controlled.controller = "nenhum"
+		rig.free_mode = true
+		hud.spectator = true
 	if planet_mode != null and runner.player != null:
 		planet_mode.attach_player(runner.player, str(enc.get("mundo", {}).get("inst", "")))
+		if planet_mode.session != null and not capture_mode:
+			if planet_mode.nav.has("ir"):
+				_go_after = 1.0            # encarnou para seguir um fio: viaja até o lugar dele
+			elif not Headlines.since(planet_mode.session).is_empty():
+				_headlines_wait = 1.2      # "Enquanto você estava fora" (GP-06)
 		if planet_mode.nav.has("historia") and planet_mode.session != null:
 			_story_wait = 1.5             # o lugar e quem mora nele aparecem antes do capítulo começar
 	if watch:
@@ -190,6 +200,8 @@ func _ready() -> void:
 	var p := runner.player
 	rig.yaw = atan2(p.position.x, p.position.z)
 	rig.global_position = p.position + Vector3.UP * 1.5
+	if _is_eye():
+		rig.pitch = -0.35
 	if not capture_mode:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.toast(str(enc.get("premissa", "")), Color.WHITE, 5.0)
@@ -451,6 +463,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		planet_mode.toggle_debug()
 	elif planet_mode != null and planet_mode.uw != null and event.is_action_pressed("painel_universo"):
 		_open_universe_panel()
+	elif _in_my_universe() and event.is_action_pressed("encarnar"):
+		_incarnate_near()
 	elif event.is_action_pressed("carregar_rapido"):
 		if _in_my_universe():
 			hud.toast("No Meu Universo não há instante para carregar: tudo o que acontece vale (%s salva o universo)." % Forja.key_of("salvar_rapido"), Style.TEXT_DIM, 3.0)
@@ -576,15 +590,30 @@ func _physics_process(delta: float) -> void:
 	if world_mode != null:
 		world_mode.tick(controlled)
 	if planet_mode != null:
+		if _is_eye():
+			controlled.position = rig.global_position      # o olhar é a câmera
+			controlled.velocity = Vector3.ZERO
 		planet_mode.tick(controlled, dt)
+		if _headlines_wait > 0.0:
+			_headlines_wait -= dt
+			if _headlines_wait <= 0.0 and _inv_panel == null and not paused:
+				_open_universe_panel("manchetes")
+		if _go_after > 0.0:
+			_go_after -= dt
+			if _go_after <= 0.0:
+				var to := str(planet_mode.nav.get("ir", ""))
+				planet_mode.nav.erase("ir")
+				var gr := planet_mode.go_region(to, true)
+				if not bool(gr.get("ok", false)):
+					hud.toast("Não deu para ir até lá: %s" % str(gr.get("motivo", gr.get("erro", "?"))), Style.WARN, 4.0)
 		if _story_wait > 0.0:
 			_story_wait -= dt
 			if _story_wait <= 0.0:
 				_story_begin()
 		elif not _story.is_empty() and bool(_story_inst.get("fim", false)):
 			_story_end()
-	if runner.status != "em_andamento" and not _result_shown and not capture_mode:
-		_show_result()
+	if runner.status != "em_andamento" and not _result_shown and not capture_mode and not _in_my_universe():
+		_show_result()                 # no Meu Universo não há "derrota": a história segue (GP-05)
 	hud.lock_target = rig.lock_target
 	if audio != null and controlled != null:
 		audio.listener_speed = controlled.velocity.length()
@@ -661,6 +690,9 @@ func _state_line(e: EntityState) -> String:
 	return ""
 
 func _cycle_character() -> void:
+	if _in_my_universe():
+		hud.toast("No Meu Universo você troca de pessoa encarnando: %s perto de alguém, ou pelo painel (%s)." % [Forja.key_of("encarnar"), Forja.key_of("painel_universo")], Style.TEXT_DIM, 3.5)
+		return
 	var list: Array[EntityState] = []
 	for e in world.entities:
 		if e.is_active() and not "objeto" in e.tags and not "alvo" in e.tags:
@@ -690,6 +722,9 @@ func _toggle_lock() -> void:
 
 
 func _toggle_spectator() -> void:
+	if _is_eye():
+		hud.toast("Você é o criador (sem corpo): a câmera já é livre.", Style.TEXT_DIM, 2.0)
+		return
 	rig.free_mode = not rig.free_mode
 	hud.spectator = rig.free_mode
 	if controlled != null:
@@ -729,7 +764,7 @@ func _quick_load() -> void:
 
 ## Inventário (I): o mundo para enquanto a tela está aberta; tudo que se faz nela passa pelo ItemSystem.
 func _open_inventory() -> void:
-	if controlled == null or _inv_panel != null or world.items == null:
+	if controlled == null or _inv_panel != null or world.items == null or _is_eye():
 		return
 	paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -742,12 +777,43 @@ func _open_inventory() -> void:
 
 
 ## Painel do universo (J, Meu Universo): o mundo para enquanto está aberto.
-func _open_universe_panel() -> void:
+## O criador sem corpo (Meu Universo): quem você "controla" é só um ponto de vista.
+func _is_eye() -> bool:
+	return controlled != null and "olhar" in controlled.tags
+
+
+var _headlines_wait := -1.0
+var _go_after := -1.0
+var _inc_ask := ""
+var _inc_until := 0.0
+
+
+## Encarnar quem está perto (GP-01): a primeira vez pergunta, a segunda confirma.
+func _incarnate_near() -> void:
+	var from := controlled.position if controlled != null else Vector3.ZERO
+	var near := planet_mode.nearest_person(from, 40.0 if _is_eye() else 8.0)
+	if near.is_empty():
+		hud.toast("Ninguém do universo perto o bastante para encarnar. Pelo painel (%s) dá para escolher qualquer pessoa viva." % Forja.key_of("painel_universo"), Style.TEXT_DIM, 3.5)
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if _inc_ask == str(near[0]) and now <= _inc_until:
+		_inc_ask = ""
+		var r := planet_mode.incarnate(str(near[0]))
+		if not bool(r.ok):
+			hud.toast("Não deu: %s" % str(r.get("erro", "")), Style.WARN, 3.0)
+		return
+	_inc_ask = str(near[0])
+	_inc_until = now + 5.0
+	hud.toast("Encarnar %s? Aperte %s de novo para confirmar.%s" % [near[1], Forja.key_of("encarnar"),
+		"" if _is_eye() else " Quem você é agora segue a vida por conta própria."], Style.GOLD, 5.0)
+
+
+func _open_universe_panel(tab: String = "") -> void:
 	if _inv_panel != null or planet_mode == null or planet_mode.uw == null:
 		return
 	paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var up := UniversePanel.open(_ui_layer, planet_mode)
+	var up := UniversePanel.open(_ui_layer, planet_mode, tab)
 	up.closed.connect(func() -> void:
 		paused = false
 		if not capture_mode:
@@ -771,6 +837,9 @@ func _on_panel_shortcut(kind: String) -> void:
 ## fora é acampar. Com perigo por perto não dá.
 func _open_rest() -> void:
 	if _inv_panel != null or planet_mode == null or planet_mode.uw == null:
+		return
+	if _is_eye():
+		hud.toast("O criador não descansa: passe o tempo pelo painel (%s)." % Forja.key_of("painel_universo"), Style.TEXT_DIM, 3.0)
 		return
 	paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -822,8 +891,8 @@ func _in_my_universe() -> bool:
 
 ## Fechar o jogo no Meu Universo salva sozinho (MU-09).
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and planet_mode != null and planet_mode.uw != null and planet_mode.uw.player != null:
-		planet_mode.save_position(planet_mode.uw.player)
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and planet_mode != null and planet_mode.uw != null and controlled != null:
+		planet_mode.save_position(planet_mode.uw.player if planet_mode.uw.player != null else controlled)
 
 
 ## Crônica (K): o mundo para; só leitura.

@@ -1,7 +1,7 @@
 # Rastreabilidade — Pedido de direção v1 (docs/PEDIDO_DIRECAO_v1.md)
 
 Uma linha por código. **Status:** feito (com teste ou captura que prova), parcial (o que falta está dito), não feito.
-Atualizado na 0.9.4 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
+Atualizado na 0.9.5 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
 
 > As versões 0.9.0 e 0.9.1 foram feitas antes de o pedido chegar, sob o pedido anterior (partes 1–3), e adiantaram partes das Etapas 4, 5 e 6. Nada delas é declarado "feito" antes da vez da etapa e da revisão independente; aqui aparecem como **parcial** com o que existe (DECISIONS 221).
 
@@ -23,20 +23,24 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | MU-10 | feito | universe_world.gd (`ensure_planet`) | test_meu_universo::test_mundo_plano_antigo_abre_no_planeta_sem_perder_nada (instâncias, itens, crônica, viajantes) | a posição no mundo plano não vem (DECISIONS 203) |
 | Aceite E1 | feito | runtime/world/sim_world.gd (`_ask_for_item`), universe_world.gd (`_ask_rule`) | test_meu_universo::test_aceite_etapa1_pelo_mapa_e_item_de_um_morador (seed fixa); roteiro da revisão pela interface (mapa → Bosque Antigo → morador → E → 1 dia → F5 → reabrir); capturas | — |
 
-## Etapa 2 — Gameplay: encarnar, fios e manchetes (não começada)
+## Etapa 2 — Gameplay: encarnar, fios e manchetes (0.9.5: construída; aguardando a revisão independente)
 
 | Código | Status | Arquivos | Prova | O que falta |
 |---|---|---|---|---|
-| GP-01 | parcial | universe_panel.gd ("Controlar"), planet_presence.gd (viajante assumível) | test_meu_universo::test_mandar_viajar_e_trocar_de_personagem | encarnar qualquer pessoa viva (também população), pelo mapa e chegando perto |
-| GP-02 | parcial | universe_world.gd | — | HUD com quem sou, onde estou e as ambições |
-| GP-03 | parcial | npc_life.gd | — | prova de que a IA retoma de onde parou |
-| GP-04 | não feito | — | — | ambições (até 3) |
-| GP-05 | não feito | — | — | morte de quem encarno → papel de criador |
-| GP-06 | não feito | (peso das entradas da crônica existe desde 0.9.0) | — | tela "Enquanto você estava fora" |
-| GP-07 | parcial | content/procgen/drama.json (`peso`) | — | regras de importância configuráveis |
-| GP-08 a GP-11 | não feito | — | — | fios |
-| GP-12 | parcial | arena.gd (F7 na arena e na Nova história) | — | F7 em qualquer momento no Meu Universo |
-| GP-13 | não feito | — | — | assistir um fio com a câmera do espectador |
+| GP-01 | feito | universe_world.gd (`can_incarnate`, `incarnate`), planet_mode.gd (`incarnate`, `nearest_person`, `map_people`), universe_panel.gd (Personagens, Manchetes, Fios), arena.gd (`_incarnate_near`, tecla N) | tests/test_gameplay_etapa2.gd::test_encarnar_qualquer_pessoa_e_a_ia_retoma; capturas `FORJA_E2=encarnar`, `FORJA_E2=tecla`, `FORJA_MAPA=regiao` (docs/capturas/etapa2/mapa.jpg, gente.jpg) | crianças não são encarnadas (DECISIONS 247); telas sem teste automático (P-217) |
+| GP-02 | feito | universe_world.gd (`attach_player`), ambitions.gd, planet_mode.gd (`_tick_identity`, `where_text`) | mesmo teste (corpo = instância, nome, força ganha); docs/capturas/etapa2/hud.jpg, encarnar.jpg | — |
+| GP-03 | feito | universe_world.gd (`release_player`: `controle = "ia"`, `leave_body`) | mesmo teste ("a IA retomou", mesmo objetivo e atividade, o tempo dela anda) | — |
+| GP-04 | feito | runtime/story/ambitions.gd, content/procgen/gameplay.json (`ambicoes`) | tests/test_gameplay_etapa2.gd::test_ambicoes_saem_da_vida_e_mudam_com_ela | fichas sem objetivos nem laços ficam sem ambição (P-219) |
+| GP-05 | feito | universe_world.gd (`_resolve_falls`), social_web.gd (`live_defeat`, `kill`, regra `morte_encarnado`), planet_mode.gd (`_become_creator`), universe_panel.gd (aba Drama) | tests/test_gameplay_etapa2.gd::test_morte_de_quem_encarno_devolve_o_papel_de_criador; captura `FORJA_E2=morrer` (docs/capturas/etapa2/morrer.jpg) | "ferido" não leva para outro lugar (P-218) |
+| GP-06 | feito | runtime/story/headlines.gd, universe_panel.gd (`_headlines`), arena.gd (abre ao entrar) | tests/test_gameplay_etapa2.gd::test_manchetes_pela_importancia_configuravel e o aceite; docs/capturas/etapa2/manchetes.jpg | — |
+| GP-07 | feito | headlines.gd (`score`, `rules`, `set_rule`), gameplay.json (`manchetes`), painel ("Mostrar até", "pesa mais") | mesmo teste (trocar pesos muda a ordem; regra por universo salva) | romance e traição pesam desde já; a Etapa 4 só acrescenta fontes |
+| GP-08 | feito | runtime/story/story_threads.gd (`derive`, `_thread`), gameplay.json (`fios`) | tests/test_gameplay_etapa2.gd::test_fios_abrem_resolvem_e_expiram | — |
+| GP-09 | feito | story_threads.gd (`list`), universe_panel.gd (`_threads`), planet_mode.gd (`incarnate(iid, go_rid)`), arena.gd (`_go_after`) | mesmo teste (filtros); aceite (encarnar sugerido e viajar); docs/capturas/etapa2/fios.jpg | — |
+| GP-10 | feito | story_threads.gd (`refresh`, `_outcome`), social_web.gd (`live_defeat`), universe_world.gd (`_resolve_falls`) | mesmo teste (resolve pelo que acontece; expira parado; não reabre) e tests/test_gameplay_etapa2.gd::test_fios_dos_estados_e_dos_acontecimentos (a crise passa sozinha) | — |
+| GP-11 | parcial | story_threads.gd (`derive`) | os dois testes de fios (jura, rivais, artefato, mestre, viagem, Estados, acontecimento agendado) | nada agenda sozinho acontecimentos gerados (chegada, invasão) — é do narrador, Etapa 5 (P-216) |
+| GP-12 | feito | arena.gd (`_toggle_record`, `_replay_opts`), replay_recorder.gd | tests/test_gameplay_etapa2.gd::test_criador_assiste_e_grava_no_meu_universo; captura `FORJA_E2=gravar` (replay "planeta" na lista do Cinema) | — |
+| GP-13 | feito | planet_mode.gd (`leave_body(watch_rid)`, `_enter_as_creator`), universe_world.gd (`go_to_dir` sem corpo), encounter_runner.gd (o "olhar") | mesmo teste (o olhar vai, o tempo não passa, ninguém encarnado); docs/capturas/etapa2/criador.jpg | — |
+| Aceite E2 | feito | — | tests/test_gameplay_etapa2.gd::test_aceite_etapa2_manchetes_fio_encarnar_resolver_trocar_e_consequencia (semente fixa; 3 execuções seguidas iguais) | o teste põe a morte inicial pela API (`SocialWeb.kill`); a jura nasce sozinha |
 
 ## Etapa 3 — Nova história
 

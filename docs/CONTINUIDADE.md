@@ -13,7 +13,8 @@ por dependência está em `docs/ROADMAP_CONSOLIDADO.md`.
 - Capturas: `xvfb-run -a <godot> --path . --rendering-method gl_compatibility --resolution 1366x768 --script res://tools/capture.gd -- <cena> tools/_saida/<nome> <segundos…>`
   (cenas: menu, arena_lab, universo, mundo[:seed], mundo_viagem, cinema, cinema_exportar,
   planeta; variáveis FORJA_ALTO, FORJA_MAPA, FORJA_TELE, FORJA_VIAGEM, FORJA_ALT, FORJA_LATLON,
-  FORJA_CAMADA).
+  FORJA_CAMADA; no Meu Universo: FORJA_PAINEL=<aba>, FORJA_POVOAR, FORJA_DRAMA=<dias>, FORJA_CRIADOR=1,
+  FORJA_MAPA=1|regiao, FORJA_E2=encarnar|tecla|morrer|sair|gravar).
 - Vídeo pela linha de comando: `xvfb-run -a <godot> --headless --path . --script res://tools/cinema_cli.gd -- demo "Nome" 854x480 24 avi final`
   (`FORJA_RENDER=gl_compatibility` sem GPU).
 - Versão: `core/forja.gd` (VERSION) = `versao.json` = `project.godot` (config/version).
@@ -132,6 +133,8 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.8.1 | Cidades parte 1: geração hierárquica, metrópoles no planeta | runtime/city/city_plan.gd, presentation/city/city_view.gd, presentation/planet/planet_mode.gd (_update_cities), planet_surface_view.gd (mato fora da cidade), runtime/planet/planet_places.gd (metrópole), tools/cidade_amostra.gd |
 | 0.8.2 | Cidades parte 2: dano/destruição persistentes, gente na rua | runtime/city/city_state.gd, runtime/city/city_crowd.gd, presentation/city/city_view.gd (entulho, refresh), presentation/planet/planet_mode.gd (_on_city_fx, multidão) |
 | 0.8.3 | Civilizações parte 1: Estados, governo, economia, diplomacia | runtime/civ/civilizations.gd, content/procgen/governos.json, runtime/universe/multiscale.gd (advance_states), universe_session.gd (civs), presentation/planet/planet_mode.gd |
+| 0.9.5 | Etapa 2 do pedido de direção: encarnar qualquer pessoa, papel de criador sem corpo, ambições, morte de quem você encarna, manchetes, fios, derrota ao vivo na história; pedido ganhou as Etapas 8 e 9 | runtime/story/*, runtime/universe/universe_world.gd, runtime/social/social_web.gd, presentation/planet/planet_mode.gd, presentation/ui/universe_panel.gd, presentation/arena/arena.gd, content/procgen/gameplay.json, tests/test_gameplay_etapa2.gd |
+| 0.9.4 | Restos da conferência final da Etapa 1; Etapa 8 no pedido | presentation/ui/universe_panel.gd, docs/PEDIDO_DIRECAO_v1.md |
 | 0.9.3 | Correções da revisão independente da Etapa 1 (P-198 a P-210): F8/F9, mapa com zoom e clique, realidade alternativa de verdade, painel completo, camadas com teste | presentation/arena/arena.gd (_in_my_universe), presentation/planet/planet_mode.gd (_map_zoom, _mark_size, _lift), runtime/universe/universe_session.gd (fork_universe), runtime/universe/universe_world.gd (map_destinations, autosave_due, advance_until_event), runtime/planet/planet_replay_ground.gd, core/content/universe_rules.gd, tests/test_camadas.gd |
 | 0.9.2 | Etapa 1 do pedido de direção: mapa clicável, escala de tempo por ação, descansar, pedir item, painel com tudo, save contínuo, arena de região como laboratório, 1366×768 | runtime/universe/universe_world.gd, runtime/world/sim_world.gd (_ask_for_item), presentation/planet/planet_mode.gd (mapa), presentation/ui/universe_panel.gd (_create, _duel, atalhos), presentation/arena/arena.gd (_open_rest, _notification), editors/main_menu.gd (_fit_right), tests/test_meu_universo.gd |
 | 0.9.1 | Heróis e vilões que surgem, família e gerações, artefatos na vida social, mão invisível; pedido de direção v1 vira a especificação | runtime/social/social_rise.gd, social_family.gd, social_items.gd, creator_hand.gd, presentation/ui/universe_panel.gd (_hand, _chronicle_tab), docs/PEDIDO_DIRECAO_v1.md, docs/RASTREABILIDADE_DIRECAO.md, tests/test_drama_surgimento.gd |

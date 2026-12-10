@@ -154,6 +154,24 @@ func _process(delta: float) -> bool:
 				mus.save()
 			print("você: ", mus.instances()[miid].get("def", {}).get("nome", "?"), " ", miid)
 			forja.nav = {"mundo": {"universo": muid, "inst": miid}, "captura": true}
+			# FORJA_CRIADOR=1: entra como o criador sem corpo (Etapa 2), olhando Varn.
+			if OS.get_environment("FORJA_CRIADOR") == "1":
+				var prec: Dictionary = mus.instances()[miid]
+				prec.controle = "ia"
+				if str(prec.get("regiao", "")).is_empty():
+					prec.regiao = "varn"
+					prec.pos = [3.0, 0.0, 3.0]
+					prec.erase("mundo")
+				mus.state.data.ultimo_encarnado = miid
+				mus.state.data.olhar = {"dir": mus.region_planet("varn").dir}
+				mus.set_player("")
+				mus.save()
+				forja.nav = {"mundo": {"universo": muid, "inst": "", "criador": true, "olhar_novo": true}, "captura": true}
+			# FORJA_DRAMA=<dias>: passa esse tempo antes de entrar (para haver manchetes e fios).
+			if not OS.get_environment("FORJA_DRAMA").is_empty() and not mus.state.data.has("captura_drama"):
+				mus.advance(float(OS.get_environment("FORJA_DRAMA")) * 24.0, 77)
+				mus.state.data.captura_drama = true
+				mus.save()
 			path = "res://scenes/arena.tscn"
 		elif _scene.begins_with("mundo"):
 			forja.call("tutorial_stop")
@@ -444,6 +462,16 @@ func _process(delta: float) -> bool:
 			if tg.size() > 1:
 				pmm.call("_map_select", tg[1])
 	# FORJA_MAPA=1: aos 7 s, clica no globo em cima de cada destino e confere qual foi escolhido.
+	# FORJA_MAPA=regiao: abre o mapa e escolhe a primeira região com gente (mostra "Encarnar alguém de…").
+	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_MAPA") == "regiao" and _t > 4.0 and current_scene != null and not current_scene.has_meta("pmapar"):
+		current_scene.set_meta("pmapar", true)
+		var pmr = current_scene.get("planet_mode")
+		pmr.call("toggle_map", current_scene.get("controlled"))
+		for t in (pmr.get("_map_targets") as Array):
+			if str(t.tipo) == "regiao" and not (pmr.call("map_people", str(t.rid)) as Array).is_empty():
+				pmr.call("_map_select", t)
+				print("mapa: ", t.nome, " → encarnáveis: ", (pmr.call("map_people", str(t.rid)) as Array).map(func(r: Dictionary) -> String: return str(r.nome)))
+				break
 	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_MAPA") == "1" and _t > 7.0 and current_scene != null and not current_scene.has_meta("pclique"):
 		current_scene.set_meta("pclique", true)
 		var pmc = current_scene.get("planet_mode")
@@ -483,6 +511,53 @@ func _process(delta: float) -> bool:
 	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_DESCANSO") == "1" and _t > 4.0 and current_scene != null and not current_scene.has_meta("pdesc"):
 		current_scene.set_meta("pdesc", true)
 		current_scene.call("_open_rest")
+	# FORJA_E2=encarnar|tecla|morrer|sair|gravar (Etapa 2): aos 4 s faz, pela tela de verdade, o fluxo pedido.
+	var etapa2 := OS.get_environment("FORJA_E2")
+	if _scene.begins_with("meu_universo") and not etapa2.is_empty() and _t > 4.0 and current_scene != null and current_scene.get("planet_mode") != null and not has_meta("pe2"):
+		set_meta("pe2", true)
+		var pm2 = current_scene.get("planet_mode")
+		var uw2 = pm2.get("uw")
+		var ctl: EntityState = current_scene.get("controlled")
+		print("antes: ", "criador" if uw2.is_creator() else uw2.player.nome, " • jogador no universo: '", pm2.get("session").player_iid(), "'")
+		match etapa2:
+			"encarnar":
+				var near: Array = pm2.nearest_person(ctl.position, 400.0)
+				print("encarnar pelo PlanetMode: ", near, " → ", pm2.incarnate(str(near[0])) if not near.is_empty() else "ninguém perto")
+			"tecla":
+				var near2: Array = pm2.nearest_person(ctl.position, 400.0)
+				if not near2.is_empty():
+					var tgt: EntityState = uw2.live_entity(str(near2[0]))
+					ctl.position = tgt.position + Vector3(2.0, 0.5, 0.0)
+					if ctl.body != null:
+						(ctl.body as Node3D).global_position = ctl.position
+					var rg = current_scene.get("rig")
+					if "olhar" in ctl.tags:
+						rg.global_position = ctl.position
+					current_scene.call("_incarnate_near")
+					current_scene.call("_incarnate_near")
+					print("tecla encarnar duas vezes perto de ", near2[1])
+			"morrer":
+				var wd: SimWorld = current_scene.get("world")
+				wd.combat.damage(ctl, 1.0e6, null, "impacto", "captura")
+				print("dano fatal em ", ctl.nome)
+			"sair":
+				print("sair do corpo: ", pm2.leave_body())
+			"gravar":
+				print("replays antes: ", ReplayStore.list().size())
+				current_scene.call("_toggle_record")
+	if etapa2 == "gravar" and _t > 7.5 and current_scene != null and not has_meta("pe2b") and has_meta("pe2"):
+		set_meta("pe2b", true)
+		current_scene.call("_toggle_record")
+		print("replays depois: ", ReplayStore.list().size(), " • último: ", ReplayStore.list()[0] if not ReplayStore.list().is_empty() else {})
+	if not etapa2.is_empty() and _t > 11.0 and current_scene != null and current_scene.get("planet_mode") != null and not has_meta("pe2c"):
+		set_meta("pe2c", true)
+		var pm3 = current_scene.get("planet_mode")
+		var uw3 = pm3.get("uw")
+		var ses = pm3.get("session")
+		print("depois: ", "criador" if uw3.is_creator() else uw3.player.nome, " • jogador no universo: '", ses.player_iid(), "' • último encarnado: ",
+			ses.instances().get(str(ses.state.data.get("ultimo_encarnado", "")), {}).get("def", {}).get("nome", "—"), " • estado dele: ",
+			ses.instances().get(str(ses.state.data.get("ultimo_encarnado", "")), {}).get("estado", "—"), " • painel aberto: ",
+			current_scene.get("paused"))
 	# FORJA_IR=<região>: aos 4 s, vai direto (como criador) até a cidade da região — o mundo recarrega lá.
 	if _scene.begins_with("meu_universo") and not OS.get_environment("FORJA_IR").is_empty() and _t > 4.0 and current_scene != null and not has_meta("pir"):
 		set_meta("pir", true)

@@ -264,7 +264,8 @@
 		"recrutamento": 5,
 		"conversa": 3,
 		"encontro": 3,
-		"artefato": 6
+		"artefato": 6,
+		"ferido": 5
 	},
 	"frases": {
 		"romance": [
@@ -411,6 +412,20 @@
 		"encontro": [
 			"{a} e {b} se encontraram em {lugar}.",
 			"Os caminhos de {a} e {b} se cruzaram em {lugar}."
+		],
+		"morte_so": [
+			"{v} morreu em {lugar}{motivo}.",
+			"{lugar} perdeu {v}{motivo}.",
+			"A vida de {v} acabou em {lugar}{motivo}."
+		],
+		"duelo_vivo": [
+			"{v} derrubou {p} em {lugar}.",
+			"Em {lugar}, {p} caiu diante de {v}.",
+			"{v} e {p} se enfrentaram em {lugar}; {v} ficou de pé."
+		],
+		"ferido": [
+			"{v} caiu ferido perto de {lugar} e foi socorrido.",
+			"Acharam {v} ferido perto de {lugar}; vai viver."
 		]
 	},
 	"resultados": {

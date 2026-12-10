@@ -20,12 +20,20 @@ var _last: Array = []                 # o que foi para a crônica no último "pa
 var _tab := "geral"
 
 
-static func open(parent: Node, p_mode: PlanetMode) -> UniversePanel:
+static func open(parent: Node, p_mode: PlanetMode, tab: String = "") -> UniversePanel:
 	var p := UniversePanel.new()
 	p.pm = p_mode
 	p.uw = p_mode.uw
+	if not tab.is_empty():
+		p._tab = tab
+		p._arrived = tab == "manchetes"
 	parent.add_child(p)
 	return p
+
+
+var _saw_headlines := false
+var _arrived := false                 # aberto sozinho ao entrar: "Enquanto você estava fora"
+var _fio_filter := "todos"
 
 
 func _ready() -> void:
@@ -49,16 +57,18 @@ func _ready() -> void:
 	var pad := Control.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(pad)
-	for t in [["geral", "Agora"], ["regioes", "Regiões"], ["gente", "Personagens"], ["criar", "Pôr e criar"], ["drama", "Drama"], ["mao", "Mão invisível"], ["avisos", "Avisos"], ["cronica", "Crônica"]]:
-		var tid: String = t[0]
-		var b := Style.button(t[1], func() -> void:
-			_tab = tid
-			_build(), 32)
-		top.add_child(b)
 	top.add_child(Style.button("Mapa (%s)" % Forja.key_of("mapa"), func() -> void: _short("mapa"), 32))
 	top.add_child(Style.button("Crônica daqui (%s)" % Forja.key_of("cronica"), func() -> void: _short("cronica"), 32))
 	top.add_child(Style.button("Fechar (%s)" % Forja.key_of("painel_universo"), close, 32))
 	v.add_child(top)
+	var tabs := HBoxContainer.new()
+	for t in [["geral", "Agora"], ["manchetes", "Manchetes"], ["fios", "Fios"], ["regioes", "Regiões"], ["gente", "Personagens"], ["criar", "Pôr e criar"], ["drama", "Drama"], ["mao", "Mão invisível"], ["avisos", "Avisos"], ["cronica", "Crônica"]]:
+		var tid: String = t[0]
+		var b := Style.button(t[1], func() -> void:
+			_tab = tid
+			_build(), 32)
+		tabs.add_child(b)
+	v.add_child(tabs)
 	_status = Style.label("", 13, Style.GOLD)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_status)
@@ -73,6 +83,8 @@ func _ready() -> void:
 
 
 func close() -> void:
+	if _saw_headlines:
+		Headlines.mark_read(uw.session)   # viu e fechou: está lido (as próximas contam daqui)
 	closed.emit()
 	queue_free()
 
@@ -101,16 +113,18 @@ func _lbl(t: String, size: int = 13, c: Color = Style.TEXT) -> Label:
 
 
 func _focus() -> Vector3:
-	return uw.player.position if uw.player != null else Vector3.ZERO
+	return pm.focus_pos()
 
 
 func _build() -> void:
 	for c in _box.get_children():
 		c.queue_free()
 	var s := uw.session
-	_lbl("%s — dia %d, %s • você: %s, %s" % [str(s.universe_def().get("nome", s.universe_id)), s.day(), _clock(), uw.player.nome if uw.player != null else "?", _here_text()], 15, Style.TEXT)
+	_lbl("%s — dia %d, %s • você: %s, %s" % [str(s.universe_def().get("nome", s.universe_id)), s.day(), _clock(), uw.player.nome if uw.player != null else "o criador (sem corpo)", _here_text()], 15, Style.TEXT)
 	match _tab:
 		"geral": _general()
+		"manchetes": _headlines()
+		"fios": _threads()
 		"regioes": _regions()
 		"gente": _people()
 		"drama": _drama()
@@ -150,6 +164,7 @@ func _here_text() -> String:
 # ------------------------------------------------------------------ Agora
 
 func _general() -> void:
+	_who_block()
 	ForgeCommon.section(_box, "Passar o tempo (todos vivem: treinos, viagens, disputas, descobertas)")
 	var h := HBoxContainer.new()
 	for t in [["1 hora", 1.0], ["6 horas", 6.0], ["1 dia", 24.0], ["1 semana", 168.0], ["1 mês", 720.0]]:
@@ -192,8 +207,167 @@ func _general() -> void:
 func _advance(hours: float) -> void:
 	var rep := uw.advance_hours(hours)
 	_last = rep.get("novos", [])
-	_say("Passou %s. Agora é dia %d, %s. %d acontecimento(s) na crônica." % [UniverseSession.duration_text(hours), uw.session.day(), _clock(), _last.size()])
+	var hl := Headlines.since(uw.session).size()
+	_say("Passou %s. Agora é dia %d, %s. %d acontecimento(s) na crônica%s." % [UniverseSession.duration_text(hours), uw.session.day(), _clock(), _last.size(),
+		(" — %d manchete(s) na aba Manchetes" % hl) if hl > 0 else ""])
+	if hours >= 24.0 and hl > 0:
+		_tab = "manchetes"               # passou um dia ou mais: o que importa primeiro
 	_build()
+
+
+# ------------------------------------------------------------------ quem você é (Etapa 2)
+
+func _who_block() -> void:
+	var s := uw.session
+	if uw.is_creator():
+		ForgeCommon.section(_box, "Você é o criador (sem corpo)")
+		_lbl("Você olha e voa, mas ninguém vê você. Para viver uma vida: aba Personagens ou Fios → Encarnar; ou chegue perto de alguém e aperte %s." % Forja.key_of("encarnar"), 13, Style.TEXT)
+		var last := str(s.state.data.get("ultimo_encarnado", ""))
+		if s.instances().has(last):
+			var lr: Dictionary = s.instances()[last]
+			var dead := str(lr.get("estado", "ativo")) == "morto"
+			_lbl("Antes você era %s%s." % [str(lr.get("def", {}).get("nome", "?")), " (morreu no dia %d)" % int(lr.get("morte", {}).get("dia", 0)) if dead else " — %s" % uw.where_text(last)], 12, Style.TEXT_DIM)
+			if not dead:
+				_box.add_child(Style.button("Voltar a ser %s" % str(lr.get("def", {}).get("nome", "?")), func() -> void: _incarnate(last), 30))
+		return
+	ForgeCommon.section(_box, "Você é %s" % uw.player.nome)
+	var amb := Ambitions.of(s, uw.player_iid)
+	if amb.is_empty():
+		_lbl("Sem ambição forte agora. (As ambições saem da vida da pessoa e mudam com ela.)", 12, Style.TEXT_DIM)
+	for a in amb:
+		_lbl("• " + str(a.texto), 13, Style.TEXT)
+	_lbl("As ambições são dela, e são opcionais para você.", 12, Style.TEXT_DIM)
+	_box.add_child(Style.button("Sair do corpo (voltar a criador) — %s segue a vida por conta própria" % uw.player.nome, func() -> void:
+		var r := pm.leave_body()
+		if not bool(r.get("ok", false)):
+			_say("Não deu: %s" % str(r.get("erro", "")), Style.WARN), 30))
+
+
+## Encarnar pelo painel (GP-01). Com `go_rid`, depois de entrar você viaja até lá.
+func _incarnate(who: String, go_rid: String = "") -> void:
+	_say("Encarnando…")
+	var r := pm.incarnate(who, go_rid)
+	if not bool(r.get("ok", false)):
+		_say("Não deu: %s" % str(r.get("erro", "")), Style.WARN)
+
+
+func _name(iid: String) -> String:
+	return str(uw.session.instances().get(iid, {}).get("def", {}).get("nome", "?"))
+
+
+# ------------------------------------------------------------------ Manchetes (GP-06, GP-07)
+
+func _headlines() -> void:
+	var s := uw.session
+	var hl := Headlines.since(s)
+	ForgeCommon.section(_box, "Enquanto você estava fora" if _arrived else "Manchetes — o que importa desde a última leitura")
+	# Regras de importância deste universo (GP-07): quantas mostrar e o que pesa mais.
+	var rl := Headlines.rules(s)
+	var rr := HBoxContainer.new()
+	rr.add_child(Style.label("Mostrar até ", 12, Style.TEXT_DIM))
+	for n in rl.get("opcoes_max", [3, 5, 8]):
+		var nn := int(n)
+		rr.add_child((Style.accent_button if int(rl.get("max", 5)) == nn else Style.button).call(str(nn), func() -> void:
+			Headlines.set_rule(s, "max", nn)
+			_build(), 26))
+	rr.add_child(Style.label("   pesa mais: ", 12, Style.TEXT_DIM))
+	var groups: Dictionary = rl.get("grupos", {})
+	for gid in groups:
+		var g := str(gid)
+		var on: bool = g in (rl.get("destaque", []) as Array)
+		rr.add_child((Style.accent_button if on else Style.button).call(str(groups[gid].get("rotulo", g)), func() -> void:
+			var cur: Array = (Headlines.rules(s).get("destaque", []) as Array).duplicate()
+			if g in cur:
+				cur.erase(g)
+			else:
+				cur.append(g)
+			Headlines.set_rule(s, "destaque", cur)
+			_build(), 26))
+	_box.add_child(rr)
+	if hl.is_empty():
+		_lbl("Nada de novo desde a última leitura. Passe o tempo (aba Agora) ou viva um pouco: o que acontecer de importante aparece aqui.", 13, Style.TEXT_DIM)
+		return
+	_saw_headlines = true
+	_lbl("%d de %d registro(s) novos na crônica — os mais importantes (regra em dados: content/procgen/gameplay.json)." % [hl.size(), Headlines.count_since(s)], 12, Style.TEXT_DIM)
+	for h in hl:
+		_lbl("dia %d — %s" % [int(h.dia), str(h.texto)], 15, Style.GOLD)
+		var row := HBoxContainer.new()
+		row.add_child(Style.button("Ver na crônica", func() -> void:
+			_tab = "cronica"
+			_build(), 28))
+		var rid := str(h.regiao)
+		if not rid.is_empty():
+			var here := Ambitions.nearest_region(s, uw.dir_of(_focus()), 1500.0) == rid
+			if here:
+				row.add_child(Style.label("  você está em %s  " % str(h.lugar), 12, Style.TEXT_DIM))
+			elif uw.is_creator():
+				row.add_child(Style.button("Ir até lá (%s)" % str(h.lugar), func() -> void: _go(rid, false), 28))
+			else:
+				row.add_child(Style.button("Ir até lá (%s, viajando)" % str(h.lugar), func() -> void: _go(rid, true), 28))
+		var who := str(h.sugestao)
+		if not who.is_empty() and who != uw.player_iid and uw.can_incarnate(who).is_empty():
+			row.add_child(Style.button("Encarnar %s" % str(h.sugestao_nome), func() -> void: _incarnate(who), 28))
+		elif who == uw.player_iid and not who.is_empty():
+			row.add_child(Style.label("  (é você)  ", 12, Style.TEXT_DIM))
+		_box.add_child(row)
+	_lbl("Ao fechar o painel, estas ficam lidas.", 12, Style.TEXT_DIM)
+	_box.add_child(Style.button("Marcar como lidas agora", func() -> void:
+		Headlines.mark_read(s)
+		_arrived = false
+		_saw_headlines = false
+		_say("Manchetes lidas. As próximas contam a partir de agora.")
+		_build(), 32))
+
+
+# ------------------------------------------------------------------ Fios (GP-08 a GP-11, GP-13)
+
+func _threads() -> void:
+	var s := uw.session
+	var th := s.threads()
+	th.refresh()
+	ForgeCommon.section(_box, "Fios — situações em aberto no universo (não são roteiro: resolvem-se pelo que você e os outros fazem)")
+	var fr := HBoxContainer.new()
+	for f in [["todos", "Todos"], ["meu", "Do meu personagem"], ["perto", "Perto de mim"], ["canone", "Do meu cânone"]]:
+		var fid: String = f[0]
+		fr.add_child((Style.accent_button if _fio_filter == fid else Style.button).call(f[1], func() -> void:
+			_fio_filter = fid
+			_build(), 28))
+	_box.add_child(fr)
+	var filt := {}
+	match _fio_filter:
+		"meu": filt = {"de": uw.player_iid if not uw.player_iid.is_empty() else "ninguém"}
+		"perto": filt = {"perto": Ambitions.nearest_region(s, uw.dir_of(_focus()))}
+		"canone": filt = {"canone": true}
+	var list := th.list(filt)
+	if list.is_empty():
+		_lbl("Nenhum fio aberto neste filtro. Fios nascem de juras, rivais na mesma cidade, artefatos, viagens, mestre e aprendiz, Estados e acontecimentos — passe o tempo ou mexa no universo.", 13, Style.TEXT_DIM)
+	for t in list.slice(0, 30):
+		_lbl("%s" % str(t.titulo), 15, Style.GOLD if int(t.urgencia) >= 3 else Style.TEXT)
+		_lbl("   %s • %s • aberto no dia %d\n   O que pode mudar: %s" % [StoryThreads.urgency_text(int(t.urgencia)), str(t.lugar_nome) if not str(t.lugar_nome).is_empty() else "sem lugar certo",
+			int(t.get("aberto_dia", 0)), str(t.muda)], 12, Style.TEXT_DIM)
+		var row := HBoxContainer.new()
+		var rid := str(t.lugar)
+		var n := 0
+		for who in t.get("sugestoes", []):
+			var w := str(who)
+			if n >= 3 or w.is_empty() or not uw.can_incarnate(w).is_empty():
+				continue
+			n += 1
+			row.add_child(Style.button("Encarnar %s%s" % [_name(w), " e ir até lá" if not rid.is_empty() and Ambitions.where_rid(s, w) != rid else ""], func() -> void: _incarnate(w, rid), 28))
+		if not rid.is_empty():
+			row.add_child(Style.button("Assistir (sem corpo)", func() -> void:
+				var r := pm.leave_body(rid)
+				if not bool(r.get("ok", false)):
+					_say("Não deu: %s" % str(r.get("erro", "")), Style.WARN), 28))
+			if not uw.is_creator() and Ambitions.nearest_region(s, uw.dir_of(_focus()), 1500.0) != rid:
+				row.add_child(Style.button("Ir até lá como %s" % uw.player.nome, func() -> void: _go(rid, true), 28))
+		_box.add_child(row)
+	var done := th.closed(8)
+	if not done.is_empty():
+		ForgeCommon.section(_box, "Encerrados há pouco")
+		for t in done:
+			_lbl("%s — %s no dia %d" % [str(t.titulo), "resolvido" if str(t.status) == "resolvido" else "expirou", int(t.get("fechado_dia", 0))], 13, Style.TEXT)
+			_lbl("   %s" % str(t.get("desfecho", "")), 12, Style.TEXT_DIM)
 
 
 # ------------------------------------------------------------------ Regiões
@@ -265,7 +439,17 @@ func _people() -> void:
 		var ff := sw.deeds(str(iid))
 		if not ff.is_empty():
 			_lbl("   feitos: " + " • ".join(ff.slice(maxi(0, ff.size() - 4)).map(func(f: Dictionary) -> String: return "%s (dia %d)" % [f.texto, int(f.dia)])), 12, Style.TEXT_DIM)
-		if me or rec.has("viagem") or rids.is_empty():
+		var who0 := str(iid)
+		var alive0 := str(rec.get("estado", "ativo")) != "morto"
+		if alive0:
+			var amb := Ambitions.texts(s, who0)
+			if not amb.is_empty():
+				_lbl("   ambições: " + " • ".join(amb), 12, Style.TEXT_DIM)
+		if me or not alive0:
+			continue
+		if rec.has("viagem") or rids.is_empty():
+			if uw.can_incarnate(who0).is_empty():
+				_box.add_child(Style.button("Encarnar %s (assume a viagem)" % str(rec.get("def", {}).get("nome", "?")), func() -> void: _incarnate(who0), 28))
 			continue
 		var h := HBoxContainer.new()
 		var dest := OptionButton.new()
@@ -279,15 +463,8 @@ func _people() -> void:
 			_say(("Partiu (cerca de %s)." % UniverseSession.duration_text(float(res.horas))) if bool(res.ok) else "Não partiu: %s" % str(res.get("erro", "")), Style.GOLD if bool(res.ok) else Style.WARN)
 			_build(), 28))
 		h.add_child(Style.button("Duelo na arena (laboratório)", func() -> void: _duel(who), 28))
-		if bool(rec.get("controlavel", true)):
-			h.add_child(Style.button("Controlar", func() -> void:
-				var res2 := uw.switch_to(who)
-				if not bool(res2.ok):
-					_say("Não deu: %s" % str(res2.get("erro", "")), Style.WARN)
-					return
-				var nv := pm.nav.duplicate(true)
-				nv.inst = who
-				Forja.goto(ARENA, {"mundo": nv}), 28))
+		if uw.can_incarnate(who).is_empty():
+			h.add_child(Style.button("Encarnar", func() -> void: _incarnate(who), 28))
 		_box.add_child(h)
 
 
@@ -296,7 +473,7 @@ func _people() -> void:
 func _duel(who: String) -> void:
 	if uw.player == null:
 		return
-	if pm.save_position(uw.player) != OK:
+	if pm.save_position(pm.focus_entity()) != OK:
 		_say("Não salvou; o duelo fica para depois.", Style.WARN)
 		return
 	var mine: Dictionary = uw.session.instances()[uw.player_iid].get("def", {})
@@ -396,7 +573,7 @@ func _create() -> void:
 	rn.custom_minimum_size.x = 260
 	h4.add_child(rn)
 	h4.add_child(Style.accent_button("Criar a realidade", func() -> void:
-		if pm.save_position(uw.player) != OK:
+		if pm.save_position(pm.focus_entity()) != OK:
 			_say("Não salvou o universo antes da cópia.", Style.WARN)
 			return
 		var fr := s.fork_universe(rn.text, "user://forja/universos")
@@ -412,7 +589,7 @@ func _create() -> void:
 		_box.add_child(Style.button("Ir para \"%s\" agora (você continua sendo você lá)" % str(Forja.registry.get_def(alt_id).get("nome", alt_id)), func() -> void:
 			Forja.settings["universo_principal"] = alt_id
 			Forja.save_settings()
-			Forja.goto(ARENA, {"mundo": {"universo": alt_id, "inst": uw.player_iid}}), 30))
+			Forja.goto(ARENA, {"mundo": {"universo": alt_id, "inst": uw.player_iid, "criador": uw.is_creator()}}), 30))
 	ForgeCommon.section(_box, "Estilo visual do universo")
 	if Forja.registry.is_base(s.universe_id):
 		_lbl("O universo de exemplos é só leitura: crie um universo seu para escolher o estilo.", 12, Style.TEXT_DIM)
@@ -475,10 +652,10 @@ func _create() -> void:
 				_build()), 30))
 	var back := {"cena": ARENA, "nav": {"mundo": pm.nav}, "rotulo": "vida no Meu Universo"}
 	_box.add_child(Style.button("Gerador de personagens (volta aqui) — salva antes", func() -> void:
-		if pm.save_position(uw.player) == OK:
+		if pm.save_position(pm.focus_entity()) == OK:
 			Forja.goto("res://scenes/gerador_personagens.tscn", {"universo": s.universe_id, "voltar": back}), 30))
 	_box.add_child(Style.button("Gerenciar o universo (tela completa; volta aqui) — salva antes", func() -> void:
-		if pm.save_position(uw.player) == OK:
+		if pm.save_position(pm.focus_entity()) == OK:
 			Forja.goto(MANAGE, {"voltar": back}), 30))
 
 
@@ -499,6 +676,11 @@ func _drama() -> void:
 			_build(), 30))
 	_box.add_child(h)
 	var h2 := HBoxContainer.new()
+	var final := str(sw.rule("morte_encarnado")) == "definitiva"
+	h2.add_child(Style.button("Se quem eu encarno cai para um inimigo: %s" % ("morre de verdade" if final else "fica ferido e é socorrido"), func() -> void:
+		sw.set_rule("morte_encarnado", "ferido" if final else "definitiva")
+		_say("Regra do universo: quem você encarna %s." % ("fica ferido e é socorrido" if final else "morre de verdade (você volta a ser o criador e a história segue)"))
+		_build(), 28))
 	var mortes := bool(sw.rule("mortes"))
 	h2.add_child(Style.button("Vinganças podem matar: %s" % ("sim" if mortes else "não"), func() -> void:
 		sw.set_rule("mortes", not mortes)

@@ -36,8 +36,10 @@ func classify(focus_dir: PackedFloat64Array, bodies: Dictionary, live: Dictionar
 	for iid in session.instances():
 		var rec: Dictionary = session.instances()[iid]
 		var lvl := 2
-		if bodies.has(iid) or live.has(str(rec.get("regiao", ""))):
-			lvl = 0
+		if str(iid) == session.player_iid() or bodies.has(iid) or live.has(str(rec.get("regiao", ""))):
+			lvl = 0                      # você mesmo já está de corpo inteiro (nada de marcador "de longe" em cima de você)
+		elif str(rec.get("estado", "ativo")) == "morto":
+			lvl = 2
 		elif not focus_dir.is_empty():
 			var d := session.planet_dir(str(iid))
 			if not d.is_empty() and PlanetMath.angle(d, focus_dir) * R <= float(cfg.nivel1_m):
@@ -134,6 +136,10 @@ static func advance_aggregates(s: UniverseSession, live: Dictionary = {}) -> Arr
 	out.append_array(advance_states(s))
 	out.append_array(advance_orgs(s))
 	out.append_array(s.social().advance(s.now(), live))
+	var fios := s.threads()               # fios: o que ficou em aberto, o que se resolveu (GP-08) — uma vez por dia
+	if int(fios.d.get("dia", -1)) != s.day():
+		fios.d.dia = s.day()
+		fios.refresh()
 	var ind: Dictionary = s.state.data.get("indicadores", {})
 	if s.now() - float(ind.get("em", -1e18)) >= DIA:
 		s.state.data.indicadores = indicators(s)
@@ -155,7 +161,7 @@ static func advance_states(s: UniverseSession) -> Array:
 		touched[pid] = true
 	for pid in touched:
 		for ev in s.civs.advance(s.state.data, str(pid), s.now()):
-			s.state.add_chronicle({"dia": s.day(), "tipo": "estado", "texto": str(ev.texto)})
+			s.state.add_chronicle({"dia": s.day(), "tipo": "estado", "subtipo": str(ev.get("tipo", "")), "estado": str(ev.get("estado", pid)), "texto": str(ev.texto)})
 			out.append(ev)
 	return out
 

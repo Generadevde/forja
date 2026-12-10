@@ -184,7 +184,7 @@ func sync(iid: String) -> void:
 	rec.def = old.get("def", rec.def)
 	rec.inst_id = iid
 	rec.regiao = ""
-	for k in ["viagem", "parado", "def_rev", "importante", "origem", "controlavel", "controle"]:
+	for k in ["viagem", "parado", "def_rev", "importante", "origem", "controlavel", "controle", "morte", "regiao_morte"]:
 		if old.has(k):
 			rec[k] = old[k]
 	rec.sim_ate = session.now()

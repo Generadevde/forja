@@ -663,12 +663,16 @@ func _build_my_universe() -> void:
 	var ids := s.instances().keys().filter(func(x: String) -> bool: return bool(s.instances()[x].get("controlavel", true)) and str(s.instances()[x].get("estado", "ativo")) != "morto")
 	var who := OptionButton.new()
 	var cur := s.player_iid()
+	if not cur.is_empty() and not cur in ids and str(s.instances()[cur].get("estado", "ativo")) != "morto":
+		ids.append(cur)                  # quem você encarnou por último (qualquer pessoa viva pode ser encarnada lá dentro)
+	who.add_item("Criador (sem corpo) — olhar, mexer e escolher quem encarnar lá dentro")
 	for iid in ids:
 		who.add_item("%s — %s" % [str(s.instances()[iid].get("def", {}).get("nome", "?")), _where(s, str(iid))])
 		if str(iid) == cur:
 			who.select(who.item_count - 1)
-	if not ids.is_empty():
-		_row("Você é", who)
+	if cur.is_empty() and not ids.is_empty() and not s.state.data.has("olhar"):
+		who.select(1)                    # primeira vez: entra como alguém (o papel de criador fica a um clique)
+	_row("Você é", who)
 	var info := Style.label("Dia %d • %d região(ões) • %d personagem(ns) vivendo nele." % [s.day(), s.regions().size(), s.instances().size()], 13, Style.TEXT_DIM)
 	right_box.add_child(info)
 	var enter := func(iid: String) -> void:
@@ -678,12 +682,29 @@ func _build_my_universe() -> void:
 			info.add_theme_color_override("font_color", Style.WARN)
 			return
 		var s2 := UniverseSession.open(reg, uid)
+		var left_body := iid.is_empty() and not s2.player_iid().is_empty()
+		if left_body:
+			var pd := s2.planet_dir(s2.player_iid()) if s2.planet != null else PackedFloat64Array()
+			if not pd.is_empty():
+				s2.state.data.olhar = {"dir": PlanetMath.to_array(pd)}
+		if iid.is_empty() and not s2.player_iid().is_empty():
+			# Entrar como criador: quem você era volta a viver por conta própria, onde estava.
+			var rec0: Dictionary = s2.instances()[s2.player_iid()]
+			rec0.controle = "ia"
+			s2.state.data.ultimo_encarnado = s2.player_iid()
+			var near := Ambitions.nearest_region(s2, s2.planet_dir(s2.player_iid()), 3000.0) if s2.planet != null else ""
+			if not near.is_empty() and str(rec0.get("regiao", "")).is_empty() and not rec0.has("viagem"):
+				rec0.regiao = near
+				rec0.pos = [3.0, 0.0, 3.0]
+				rec0.erase("mundo")
+				for iu in s2.items():
+					if str(s2.items()[iu].get("portador_inst", "")) == s2.player_iid():
+						s2.items()[iu].regiao = near
 		s2.set_player(iid)
 		s2.save()
-		Forja.goto(ARENA, {"mundo": {"universo": uid, "inst": iid}})
-	if not ids.is_empty():
-		right_box.add_child(Style.accent_button("ENTRAR NO MEU UNIVERSO" if cur.is_empty() else "CONTINUAR NO MEU UNIVERSO", func() -> void:
-			enter.call(str(ids[who.selected]))))
+		Forja.goto(ARENA, {"mundo": {"universo": uid, "inst": iid, "criador": iid.is_empty(), "olhar_novo": left_body}})
+	right_box.add_child(Style.accent_button("ENTRAR NO MEU UNIVERSO" if cur.is_empty() else "CONTINUAR NO MEU UNIVERSO", func() -> void:
+		enter.call(str(ids[who.selected - 1]) if who.selected > 0 else "")))
 	# Trazer alguém da biblioteca para dentro do universo (vira instância numa região).
 	right_box.add_child(Style.label("Trazer da biblioteca para o universo (entra numa região e é você quem controla):", 13, Style.TEXT_DIM))
 	var defs := OptionButton.new()

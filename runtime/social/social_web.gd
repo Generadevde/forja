@@ -105,7 +105,7 @@ static func data() -> Dictionary:
 ## Regras do drama (no estado do universo, não na definição): frequencia (calmo|normal|novela),
 ## mortes (duelos podem matar), surgimento (gente comum pode ganhar poder sozinha).
 func rule(key: String) -> Variant:
-	var defaults := {"frequencia": "normal", "mortes": true, "surgimento": true}
+	var defaults := {"frequencia": "normal", "mortes": true, "surgimento": true, "morte_encarnado": "definitiva"}
 	var from_def: Dictionary = s.universe_def().get("regras", {}).get("drama", {})
 	if (d.regras as Dictionary).has(key):
 		return d.regras[key]
@@ -1195,11 +1195,15 @@ func _confront(a: String, b: String, kind: String, origem: String = "", motivo: 
 
 ## Morte: o corpo sai do lugar (fica a lembrança de onde foi), a família e quem amava juram
 ## vingança, os laços se desfazem e o que carregava fica com o herdeiro.
-func kill(v: String, k: String, motivo: String = "") -> void:
+func kill(v: String, k: String, motivo: String = "", where: String = "", legacy: bool = true) -> void:
 	var rec: Dictionary = s.instances().get(v, {})
 	if rec.is_empty() or str(rec.get("estado", "")) == "morto":
 		return
-	var rid := str(rec.get("regiao", _region_of.get(v, "")))
+	var rid := where
+	if rid.is_empty():
+		rid = str(rec.get("regiao", ""))
+	if rid.is_empty():
+		rid = str(_region_of.get(v, ""))
 	rec.estado = "morto"
 	rec.morte = {"dia": _dia, "por": k, "regiao": rid, "motivo": motivo}
 	rec.regiao_morte = rid
@@ -1208,10 +1212,15 @@ func kill(v: String, k: String, motivo: String = "") -> void:
 	_alive.erase(v)
 	if _by_region.has(rid):
 		(_by_region[rid] as Array).erase(v)
-	chron("morte", line("morte", {"v": nome(v), "k": nome(k), "lugar": place_name(rid), "motivo": motivo}, v + k), [v, k], rid)
-	deed(v, "morreu", {"b": nome(k)})
-	deed(k, "matou", {"b": nome(v)})
-	rumor("morte", "%s matou %s" % [nome(k), nome(v)], [k, v], rid)
+	if s.instances().has(k):
+		chron("morte", line("morte", {"v": nome(v), "k": nome(k), "lugar": place_name(rid), "motivo": motivo}, v + k), [v, k], rid)
+		deed(v, "morreu", {"b": nome(k)})
+		deed(k, "matou", {"b": nome(v)})
+		rumor("morte", "%s matou %s" % [nome(k), nome(v)], [k, v], rid)
+	else:
+		# Sem alguém do universo por trás (queda, bicho, gente de fora): morreu, e pronto.
+		chron("morte", line("morte_so", {"v": nome(v), "lugar": place_name(rid), "motivo": motivo}, v + str(_dia)), [v], rid)
+		rumor("morte", "%s morreu em %s" % [nome(v), place_name(rid)], [v], rid)
 	var mourners := relatives(v)
 	for x in d.sent:
 		if _alive_set.has(str(x)) and value(str(x), v, "afeto") >= 55.0 and not str(x) in mourners:
@@ -1232,7 +1241,68 @@ func kill(v: String, k: String, motivo: String = "") -> void:
 	d.juras.erase(v)
 	d.perseguicoes.erase(v)
 	d.protecoes.erase(v)
-	_legacy(v, rid)
+	if legacy:
+		_legacy(v, rid)
+
+
+## Ponte do mundo de corpo inteiro (GP-10): alguém do universo derrubou outro DE VERDADE, perto de
+## você (ou foi você). Vale como o que acontece longe: cumpre ou frustra uma jura, conta como
+## duelo entre rivais, mexe nos sentimentos e vai para a crônica. `w` pode ser "" (ninguém do
+## universo). Uma vez por dia por par (quem cai e levanta de novo não enche a crônica).
+func live_defeat(w: String, l: String, died: bool, rid: String, legacy: bool = true) -> Dictionary:
+	var res := {"tipo": "", "morte": died}
+	if not s.instances().has(l) or str(s.instances()[l].get("estado", "")) == "morto":
+		return res
+	var has_w := s.instances().has(w) and w != l
+	_region_of[l] = rid
+	if has_w:
+		_region_of[w] = rid
+		var lugar := place_name(rid)
+		var key := w + l + str(_dia)
+		var ck := pair(w, l) + "|luta_viva"
+		var again := int(d.ultimos.get(ck, -999)) == _dia
+		var jw: Dictionary = d.juras.get(w, {})
+		var jl: Dictionary = d.juras.get(l, {})
+		if str(jw.get("alvo", "")) == l:
+			res.tipo = "vinganca"
+			var resultado := pick_text("resultados", "matou", w + l, {"b": nome(l)}) if died else pick_text("resultados", "venceu", key)
+			chron("vinganca", line("vinganca_rivalidade" if str(jw.get("origem", "")) == "rivalidade" else "vinganca",
+				{"a": nome(w), "b": nome(l), "lugar": lugar, "resultado": resultado, "motivo": str(jw.get("motivo", ""))}, key), [w, l], rid,
+				{"origem": str(jw.get("origem", "")), "resultado": "morte" if died else "venceu", "peso": 8, "ao_vivo": true})
+			change(w, l, {"ressentimento": -45.0})
+			d.juras.erase(w)
+			deed(w, "vingou", {"b": nome(l)})
+			if not died:
+				_apply_event("humilhar", l, w)
+				remember(l, w, "humilhou", "")
+		elif str(jl.get("alvo", "")) == w and not again:
+			res.tipo = "vinganca_frustrada"
+			jl.ultima = _dia
+			jl.tentativas = int(jl.get("tentativas", 0)) + 1
+			chron("vinganca", line("vinganca", {"a": nome(l), "b": nome(w), "lugar": lugar, "resultado": pick_text("resultados", "perdeu", key),
+				"motivo": str(jl.get("motivo", ""))}, key), [l, w], rid, {"resultado": "perdeu", "peso": 8, "ao_vivo": true})
+			if int(jl.tentativas) >= 3 and not died:
+				d.juras.erase(l)
+				remember(l, w, "desistiu", "")
+		elif not again or died:
+			res.tipo = "duelo"
+			chron("duelo", line("duelo_vivo", {"v": nome(w), "p": nome(l), "lugar": lugar}, key), [w, l], rid, {"ao_vivo": true})
+			rumor("duelo", "%s derrubou %s" % [nome(w), nome(l)], [w, l], rid)
+		if not again:
+			deed(w, "venceu", {"b": nome(l)})
+			if not died:
+				if res.tipo != "vinganca":
+					_apply_event("perder_duelo", l, w)
+					remember(l, w, "duelo_perdeu", "")
+				deed(l, "perdeu_duelo", {"b": nome(w)})
+				d.ultimos["derrotas|" + l + "|" + w] = int(d.ultimos.get("derrotas|" + l + "|" + w, 0)) + 1
+				if bond(l, w) == "rivais" and not d.juras.has(l) and (int(d.ultimos["derrotas|" + l + "|" + w]) >= 2 and value(l, w, "ressentimento") >= 55.0 or value(l, w, "ressentimento") >= 70.0):
+					_avenge(l, w)
+		d.ultimos[ck] = _dia
+		d.ultimos[pair(w, l) + "|luta"] = _dia
+	if died:
+		kill(l, w if has_w else "", "", rid, legacy)
+	return res
 
 
 func heir_of(v: String) -> String:

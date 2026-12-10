@@ -687,6 +687,16 @@ func social() -> SocialWeb:
 	return _social
 
 
+var _threads: StoryThreads = null   # fios de história (Etapa 2): em state.data.fios
+
+
+## Os fios de história do universo (situações em aberto, derivadas do estado).
+func threads() -> StoryThreads:
+	if _threads == null or not is_same(_threads.d, state.data.get("fios", null)):
+		_threads = StoryThreads.new(self)
+	return _threads
+
+
 # ------------------------------------------------------------------ Meu Universo: quem você é
 
 ## A instância que o criador controla no mundo ("" se ainda não escolheu).

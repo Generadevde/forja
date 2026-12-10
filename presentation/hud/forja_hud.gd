@@ -181,7 +181,7 @@ func _draw_shortcuts() -> void:
 	var items := [["Ajuda", "F1"], ["Espectador", "F2"], ["Trace do poder", "F3"], ["Salvar instante", "F5"], ["Reiniciar", "F8"], ["Carregar", "F9"], ["Trocar personagem", "Tab"]]
 	if universe_mode:
 		items = [["Ajuda", "F1"], ["Espectador", "F2"], ["Painel do universo", Forja.key_of("painel_universo")], ["Mapa", Forja.key_of("mapa")],
-			["Descansar", Forja.key_of("descansar")], ["Pegar / pedir", Forja.key_of("pegar")], ["Salvar o universo", Forja.key_of("salvar_rapido")]]
+			["Descansar", Forja.key_of("descansar")], ["Pegar / pedir", Forja.key_of("pegar")], ["Encarnar quem está perto", Forja.key_of("encarnar")], ["Salvar o universo", Forja.key_of("salvar_rapido")]]
 	var r := Rect2(16, 150, 180, 12 + items.size() * 24)
 	_panel(r)
 	for i in items.size():
