@@ -21,6 +21,31 @@ var _body_root: Node3D
 var _emit_color := Color(1, 0.2, 0.3)
 var _form := "humanoide"
 var preview_mode := false              # usado nas Forjas (sem simulação)
+var bake_body := OS.get_environment("FORJA_SEM_FUSAO") != "1"   # junta as peças numa malha com esqueleto (EG 2)
+var expression := "neutra"             # expressão do rosto agora (do estado real do personagem)
+var preview_expression := ""           # forçada (Forjas, Cinema)
+var _startle := 0.0
+var _startle_seen := -1.0
+var _was_air := false
+var _fall_v := 0.0
+var _land := 0.0
+
+## Expressões (§90): sobrancelhas (giro do lado de dentro, altura) e boca (largura, abertura) e postura.
+const EXPRESSOES := {
+	"neutra": {"giro": 0.0, "alt": 0.0, "boca_l": 1.0, "boca_a": 1.0, "postura": 0.0},
+	"alegria": {"giro": -0.12, "alt": 0.004, "boca_l": 1.4, "boca_a": 1.6, "postura": -0.04},
+	"raiva": {"giro": 0.5, "alt": -0.006, "boca_l": 0.85, "boca_a": 1.2, "postura": 0.06},
+	"medo": {"giro": -0.4, "alt": 0.009, "boca_l": 0.7, "boca_a": 3.0, "postura": 0.25},
+	"pavor": {"giro": -0.6, "alt": 0.013, "boca_l": 0.9, "boca_a": 4.5, "postura": 0.4},
+	"determinacao": {"giro": 0.28, "alt": -0.004, "boca_l": 1.0, "boca_a": 1.0, "postura": -0.03},
+	"dor": {"giro": 0.35, "alt": -0.003, "boca_l": 1.25, "boca_a": 3.5, "postura": 0.2},
+	"surpresa": {"giro": -0.15, "alt": 0.015, "boca_l": 0.6, "boca_a": 3.6, "postura": -0.05},
+	"confianca": {"giro": 0.1, "alt": 0.0, "boca_l": 1.2, "boca_a": 1.0, "postura": -0.08},
+	"tristeza": {"giro": -0.38, "alt": 0.003, "boca_l": 0.9, "boca_a": 1.0, "postura": 0.15},
+	"concentracao": {"giro": 0.2, "alt": -0.003, "boca_l": 0.85, "boca_a": 1.0, "postura": 0.02},
+}
+var baked: Dictionary = {}             # {skeleton, mesh_instance, material, bones…} (BodyBaker)
+var _glow_now := 1.0
 var preview_pose := "idle"
 
 
@@ -52,6 +77,7 @@ func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
 				_build_humanoid(cores)
 	var s := 1.0 if real_size else float(corpo.get("altura", 1.8)) / 1.8
 	_body_root.scale = Vector3.ONE * s
+	baked = BodyBaker.bake(self, _body_root, glow_mats) if bake_body else {}
 	if entity != null:
 		_prev = entity.position
 		_yaw = atan2(-entity.facing.x, -entity.facing.z)
@@ -111,6 +137,15 @@ func _build_humanoid(cores: Dictionary) -> void:
 	var eye_m := _glow(_emit_color.lightened(0.3), 1.3)
 	head.add_child(Style.mesh_node(Style.low_box(Vector3(0.04, 0.014, 0.01)), eye_m, Vector3(0.045, 0.13, -0.118)))
 	head.add_child(Style.mesh_node(Style.low_box(Vector3(0.04, 0.014, 0.01)), eye_m, Vector3(-0.045, 0.13, -0.118)))
+	# Rosto (Anexo IV §90): sobrancelhas e boca são juntas próprias — as expressões mexem nelas.
+	if bool(corpo.get("rosto", true)):
+		var brow_m := Style.mat(Color.html(str(cores.get("cabelo", "#121015"))).darkened(0.15), 0.9)
+		for side in [1.0, -1.0]:
+			var bsfx := "_d" if side > 0 else "_e"
+			var br := _jn("sobrancelha" + bsfx, head, Vector3(0.047 * side, 0.158, -0.124))
+			br.add_child(Style.mesh_node(Style.low_box(Vector3(0.052, 0.013, 0.012)), brow_m))
+		var mouth := _jn("boca", head, Vector3(0, 0.066, -0.117))
+		mouth.add_child(Style.mesh_node(Style.low_box(Vector3(0.05, 0.011, 0.012)), Style.mat(Color(0.22, 0.07, 0.08), 0.9)))
 	_build_hair(head, hair, str(corpo.get("cabelo", "curto")))
 	for side in [1.0, -1.0]:
 		var sfx := "_d" if side > 0 else "_e"
@@ -313,6 +348,13 @@ func get_socket(name: String) -> Node3D:
 # ------------------------------------------------------------------ animação
 
 func _process(delta: float) -> void:
+	_animate_all(delta)
+	if not baked.is_empty():
+		BodyBaker.sync(baked)
+		(baked.material as ShaderMaterial).set_shader_parameter("glow", _glow_now)
+
+
+func _animate_all(delta: float) -> void:
 	_t += delta
 	if e == null:
 		_animate_preview(delta)
@@ -334,8 +376,9 @@ func _process(delta: float) -> void:
 	var g := 1.0 + coat / 40.0 + (0.8 if channel else 0.0)
 	if e.state == "morto":
 		g = 0.1
+	_glow_now = lerpf(_glow_now, g, clampf(delta * 6.0, 0.0, 1.0))
 	for m in glow_mats:
-		m.emission_energy_multiplier = lerpf(m.emission_energy_multiplier, g, clampf(delta * 6.0, 0.0, 1.0))
+		m.emission_energy_multiplier = _glow_now
 	if aura:
 		aura.emitting = coat > 2.0 or (channel and pw.active_verb == "revestir")
 	match _form:
@@ -366,10 +409,67 @@ func _ry(name: String, v: float, k: float, delta: float) -> void:
 		j[name].rotation.y = lerpf(j[name].rotation.y, v, clampf(delta * k, 0.0, 1.0))
 
 
+## A expressão que o estado real do personagem pede (§90: o medo aparece no rosto e na postura).
+## `startled`: ouviu algo forte há pouco.
+static func expression_for(ent: EntityState, startled: bool = false) -> String:
+	if ent == null:
+		return "neutra"
+	if str(ent.memory.get("emocao", "")) in EXPRESSOES:
+		return str(ent.memory.emocao)                # um acontecimento/fala pode impor
+	if ent.state == "morto":
+		return "neutra"
+	if not ent.is_active() or ent.hurt_timer > 0.0:
+		return "dor"
+	var frac := 1.0
+	if ent.props.has("integridade"):
+		frac = ent.props.num("integridade") / maxf(ent.props.max_value("integridade"), 1.0)
+	var beh := str(ent.ai_state.get("comportamento", ""))
+	if beh in ["fugir", "abrigar", "abrigado", "pedir_ajuda"]:
+		return "pavor" if frac < 0.3 else "medo"
+	if startled:
+		return "surpresa"
+	var pw := ent.power()
+	if pw != null and (not pw.channel.is_empty() or (pw.held_mass != null and not pw.held_mass.removed)):
+		return "determinacao"
+	if ent.strike_timer > 0.0:
+		return "raiva"
+	if not (ent.ai_state.get("plano", {}) as Dictionary).is_empty():
+		return "concentracao" if frac > 0.4 else "medo"
+	var act := str(ent.life.get("atividade", {}).get("tipo", "")) if not ent.life.is_empty() else ""
+	if act in ["treinar", "treinar_mestre"]:
+		return "concentracao"
+	if frac < 0.3:
+		return "tristeza"
+	if "heroi" in ent.tags and frac > 0.8:
+		return "confianca"
+	return "neutra"
+
+
+func _apply_expression(delta: float) -> void:
+	var heard: Dictionary = e.memory.get("ouviu", {}) if e != null else {}
+	if not heard.is_empty() and float(heard.get("t", -1.0)) > _startle_seen:
+		_startle_seen = float(heard.get("t", -1.0))
+		if float(heard.get("nivel", 0.0)) > SoundWorld.LOUD_DB:
+			_startle = 1.2
+	_startle = maxf(_startle - delta, 0.0)
+	expression = preview_expression if not preview_expression.is_empty() else expression_for(e, _startle > 0.0)
+	var x: Dictionary = EXPRESSOES.get(expression, EXPRESSOES.neutra)
+	var k := clampf(delta * 10.0, 0.0, 1.0)
+	for side in [1.0, -1.0]:
+		var nm := "sobrancelha_d" if side > 0 else "sobrancelha_e"
+		if j.has(nm):
+			var b: Node3D = j[nm]
+			b.rotation.z = lerpf(b.rotation.z, float(x.giro) * side, k)
+			b.position.y = lerpf(b.position.y, 0.158 + float(x.alt), k)
+	if j.has("boca"):
+		var m: Node3D = j.boca
+		m.scale = m.scale.lerp(Vector3(float(x.boca_l), float(x.boca_a), 1.0), k)
+
+
 func _animate_humanoid(delta: float) -> void:
+	_apply_expression(delta)
 	var down := not e.is_active()
 	lie = lerpf(lie, 1.0 if down else 0.0, clampf(delta * (5.0 if down else 3.0), 0.0, 1.0))
-	_body_root.rotation.x = lie * 1.45
 	_body_root.position = Vector3(0, lie * 0.22, lie * 0.55)
 	var spd := clampf(_spd_s, 0.0, 1.8)
 	var sw := sin(phase)
@@ -385,9 +485,21 @@ func _animate_humanoid(delta: float) -> void:
 		thigh_l = 0.2
 		knee_r = -0.9
 		knee_l = -0.5
+	# Pouso: depois de uma queda forte, os joelhos dobram um instante.
+	if _was_air and not air and _fall_v > 6.0:
+		_land = clampf(_fall_v / 20.0, 0.2, 0.45)
+	_was_air = air
+	_fall_v = maxf(-e.velocity.y, 0.0) if air else 0.0
+	_land = maxf(_land - delta, 0.0)
+	if _land > 0.0 and not e.flying:
+		thigh = 0.9
+		thigh_l = 0.9
+		knee_r = -1.5
+		knee_l = -1.5
 	# Tronco
 	var lean := -0.12 * minf(spd, 1.6) - (0.25 if e.dash_timer > 0.0 else 0.0)
 	lean += e.hurt_timer * 1.2
+	lean += float((EXPRESSOES.get(expression, EXPRESSOES.neutra) as Dictionary).postura)
 	var breathe := sin(_t * 2.1) * 0.012 if spd < 0.1 else 0.0
 	# Braços
 	var arm_r := -sw * 0.55 * minf(spd, 1.4)
@@ -434,6 +546,28 @@ func _animate_humanoid(delta: float) -> void:
 				lean += 0.25 * ext
 				arm_r = -0.4
 				arm_l = 0.5
+	# Voo (§92): rápido, o corpo deita na direção do voo com os braços à frente; parado no ar, de pé
+	# com as pernas soltas, balançando de leve.
+	var fly_pitch := 0.0
+	if e.flying:
+		var fv := e.velocity.length()
+		var fast := clampf((fv - 4.0) / 26.0, 0.0, 1.0)
+		fly_pitch = -fast * 1.25
+		thigh = lerpf(0.25, 0.05, fast)
+		thigh_l = lerpf(-0.1, 0.02, fast)
+		knee_r = lerpf(-0.5, -0.05, fast)
+		knee_l = lerpf(-0.3, -0.05, fast)
+		if not holding and not channel and e.strike_timer <= 0.0:
+			arm_r = lerpf(0.25, 2.9, fast)
+			arm_l = lerpf(0.25, 2.9 if fast > 0.6 else 0.3, fast)
+			el_r = lerpf(-0.4, -0.05, fast)
+			el_l = lerpf(-0.4, -0.05, fast)
+			arm_r_z = lerpf(0.3, 0.05, fast)
+			arm_l_z = lerpf(-0.3, -0.05, fast)
+		lean = lerpf(lean, 0.0, fast)
+		if fast < 0.2:
+			_body_root.position.y += sin(_t * 2.2) * 0.04
+	_body_root.rotation.x = lerpf(_body_root.rotation.x, lie * 1.45 + fly_pitch, clampf(delta * 5.0, 0.0, 1.0)) if not down else lie * 1.45
 	_rx("coxa_d", thigh, k, delta)
 	_rx("coxa_e", thigh_l, k, delta)
 	_rx("joelho_d", knee_r, k, delta)
@@ -449,7 +583,7 @@ func _animate_humanoid(delta: float) -> void:
 	if j.has("peito"):
 		j.peito.scale = Vector3(1.0, 1.0 + breathe, 1.0 + breathe)
 	if j.has("quadril"):
-		j.quadril.position.y = 0.98 * float(corpo.get("pernas", 1.0)) - absf(sin(phase)) * 0.03 * minf(spd, 1.4)
+		j.quadril.position.y = 0.98 * float(corpo.get("pernas", 1.0)) - absf(sin(phase)) * 0.03 * minf(spd, 1.4) - _land * 0.5
 	# Capa: balança com a velocidade e o vento.
 	for i in _cape.size():
 		var a := 0.12 + minf(spd, 1.6) * (0.45 + i * 0.12) + sin(_t * 3.0 + i) * 0.05 + (0.6 if air else 0.0)
@@ -459,6 +593,8 @@ func _animate_humanoid(delta: float) -> void:
 
 ## Pose de vitrine nas Forjas (sem simulação).
 func _animate_preview(delta: float) -> void:
+	if j.has("boca"):
+		_apply_expression(delta)
 	var breathe := sin(_t * 2.0) * 0.015
 	if j.has("peito"):
 		j.peito.scale = Vector3(1, 1.0 + breathe, 1.0 + breathe)

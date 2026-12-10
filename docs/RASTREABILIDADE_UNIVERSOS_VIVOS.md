@@ -110,9 +110,9 @@ Fatos da auditoria que valem para tudo abaixo:
 | 85–86 | Menu com cena 3D, pedestal que reage à criação, cenários selecionáveis | `CreationStage`: camadas, 3 luzes, 5 cenários, 9 reações pelos dados, pausa sem foco, menu sem 3D | D (0.4.1; test_identidade_visual) | 1 |
 | 87 | Tema compartilhado em todas as oficinas, miniaturas, favoritos | `Style.theme()` comum; cor por tipo na biblioteca; sem miniaturas nem favoritos (P-123) | C | 1 |
 | 88 | Oficina visual universal | palco da Oficina de Objetos (vistas, luz) | C | 4 |
-| 89–91 | Personagens de alta qualidade, rostos/expressões, camadas de roupa/armadura | corpo por peças com cores; armadura de tronco e mochila no corpo | C | 2 |
-| 92–93 | Animação (esqueleto, AnimationTree) e Oficina de Animações | animação procedural do ator | C/A | 2/4 |
-| 94–95 | Materiais e shaders modulares com variantes leves | sem shaders | A | 2–3 |
+| 89–91 | Personagens de alta qualidade, rostos/expressões, camadas de roupa/armadura | corpo por peças com cores; 0.7.6: rosto com sobrancelhas e boca, 11 expressões (neutra, alegria, raiva, medo, pavor, determinação, dor, surpresa, confiança, tristeza, concentração) vindas do estado real (fugir, ferido, canalizando, golpeando, ouviu algo, rotina) e com postura; armadura de tronco e mochila no corpo | C (sem pupilas, máscaras, partes não humanas configuráveis) | 2 |
+| 92–93 | Animação (esqueleto, AnimationTree) e Oficina de Animações | 0.7.6: corpo vira malha única com Skeleton3D (ossos = juntas com nome) e a animação procedural move os ossos; voo (deitado e braços à frente em velocidade, de pé no ar parado), pouso com joelhos dobrando; Oficina de Animações ainda não | C/A | 2/4 |
+| 94–95 | Materiais e shaders modulares com variantes leves | 0.7.6: um shader compartilhado por todos os corpos (cor, rugosidade, metalicidade e emissão nos vértices; só o brilho por personagem), espaço de cor certo em cada renderizador (também no chão do planeta); biblioteca de materiais nomeados ainda não | P | 2–3 |
 | 96–97 | Iluminação cinematográfica com presets; oficina de céus | sol + céu procedural + névoa por arena | C | 1/5 |
 | 98–100 | Terreno, vegetação, água/lava cinematográficos | — | A | 5 (começa na Etapa 1 do mundo) |
 | 101–102 | Arquitetura e monumentalidade | — | A | 5 |

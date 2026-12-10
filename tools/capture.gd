@@ -452,6 +452,8 @@ func _process(delta: float) -> bool:
 		var img := root.get_viewport().get_texture().get_image()
 		var p := "res://%s_%d.png" % [_out, _shot]
 		img.save_png(ProjectSettings.globalize_path(p))
+		print("chamadas de desenho: %d • objetos: %d • primitivas: %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 		print("captura: ", ProjectSettings.globalize_path(p))
 		_shot += 1
 	return _shot >= _times.size()

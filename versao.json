@@ -1,9 +1,10 @@
 {
-	"versao": "0.7.5",
+	"versao": "0.7.6",
 	"data": "2026-12-09",
 	"notas": [
-		"O universo vive em escalas enquanto você joga: quem está perto aparece de corpo inteiro; quem está a até 5 km aparece de longe (um marcador com o nome) e as viagens continuam andando; quem está longe vive em blocos de dias, uma região por vez, sem pesar o jogo.",
-		"Cada lugar tem população com comida, segurança e ânimo: um cerco deixa a cidade sitiada e depois com fome; explosões e lutas perto de um lugar assustam o povo; tudo volta aos poucos e fica na crônica.",
-		"Tela do Universo: população e estado de cada lugar, e um resumo do mundo (habitantes, personagens, viajantes, regiões em crise). F4 no planeta mostra quantos estão em cada escala."
+		"Corpos mais leves: cada personagem agora é uma malha só com esqueleto (os ossos são as juntas: quadril, coluna, peito, cabeça, ombros…), em vez de dezenas de peças soltas. A criação por peças continua igual; no Laboratório caíram ~27% das chamadas de desenho.",
+		"Rostos com expressão: sobrancelhas e boca reagem ao que está acontecendo — medo e pavor quando foge, dor quando apanha, surpresa quando ouve algo forte, raiva golpeando, determinação canalizando, confiança no herói tranquilo. A postura acompanha.",
+		"Voo e pouso na pose: voando rápido o corpo deita na direção do voo com os braços à frente; parado no ar fica de pé, balançando; numa queda forte os joelhos dobram ao pousar.",
+		"Cores mais fiéis em qualquer renderizador (no OpenGL o chão do planeta estava escuro demais)."
 	]
 }

@@ -52,9 +52,11 @@ canais, vozes 3D com prioridade, passos e quedas pelo material do chão, legenda
 feito na 0.7.3: tempo determinístico por lugar e instante, chuva/neve/cinzas/tempestade, vento,
 neblina, dia e noite pela hora solar, fundo sonoro, mascaramento para os NPCs. Simulação multiescala
 (UV 3) — parte 1 feita na 0.7.5: níveis 0/1/2 por relevância, vida distante andando enquanto se
-joga, população agregada por lugar com consequências, indicadores do mundo. **Próximo da fila:
-esqueleto e materiais (EG 2)**, depois Cinema 2–4, civilizações e cidades; §232–286 onde forem
-dependência.
+joga, população agregada por lugar com consequências, indicadores do mundo. EG 2 parte 1 na 0.7.6:
+corpo em malha única com esqueleto (chamadas de desenho −27% no Laboratório), expressões pelo
+estado, voo e pouso na pose, espaço de cor certo por renderizador. **Próximo:** EG 2 parte 2
+(biblioteca de materiais, rosto melhor) ou Cinema 2 (direção de personagens, que já pode usar
+poses e expressões); depois Cinema 3–4, civilizações e cidades; §232–286 onde forem dependência.
 
 ### Histórico da etapa anterior
 **Forja de Poderes (Anexo VII, §217–231)** — "integração dos personagens e poderes" da ordem
@@ -113,9 +115,10 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.7.3 | Clima básico e dia/noite, fundo sonoro | runtime/world/weather_system.gd, presentation/world/weather_view.gd, runtime/audio/* |
 | 0.7.4 | Atualizador com manifesto (P-051) | core/updater.gd, tools/gerar_manifesto.py, manifesto.json |
 | 0.7.5 | UV 3 parte 1: níveis de simulação, população agregada | runtime/universe/multiscale.gd, runtime/universe/distant_sim.gd (run_region), presentation/planet/planet_mode.gd, editors/universe_screen.gd |
+| 0.7.6 | EG 2 parte 1: corpo com esqueleto, expressões, voo/pouso | presentation/actor/body_baker.gd, presentation/actor/actor_visual.gd, presentation/planet/planet_shading.gd, tools/expressoes.gd |
 
 ## Decisões recentes
-DECISIONS.md 101–159 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
+DECISIONS.md 101–162 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
 (posições planetárias em precisão dupla fora do Vector3), 116 (referencial local por face),
 117 (detalhe do terreno não pode vir do ruído de 32 bits em coordenadas globais).
 
