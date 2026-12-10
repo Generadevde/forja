@@ -116,6 +116,31 @@ ES-01 a ES-05, CO-01 a CO-04, MO-01 a MO-04, TI-01 a TI-05: **não feito**.
 | MT-07 | não feito |
 | MT-08 | não feito |
 
+## Etapa 9 — Forja de Mundos e Construção (não começada; acrescentada ao pedido em 10/12/2026)
+
+| Código | Status |
+|---|---|
+| FM-01 | não feito |
+| FM-02 | não feito |
+| FM-03 | não feito |
+| FM-04 | não feito |
+| FM-05 | não feito |
+| FM-06 | não feito |
+| FM-07 | não feito |
+| FM-08 | não feito |
+| FM-09 | não feito |
+| FM-10 | não feito |
+| CN-01 | não feito |
+| CN-02 | não feito |
+| CN-03 | não feito |
+| CN-04 | não feito |
+| CN-05 | não feito |
+| CN-06 | não feito |
+| CN-07 | não feito |
+| CN-08 | não feito |
+| CN-09 | não feito |
+| CN-10 | não feito |
+
 ## Revisão
 
 | Camada | Status |

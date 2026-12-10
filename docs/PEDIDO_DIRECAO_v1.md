@@ -394,6 +394,66 @@ Cada material passa a reagir ao que acontece com ele, e essa reação muda como 
 
 Um material criado por mim na Forja de Materiais, usado numa armadura, reage na luta como eu configurei.
 
+## Etapa 9 — Forja de Mundos e Construção
+
+Eu crio e mudo o mundo à mão, de dentro dele, andando como jogador: terreno, água, vegetação, lugares, construções e cidades. Hoje o planeta, os biomas e as cidades são gerados pela semente e não dá para mexer; "Novo lugar" só tem nome e bioma (P-112). O capítulo 16 do documento mestre ("Forja de mundos e construção") prevê isto e ainda não foi feito.
+
+### Modo criador
+
+- **FM-01** Modo criador dentro do Meu Universo (tecla configurável e pela pausa): voo livre, sem dano e barra de ferramentas. Eu escolho se o tempo do universo pausa ou segue. Nada de tela separada.
+
+- **FM-02** Desfazer e refazer de tudo o que fiz no modo criador.
+
+- **FM-03** Tudo o que mudo fica salvo por cima da semente, sobrevive a salvar e reabrir e não quebra o carregamento do mundo por partes.
+
+### Terreno e natureza
+
+- **FM-04** Pincéis de terreno: levantar, abaixar, aplainar, suavizar, cavar e dar textura natural, com tamanho e força ajustáveis.
+
+- **FM-05** Água: lagos (encher uma área até um nível), rios (desenho o caminho e a água desce do alto para o baixo), cachoeiras e mar. Nadar e afundar seguem as regras do universo.
+
+- **FM-06** Pintar biomas, chão (grama, terra, areia, pedra, neve) e vegetação (árvores, arbustos, capim) com densidade ajustável, e apagar.
+
+- **FM-07** Clima e luz por lugar: chuva, neblina, neve, hora do dia fixa ou com ciclo.
+
+- **FM-08** Cavernas e túneis escavados nos morros. Se o terreno atual não permitir, registrar o motivo e o plano em DECISIONS.md.
+
+### Lugares e caminhos
+
+- **FM-09** Editor de lugares: nome, descrição, área no mapa, ligações entre lugares, renomear e mover (resolve P-112).
+
+- **FM-10** Estradas e pontes desenhadas no chão ou no mapa. NPCs e viajantes passam a usá-las.
+
+### Construção
+
+- **CN-01** Peças de construção: paredes, pisos, telhados, portas, janelas, escadas, colunas, cercas, cubos e rampas. Prévia transparente antes de colocar, encaixe em grade ou livre, girar, escalar, espelhar, repetir em linha e preencher área.
+
+- **CN-02** Selecionar várias peças, agrupar, copiar, mover, alinhar, trocar o material (com os materiais da Etapa 8, quando existirem) e pintar.
+
+- **CN-03** Plantas prontas: salvo uma construção na biblioteca ("Casa de pedra", "Torre de vigia") e coloco inteira onde quiser. Vem uma biblioteca inicial com casas, torres, muralhas, pontes, templos e tavernas.
+
+- **CN-04** Cada construção é decorativa, física ou habitável. Física: destrutível, com ruínas que continuam depois de recarregar (resolve P-024). Habitável: cômodos com função (casa, ferraria, taverna, templo, quartel), onde NPCs moram e trabalham.
+
+- **CN-05** Móveis e objetos dentro dos prédios (cama, mesa, bigorna, baú, altar) que dão função aos cômodos.
+
+- **CN-06** Cidades: desenho o contorno, escolho tamanho, estilo e cultura, e o gerador de cidades que já existe preenche ruas e prédios. Depois ajusto à mão: troco, apago ou coloco plantas prontas.
+
+- **CN-07** Colisão e caminhos dos NPCs se atualizam na hora, só na área mexida.
+
+- **CN-08** Importar modelos externos (glTF/GLB) como peça ou planta pronta, com colisor.
+
+- **CN-09** O que eu construo vale para a simulação: NPCs moram nas casas, o ferreiro usa a ferraria (conserto da Etapa 8), exércitos atacam muralhas, e a crônica registra construções e destruições.
+
+- **CN-10** Modo simples (peças e pincéis prontos), avançado (regras de construção e funções dos cômodos) e especialista (JSON), todos editando os mesmos dados.
+
+Desempenho: uma vila com 40 construções feitas à mão roda a 30 fps ou mais na máquina de referência.
+
+Ordem: depende só da Etapa 1. Se eu pedir, pode vir antes das Etapas 7 e 8; sem a Etapa 8, usa materiais simples e troca depois.
+
+### Critério de aceite
+
+No Meu Universo, entro no modo criador e, sem JSON, em até 30 minutos: levanto um morro, cavo um vale com um rio que desce até um lago, pinto floresta em volta, construo uma casa habitável e uma ferraria com peças, salvo a casa como planta pronta e coloco mais três iguais, desenho uma estrada entre elas e chamo o lugar de "Vila do Lago". Saio do modo criador e passo 1 mês: NPCs moram nas casas, o ferreiro trabalha na ferraria e a crônica registra a fundação da vila. Salvo, reabro e está tudo lá. Um ataque destrói parte de uma casa, e as ruínas continuam depois de recarregar.
+
 ## Revisão final
 
 O FORJA é grande demais para eu testar tudo jogando. Por isso, cada etapa termina numa revisão em três camadas, e nada é dado como pronto antes de a última aprovar.
@@ -402,7 +462,7 @@ O FORJA é grande demais para eu testar tudo jogando. Por isso, cada etapa termi
 
 2.  **Roteiro curto para mim.** No fim de cada etapa, um roteiro de até 10 minutos com o que olhar jogando. No fim do projeto, um roteiro de 30 minutos que passa pelo teste do cinema e por um ano de universo.
 
-3.  **Revisão independente.** Outra conversa do Claude, que não construiu o código, clona o repositório, roda todos os testes e as capturas, confere cada código (MU-01 a MT-08) contra o código e os testes, procura telas de fachada e testes que não verificam nada, mede o desempenho e devolve uma lista de feito, parcial, faltando e quebrado.
+3.  **Revisão independente.** Outra conversa do Claude, que não construiu o código, clona o repositório, roda todos os testes e as capturas, confere cada código (todos os códigos, de MU-01 a CN-10) contra o código e os testes, procura telas de fachada e testes que não verificam nada, mede o desempenho e devolve uma lista de feito, parcial, faltando e quebrado.
 
 Regras da revisão:
 
