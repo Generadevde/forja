@@ -170,6 +170,8 @@ func _reset_replay() -> void:
 	world.sound.enabled = false
 	arena = replay.arena().duplicate(true) if replay != null else {}
 	world.arena_radius = float(arena.get("raio", 1.0e9)) - 0.8 if arena.has("raio") else 1.0e9
+	if PlanetSet.has_planet(arena):
+		world.set_terrain(PlanetSet.ground_of(arena), Vector2.ZERO)     # gravada no planeta: o mesmo chão
 	if arena.has("obstaculos"):
 		for c in ArenaGenerator.colliders(arena):
 			world.statics.append(c)

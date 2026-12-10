@@ -413,6 +413,7 @@ func _build_home() -> void:
 	var cont := Style.accent_button("▶  Continuar última sessão", func(): Forja.goto(ARENA, last.get("nav", {})))
 	cont.disabled = last.is_empty()
 	right_box.add_child(cont)
+	right_box.add_child(Style.accent_button("✎  Nova história — da ideia ao capítulo filmado", func(): Forja.goto("res://scenes/nova_historia.tscn", {})))
 	right_box.add_child(Style.button("⚔  Batalha épica agora (seed aleatória)", _quick_battle, 42))
 	var sp := Control.new()
 	sp.custom_minimum_size.y = 8

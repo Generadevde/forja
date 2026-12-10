@@ -122,6 +122,7 @@ func _build_bar() -> HBoxContainer:
 	bar.add_child(spacer)
 	bar.add_child(Style.accent_button("Exportar vídeo…", _export_dialog, 32))
 	bar.add_child(Style.button("Ajuda (F1)", func() -> void: HelpCenter.open(self, "cinema"), 32))
+	ForgeCommon.back_button(bar)
 	bar.add_child(Style.button("Voltar", _back, 32))
 	return bar
 

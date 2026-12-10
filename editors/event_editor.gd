@@ -44,6 +44,7 @@ func _ready() -> void:
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status.clip_text = true
 	bar.add_child(status)
+	ForgeCommon.back_button(bar, func() -> Dictionary: return {"evento_editado": ev_id})
 	bar.add_child(Style.button("Voltar", func() -> void: Forja.goto(MENU)))
 	root.add_child(bar)
 	tabs = TabContainer.new()

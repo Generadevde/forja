@@ -46,6 +46,9 @@ var presenter: EventPresenter
 var _env: Environment
 ## Replays (Cinema, anexo V §165–167): F7 grava a partida; com "momentos importantes" ligado,
 ## um buffer circular guarda sozinho o antes e o depois de derrotas, grandes impactos etc.
+var _story: Dictionary = {}             # Nova história: o capítulo que está sendo vivido aqui
+var _story_inst: Dictionary = {}
+var _story_wait := -1.0
 var _rec: ReplayRecorder = null
 var _ring: ReplayRecorder = null
 var _rec_label: Label
@@ -174,6 +177,8 @@ func _ready() -> void:
 	_set_controlled(runner.player)
 	if planet_mode != null and runner.player != null:
 		planet_mode.attach_player(runner.player, str(enc.get("mundo", {}).get("inst", "")))
+		if planet_mode.nav.has("historia") and planet_mode.session != null:
+			_story_wait = 1.5             # o lugar e quem mora nele aparecem antes do capítulo começar
 	if watch:
 		runner.player.controller = "ia"
 		hud.toast("Simulação automática: todos pela IA • Tab assume o controle de alguém", Color.WHITE, 5.0)
@@ -317,6 +322,11 @@ func _nav_for_restart() -> Dictionary:
 
 ## Origem flutuante (planeta): a câmera, os visuais e os efeitos soltos vão junto, sem salto.
 func _on_rebased(t: Transform3D) -> void:
+	if _rec != null:
+		_finish_record(" — você foi longe demais do começo da gravação")   # as posições gravadas são do referencial antigo
+	if _ring != null:
+		_ring.stop()
+		_ring = null
 	rig.global_transform = t * rig.global_transform
 	if audio != null:
 		audio.rebase(t)
@@ -552,6 +562,12 @@ func _physics_process(delta: float) -> void:
 		world_mode.tick(controlled)
 	if planet_mode != null:
 		planet_mode.tick(controlled, dt)
+		if _story_wait > 0.0:
+			_story_wait -= dt
+			if _story_wait <= 0.0:
+				_story_begin()
+		elif not _story.is_empty() and bool(_story_inst.get("fim", false)):
+			_story_end()
 	if runner.status != "em_andamento" and not _result_shown and not capture_mode:
 		_show_result()
 	hud.lock_target = rig.lock_target
@@ -957,25 +973,104 @@ func _keep_seed() -> void:
 	hud.toast("Seed guardada", Style.OK)
 
 
+# ------------------------------------------------------------------ Nova história
+
+## O capítulo começa onde você está (o acontecimento da história, com você no papel do herói) e o
+## Cinema grava.
+func _story_begin() -> void:
+	var s := planet_mode.session
+	var h := StoryPath.find(s, str(planet_mode.nav.get("historia", "")))
+	var p := planet_mode.uw.player if planet_mode.uw != null and planet_mode.uw.player != null else controlled
+	if h.is_empty() or p == null:
+		return
+	var ed := Forja.registry.get_def(str(h.get("evento", "")))
+	if ed.is_empty():
+		hud.toast("O acontecimento desta história não está na biblioteca.", Style.WARN, 3.0)
+		return
+	ed = ed.duplicate(true)
+	ed.local = (ed.get("local", {}) as Dictionary).duplicate()
+	ed.local.centro = [p.position.x, 0.0, p.position.z]
+	_story = h
+	_story_inst = world.events.start(ed, {"herois": [p]})
+	if _rec == null:
+		_rec = ReplayRecorder.new()
+		_rec.start(world, _replay_opts({"titulo": "Capítulo — %s" % str(h.titulo), "motivo": "historia", "max_s": float(h.get("duracao", 300.0)) + 60.0}))
+	hud.toast("Capítulo: %s • o Cinema está gravando" % str(h.titulo), Style.GOLD, 4.0)
+
+
+## Terminou: guarda a gravação, o capítulo vai para a crônica e o universo é salvo.
+func _story_end() -> void:
+	var h := _story
+	_story = {}
+	var rid := ""
+	if _rec != null:
+		var data := _rec.stop() if _rec.recording else _rec.build(0.0, _rec.t)
+		_rec = null
+		_rec_label.visible = false
+		if not data.is_empty():
+			rid = ReplayStore.save(data, "", float(Forja.settings.get("replay_limite_mb", 300.0)))
+	var oid := str(_story_inst.get("desfecho", ""))
+	var txt := oid
+	for o in (_story_inst.get("def", {}) as Dictionary).get("desfechos", []):
+		if str(o.get("id", "")) == oid:
+			txt = str(o.get("texto", oid))
+	StoryPath.played(planet_mode.session, h, oid, txt, rid)
+	var err := planet_mode.save_position(controlled)
+	paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = Style.theme()
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var pn := Style.panel(22)
+	pn.set_anchors_preset(Control.PRESET_CENTER)
+	pn.custom_minimum_size = Vector2(520, 0)
+	pn.position = Vector2(-260, -140)
+	root.add_child(pn)
+	var v := VBoxContainer.new()
+	pn.add_child(v)
+	v.add_child(Style.title("Capítulo %d — %s" % [int(h.get("capitulo", 0)), h.titulo], 20))
+	var l := Style.label(txt + ("
+Gravado para o Cinema." if not rid.is_empty() else "
+(sem gravação)") + ("" if err == OK else "
+Falha ao salvar o universo: %s" % error_string(err)), 14, Style.TEXT)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	v.add_child(Style.accent_button("🎬 Filmar o capítulo", func() -> void:
+		Forja.goto("res://scenes/nova_historia.tscn", {"historia": str(h.id), "etapa": "filmar"})))
+	v.add_child(Style.button("Continuar no universo", func() -> void:
+		root.queue_free()
+		paused = false
+		if not capture_mode:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED))
+	_ui_layer.add_child(root)
+
+
 # ------------------------------------------------------------------ replays
 
-## Por enquanto só nas arenas (o Cinema remonta o cenário da arena; mundo aberto e planeta
-## ainda não têm o terreno gravado — ver PROBLEMAS).
+## Arenas e planeta (Meu Universo: o Cinema remonta o pedaço do planeta e as cidades de perto);
+## o mundo plano antigo ainda não.
 func _can_record() -> bool:
-	return world_mode == null and planet_mode == null
+	return world_mode == null
 
 
 func _replay_opts(extra: Dictionary) -> Dictionary:
 	var o := {"qualidade": str(Forja.settings.get("replay_qualidade", "equilibrada")), "origem": "arena",
 		"titulo": "%s — %s" % [str(enc.get("titulo", "Arena")), Time.get_datetime_string_from_system(false, true).substr(0, 16).replace("T", " ")],
 		"arena": enc.get("arena", {}), "max_s": float(Forja.settings.get("replay_max_min", 10.0)) * 60.0}
+	if planet_mode != null:
+		o.arena = planet_mode.replay_arena(enc.get("arena", {}))
+		o.origem = "planeta"
 	o.merge(extra, true)
 	return o
 
 
 func _toggle_record() -> void:
 	if not _can_record():
-		hud.toast("Gravação de replay por enquanto só nas arenas (no mundo aberto e no planeta ainda não).", Style.WARN, 3.0)
+		hud.toast("Gravação de replay só nas arenas e no planeta (no mundo plano antigo ainda não).", Style.WARN, 3.0)
 		return
 	if _rec == null:
 		_rec = ReplayRecorder.new()

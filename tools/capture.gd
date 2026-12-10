@@ -110,6 +110,27 @@ func _process(delta: float) -> bool:
 						tid = iid
 				forja.nav = {"universo": {"id": "base:universo.exemplos", "regiao": "ruinas_kael", "controlar": tid}}
 				path = "res://scenes/arena.tscn"
+		elif _scene == "nova_historia":
+			forja.call("tutorial_stop")
+			forja.settings["universo_principal"] = "base:universo.exemplos"
+			forja.nav = {"historia": OS.get_environment("FORJA_HIST"), "etapa": OS.get_environment("FORJA_ETAPA")} if not OS.get_environment("FORJA_HIST").is_empty() else {}
+			path = "res://scenes/nova_historia.tscn"
+		elif _scene == "historia_viver":
+			# Nova história de ponta a ponta: cria a história, monta o acontecimento e vive em Varn.
+			forja.call("tutorial_stop")
+			var hu := "base:universo.exemplos"
+			UniverseWorld.ensure_planet(hu)
+			var hs := UniverseSession.open(forja.registry, hu)
+			var hh := StoryPath.create(hs, "Jhon Black enfrenta Vilg Bronze no centro de Varn para proteger a cidade")
+			hh.heroi = "base:entidade.jhon_black"
+			hh.vilao = "base:entidade.vilg_bronze"
+			hh.regiao = "varn"
+			hh.tipo = "chegada"
+			StoryPath.save_event(forja.registry, hh, StoryPath.build_event(hh, forja.registry.get_def(hh.heroi), forja.registry.get_def(hh.vilao), "Varn"))
+			var hr := StoryPath.prepare_play(hs, hh)
+			print("história: ", hh.id, " ", hr)
+			forja.nav = {"mundo": hr.nav, "captura": true}
+			path = "res://scenes/arena.tscn"
 		elif _scene.begins_with("meu_universo"):
 			# Meu Universo: o universo de exemplos no planeta, você como uma instância (de Varn).
 			forja.call("tutorial_stop")
@@ -418,6 +439,14 @@ func _process(delta: float) -> bool:
 		var forja2 = root.get_node("Forja")
 		forja2.nav = {"mundo": pmi2.get("nav"), "captura": true}
 		change_scene_to_file("res://scenes/arena.tscn")
+	# História: aos 13 s o vilão cai (para a captura terminar o capítulo e mostrar o fim).
+	if _scene == "historia_viver" and _t > 13.0 and current_scene != null and not current_scene.has_meta("hfim"):
+		var si: Dictionary = current_scene.get("_story_inst")
+		if not si.is_empty():
+			current_scene.set_meta("hfim", true)
+			var wv = current_scene.get("world")
+			for e in wv.events.members(si, "vilao"):
+				wv.combat.damage(e, 1.0e6, null, "impacto", "captura")
 	# FORJA_EXPLOSAO=<energia>: aos 6 s, explosões ao redor do jogador na cidade (prédios caem).
 	if _scene.begins_with("mundoplaneta") and not OS.get_environment("FORJA_EXPLOSAO").is_empty() and _t > 6.0 and current_scene != null and not current_scene.has_meta("pexp"):
 		current_scene.set_meta("pexp", true)
@@ -572,6 +601,23 @@ func _process(delta: float) -> bool:
 				current_scene.call("_open_project", rp)
 				current_scene.call("_on_seek", 14.0)
 				current_scene.call("_select", "", "", "")
+		if _scene == "cinema_historia":
+			# Nova história → Filmar: o capítulo gravado no planeta vira filme (chão e cidades do lugar).
+			var regh: ContentRegistry = root.get_node("Forja").get("registry")
+			var hs2 := UniverseSession.open(regh, "base:universo.exemplos")
+			var hh2 := {}
+			for x in StoryPath.all(hs2):
+				if not str(x.get("replay", "")).is_empty():
+					hh2 = x
+			if not hh2.is_empty():
+				var fr2 := StoryPath.make_film(regh, hh2, OS.get_environment("FORJA_ESTILO") if not OS.get_environment("FORJA_ESTILO").is_empty() else "anime")
+				print("filme: ", fr2)
+				if bool(fr2.ok):
+					StoryPath.filmed(hs2, hh2, str(fr2.id))
+					hs2.save()
+					current_scene.call("_open_project", regh.get_def(str(fr2.id)))
+					current_scene.call("_on_seek", float(OS.get_environment("FORJA_SEEK")) if not OS.get_environment("FORJA_SEEK").is_empty() else 8.0)
+					current_scene.call("_select", "", "", "")
 		if _scene == "cinema_dirigir":
 			# Etapa 3: uma batalha de verdade dirigida no estilo anime; inspector da cena com o registro.
 			var reg: ContentRegistry = root.get_node("Forja").get("registry")

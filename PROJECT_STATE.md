@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 10/12/2026 • versão 0.8.7 • Godot 4.7.2
+Atualizado em 10/12/2026 • versão 0.8.8 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,8 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 331 testes, 5061 verificações, 0 falhas)
+### Funciona (com teste automatizado — 335 testes, 5089 verificações, 0 falhas)
+- **Nova história (0.8.8)** — no Início: ideia (frase → título e resumo), herói e vilão (biblioteca ou Forja de Personagem, que volta para a história), acontecimento (duelo, emboscada ou chegada do céu, numa cidade do universo no planeta, com ou sem gente comum; ajustável na Forja de Eventos no modo simples), viver (no Meu Universo como a instância do herói; o Cinema grava) e filmar (produção do Cinema com direção automática; o capítulo vai para a crônica). Pular e voltar etapas.
 - **Meu Universo (0.8.7)** — universo vivo e planeta numa coisa só: uma porta no menu que sempre abre no planeta; você é uma instância do universo (o que pega, aprende ou perde fica na história); quem mora numa região aparece quando você chega à cidade dela; o tempo corre enquanto você anda (×20: viagens, treinos, disputas, descobertas e decisões de partir, com resumo na crônica); painel J dentro do mundo (passar o tempo, regiões com "ir direto" ou "viajar", personagens, mandar viajar, trocar de personagem, aprovar técnicas, fichas mudadas, crônica); itens largados ficam soltos no planeta; mundos planos antigos abrem no planeta sem perder nada.
 - **Organizações (0.8.6)**: surgem sozinhas pelo que acontece (liga oficial da lei, defesa civil depois da destruição, crime da insegurança, revolucionários da crise, ligas de heróis diante de ameaças, academias de quem gosta de ensinar) e as antigas de cada Estado (forças armadas, corporações, institutos, ordens); fundadores, nome, símbolo, sede, hierarquia, filosofia e código, recursos, prestígio pelos feitos, missões, aliados e rivais; recrutam (com recusa), racham, somem; reserva de energia compartilhada com posse, cargo, alcance e limites; benefícios por cargo. Na tela do Universo e no mapa do planeta.
 - **Interiores (0.8.5)**: dá para entrar nos prédios da cidade — porta da rua, corredor, cômodos com uso (escritório, quarto, enfermaria, sala de aula…), escada em dois lances que o corpo sobe, andares montados só em volta de quem está dentro, luz própria; casas com hall e escada junto à parede, galpões e mercados em salão aberto.

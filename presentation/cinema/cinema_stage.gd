@@ -108,7 +108,13 @@ func _build_set() -> void:
 		est = registry.get_def(str(uni.get("estilo_visual", ""))) if not uni.is_empty() else {}
 	if not est.is_empty():
 		ar.estilo = est
-	var built := ArenaBuilder.build(_set, ar)
+	var built: Dictionary
+	if PlanetSet.has_planet(ar):
+		# gravada no Meu Universo: céu e sol do lugar, o chão do planeta e as cidades de perto
+		built = ArenaBuilder.environment(_set, ar, true)
+		PlanetSet.build_visuals(_set, ar)
+	else:
+		built = ArenaBuilder.build(_set, ar)
 	_env = built.get("ambiente")
 	_sun = built.get("sol")
 	_base_light = {"sol": _sun.light_energy, "cor_sol": _sun.light_color, "ambiente": _env.ambient_light_energy, "exposicao": _env.tonemap_exposure}

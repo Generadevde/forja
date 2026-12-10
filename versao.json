@@ -1,11 +1,9 @@
 {
-	"versao": "0.8.7",
+	"versao": "0.8.8",
 	"data": "2026-12-10",
 	"notas": [
-		"Meu Universo: o universo vivo e o Mundo Principal viraram uma coisa só. No menu há uma porta só, que sempre abre no planeta.",
-		"Você entra como um personagem do universo (não a ficha): o que ele pega, aprende ou perde fica na história. Dá para trazer alguém da biblioteca para uma região na hora de entrar.",
-		"A vida do universo corre enquanto você anda (um dia do universo a cada 72 minutos de jogo): quem tem motivo parte em viagem, as regiões longe treinam, disputam e descobrem coisas, e a crônica conta.",
-		"Tecla J abre o painel do universo dentro do mundo: passar o tempo, ver quem está onde, ir até a cidade de uma região (direto ou viajando, com o tempo passando), mandar alguém viajar, trocar de personagem, aprovar técnicas e ver fichas que mudaram.",
-		"Universos que tinham mundo plano abrem no planeta sem perder nada (o plano fica guardado). A arena de uma região continua no Laboratório (Gerenciar o universo)."
+		"Nova história, no Início: um caminho guiado da ideia ao capítulo filmado. 1) escreva uma frase (vira título e resumo); 2) escolha o herói e o vilão (ou crie na Forja de Personagem, que volta para a história); 3) monte o confronto — duelo, emboscada ou chegada do céu — numa cidade do seu universo no planeta (ou ajuste na Forja de Eventos no modo simples); 4) viva no Meu Universo, como o seu herói, enquanto o Cinema grava; 5) filme: a gravação vira uma produção do Cinema com direção automática no estilo que você escolher.",
+		"O capítulo vai para a crônica do universo quando é jogado e quando é filmado. Dá para pular etapas e voltar.",
+		"Gravações feitas no planeta agora abrem no Cinema com o mesmo chão e as cidades do lugar (antes, só as das arenas)."
 	]
 }

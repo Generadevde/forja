@@ -86,6 +86,19 @@ static func top_bar(ui: Control) -> HBoxContainer:
 	return h
 
 
+## Botão "voltar para quem chamou" (ex.: a Nova história abre uma Forja e espera a volta).
+## Forja.nav.voltar = {cena, nav, rotulo}; `extra` acrescenta à navegação de volta (o que foi criado).
+static func back_button(box: Container, extra: Callable = Callable()) -> void:
+	var back: Dictionary = Forja.nav.get("voltar", {}) if Forja.nav.get("voltar") is Dictionary else {}
+	if back.is_empty():
+		return
+	box.add_child(Style.accent_button("↩ Voltar à %s" % str(back.get("rotulo", "tela anterior")), func() -> void:
+		var nv: Dictionary = (back.get("nav", {}) as Dictionary).duplicate(true)
+		if extra.is_valid():
+			nv.merge(extra.call(), true)
+		Forja.goto(str(back.cena), nv), 40))
+
+
 static func section(v: VBoxContainer, text: String) -> void:
 	var l := Style.label(text.to_upper(), 13, Style.ACCENT_2)
 	v.add_child(l)

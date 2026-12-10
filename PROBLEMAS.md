@@ -155,6 +155,11 @@ Tipo: **bug** (comportamento errado) · **limite** (falta algo prometido) · **r
 | P-178 | baixa | ux | Meu Universo | A escala do tempo no mundo (20×) só muda editando a regra `escalas.tempo_mundo` do universo; não há controle na interface nem pausa só do relógio | Regras do universo | Campo em Regras do universo e opção no painel J |
 | P-179 | baixa | limite | Meu Universo | O mundo plano antigo de um universo fica guardado em `mundo_plano` (nada apagado), mas não há como abri-lo pela interface | Universo que tinha mundo plano | Botão "abrir o mundo plano antigo" no Laboratório, se fizer falta |
 | P-180 | baixa | ux | ajuda e tutoriais | Textos de ajuda e tutoriais ainda falam em "Universo vivo" e "Mundo Principal" como telas separadas | F1 → universo | Revisar `content/ajuda` para Meu Universo |
+| P-181 | baixa | limite | Nova história / Cinema | O filme do capítulo é sempre de dia claro: o tempo (chuva, nuvens) e a hora da gravação ainda não vão para a cena | Viver um capítulo na chuva e filmar | Gravar o clima e a hora no cabeçalho e aplicar no palco |
+| P-182 | baixa | limite | Nova história | A gravação no planeta termina se você se afastar mais de ~1,5 km do começo (troca de origem); o capítulo continua, sem gravar o resto | Perseguir o vilão para longe | Gravar a troca de origem e aplicar na reprodução |
+| P-183 | baixa | limite | Cinema no planeta | A direção automática não conhece os prédios da cidade: uma câmera pode ficar atrás de um prédio | Capítulo no centro de uma metrópole | Passar as caixas dos prédios como obstáculos ao diretor |
+| P-184 | baixa | limite | Nova história | O acontecimento da Nova história é sempre um confronto herói × vilão (duelo, emboscada ou chegada do céu); resgate, mistério, várias etapas ficam para a Forja de Eventos | Etapa 3 | Mais moldes de capítulo |
+| P-185 | média | validação | Nova história | "Do Início ao capítulo filmado em menos de 15 minutos" foi conferido por captura e pelos testes de cada etapa, não cronometrado por uma pessoa | — | Rodada real com o criador |
 
 ## Resolvidos
 

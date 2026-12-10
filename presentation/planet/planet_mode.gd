@@ -150,6 +150,9 @@ func _open_universe() -> void:
 		if session.planet.meta.has(k):
 			store.meta[k] = session.planet.meta[k]
 	session.attach_planet(store)
+	# Acontecimentos aqui gravam no próprio universo (crônica, memórias, mortes), sem relógio próprio.
+	world.events.state = session.state
+	world.events.advance_clock = false
 	uw = UniverseWorld.new(session, world, frame)
 	presence = uw.presence
 	multiscale = uw.multiscale
@@ -326,7 +329,23 @@ func _open_city(pl: Dictionary) -> void:
 	get_parent().add_child(v)
 	v.setup(plan, world)
 	v.set_frame_transform(cf.rebase_transform(frame))
-	_cities[str(pl.id)] = {"view": v, "frame": cf, "plano": plan, "dir": pl.dir}
+	_cities[str(pl.id)] = {"view": v, "frame": cf, "plano": plan, "dir": pl.dir, "lugar": pl}
+
+
+## O cenário para o Cinema remontar uma gravação feita aqui (Nova história → Filmar): o pedaço do
+## planeta (semente, tamanho, referencial de agora) e as cidades abertas por perto. As posições da
+## gravação são deste referencial.
+func replay_arena(base: Dictionary) -> Dictionary:
+	var ar := base.duplicate(true)
+	ar.erase("spawns")
+	ar.raio = 1.0e9
+	var places := []
+	for pid in _cities:
+		var cr: Dictionary = _cities[pid]
+		if cr.has("lugar"):
+			places.append((cr.lugar as Dictionary).duplicate(true))
+	ar.planeta = {"seed": terrain.seed_value, "spec": terrain.spec.to_dict(), "frame": frame.to_dict(), "cidades": places, "loja": store.dir}
+	return ar
 
 
 ## Explosão perto de uma cidade: os prédios levam o dano (e o que caiu fica caído — gravado).

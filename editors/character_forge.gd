@@ -242,6 +242,7 @@ func _build_top() -> void:
 	h.add_child(_dirty_label)
 	h.add_child(Style.accent_button("Testar agora ▶", _test_now, 40))
 	h.add_child(Style.button("Salvar", _save, 40))
+	ForgeCommon.back_button(h, func() -> Dictionary: return {"entidade_criada": str(cur.get("id", ""))} if Forja.registry.has(str(cur.get("id", ""))) else {})
 	h.add_child(Style.button("✕", func(): Forja.goto(MENU), 40))
 
 

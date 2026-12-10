@@ -30,6 +30,7 @@ const POSITIONS := ["aleatorio", "ponto", "anel", "perto", "ceu"]
 
 var w: SimWorld
 var state: UniverseState
+var advance_clock := true            # falso quando o estado é o do universo vivo (o relógio dele anda por fora)
 var library: Array[Dictionary] = []       # eventos com gatilho automático observados
 var active: Array[Dictionary] = []        # instâncias em andamento
 var finished: Array[Dictionary] = []      # resumos das instâncias encerradas nesta sessão
@@ -69,7 +70,8 @@ func watch(def: Dictionary) -> void:
 
 func tick(dt: float) -> void:
 	_check_t += dt
-	state.data.relogio = float(state.data.relogio) + dt
+	if advance_clock:
+		state.data.relogio = float(state.data.relogio) + dt
 	for inst in active.duplicate():
 		_tick_instance(inst, dt)
 	if _check_t < CHECK_EVERY:

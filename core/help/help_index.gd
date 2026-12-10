@@ -185,4 +185,6 @@ static func essentials() -> Array:
 static func mode() -> String:
 	var tree := Engine.get_main_loop() as SceneTree
 	var f: Node = tree.root.get_node_or_null("Forja") if tree != null else null
+	if f != null and f.get("nav") is Dictionary and str((f.nav as Dictionary).get("modo", "")) in ["simples", "avancado", "especialista"]:
+		return str(f.nav.modo)              # quem abriu a tela pediu um modo (ex.: Nova história → modo simples)
 	return str(f.settings.get("modo_edicao", "avancado")) if f != null else "avancado"
