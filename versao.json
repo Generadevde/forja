@@ -1,11 +1,12 @@
 {
-	"versao": "0.7.2",
+	"versao": "0.7.3",
 	"data": "2026-12-09",
 	"notas": [
-		"A FORJA agora tem som: golpes, impactos, explosões, disparos, feixes, teleportes, curas, passos e quedas — tudo sintetizado na hora, sem arquivos baixados. Cada som sai de um acontecimento da simulação, então nada toca duas vezes.",
-		"Passos mudam com o chão (grama, terra, areia, neve, pedra, água) e com o peso e a velocidade de quem anda; quedas soam pela altura.",
-		"Os NPCs ouvem: uma explosão longe chama a atenção e eles vão ver o que foi, mesmo sem enxergar ninguém; quem está na rotina para o que faz.",
-		"Configurações: volumes do mundo, do ambiente e da interface; legendas de som (o que soou e de onde) e áudio mono.",
-		"Os sons ainda não foram ouvidos por gente: são pontos de partida para a sua escuta e ajuste."
+		"Clima: cada lugar tem seu tempo, que muda devagar com frentes, pancadas e rajadas — céu limpo, nublado, garoa, chuva, tempestade com trovões e relâmpagos, neve no frio, neblina de manhã cedo, ventania. Lugares úmidos chovem mais; desertos quase nunca.",
+		"Dia e noite no Mundo Principal: o sol nasce no leste e se põe no oeste pela hora do lugar (no planeta, a hora depende da longitude); à noite, luz de lua azulada.",
+		"Som de ambiente: vento (mais forte voando rápido ou alto), chuva, trovões e pássaros em dias calmos.",
+		"Chuva e vento escondem sons baixos: na tempestade, os NPCs não ouvem um golpe no ar que ouviriam num dia calmo. Trovões não atraem ninguém.",
+		"Acontecimentos com a ação 'clima' agora mudam o tempo de verdade (chuva, neve, tempestade, cinzas), não só a cor da tela.",
+		"HUD: tempo, temperatura, vento e hora no canto direito. Nas arenas o céu continua o do cenário."
 	]
 }

@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 09/12/2026 • versão 0.7.2 • Godot 4.7.2
+Atualizado em 09/12/2026 • versão 0.7.3 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,8 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 266 testes, 4393 verificações, 0 falhas)
+### Funciona (com teste automatizado — 272 testes, 4441 verificações, 0 falhas)
+- **Clima e dia/noite (0.7.3)**: tempo determinístico por lugar e instante (chuva, neve, tempestade, neblina, vento), sol pela hora solar, lua, fundo sonoro, mascaramento para os NPCs, ação "clima" real.
 - **Som (0.7.2)**: eventos sonoros da simulação, síntese procedural (15 presets), vozes 3D com prioridade, passos pelo material do chão, NPCs que ouvem e vão ver, mixer com canais, legendas de som.
 - **Viagens no planeta (0.7.1)**: lugares e regiões do universo no planeta, rotas geodésicas com desvio do mar e de áreas bloqueadas, meios de viagem do universo, posição persistente, desvio/volta/parado, viajante de corpo inteiro perto de você (assumível), globo com rotas.
 - **Voo e escala planetária (0.7.0)**: voo como capacidade (`voo`), velocidade sem teto, varredura contra o chão em qualquer velocidade, origem que sobe com a altitude, chunks que saem com a altura, horizonte em escala real (`HorizonView`), material comum do chão; fogo amigo e resistência pós-controle como regras opcionais.

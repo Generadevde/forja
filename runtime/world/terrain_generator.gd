@@ -272,3 +272,10 @@ func material_at(gx: float, gz: float) -> String:
 		return "agua"
 	return GroundSource.material_of_biome(biome_at(gx, gz, h))
 
+
+func place_climate(gx: float, gz: float) -> Dictionary:
+	var h := surface_at(gx, gz)
+	var c := climate_at(gx, gz, h)
+	return {"t": -15.0 + c.x * 45.0, "umidade": c.y, "elev": maxf(h, 0.0), "onde": Vector3(gx, 0.0, gz) / 300000.0,
+		"lat": clampf(-gz / maxf(half, 1.0), -1.0, 1.0) * 60.0, "fuso_h": 0.0}
+

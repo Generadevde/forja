@@ -16,6 +16,17 @@ func _init() -> void:
 			all.append_array(AudioSynth.render(p, v))
 			all.append_array(gap)
 		order.append(p)
+	for l in AudioSynth.LOOPS:
+		var lw := AudioSynth.loop(l)
+		var n := lw.data.size() / 2
+		var pcm := PackedFloat32Array()
+		pcm.resize(n)
+		for i in n:
+			pcm[i] = lw.data.decode_s16(i * 2) / 32767.0
+		all.append_array(pcm)
+		all.append_array(pcm)          # duas voltas: a emenda do laço não deve aparecer
+		all.append_array(gap)
+		order.append(l + " (laço)")
 	var wav := AudioSynth.to_wav(all)
 	var path := out if out.is_absolute_path() or out.begins_with("res://") or out.begins_with("user://") else ProjectSettings.globalize_path("res://").path_join(out)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())

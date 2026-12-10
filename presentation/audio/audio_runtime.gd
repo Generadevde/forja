@@ -11,7 +11,14 @@ const BUS := {"mundo": "Mundo", "combate": "Combate", "ambiente": "Ambiente", "m
 const CAPTION_MIN_DB := 30.0
 
 var sound: SoundWorld
+var world: SimWorld
 var cam: Camera3D
+var listener_speed := 0.0          # velocidade de quem joga (vento no ouvido quando voa)
+var listener_alt := 0.0            # altura sobre o chão
+var _wind: AudioStreamPlayer
+var _rainp: AudioStreamPlayer
+var _bird: AudioStreamPlayer
+var _bird_t := 3.0
 var captions := false
 var mono := false
 var stats := {"tocados": 0, "virtuais": 0, "roubados": 0, "sem_vaga": 0}
@@ -24,6 +31,7 @@ var _warm := -1
 
 func setup(w: SimWorld, camera: Camera3D, ui_layer: CanvasLayer = null) -> void:
 	sound = w.sound
+	world = w
 	cam = camera
 	captions = bool(Forja.settings.get("legendas_sons", false))
 	mono = bool(Forja.settings.get("audio_mono", false))
@@ -36,6 +44,9 @@ func setup(w: SimWorld, camera: Camera3D, ui_layer: CanvasLayer = null) -> void:
 		_players.append(p)
 		_voices.append({})
 	sound.emitted.connect(_on_sound)
+	_wind = _bed("Ambiente")
+	_rainp = _bed("Ambiente")
+	_bird = _bed("Ambiente")
 	_warm = WorkerThreadPool.add_task(AudioSynth.warm_up, false, "sons da FORJA")
 	if ui_layer != null:
 		_caption_box = VBoxContainer.new()
@@ -47,6 +58,47 @@ func setup(w: SimWorld, camera: Camera3D, ui_layer: CanvasLayer = null) -> void:
 		ui_layer.add_child(_caption_box)
 
 
+func _bed(bus_name: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = bus_name
+	p.volume_db = -80.0
+	add_child(p)
+	return p
+
+
+## Fundo de ambiente pelo tempo: vento (mais forte voando rápido ou alto), chuva e, em dia calmo
+## com grama por perto, pássaros. Volumes mudam devagar.
+func _ambience(delta: float) -> void:
+	if world == null or _warm >= 0:
+		return
+	var w := world.weather
+	if w.is_empty():
+		return
+	if _wind.stream == null:
+		_wind.stream = AudioSynth.loop("vento")
+		_rainp.stream = AudioSynth.loop("chuva")
+		_wind.play()
+		_rainp.play()
+	var wind := float(w.get("vento", 0.0)) + listener_speed * 0.35 + listener_alt / 200.0
+	var wind_db := clampf(-40.0 + 20.0 * log(1.0 + wind) / log(10.0) * 1.4, -60.0, -2.0)
+	_wind.volume_db = lerpf(_wind.volume_db, wind_db, clampf(delta * 2.0, 0.0, 1.0))
+	_wind.pitch_scale = clampf(0.8 + wind / 80.0, 0.8, 1.6)
+	var rain := float(w.get("chuva", 0.0))
+	var rain_db := -80.0 if rain < 0.05 or bool(w.get("neve", false)) else clampf(-30.0 + 12.0 * log(1.0 + rain) / log(10.0), -40.0, -4.0)
+	_rainp.volume_db = lerpf(_rainp.volume_db, rain_db, clampf(delta * 1.5, 0.0, 1.0))
+	_bird_t -= delta
+	var hour := float(w.get("hora", 12.0))
+	if _bird_t <= 0.0:
+		_bird_t = randf_range(4.0, 14.0)
+		if rain < 0.05 and float(w.get("vento", 0.0)) < 9.0 and hour > 5.0 and hour < 19.5 and listener_alt < 60.0 and cam != null:
+			var mat := world.ground_material(cam.global_position.x, cam.global_position.z) if world.terrain != null else "pedra"
+			if mat == "grama":
+				_bird.stream = AudioSynth.stream("passaro", randi() % AudioSynth.VARIANTES)
+				_bird.volume_db = randf_range(-26.0, -16.0)
+				_bird.pitch_scale = randf_range(0.9, 1.15)
+				_bird.play()
+
+
 func _exit_tree() -> void:
 	if _warm >= 0:
 		WorkerThreadPool.wait_for_task_completion(_warm)
@@ -55,6 +107,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_ambience(delta)
 	if _warm >= 0 and WorkerThreadPool.is_task_completed(_warm):
 		WorkerThreadPool.wait_for_task_completion(_warm)
 		_warm = -1

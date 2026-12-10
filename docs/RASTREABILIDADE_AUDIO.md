@@ -43,7 +43,9 @@ Decisão: um único `SoundWorld` por simulação (fonte de verdade dos eventos s
 | 298 | Oclusão, reverberação | — | A | 0 | — |
 | 299 | Materiais sonoros | material do chão pelo bioma (grama, terra, areia, neve, pedra, água) para passos e quedas | P (só chão) | 3 | test_passos_pelo_material_e_queda |
 | 300 | Personagens | passos pela massa, velocidade e passada; quedas pela velocidade; derrota | P | 3 | idem |
-| 301–304 | Criaturas, clima, civilizações, cotidiano | — (clima básico é a próxima fatia) | A/D | 0 | — |
+| 301 | Criaturas | pássaros no fundo de ambiente (dia calmo, grama por perto) | P | 1 | — |
+| 302 | Sonorização climática | vento (forte voando rápido ou alto), chuva em laço sem emenda, trovões como eventos do mundo (os NPCs ouvem, não atraem), mascaramento dos sons baixos pela chuva e vento | P | 3 | test_clima_basico |
+| 303–304 | Civilizações, cotidiano | — (depende das cidades) | D | 0 | — |
 | 305–317 | Music Forge, instrumentos, piano roll, teoria, composição, adaptativa, Director, temas | — | A | 0 | — |
 | 318–320 | Voice Forge, diálogos, narração | texto continua sendo o caminho obrigatório (resposta 7.3); voz do sistema opcional e desligada | A | 0 | — |
 | 321 | Audição dos NPCs | NPC ouve pelo nível no ouvido (limiar, propriedade `audicao`); som de inimigo ou alto demais → vai ver; quem tem vida própria sai da rotina; registrado na crônica do combate | P (sem identificar a fonte pelo timbre) | 3 | test_npc_ouve_e_vai_ver |

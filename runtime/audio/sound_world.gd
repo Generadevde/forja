@@ -66,8 +66,11 @@ func emit(natureza: String, pos: Vector3, profile: Dictionary, author: EntitySta
 	return ev
 
 
-## Quem ouve: NPCs (controlados pela IA ou com vida própria), sem onisciência.
+## Quem ouve: NPCs (controlados pela IA ou com vida própria), sem onisciência. Sons da natureza
+## (trovão) não chamam ninguém: só mascaram.
 func _hear(ev: Dictionary) -> void:
+	if str(ev.get("causa", "")) == "clima":
+		return
 	var reach := minf(range_of(ev, HEAR_DB - 20.0), 20000.0)
 	for e in world.entities:
 		if e.uid == int(ev.autor) or not e.is_active() or e.controller != "ia" or "objeto" in e.tags:
@@ -76,7 +79,9 @@ func _hear(ev: Dictionary) -> void:
 		if d > reach:
 			continue
 		var lvl := level_at(ev, d)
-		var thr := HEAR_DB - (e.props.num("audicao") if e.props.has("audicao") else 0.0)
+		# Chuva e vento escondem os sons mais baixos que o ruído de fundo (mascaramento).
+		var floor_db := float(world.weather.get("ruido_db", 0.0)) - 6.0
+		var thr := maxf(HEAR_DB, floor_db) - (e.props.num("audicao") if e.props.has("audicao") else 0.0)
 		if lvl < thr:
 			continue
 		var prev: Dictionary = e.memory.get("ouviu", {})
@@ -112,10 +117,16 @@ func _on_defeated(target: EntityState, src: EntityState) -> void:
 	emit("derrota", target.position, SoundProfiles.profile("derrota", SoundProfiles.CORPO.derrota, world.rules), target, {"causa": "derrota", "por": src.uid if src != null else 0})
 
 
-## Passos e quedas, pelo movimento de cada corpo (chamado a cada passo da simulação).
+## Passos e quedas, pelo movimento de cada corpo (chamado a cada passo da simulação); trovões na
+## tempestade (o clima também faz barulho, e os NPCs ouvem).
 func step(_dt: float) -> void:
 	if not enabled:
 		return
+	if bool(world.weather.get("trovoes", false)) and world.rng.randf() < _dt / 18.0:
+		var a := world.rng.randf() * TAU
+		var r := world.rng.randf_range(400.0, 3500.0)
+		var pt := SoundProfiles.profile("trovao", SoundProfiles.CORPO.trovao, world.rules)
+		emit("trovao", Vector3(cos(a) * r, 600.0, sin(a) * r), pt, null, {"causa": "clima"})
 	for e in world.entities:
 		if not e.is_active() or "objeto" in e.tags or e.flying:
 			_steps.erase(e.uid)

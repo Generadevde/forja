@@ -23,6 +23,11 @@ var items: ItemSystem
 var evolution: EvolutionSystem
 var life: NpcLife
 var sound: SoundWorld                   # eventos sonoros do universo (Anexo VIII): existem sem áudio tocando
+var weather_sys: WeatherSystem          # clima básico (resposta 5.8): o tempo do lugar no relógio do universo
+var weather: Dictionary = {}            # o tempo agora, em volta da origem física
+var world_time := -1.0                  # relógio do universo (s); quem tem universo atualiza; senão, meio-dia + tempo de jogo
+var _weather_t := 99.0
+var _weather_over := {}                 # tempo imposto por acontecimento: {tipo, ate}
 var team_rel: Dictionary = {}           # "a|b" -> hostil | aliado | neutro (padrão: equipes diferentes são hostis)
 var shelters: Array[Vector3] = []       # pontos de abrigo do cenário (civis em perigo correm para cá)
 var rng := RandomNumberGenerator.new()
@@ -62,6 +67,7 @@ func _init(p_registry: ContentRegistry, universe_id: String = "base:universo.exe
 	items = ItemSystem.new(self)
 	evolution = EvolutionSystem.new(self)
 	sound = SoundWorld.new(self)
+	weather_sys = WeatherSystem.new(int(rules.get("semente_clima", 1)))
 	life = NpcLife.new(self)
 
 
@@ -111,6 +117,48 @@ func ground_at(x: float, z: float) -> float:
 	if terrain == null:
 		return ground_y
 	return terrain.surface_at(origin.x + x, origin.y + z)
+
+
+## Relógio do universo em segundos (o tempo do clima, a hora do dia).
+## O dia do universo começa às 8 h (o relógio do universo conta desde aí); sem universo, meio-dia.
+const DAY_START_S := 8.0 * 3600.0
+
+
+func universe_time() -> float:
+	return world_time + DAY_START_S if world_time >= 0.0 else 12.0 * 3600.0 + clock.time
+
+
+## O tempo (clima) em volta da origem física, a cada segundo de simulação; um acontecimento pode
+## impor outro por um tempo (ação "clima").
+func _tick_weather(dt: float) -> void:
+	_weather_t += dt
+	if _weather_t < 1.0 and not weather.is_empty():
+		return
+	_weather_t = 0.0
+	refresh_weather()
+
+
+func refresh_weather() -> void:
+	var place: Dictionary = terrain.place_climate(origin.x, origin.y) if terrain != null else rules.get("clima_lugar", {"t": 16.0, "umidade": 0.5, "elev": 0.0})
+	var base := weather_sys.at(place, place.get("onde", Vector3.ZERO), universe_time())
+	if terrain == null and not rules.has("clima_lugar"):
+		# Arena: o céu é o do cenário (limpo), a não ser que um acontecimento imponha outro.
+		base = WeatherSystem.imposed("limpo", base)
+		base.erase("imposto")
+	if not _weather_over.is_empty() and clock.time < float(_weather_over.get("ate", 0.0)):
+		base = WeatherSystem.imposed(str(_weather_over.tipo), base)
+	elif not _weather_over.is_empty():
+		_weather_over = {}
+	var was := str(weather.get("descricao", ""))
+	weather = base
+	if not was.is_empty() and was != str(weather.descricao):
+		bus.narrative.emit("tempo_mudou", {"antes": was, "agora": weather.descricao})
+
+
+## Impõe um tempo (acontecimento): "limpo", "chuva", "tempestade", "neve", "ceu_escuro", "cinzas"…
+func impose_weather(kind: String, seconds: float = 600.0) -> void:
+	_weather_over = {"tipo": kind, "ate": clock.time + seconds}
+	refresh_weather()
 
 
 ## Material do chão (som dos passos): do terreno, ou pedra na arena.
@@ -488,6 +536,7 @@ func step(dt: float) -> void:
 		if not _resting(e):
 			motion.step(e, ldt, self)
 	sound.step(dt)
+	_tick_weather(dt)
 	spatial.clear()
 	for e in entities:
 		spatial.insert(e)

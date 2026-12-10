@@ -46,6 +46,7 @@ const CORPO := {
 	"passo": {"db": 46.0, "freq": 500.0, "dur": 0.08, "canal": "mundo", "prio": 0, "preset": "passo"},
 	"queda": {"db": 70.0, "freq": 120.0, "dur": 0.35, "canal": "mundo", "prio": 2, "preset": "queda"},
 	"derrota": {"db": 72.0, "freq": 110.0, "dur": 0.5, "canal": "combate", "prio": 3, "preset": "queda"},
+	"trovao": {"db": 128.0, "freq": 70.0, "dur": 3.5, "canal": "ambiente", "prio": 4, "preset": "trovao"},
 }
 
 ## Rótulo das legendas de som (acessibilidade, §326).
@@ -55,6 +56,7 @@ const ROTULO := {
 	"teleporte": "teleporte", "portal": "portal", "feixe": "feixe de energia", "feixe_fim": "feixe se apaga",
 	"confronto": "confronto de energia", "cura": "cura", "retorno": "alguém se levanta", "invocacao": "invocação",
 	"transformacao": "transformação", "campo": "campo de força", "passo": "passos", "queda": "queda", "derrota": "alguém cai",
+	"trovao": "trovão",
 }
 
 

@@ -284,6 +284,16 @@ func _process(delta: float) -> bool:
 		ce2.position.y = wd2.ground_at(ce2.position.x, ce2.position.z) + 1.0
 		if ce2.body != null:
 			(ce2.body as Node3D).global_position = ce2.position
+	# Clima imposto para a captura: FORJA_CLIMA=chuva|tempestade|neve|cinzas|limpo.
+	if not OS.get_environment("FORJA_CLIMA").is_empty() and _t > 0.5 and current_scene != null and current_scene.get("world") != null and not current_scene.has_meta("pclima"):
+		current_scene.set_meta("pclima", true)
+		(current_scene.get("world") as SimWorld).impose_weather(OS.get_environment("FORJA_CLIMA"), 600.0)
+	# Hora: FORJA_HORAS=<h> adianta o relógio do universo (noite, entardecer).
+	if not OS.get_environment("FORJA_HORAS").is_empty() and _t > 0.5 and current_scene != null and current_scene.get("planet_mode") != null and not current_scene.has_meta("phoras"):
+		var pmh: Node = current_scene.get("planet_mode")
+		if pmh.get("session") != null:
+			current_scene.set_meta("phoras", true)
+			(pmh.get("session") as UniverseSession)._advance_clock(float(OS.get_environment("FORJA_HORAS")) * 3600.0)
 	# Viagens no planeta: põe o jogador perto do viajante a pé (ele aparece de corpo inteiro).
 	if _scene.begins_with("mundoplaneta_viagem") and _t > 1.0 and current_scene != null and not current_scene.has_meta("pseg"):
 		current_scene.set_meta("pseg", true)

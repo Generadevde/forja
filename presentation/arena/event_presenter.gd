@@ -78,7 +78,9 @@ func _on_narrative(kind: String, d: Dictionary) -> void:
 		"musica":
 			hud.toast("♪ %s" % str(d.get("tema", "")).replace("_", " "), Color(0.8, 0.8, 1.0), 2.0)
 		"clima":
-			_weather(str(d.get("clima", "limpo")), float(d.get("transicao", 3.0)))
+			pass        # o tempo imposto vai para o SimWorld (WeatherView mostra; o som e os NPCs também sentem)
+		"tempo_mudou":
+			hud.toast("O tempo mudou: %s" % str(d.get("agora", "")), Color(0.78, 0.84, 0.92), 2.2)
 		"camera":
 			_cine = {"ponto": d.get("centro", Vector3.ZERO), "ate": Time.get_ticks_msec() / 1000.0 + float(d.get("duracao", 3.0))}
 		"fenomeno":
@@ -87,22 +89,6 @@ func _on_narrative(kind: String, d: Dictionary) -> void:
 			_show(_sub, str(d.get("texto", "A realidade mudou.")), 3.0)
 		"evento_fim":
 			_show(_title, str(d.get("texto", "")), 5.0)
-
-
-func _weather(kind: String, dur: float) -> void:
-	if env == null:
-		return
-	env.adjustment_enabled = true
-	var target: Array = {"limpo": [1.0, 1.0, _base.get("neblina", Color(0.8, 0.85, 0.9)), float(_base.get("densidade", 0.003))],
-		"ceu_escuro": [0.62, 0.7, Color(0.32, 0.22, 0.45), 0.009],
-		"tempestade": [0.7, 0.6, Color(0.35, 0.38, 0.45), 0.012],
-		"cinzas": [0.75, 0.25, Color(0.45, 0.42, 0.4), 0.014]}.get(kind, [1.0, 1.0, _base.get("neblina", Color.WHITE), 0.003])
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(env, "adjustment_brightness", float(target[0]), dur)
-	tw.tween_property(env, "adjustment_saturation", float(target[1]), dur)
-	tw.tween_property(env, "fog_light_color", target[2], dur)
-	tw.tween_property(env, "fog_density", float(target[3]), dur)
 
 
 func _glow(c: Color, a: float) -> StandardMaterial3D:

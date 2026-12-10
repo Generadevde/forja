@@ -533,6 +533,8 @@ func act(inst: Dictionary, a: Dictionary) -> void:
 			var name := (who[0] as EntityState).nome if not who.is_empty() else str(a.get("quem", "?"))
 			_say(inst, "fala", {"quem": name, "uid": (who[0] as EntityState).uid if not who.is_empty() else 0, "texto": a.get("texto", "")})
 		"clima", "fenomeno", "camera", "musica", "tremor":
+			if str(a.acao) == "clima":
+				w.impose_weather(str(a.get("clima", "limpo")), float(a.get("duracao", 600.0)))
 			var dd: Dictionary = a.duplicate(true)
 			dd.centro = _target_point(inst, a)
 			_say(inst, str(a.acao), dd)

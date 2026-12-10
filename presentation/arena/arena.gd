@@ -33,6 +33,7 @@ var _universe_nav: Dictionary = {}
 var world_mode: WorldMode = null        # Mundo Principal plano (terreno contínuo, chunks)
 var planet_mode: PlanetMode = null      # Mundo Principal no planeta (Projeto Júpiter)
 var audio: AudioRuntime                  # toca o que o SoundWorld da simulação emite (Anexo VIII)
+var weather_view: WeatherView            # o tempo na tela (chuva, neve, céu, neblina, relâmpago)
 var _world_store: WorldStore = null
 var _result_panel: Control
 var _prev_rmb := false
@@ -127,6 +128,10 @@ func _ready() -> void:
 	hud.theme = Style.theme()
 	_ui_layer.add_child(hud)
 	audio.setup(world, rig.cam, _ui_layer)
+	weather_view = WeatherView.new()
+	weather_view.name = "Tempo"
+	add_child(weather_view)
+	weather_view.setup(world, rig.cam, _env, built.get("sol"), _ui_layer)
 	hud.world = world
 	hud.runner = runner
 	hud.cam = rig.cam
@@ -527,6 +532,9 @@ func _physics_process(delta: float) -> void:
 	if runner.status != "em_andamento" and not _result_shown and not capture_mode:
 		_show_result()
 	hud.lock_target = rig.lock_target
+	if audio != null and controlled != null:
+		audio.listener_speed = controlled.velocity.length()
+		audio.listener_alt = maxf(controlled.position.y - world.ground_at(controlled.position.x, controlled.position.z), 0.0)
 	_update_item_line()
 	_mind_control_notice()
 

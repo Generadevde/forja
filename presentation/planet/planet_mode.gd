@@ -167,6 +167,7 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 		rebases += 1
 		rebased.emit(t)
 	if presence != null:
+		world.world_time = session.now()
 		for ev in presence.tick(dt, e.position):
 			_on_universe_event(ev)
 		_update_labels()
@@ -201,7 +202,8 @@ func _scale_view(e: EntityState) -> void:
 		if _fog_base < 0.0:
 			_fog_base = env.fog_density
 		# Mais alto, ar mais rarefeito entre o olho e o chão: menos neblina.
-		env.fog_density = _fog_base / (1.0 + maxf(alt_ground, 0.0) / 400.0) * 0.35
+		# O tempo (WeatherView) multiplica isto pela neblina, chuva e nuvens do lugar.
+		env.set_meta("neblina_base", _fog_base / (1.0 + maxf(alt_ground, 0.0) / 400.0) * 0.35)
 
 
 func speed_text(e: EntityState) -> String:

@@ -8,7 +8,8 @@ extends RefCounted
 
 const RATE := 22050
 const PRESETS := ["golpe", "impacto", "explosao", "choque", "sopro", "deslocamento", "energia", "sino", "queda",
-	"passo_grama", "passo_terra", "passo_pedra", "passo_areia", "passo_neve", "passo_agua"]
+	"passo_grama", "passo_terra", "passo_pedra", "passo_areia", "passo_neve", "passo_agua", "trovao", "passaro"]
+const LOOPS := ["vento", "chuva"]
 const VARIANTES := 3
 
 static var _cache := {}
@@ -57,6 +58,10 @@ static func render(preset: String, seed_value: int = 0) -> PackedFloat32Array:
 		"passo_agua":
 			out = _whoosh(rng, 0.2, 0.15, 0.4)
 			_mix(out, _tone(0.12, 600.0 * pitch, 950.0 * pitch, 0.03, 0.003), 0.02, 0.4)
+		"trovao":
+			out = _thunder(rng, rng.randf_range(3.0, 4.0))
+		"passaro":
+			out = _chirps(rng, pitch)
 		_:
 			out = _thump(rng, 0.25, 160.0, 55.0, 0.06, 0.025, 0.35)
 	_normalize(out, 0.9)
@@ -83,6 +88,39 @@ static func warm_up() -> void:
 	for p in PRESETS:
 		for v in VARIANTES:
 			stream(p, v)
+	for l in LOOPS:
+		loop(l)
+
+
+## Fundo em laço (vento, chuva): sem emenda audível (o fim se funde no começo).
+static func loop(preset: String) -> AudioStreamWAV:
+	var key := "laco:" + preset
+	_mutex.lock()
+	var s: AudioStreamWAV = _cache.get(key)
+	_mutex.unlock()
+	if s != null:
+		return s
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	var body: PackedFloat32Array = _wind(rng, 4.5) if preset == "vento" else _rain(rng, 3.5)
+	var fade := int(0.5 * RATE)
+	var n := body.size() - fade
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		out[i] = body[i]
+	for i in fade:
+		var u := float(i) / fade
+		out[i] = body[i] * u + body[n + i] * (1.0 - u)
+	_normalize(out, 0.8)
+	s = to_wav(out)
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_begin = 0
+	s.loop_end = n
+	_mutex.lock()
+	_cache[key] = s
+	_mutex.unlock()
+	return s
 
 
 static func to_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
@@ -241,6 +279,76 @@ static func _step(rng: RandomNumberGenerator, dur: float, cut: float, tau: float
 			ph += TAU * knock_f / RATE
 			s += sin(ph) * exp(-t / (tau * 0.8)) * 0.6
 		out[i] = s
+	return out
+
+
+## Trovão: estalo (perto) e ronco grave que rola, com repiques.
+static func _thunder(rng: RandomNumberGenerator, dur: float) -> PackedFloat32Array:
+	var n := _n(dur)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	var lp2 := 0.0
+	var roll := 0.0
+	var roll_t := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.06
+		lp2 += (lp - lp2) * 0.06
+		if t >= roll_t:
+			roll = rng.randf_range(0.4, 1.0)
+			roll_t = t + rng.randf_range(0.15, 0.5)
+		var env := minf(t / 0.02, 1.0) * exp(-t / (dur * 0.35)) * lerpf(0.6, 1.0, roll)
+		var crack := rng.randf_range(-1.0, 1.0) * exp(-t / 0.05) * 0.5
+		out[i] = lp2 * 3.0 * env + crack
+	return out
+
+
+## Pássaros: dois ou três piados (varreduras agudas).
+static func _chirps(rng: RandomNumberGenerator, pitch: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(_n(0.7))
+	var at := 0.0
+	for k in rng.randi_range(2, 4):
+		var f0 := rng.randf_range(2600.0, 3800.0) * pitch
+		_mix(out, _tone(rng.randf_range(0.05, 0.1), f0, f0 * rng.randf_range(1.2, 1.6), 0.04, 0.004), at, 0.8)
+		at += rng.randf_range(0.09, 0.17)
+	return out
+
+
+## Vento: ruído grave cujo corte sobe e desce devagar (lufadas).
+static func _wind(rng: RandomNumberGenerator, dur: float) -> PackedFloat32Array:
+	var n := _n(dur)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var l1 := 0.0
+	var l2 := 0.0
+	var ph := rng.randf() * TAU
+	for i in n:
+		var t := float(i) / RATE
+		var cut := 0.02 + 0.05 * (0.5 + 0.5 * sin(TAU * t / dur * 2.0 + ph))
+		var x := rng.randf_range(-1.0, 1.0)
+		l1 += (x - l1) * cut
+		l2 += (l1 - l2) * cut
+		out[i] = l2 * (0.7 + 0.3 * sin(TAU * t / dur * 3.0 + ph * 2.0))
+	return out
+
+
+## Chuva: chiado claro e gotas.
+static func _rain(rng: RandomNumberGenerator, dur: float) -> PackedFloat32Array:
+	var n := _n(dur)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var hp := 0.0
+	var prev := 0.0
+	for i in n:
+		var x := rng.randf_range(-1.0, 1.0)
+		hp += ((x - prev) - hp) * 0.5
+		prev = x
+		var drop := 0.0
+		if rng.randf() < 0.004:
+			drop = rng.randf_range(-1.0, 1.0)
+		out[i] = hp * 0.5 + drop
 	return out
 
 

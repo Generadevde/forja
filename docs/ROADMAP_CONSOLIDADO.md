@@ -45,7 +45,7 @@ Documentos (em `docs/especificacoes/`):
 4. **PJ 4 + UV 2 (escala) — viagens planetárias.** Rotas geodésicas e grafo regional por cima do
    A* local que já existe, voo e altitudes, velocidades extremas sem carregar todo o caminho,
    viajantes intercontinentais acompanháveis no mapa.
-4b. **Áudio A0–A2 (respostas 7.4 e 10.1)** — fundação feita na 0.7.2; falta o clima básico com o som de ambiente — auditoria, eventos sonoros (que existem sem tocar e que os NPCs ouvem), mixer com buses, áudio espacial com origem flutuante, materiais e passos; clima básico junto (resposta 5.8). Pequenos sons de feedback podem entrar antes.
+4b. **Áudio A0–A2 (respostas 7.4 e 10.1)** — fundação feita na 0.7.2; clima básico, dia/noite e som de ambiente na 0.7.3 — auditoria, eventos sonoros (que existem sem tocar e que os NPCs ouvem), mixer com buses, áudio espacial com origem flutuante, materiais e passos; clima básico junto (resposta 5.8). Pequenos sons de feedback podem entrar antes.
 5. **UV 3 — simulação hierárquica.** Níveis 0–5 do §201 (física local → região → continente →
    planeta → universo) com uma fonte de verdade por entidade; população agregada.
 6. **EG 2 — personagens e materiais.** Esqueleto/anatomia por identificadores, expressões,

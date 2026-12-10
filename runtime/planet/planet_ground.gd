@@ -114,3 +114,16 @@ func material_at(lx: float, lz: float) -> String:
 		return "agua"
 	return GroundSource.material_of_biome(terrain.gen.biome(d, h))
 
+
+func place_climate(lx: float, lz: float) -> Dictionary:
+	var d := PlanetMath.normalized(frame.to_global(Vector3(lx, 0.0, lz)))
+	var e := terrain.gen.elevation(d)
+	var k := terrain.spec.radius() / 300000.0
+	var ll := PlanetMath.lat_lon(d)
+	return {"t": terrain.gen.temperature(d, e), "umidade": terrain.gen.humidity(d), "elev": maxf(e, 0.0),
+		"onde": Vector3(d[0], d[1], d[2]) * k, "lat": ll[0], "fuso_h": ll[1] / 15.0}
+
+
+func north_at(lx: float, lz: float) -> Vector3:
+	return frame.north_at(Vector3(lx, 0.0, lz))
+

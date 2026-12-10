@@ -93,6 +93,7 @@ func tick(e: EntityState) -> void:
 	# O universo vive enquanto você anda: o relógio passa e quem viaja longe anda nos dados.
 	var dt := get_physics_process_delta_time()
 	session._advance_clock(dt)
+	world.world_time = session.now()
 	for iid in session.advance_travel(dt, _trav):
 		_on_arrived_data(str(iid))
 	_drive_travelers()

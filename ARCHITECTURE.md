@@ -87,6 +87,11 @@ Crie um JSON `tipo: "grafo"` com nós do catálogo e referencie no poder (`verbo
 - `presentation/audio/audio_runtime.gd`: 24 vozes 3D, canal do mixer pelo evento, legendas de som, mono; acompanha a troca de origem.
 - Chão: `GroundSource.material_at` (plano: bioma do terreno; planeta: bioma do ponto; arena: pedra).
 
+### Clima e dia/noite (0.7.3)
+- `runtime/world/weather_system.gd`: tempo por lugar e instante (determinístico), climas impostos, direção do sol (`sun_enu`). `GroundSource.place_climate`/`north_at` (plano, planeta, arena).
+- `SimWorld.weather` (a cada segundo), `impose_weather`, `universe_time` (dia do universo às 8 h); `SoundWorld` usa `ruido_db` (mascaramento) e faz trovões.
+- `presentation/world/weather_view.gd`: chuva/neve/cinzas, céu, neblina, sol pela hora solar, lua, relâmpago (respeita reduzir flashes), linha do tempo na HUD; fundo sonoro de vento, chuva e pássaros no `AudioRuntime`.
+
 ## Combate
 
 `CombatResolver` lê as chaves do RuleSet (`propriedade_integridade`, `propriedade_resistencia`, `dano.k_resistencia`, `derrota.limite`, `impulso_max`, `hitstop_mult`, `gravidade`). Derrota por entidade: `morrer`, `incapacitar` (imortal volta), `retorno` com condição genérica (`proximidade_tag`, `propriedade`). Projéteis: varredura segmento×cápsula/caixa/cilindro/chão por tick (sem atravessar a 800 m/s). Choque com muralhas e com explosões.
