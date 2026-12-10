@@ -77,6 +77,11 @@ Crie um JSON `tipo: "grafo"` com nós do catálogo e referencie no poder (`verbo
 - `LocalFrame.maybe_rebase`: origem também sobe com quem voa alto; volta ao nível médio perto do chão.
 - `PlanetMode`: decide `min_ring`/`enabled` da superfície pela altura e velocidade, atualiza o `HorizonView` (horizonte em escala real, cortado onde há chunks), ajusta alcance da câmera e neblina; `PlanetShading` é o material comum.
 
+### Viagens no planeta (Júpiter etapa 4, 0.7.1)
+- `runtime/planet/planet_places.gd` (lugares por célula da quadtree), `planet_regions.gd` (regiões do universo → lugares, gravado em `regioes_planeta`), `planet_route.gd` (A* regional + geodésicas + contorno de áreas bloqueadas; `point_at`, `progress_near`, `first_block`).
+- `UniverseSession`: `attach_planet`, `region_planet`, `travel_means`, `plan_planet_trip`, `planet_dir`, `blockades`/`add_blockade`, `replan_from`; viagens com `planeta: true` andam por `_advance_planet_travel`.
+- `runtime/planet/planet_presence.gd`: o universo em volta de quem joga (regiões e viajantes de corpo inteiro), sem desenho; o `PlanetMode` mostra (avisos, nomes dos lugares, globo M com rotas).
+
 ## Combate
 
 `CombatResolver` lê as chaves do RuleSet (`propriedade_integridade`, `propriedade_resistencia`, `dano.k_resistencia`, `derrota.limite`, `impulso_max`, `hitstop_mult`, `gravidade`). Derrota por entidade: `morrer`, `incapacitar` (imortal volta), `retorno` com condição genérica (`proximidade_tag`, `propriedade`). Projéteis: varredura segmento×cápsula/caixa/cilindro/chão por tick (sem atravessar a 800 m/s). Choque com muralhas e com explosões.

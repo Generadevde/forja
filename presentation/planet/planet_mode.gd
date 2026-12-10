@@ -9,6 +9,7 @@ extends Node3D
 signal rebased(t: Transform3D)
 
 const REBASE_M := 1536.0
+const TRAVEL_COLOR := Color(0.35, 0.75, 1.0)
 
 var store: WorldStore
 var world: SimWorld
@@ -35,6 +36,13 @@ var _map_cam: Camera3D
 var _map_globe: GlobeView
 var _map_marker: MeshInstance3D
 var _gen_ms := 0.0
+var registry: ContentRegistry
+var session: UniverseSession = null    # o universo vivo deste mundo (regiões em lugares do planeta)
+var presence: PlanetPresence = null    # quem está de corpo inteiro em volta de você
+var _labels := {}                      # região de corpo inteiro -> Label3D com o nome
+var _map_marks: Node3D
+var _map_list: Label
+var _map_t := 99.0
 
 
 ## Encontro do mundo planetário: onde parou (coordenada salva) ou um começo em terra firme.
@@ -90,6 +98,23 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	_gen_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	if not FileAccess.file_exists(store.dir.path_join("mundo.json")):
 		store.save_meta()
+	_open_universe()
+
+
+## O universo vivo no planeta: regiões em lugares de verdade, viagens que andam enquanto você joga.
+func _open_universe() -> void:
+	if universe_id.is_empty() or registry == null:
+		return
+	session = UniverseSession.open(registry, universe_id)
+	if session.planet == null:
+		session = null
+		return
+	# Um WorldStore só (o do jogo): as âncoras que a sessão acabou de gravar passam para ele.
+	for k in ["regioes_planeta", "centro_planeta"]:
+		if session.planet.meta.has(k):
+			store.meta[k] = session.planet.meta[k]
+	session.attach_planet(store)
+	presence = PlanetPresence.new(session, world, frame)
 
 
 func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
@@ -114,7 +139,7 @@ func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
 	ui_layer.add_child(_flight)
 
 
-func tick(e: EntityState) -> void:
+func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 	if e == null or view == null:
 		return
 	# Transição de escala: alto ou rápido demais, sem anel físico; bem alto, sem chunks.
@@ -137,8 +162,14 @@ func tick(e: EntityState) -> void:
 		view.rebase(nf)
 		if horizon != null:
 			horizon.rebase(nf)
+		if presence != null:
+			presence.rebase(t, nf)
 		rebases += 1
 		rebased.emit(t)
+	if presence != null:
+		for ev in presence.tick(dt, e.position):
+			_on_universe_event(ev)
+		_update_labels()
 	if _debug != null and _debug.visible:
 		_debug.text = debug_text(e)
 	if _flight != null:
@@ -208,7 +239,7 @@ func debug_text(e: EntityState) -> String:
 		int(st.fisico), int(st.visual), int(st.intermediario), int(st.fila), view._tasks.size(),
 		float(st.ms_ultimo), float(st.plano_ms), _gen_ms, ground.grid_count(), ground.queries,
 		int(horizon.stats.nos), int(horizon.stats.nivel_max), int(horizon.stats.descartados_horizonte), int(horizon.stats.pendentes), speed_text(e),
-		world.entities.size(), OS.get_static_memory_usage() / 1048576.0, Engine.get_frames_per_second(), 1000.0 / maxf(Engine.get_frames_per_second(), 1.0)]
+		world.entities.size(), OS.get_static_memory_usage() / 1048576.0, Engine.get_frames_per_second(), 1000.0 / maxf(Engine.get_frames_per_second(), 1.0)] + "\n" + universe_debug()
 
 
 func toggle_debug() -> void:
@@ -219,6 +250,10 @@ func toggle_debug() -> void:
 func save_position(e: EntityState) -> Error:
 	if e == null:
 		return ERR_INVALID_DATA
+	if presence != null:
+		var err := presence.save()
+		if err != OK:
+			return err
 	var c := PlanetCoord.from_global(terrain.spec, frame.to_global(e.position))
 	return store.save_planet_position(who, c, frame.ex, frame.dir_to_global(e.facing), {"universo": universe_id})
 
@@ -245,6 +280,59 @@ func edit_terrain_at(local: Vector3, tipo: String, raio: float, valor: float) ->
 	return err
 
 
+# ------------------------------------------------------------------ universo vivo
+
+func _on_universe_event(ev: Dictionary) -> void:
+	if hud == null:
+		return
+	match str(ev.get("tipo", "")):
+		"chegada":
+			hud.toast("%s chegou a %s" % [ev.nome, ev.nome_regiao], Style.GOLD, 2.5)
+		"regiao":
+			var rid := str(ev.regiao)
+			hud.toast("%s — região do universo, %d personagem(ns) vivendo aqui" % [session.region(rid).get("nome", rid), int(ev.quantos)], Style.GOLD, 3.0)
+		"retomou":
+			hud.toast("%s retomou a viagem de onde você o deixou (caminho refeito)" % ev.nome, TRAVEL_COLOR, 2.5)
+		"viajante":
+			var rec: Dictionary = session.instances().get(str(ev.inst), {})
+			var v: Dictionary = rec.get("viagem", {})
+			hud.toast("%s passa por aqui %s, a caminho de %s" % [ev.nome, v.get("meio_nome", "viajando"), session.region(str(v.get("para", ""))).get("nome", "?")], TRAVEL_COLOR, 3.0)
+
+
+## Nome de cada região de corpo inteiro, no lugar dela (as construções vêm com as civilizações).
+func _update_labels() -> void:
+	for rid in _labels.keys():
+		if not presence.live.has(rid):
+			(_labels[rid] as Node).queue_free()
+			_labels.erase(rid)
+	for rid in presence.live:
+		var lb: Label3D = _labels.get(rid)
+		if lb == null:
+			lb = Label3D.new()
+			lb.text = "%s\n%s" % [session.region(str(rid)).get("nome", rid), session.region_planet(str(rid)).get("tipo", "")]
+			lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			lb.font_size = 72
+			lb.pixel_size = 0.02
+			lb.modulate = Style.GOLD
+			lb.outline_size = 12
+			lb.no_depth_test = false
+			get_parent().add_child(lb)
+			_labels[rid] = lb
+		lb.position = (presence.live[rid] as Vector3) + Vector3(0.0, 9.0, 0.0)
+
+
+func universe_debug() -> String:
+	if session == null:
+		return "Universo: nenhum (mundo sem universo)"
+	var trav := session.travelers()
+	var stuck := 0
+	for iid in session.instances():
+		if session.instances()[iid].has("parado"):
+			stuck += 1
+	return "Universo: dia %d, %s • %d regiões (%d de corpo inteiro) • %d viajando (%d de corpo inteiro), %d parados" % [
+		session.day(), UniverseSession.duration_text(fmod(session.now(), 86400.0) / 3600.0), session.regions().size(), presence.live.size(), trav.size(), presence.bodies.size(), stuck]
+
+
 # ------------------------------------------------------------------ globo (M)
 
 func toggle_map(e: EntityState) -> void:
@@ -258,7 +346,7 @@ func toggle_map(e: EntityState) -> void:
 		var vb := VBoxContainer.new()
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_map.add_child(vb)
-		vb.add_child(Style.label("Você está aqui (marca vermelha) • M fecha", 14, Style.TEXT))
+		vb.add_child(Style.label("Você (vermelho) • regiões (dourado) • viajantes e rotas (azul) • M fecha", 14, Style.TEXT))
 		var svc := SubViewportContainer.new()
 		svc.stretch = true
 		svc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -294,6 +382,11 @@ func toggle_map(e: EntityState) -> void:
 		_map_marker.mesh = sm
 		_map_marker.material_override = Style.glow_mat(Style.ACCENT, 3.0)
 		_map_vp.add_child(_map_marker)
+		_map_marks = Node3D.new()
+		_map_vp.add_child(_map_marks)
+		_map_list = Style.label("", 12, Style.TEXT)
+		_map_list.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(_map_list)
 		_ui_layer.add_child(_map)
 		_update_map(e)
 		return
@@ -309,3 +402,61 @@ func _update_map(e: EntityState) -> void:
 	_map_globe.update_view(d, alt)
 	_map_marker.position = up * GlobeView.VIEW_R * 1.002
 	_map_marker.scale = Vector3.ONE * 9.0
+	_map_t += get_physics_process_delta_time()
+	if _map_t >= 1.0:
+		_map_t = 0.0
+		_draw_universe_on_map()
+
+
+## Regiões e viajantes no globo, com a rota de quem viaja (posições reais, do universo).
+func _draw_universe_on_map() -> void:
+	for c in _map_marks.get_children():
+		c.queue_free()
+	if session == null:
+		_map_list.text = "Este mundo não está ligado a um universo."
+		return
+	var gold := Style.glow_mat(Style.GOLD, 2.0)
+	var blue := Style.glow_mat(TRAVEL_COLOR, 2.5)
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	for r in session.regions():
+		var pl := session.region_planet(str(r.id))
+		if pl.is_empty():
+			continue
+		var mk := MeshInstance3D.new()
+		mk.mesh = sm
+		mk.material_override = gold
+		mk.position = _globe_point(PlanetMath.of(pl.dir), 1.002)
+		mk.scale = Vector3.ONE * 6.0
+		_map_marks.add_child(mk)
+	var lines := []
+	for iid in session.travelers():
+		var rec: Dictionary = session.instances()[iid]
+		var v: Dictionary = rec.viagem
+		if not bool(v.get("planeta", false)):
+			continue
+		var mk2 := MeshInstance3D.new()
+		mk2.mesh = sm
+		mk2.material_override = blue
+		mk2.position = _globe_point(session.planet_dir(str(iid)), 1.004)
+		mk2.scale = Vector3.ONE * 7.0
+		_map_marks.add_child(mk2)
+		var im := ImmediateMesh.new()
+		im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, blue)
+		var L := float(v.comprimento)
+		var n := clampi(int(L / 400000.0), 8, 160)
+		for k in n + 1:
+			im.surface_add_vertex(_globe_point(PlanetRoute.point_at(terrain.spec, v.rota, L * k / n).dir, 1.003))
+		im.surface_end()
+		var mi := MeshInstance3D.new()
+		mi.mesh = im
+		_map_marks.add_child(mi)
+		var left_h := (L - float(v.progresso)) / maxf(float(v.velocidade), 0.1) / 3600.0
+		lines.append("%s: %s → %s, %s, %.0f%% (faltam ~%s)" % [rec.def.get("nome", "?"), session.region(str(v.de)).get("nome", "?") if not str(v.de).is_empty() else "estrada",
+			session.region(str(v.para)).get("nome", v.para), v.get("meio_nome", ""), 100.0 * float(v.progresso) / maxf(L, 1.0), UniverseSession.duration_text(left_h)])
+	_map_list.text = ("Viajando:\n" + "\n".join(lines.slice(0, 6))) if not lines.is_empty() else "Ninguém viajando agora (dá para mandar alguém viajar na tela do Universo)."
+
+
+func _globe_point(d: PackedFloat64Array, lift: float) -> Vector3:
+	return Vector3(d[0], d[1], d[2]) * GlobeView.VIEW_R * lift

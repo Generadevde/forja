@@ -29,7 +29,9 @@ static func open(reg: ContentRegistry, p_universe_id: String, root: String = "us
 	# Com Mundo Principal, as viagens seguem o terreno de verdade.
 	if WorldStore.exists(p_universe_id, root):
 		var ws := WorldStore.open(p_universe_id, root)
-		if not ws.is_planet():          # no planeta as rotas são da etapa 4 (por ora, distância estimada)
+		if ws.is_planet():
+			s.attach_planet(ws)         # regiões em lugares do planeta, rotas geodésicas (Júpiter 4)
+		else:
 			s.attach_world(ws)
 	return s
 
@@ -170,6 +172,8 @@ func add_region(nome: String, bioma: String, descricao: String = "") -> Dictiona
 	if not res.ok:
 		return {"ok": false, "erro": res.erro}
 	state.add_chronicle({"dia": day(), "tipo": "lugar", "texto": "Surgiu um lugar novo: %s" % n})
+	if planet != null:
+		attach_planet(planet)          # o lugar novo ganha seu ponto no planeta
 	return {"ok": true, "id": rid}
 
 
@@ -548,6 +552,8 @@ func start_travel(iid: String, to_rid: String, motivo: String = "") -> Dictionar
 		return {"ok": false, "erro": "região ou personagem inexistente"}
 	if rec.has("viagem"):
 		return {"ok": false, "erro": "já está viajando"}
+	if planet != null:
+		return _start_planet_travel(iid, to_rid, motivo)
 	var from := str(rec.get("regiao", ""))
 	if from == to_rid:
 		return {"ok": false, "erro": "já está lá"}
@@ -605,6 +611,10 @@ func advance_travel(seconds: float, skip: Dictionary = {}) -> Array:
 		if skip.has(iid):
 			continue
 		var v: Dictionary = instances()[iid].viagem
+		if bool(v.get("planeta", false)):
+			if _advance_planet_travel(iid, seconds):
+				arrived.append(iid)
+			continue
 		v.progresso = float(v.progresso) + float(v.velocidade) * seconds
 		if float(v.progresso) >= float(v.comprimento):
 			arrive(iid)
@@ -628,6 +638,272 @@ func arrive(iid: String) -> void:
 	rec.erase("viagem")
 
 
+# ------------------------------------------------------------------ viagens no planeta (Júpiter 4)
+
+## Meios de viagem padrão (o universo troca pela regra "meios_viagem"). Sem teletransporte: só se
+## chega andando o caminho. "requer" = propriedade que quem viaja precisa ter (verdadeira/positiva).
+const MEIOS_PADRAO := [
+	{"id": "a_pe", "nome": "a pé", "meio": "terra", "velocidade": WALK_MS, "escala_por": "velocidade"},
+	{"id": "voo", "nome": "voando", "meio": "ar", "propriedade": "velocidade_voo", "padrao": 24.0, "fator": 0.6, "requer": "voo"},
+]
+
+var planet: WorldStore = null      # universo no Mundo Principal planetário: lugares e rotas na esfera
+var _pplaces: PlanetPlaces = null
+
+
+## Liga o universo ao planeta: cada região ganha um lugar (perto do começo do mundo, ou onde houver
+## o bioma que ela pede). Devolve região -> lugar.
+func attach_planet(ws: WorldStore, center: PackedFloat64Array = PackedFloat64Array()) -> Dictionary:
+	planet = ws
+	_pplaces = PlanetPlaces.new(ws.planet)
+	if center.is_empty():
+		var c0: Dictionary = ws.meta.get("centro_planeta", {})
+		center = PlanetMath.of(c0.dir) if c0.has("dir") else ws.planet.find_spawn(ws.planet.start_direction()).direction(ws.planet.spec)
+	if not ws.meta.has("centro_planeta"):
+		ws.meta.centro_planeta = {"dir": PlanetMath.to_array(center)}
+	return PlanetRegions.assign(ws, _pplaces, regions(), center)
+
+
+func planet_places() -> PlanetPlaces:
+	return _pplaces
+
+
+## O lugar da região no planeta ({dir, planeta, nome…}) ou vazio.
+func region_planet(rid: String) -> Dictionary:
+	if planet == null:
+		return {}
+	return planet.meta.get("regioes_planeta", {}).get(rid, {})
+
+
+## Os meios que esta instância pode usar, com a velocidade de cruzeiro de cada um (m/s).
+func travel_means(rec: Dictionary) -> Array:
+	var list: Array = universe_def().get("regras", {}).get("meios_viagem", MEIOS_PADRAO)
+	var ps := PropertySet.new()
+	ps.from_dict(rec.get("props", {}))
+	var out := []
+	for m in list:
+		var md: Dictionary = m
+		var req := str(md.get("requer", ""))
+		if not req.is_empty() and not (ps.has(req) and ps.num(req) > 0.0):
+			continue
+		var spd := float(md.get("velocidade", 1.0))
+		if md.has("propriedade"):
+			spd = (ps.num(str(md.propriedade)) if ps.has(str(md.propriedade)) else float(md.get("padrao", 1.0))) * float(md.get("fator", 1.0))
+		elif str(md.get("escala_por", "")) == "velocidade":
+			var v := ps.num("velocidade", 6.2) if ps.has("velocidade") else 6.2
+			spd *= clampf(v / 6.2, 0.6, 3.0)
+		if spd <= 0.0:
+			continue
+		var c := md.duplicate(true)
+		c.velocidade_ms = spd
+		out.append(c)
+	return out
+
+
+## Áreas que o universo marcou como intransitáveis (desastre, guerra, barreira): {id, centro, raio_m,
+## meios, motivo, desde}. Quem está viajando e chega nelas muda o caminho.
+func blockades() -> Array:
+	if not state.data.has("bloqueios"):
+		state.data.bloqueios = []
+	return state.data.bloqueios
+
+
+func add_blockade(centro: PackedFloat64Array, raio_m: float, motivo: String, meios: Array = ["terra"]) -> String:
+	var id := "bl_%d_%d" % [int(now()), blockades().size()]
+	blockades().append({"id": id, "centro": PlanetMath.to_array(PlanetMath.normalized(centro)), "raio_m": raio_m, "meios": meios, "motivo": motivo, "desde": now()})
+	state.add_chronicle({"dia": day(), "tipo": "bloqueio", "texto": "Área intransitável (%.0f km): %s" % [raio_m / 1000.0, motivo]})
+	return id
+
+
+func remove_blockade(id: String) -> void:
+	state.data.bloqueios = blockades().filter(func(b: Dictionary) -> bool: return str(b.get("id", "")) != id)
+
+
+## Onde a instância está no planeta (direção unitária): no lugar da região, no ponto da viagem ou
+## onde parou. Vazio se o universo não está num planeta.
+func planet_dir(iid: String) -> PackedFloat64Array:
+	var rec: Dictionary = instances().get(iid, {})
+	if planet == null or rec.is_empty():
+		return PackedFloat64Array()
+	if rec.has("viagem") and bool(rec.viagem.get("planeta", false)):
+		return PlanetRoute.point_at(planet.planet.spec, rec.viagem.rota, float(rec.viagem.progresso)).dir
+	if rec.has("parado"):
+		return PlanetMath.of(rec.parado.dir)
+	var pl := region_planet(str(rec.get("regiao", "")))
+	return PlanetMath.of(pl.dir) if pl.has("dir") else PackedFloat64Array()
+
+
+## Planeja: avalia os meios (rota de cada um e quanto tempo leva) e fica com o mais rápido possível.
+func plan_planet_trip(rec: Dictionary, a: PackedFloat64Array, b: PackedFloat64Array) -> Dictionary:
+	var tried := []
+	var best := {}
+	for m in travel_means(rec):
+		var pr := PlanetRoute.new(planet.planet, str(m.get("meio", "terra")), blockades())
+		var r := pr.plan(a, b)
+		if not bool(r.ok):
+			tried.append({"meio": str(m.id), "nome": str(m.get("nome", m.id)), "ok": false, "motivo": "sem caminho" if str(r.get("motivo", "")) == "sem_caminho" else "rota longa demais para planejar"})
+			continue
+		var hours := float(r.comprimento) / float(m.velocidade_ms) / 3600.0
+		tried.append({"meio": str(m.id), "nome": str(m.get("nome", m.id)), "ok": true, "horas": hours, "km": float(r.comprimento) / 1000.0})
+		if best.is_empty() or hours < float(best.horas):
+			best = {"meio": m, "rota": r, "horas": hours}
+	best.avaliados = tried
+	return best
+
+
+func _means_text(tried: Array) -> String:
+	var parts := []
+	for t in tried:
+		parts.append("%s: %s" % [t.nome, duration_text(float(t.horas)) if bool(t.ok) else str(t.motivo)])
+	return "; ".join(parts)
+
+
+func _start_planet_travel(iid: String, to_rid: String, motivo: String) -> Dictionary:
+	var rec: Dictionary = instances()[iid]
+	var from := str(rec.get("regiao", ""))
+	if from == to_rid:
+		return {"ok": false, "erro": "já está lá"}
+	var a := planet_dir(iid)
+	var dest := region_planet(to_rid)
+	if a.is_empty() or dest.is_empty():
+		return {"ok": false, "erro": "região sem lugar no planeta"}
+	var plan := plan_planet_trip(rec, a, PlanetMath.of(dest.dir))
+	if not plan.has("meio"):
+		var why := "não há caminho de %s até %s (%s)" % [region(from).get("nome", "onde está") if not from.is_empty() else "onde está", region(to_rid).get("nome", to_rid), _means_text(plan.avaliados)]
+		return {"ok": false, "erro": why, "avaliados": plan.avaliados}
+	var m: Dictionary = plan.meio
+	var r: Dictionary = plan.rota
+	rec.viagem = {"planeta": true, "de": from, "para": to_rid, "rota": r.pontos, "progresso": 0.0, "comprimento": float(r.comprimento),
+		"velocidade": float(m.velocidade_ms), "meio": str(m.id), "meio_nome": str(m.get("nome", m.id)), "tipo_meio": str(m.get("meio", "terra")),
+		"inicio": now(), "planejada_em": now(), "motivo": motivo, "avaliados": plan.avaliados, "replanos": 0}
+	rec.regiao = ""
+	rec.erase("parado")
+	for uid in items():
+		if str(items()[uid].get("portador_inst", "")) == iid:
+			items()[uid].regiao = ""
+	var nome := str(rec.get("def", {}).get("nome", "?"))
+	var txt := "%s partiu de %s para %s %s (%.0f km, cerca de %s)%s" % [nome, region(from).get("nome", "onde estava") if not from.is_empty() else "onde estava",
+		region(to_rid).get("nome", to_rid), str(m.get("nome", m.id)), float(r.comprimento) / 1000.0, duration_text(float(plan.horas)), (": " + motivo) if not motivo.is_empty() else ""]
+	state.add_chronicle({"dia": day(), "tipo": "viagem", "texto": txt, "quem": iid})
+	_life_note(rec, "viagem", txt)
+	return {"ok": true, "horas": float(plan.horas), "km": float(r.comprimento) / 1000.0, "meio": str(m.id), "avaliados": plan.avaliados}
+
+
+## Anda `seconds` de viagem pelo planeta: para antes de uma área bloqueada e refaz o caminho dali;
+## sem caminho, volta para casa; sem caminho de volta, fica onde está (fracasso registrado).
+## Devolve true se chegou.
+func _advance_planet_travel(iid: String, seconds: float) -> bool:
+	var spec := planet.planet.spec
+	var guard := 0
+	while seconds > 0.0 and guard < 8:
+		guard += 1
+		var rec: Dictionary = instances()[iid]
+		var v: Dictionary = rec.viagem
+		var p0 := float(v.progresso)
+		var p1 := minf(p0 + float(v.velocidade) * seconds, float(v.comprimento))
+		var hit := -1.0
+		var hit_bl := {}
+		for bl in blockades():
+			if not str(v.get("tipo_meio", "terra")) in (bl.get("meios", ["terra"]) as Array):
+				continue
+			var d := PlanetRoute.first_block(spec, v.rota, p0, p1, bl)
+			if d >= 0.0 and (hit < 0.0 or d < hit):
+				hit = d
+				hit_bl = bl
+		if hit < 0.0:
+			v.progresso = p1
+			if p1 >= float(v.comprimento) - 0.01:
+				arrive(iid)
+				return true
+			return false
+		# Chegou na beira do bloqueio: para um pouco antes e refaz o caminho dali.
+		if hit <= p0 + 0.5 and float(v.get("planejada_em", -1.0)) == now() and int(v.get("replanos", 0)) > 0:
+			hit_bl = hit_bl.duplicate()
+			hit_bl.motivo = str(hit_bl.get("motivo", "área bloqueada")) + " (cercado)"
+			_strand(iid, PlanetRoute.point_at(spec, v.rota, p0).dir, hit_bl)
+			return false
+		var stop := maxf(p0, hit - minf(float(hit_bl.raio_m) * 0.25, 2000.0))
+		seconds -= (stop - p0) / float(v.velocidade)
+		v.progresso = stop
+		if not _replan_planet(iid, hit_bl):
+			return false
+	return false
+
+
+func _replan_planet(iid: String, bl: Dictionary) -> bool:
+	var rec: Dictionary = instances()[iid]
+	var v: Dictionary = rec.viagem
+	var here := planet_dir(iid)
+	var nome := str(rec.get("def", {}).get("nome", "?"))
+	var to := str(v.para)
+	var dest := region_planet(to)
+	var plan := plan_planet_trip(rec, here, PlanetMath.of(dest.dir))
+	if plan.has("meio"):
+		_set_route(v, plan)
+		var txt := "%s encontrou o caminho fechado (%s) e mudou o percurso para %s: %s" % [nome, bl.get("motivo", "área bloqueada"), region(to).get("nome", to), _means_text(plan.avaliados)]
+		state.add_chronicle({"dia": day(), "tipo": "desvio", "texto": txt, "quem": iid})
+		_life_note(rec, "desvio", txt)
+		return true
+	var home := str(v.de)
+	if not home.is_empty() and home != to and not region_planet(home).is_empty():
+		var back := plan_planet_trip(rec, here, PlanetMath.of(region_planet(home).dir))
+		if back.has("meio"):
+			_set_route(v, back)
+			v.para = home
+			v.de = ""
+			v.motivo = "desistiu de ir a %s e volta para casa" % region(to).get("nome", to)
+			var txt2 := "%s não achou outro caminho para %s (%s) e voltou para %s" % [nome, region(to).get("nome", to), bl.get("motivo", "área bloqueada"), region(home).get("nome", home)]
+			state.add_chronicle({"dia": day(), "tipo": "fracasso", "texto": txt2, "quem": iid})
+			_life_note(rec, "fracasso", txt2)
+			return true
+	_strand(iid, here, bl)
+	return false
+
+
+## Nenhum caminho: fica onde está (posição persistente fora de qualquer região).
+func _strand(iid: String, here: PackedFloat64Array, bl: Dictionary) -> void:
+	var rec: Dictionary = instances()[iid]
+	var to := str(rec.viagem.get("para", ""))
+	var nome := str(rec.get("def", {}).get("nome", "?"))
+	rec.parado = {"dir": PlanetMath.to_array(here), "motivo": str(bl.get("motivo", "área bloqueada")), "desde": now(), "queria_ir": to}
+	rec.erase("viagem")
+	var txt3 := "%s ficou preso no caminho para %s: %s" % [nome, region(to).get("nome", to), bl.get("motivo", "área bloqueada")]
+	state.add_chronicle({"dia": day(), "tipo": "fracasso", "texto": txt3, "quem": iid})
+	_life_note(rec, "fracasso", txt3)
+
+
+## Refaz o caminho de quem está viajando a partir de `here` (o criador o levou para outro ponto,
+## ou ele mesmo desviou). Mantém o destino; registra o motivo.
+func replan_from(iid: String, here: PackedFloat64Array, motivo: String) -> bool:
+	var rec: Dictionary = instances().get(iid, {})
+	if planet == null or not rec.has("viagem"):
+		return false
+	var v: Dictionary = rec.viagem
+	var to := str(v.para)
+	var plan := plan_planet_trip(rec, here, PlanetMath.of(region_planet(to).dir))
+	if not plan.has("meio"):
+		return false
+	_set_route(v, plan)
+	var txt := "%s %s: novo caminho para %s (%s)" % [rec.get("def", {}).get("nome", "?"), motivo, region(to).get("nome", to), _means_text(plan.avaliados)]
+	state.add_chronicle({"dia": day(), "tipo": "desvio", "texto": txt, "quem": iid})
+	_life_note(rec, "desvio", txt)
+	return true
+
+
+func _set_route(v: Dictionary, plan: Dictionary) -> void:
+	var m: Dictionary = plan.meio
+	v.rota = plan.rota.pontos
+	v.progresso = 0.0
+	v.comprimento = float(plan.rota.comprimento)
+	v.velocidade = float(m.velocidade_ms)
+	v.meio = str(m.id)
+	v.meio_nome = str(m.get("nome", m.id))
+	v.tipo_meio = str(m.get("meio", "terra"))
+	v.planejada_em = now()
+	v.avaliados = plan.avaliados
+	v.replanos = int(v.get("replanos", 0)) + 1
+
+
 func _life_note(rec: Dictionary, kind: String, txt: String) -> void:
 	var vida: Dictionary = rec.get("vida", {})
 	if vida.is_empty():
@@ -646,6 +922,11 @@ func travel_decisions(hours: float, rng: RandomNumberGenerator) -> Array:
 		return started
 	for iid in instances().keys():
 		var rec: Dictionary = instances()[iid]
+		if rec.has("parado") and not rec.has("viagem") and planet != null and rng.randf() < 1.0 - pow(0.8, days):
+			var want := str(rec.parado.get("queria_ir", ""))
+			if not region(want).is_empty() and bool(start_travel(str(iid), want, "tenta de novo chegar a %s" % region(want).get("nome", want)).ok):
+				started.append(iid)
+			continue
 		if rec.has("viagem") or str(rec.get("estado", "ativo")) != "ativo" or str(rec.get("regiao", "")).is_empty():
 			continue
 		var goals: Array = rec.get("def", {}).get("vida", {}).get("objetivos", [])

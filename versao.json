@@ -1,12 +1,11 @@
 {
-	"versao": "0.7.0",
+	"versao": "0.7.1",
 	"data": "2026-12-09",
 	"notas": [
-		"Voo no planeta: quem tem a capacidade 'voo' liga e desliga com V; voa para onde olha, sobe no pulo, desce no esquivar, corre com turbo. Velocidade sem teto (hipersônico, orbital).",
-		"Em qualquer velocidade ninguém atravessa morros: o movimento rápido acompanha o relevo em vários passos.",
-		"Voando alto a origem física sobe junto, o chão em volta sai aos poucos e entra o horizonte em escala real do planeta inteiro (montanhas e mares até a curvatura).",
-		"Corrigido o chão escuro do planeta (as faces estavam invertidas); chão, árvores e horizonte usam o mesmo material.",
-		"Novo personagem de exemplo: Cometa (voo muito rápido). O Emissor também voa.",
-		"Regras novas: fogo amigo (explosões ferem aliados, pode desligar no universo ou no poder) e a resistência depois do controle mental passou a ser opcional; quando sua vontade é tomada, aparece o aviso de quem tomou e por quanto tempo."
+		"Viagens no planeta: as regiões do universo ganharam lugares de verdade no planeta (perto do começo, ou onde houver o bioma pedido — uma geleira pode ficar em outro continente).",
+		"Quem viaja escolhe o meio (a pé, voando — o universo pode definir outros) pelo tempo que leva, segue rotas pela curvatura do planeta, desvia do mar e de áreas bloqueadas, volta para casa ou fica parado se não houver caminho, e tenta de novo depois. Sem teletransporte.",
+		"Perto de você, quem viaja aparece de corpo inteiro no ponto certo do caminho e segue andando (ou voando). Dá para assumir o controle com Tab no meio da viagem; ao soltar, ele refaz o caminho dali.",
+		"Globo (M): regiões, viajantes e as rotas, com destino, meio e quanto falta. A tela do Universo mostra o meio da viagem e quem ficou parado no caminho.",
+		"Perto do lugar de uma região, quem mora lá aparece; o nome do lugar fica no alto (as construções vêm com as civilizações)."
 	]
 }

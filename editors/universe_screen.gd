@@ -165,10 +165,19 @@ func _build() -> void:
 			var v: Dictionary = rec.viagem
 			var pct := 100.0 * float(v.progresso) / maxf(float(v.comprimento), 1.0)
 			var left_h := (float(v.comprimento) - float(v.progresso)) / maxf(float(v.velocidade), 0.1) / 3600.0
-			var l := Style.label("   %s: %s → %s  •  %.0f%%, faltam ~%s%s" % [rec.def.get("nome", "?"), session.region(str(v.de)).get("nome", v.de), session.region(str(v.para)).get("nome", v.para), pct, UniverseSession.duration_text(left_h),
+			var l := Style.label("   %s: %s → %s%s  •  %.0f%%, faltam ~%s%s" % [rec.def.get("nome", "?"), session.region(str(v.de)).get("nome", "estrada") if not str(v.de).is_empty() else "estrada", session.region(str(v.para)).get("nome", v.para),
+				(" (%s)" % v.meio_nome) if v.has("meio_nome") else "", pct, UniverseSession.duration_text(left_h),
 				("  (%s)" % v.motivo) if not str(v.get("motivo", "")).is_empty() else ""], 12, Style.GOLD)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_left.add_child(l)
+	var stuck := session.instances().keys().filter(func(i: String) -> bool: return session.instances()[i].has("parado"))
+	if not stuck.is_empty():
+		ForgeCommon.section(_left, "Parados no caminho")
+		for iid in stuck:
+			var pr: Dictionary = session.instances()[iid].parado
+			var ls := Style.label("   %s: queria ir a %s — %s (tenta de novo quando o tempo passa)" % [session.instances()[iid].def.get("nome", "?"), session.region(str(pr.get("queria_ir", ""))).get("nome", "?"), pr.get("motivo", "")], 12, Style.WARN)
+			ls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_left.add_child(ls)
 	if session.instances().is_empty():
 		var empty := Style.label("Ninguém vive aqui ainda. Ponha um personagem seu (painel à direita) — nenhum herói de exemplo entra sozinho.", 12, Style.TEXT_DIM)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -430,7 +439,11 @@ func _instance_panel(iid: String) -> void:
 		var to := str(rids[dest.selected])
 		var r := session.start_travel(iid, to, "decisão do criador")
 		if r.ok:
-			_say("%s partiu: %.1f km, cerca de %s a pé. Passe o tempo para chegar." % [rec.def.get("nome", "?"), float(r.km), UniverseSession.duration_text(float(r.horas))], Style.OK)
+			var how := "a pé"
+			for m in r.get("avaliados", []):
+				if str(m.get("meio", "")) == str(r.get("meio", "")):
+					how = str(m.get("nome", how))
+			_say("%s partiu: %.1f km, cerca de %s %s. Passe o tempo para chegar (sem atalho: a viagem anda no relógio do universo)." % [rec.def.get("nome", "?"), float(r.km), UniverseSession.duration_text(float(r.horas)), how], Style.OK)
 		else:
 			_say("Não partiu: %s" % r.erro, Style.WARN)
 		_inst = ""

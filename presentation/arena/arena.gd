@@ -105,6 +105,7 @@ func _ready() -> void:
 	if _world_store != null and _world_store.is_planet():
 		# Planeta: chão da simulação e anel físico prontos antes do primeiro corpo.
 		planet_mode = PlanetMode.new()
+		planet_mode.registry = Forja.registry
 		add_child(planet_mode)
 		world.arena_radius = 1.0e9
 		planet_mode.prepare(_world_store, world, enc)
@@ -515,7 +516,7 @@ func _physics_process(delta: float) -> void:
 	if world_mode != null:
 		world_mode.tick(controlled)
 	if planet_mode != null:
-		planet_mode.tick(controlled)
+		planet_mode.tick(controlled, dt)
 	if runner.status != "em_andamento" and not _result_shown and not capture_mode:
 		_show_result()
 	hud.lock_target = rig.lock_target

@@ -112,6 +112,8 @@ func _process(delta: float) -> bool:
 			if _scene.begins_with("mundoplaneta"):
 				uni_id = "teste:captura_planeta_%d" % sd
 				fmt = "planeta"
+			if _scene.begins_with("mundoplaneta_viagem"):
+				uni_id = _travel_universe(forja.registry, sd)
 			forja.nav = {"mundo": {"universo": uni_id, "jogador": "base:entidade.jhon_black", "seed": sd, "tamanho": "epico", "formato": fmt}, "captura": true}
 			path = "res://scenes/arena.tscn"
 		elif _scene.begins_with("gerador"):
@@ -280,6 +282,27 @@ func _process(delta: float) -> bool:
 		ce2.position.y = wd2.ground_at(ce2.position.x, ce2.position.z) + 1.0
 		if ce2.body != null:
 			(ce2.body as Node3D).global_position = ce2.position
+	# Viagens no planeta: põe o jogador perto do viajante a pé (ele aparece de corpo inteiro).
+	if _scene.begins_with("mundoplaneta_viagem") and _t > 1.0 and current_scene != null and not current_scene.has_meta("pseg"):
+		current_scene.set_meta("pseg", true)
+		var pm2: Node = current_scene.get("planet_mode")
+		var pres: PlanetPresence = pm2.get("presence")
+		var cs: EntityState = current_scene.get("controlled")
+		if pres != null:
+			for iid in pres.session.travelers():
+				if str(pres.session.instances()[iid].viagem.get("tipo_meio", "")) == "terra":
+					var lp := pres.local_of(pres.session.planet_dir(str(iid)))
+					var fw: PackedFloat64Array = PlanetRoute.point_at(pres.spec, pres.session.instances()[iid].viagem.rota, float(pres.session.instances()[iid].viagem.progresso) + 14.0).dir
+					var ahead := pres.local_of(fw)
+					cs.position = ahead + (ahead - lp).normalized() * 4.0 + Vector3(2.5, 0.6, 0.0)
+					if cs.body != null:
+						(cs.body as Node3D).global_position = cs.position
+					var rg: CameraRig = current_scene.get("rig")
+					rg.yaw = atan2(lp.x - cs.position.x, lp.z - cs.position.z) + PI
+					rg.distance = 7.0
+					rg.pitch = -0.2
+					pres.stream(cs.position)
+					break
 	# Voo: FORJA_VOO=<metros> põe o jogador voando nessa altura sobre o chão (Anexo VI §203).
 	if _scene.begins_with("mundoplaneta") and not OS.get_environment("FORJA_VOO").is_empty() and _t > 1.0 and current_scene != null and not current_scene.has_meta("pvoo"):
 		current_scene.set_meta("pvoo", true)
@@ -420,3 +443,31 @@ func _process(delta: float) -> bool:
 		print("captura: ", ProjectSettings.globalize_path(p))
 		_shot += 1
 	return _shot >= _times.size()
+
+
+## Universo de prova para as viagens no planeta: três lugares (um vale, um bosque, uma geleira em
+## outro continente), um aprendiz indo a pé ao bosque e um voador indo à geleira.
+func _travel_universe(reg: ContentRegistry, sd: int) -> String:
+	var uid := ""
+	for u in reg.list("universo"):
+		if str(u.nome) == "Planeta de Prova %d" % sd:
+			uid = str(u.id)
+	if not uid.is_empty() and WorldStore.exists(uid):
+		return uid
+	if uid.is_empty():
+		uid = str(UniverseSession.create_empty(reg, "Planeta de Prova %d" % sd, "base:universo.exemplos", "Vale da Prova", "cidade").id)
+	var ws := WorldStore.open(uid, "user://forja/universos", sd, "epico", "planeta")
+	ws.save_meta()
+	var us := UniverseSession.open(reg, uid)
+	us.add_region("Bosque da Prova", "bosque")
+	us.add_region("Geleira da Prova", "geleira")
+	var rids := us.regions().map(func(r: Dictionary) -> String: return str(r.id))
+	var walker := us.add_instance("base:entidade.aprendiz", str(rids[0]))
+	us.add_instance("base:entidade.habitante", str(rids[0]), Vector3(5, 0, 2))
+	var flyer := us.add_instance("base:entidade.cometa", str(rids[0]))
+	var r1 := us.start_travel(walker, str(rids[1]), "quer conhecer o bosque")
+	var r2 := us.start_travel(flyer, str(rids[2]), "procura o gelo")
+	print("viagens: ", r1.get("erro", "ok"), " / ", r2.get("erro", "ok"))
+	us.advance(0.3, 1)
+	us.save()
+	return uid
