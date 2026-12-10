@@ -64,7 +64,11 @@ func generate(rng: ProcRng, opts: Dictionary = {}) -> Dictionary:
 	var n_rim := int(R * 1.1)
 	for i in n_rim:
 		var a := TAU * i / n_rim + rng.range_f(-0.05, 0.05)
-		rim.append({"pos": [cos(a) * (R + 1.5), 0.0, sin(a) * (R + 1.5)], "escala": rng.range_f(1.2, 3.2), "rot": rng.range_f(0, TAU)})
+		# A rocha (raio = escala, meio enterrada) começa logo depois do limite: quem luta encostado na
+		# borda não entra dentro dela (antes, as maiores invadiam ~1,3 m da área de luta).
+		var esc := rng.range_f(1.2, 3.2)
+		var rr := R + 0.9 + esc
+		rim.append({"pos": [cos(a) * rr, 0.0, sin(a) * rr], "escala": esc, "rot": rng.range_f(0, TAU)})
 	var decor := []
 	var dtypes: Array = b.get("decoracao", ["rocha"])
 	var n_decor := rng.range_i(40, 90)

@@ -1,11 +1,12 @@
 {
-	"versao": "0.7.7",
+	"versao": "0.7.8",
 	"data": "2026-12-10",
 	"notas": [
-		"FORJA Cinema — direção de personagens: clipes de expressão (alegria, raiva, medo, pavor, determinação, dor, surpresa, confiança, tristeza, concentração) e de pose ou gesto (sentar, ajoelhar, braços cruzados, apontar, acenar, punho erguido, mãos na cabeça, pose heroica, reverência, guarda).",
-		"Falas com emoção e gesto: quem fala mostra a emoção e o gesto que você escolher enquanto fala.",
-		"Objetos e voo de verdade na cena: pegar o objeto mais perto, entregar para outro ator, soltar; voar até um ponto (só quem tem voo). Se não der, o registro diz por quê.",
-		"Novo assistente: Cena narrativa (alguém com medo, outro chega, acena, aponta; o medo vira alívio). A demonstração de poder agora abre com pose heroica e fecha com o punho erguido.",
-		"Tudo isso aparece igual reproduzindo ou arrastando o cursor da linha do tempo."
+		"FORJA Cinema — diretor automático: no estúdio, em \"Direção automática\", escolha o estilo e clique em \"Dirigir esta cena\". A cena é simulada (a luta é de verdade) e o diretor escolhe os planos e os cortes; tudo vira câmeras e cortes comuns, que você pode editar.",
+		"Seis estilos: anime de ação, cinema épico, drama, documentário, trailer e combate técnico — e dá para misturar dois (ex.: 70% anime, 30% épico).",
+		"Cada plano é conferido do começo ao fim: o personagem fica no quadro, perto o bastante, sem parede, rocha ou outro corpo na frente; se ele sai de vista, o plano corta ali. Teleporte no meio de um plano vira corte seco.",
+		"O estúdio mostra por que cada plano foi escolhido (e quando a câmera cruzou o eixo da luta, diz o motivo).",
+		"A mesma luta dirigida em estilos diferentes = versões diferentes da mesma luta: a direção nunca muda o resultado. Gerar de novo troca a direção anterior.",
+		"Arenas: as rochas da borda não entram mais na área de luta (antes, quem lutava encostado na borda ficava dentro delas)."
 	]
 }

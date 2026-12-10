@@ -1021,6 +1021,46 @@ func _inspect_actor(a: Dictionary) -> void:
 	_right.add_child(Style.button("Tirar da cena", _delete_selected, 28))
 
 
+## Diretor automático (§152–154): simula a cena (a luta de verdade), escolhe os planos no estilo
+## pedido e troca a direção anterior. Gerar de novo com outro estilo = outra versão da mesma cena.
+var _auto_style := "anime"
+var _auto_style2 := ""
+var _auto_mix := 0.3
+
+
+func _auto_direction_box(sc: Dictionary) -> void:
+	ForgeCommon.section(_right, "Direção automática")
+	var styles := []
+	for k in AutoDirector.ESTILOS:
+		styles.append([k, str(AutoDirector.ESTILOS[k].rotulo)])
+	_choice("Estilo", styles, _auto_style, func(v: String) -> void: _auto_style = v)
+	_choice("Misturar com", [["", "(nenhum)"]] + styles, _auto_style2, func(v: String) -> void: _auto_style2 = v)
+	if not _auto_style2.is_empty():
+		_num("Quanto do segundo estilo (%)", _auto_mix * 100.0, 0.0, 100.0, 5.0, func(v: float) -> void: _auto_mix = v / 100.0)
+	var go := Style.accent_button("Dirigir esta cena", func() -> void:
+		_checkpoint()
+		var w := {_auto_style: 1.0 - (_auto_mix if not _auto_style2.is_empty() else 0.0)}
+		if not _auto_style2.is_empty():
+			w[_auto_style2] = float(w.get(_auto_style2, 0.0)) + _auto_mix
+		var t0 := Time.get_ticks_msec()
+		var res := AutoDirector.direct_scene(Forja.registry, project, scene_idx, AutoDirector.mix(w), int(Time.get_ticks_msec() % 100000))
+		_dirty = true
+		_say("Direção automática (%s): %d planos em %d ms. A luta é a mesma; só a câmera mudou." % [res.estilo, (res.planos as Array).size(), Time.get_ticks_msec() - t0], Style.OK)
+		_load_scene())
+	_right.add_child(go)
+	var info: Dictionary = sc.get("direcao_auto", {})
+	if info.is_empty():
+		var hint := Style.label("Simula a cena (luta de verdade) e escolhe planos e cortes pelo estilo. As câmeras e cortes criados são editáveis; gerar de novo troca a direção anterior.", 12, Style.TEXT_DIM)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_right.add_child(hint)
+		return
+	_right.add_child(Style.label("Aplicada: %s, %d planos" % [info.get("estilo", ""), int(info.get("planos", 0))], 12, Style.GOLD))
+	for l in (info.get("registro", []) as Array).slice(0, 12):
+		var ll := Style.label("%5.1f s  %s" % [float(l.t), l.motivo], 11, Style.TEXT_DIM)
+		ll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_right.add_child(ll)
+
+
 func _inspect_scene_and_project() -> void:
 	var sc := _scene()
 	ForgeCommon.section(_right, "Cena")
@@ -1056,6 +1096,7 @@ func _inspect_scene_and_project() -> void:
 	mv.add_child(Style.button("Mover ↑", func() -> void: _move_scene(-1), 28))
 	mv.add_child(Style.button("Mover ↓", func() -> void: _move_scene(1), 28))
 	_right.add_child(mv)
+	_auto_direction_box(sc)
 	ForgeCommon.section(_right, "Produção")
 	_text("Nome", str(project.nome), func(s: String) -> void: project.nome = s)
 	_text("Descrição", str(project.get("descricao", "")), func(s: String) -> void: project.descricao = s, true)

@@ -20,7 +20,8 @@ var director: CinemaDirector
 var actors: Dictionary = {}          # id do ator -> EntityState
 var arena: Dictionary = {}
 var t := 0.0                         # tempo da cena já simulado
-var samples: Array = []              # [{t, a: {ator: [px,py,pz, fx,fz, vx,vy,vz, chão, oculto]}}]
+var samples: Array = []              # [{t, a: {ator: [px,py,pz, fx,fz, vx,vy,vz, chão, oculto, carregando, integridade]}}]
+var moments: Array = []              # acontecimentos da cena gravada (§152, §154): {t, tipo, ator, pos, peso}
 var world_created: Callable          # apresentação liga sinais do mundo novo (CinemaStage)
 var world_disposing: Callable
 var _acc := 0.0
@@ -58,6 +59,10 @@ func reset() -> void:
 		world.statics.append(c)
 	if world_created.is_valid():
 		world_created.call(world)
+	moments.clear()
+	world.sound.emitted.connect(_on_sound_moment)
+	world.bus.defeated.connect(func(target: EntityState, _src: EntityState) -> void:
+		moments.append({"t": t, "tipo": "derrota", "ator": str(target.memory.get("cinema_ator", "")), "pos": target.position, "peso": 5.0}))
 	actors.clear()
 	for a in scene.get("atores", []):
 		var d := CinemaModel.cast_def(project, registry, str(a.def))
@@ -131,9 +136,31 @@ func _sample() -> void:
 		var e: EntityState = actors[aid]
 		if e == null:
 			continue
+		var pw := e.power()
+		var charging := pw != null and ((pw.held_mass != null and not pw.held_mass.removed) or not pw.channel.is_empty())
+		var integ := 1.0
+		if e.props.has("integridade"):
+			integ = e.props.num("integridade") / maxf(e.props.max_value("integridade"), 1.0)
 		a[aid] = [e.position.x, e.position.y, e.position.z, e.facing.x, e.facing.z, e.velocity.x, e.velocity.y, e.velocity.z,
-			1.0 if e.on_ground else 0.0, 1.0 if bool(e.memory.get("cinema_oculto", false)) else 0.0]
+			1.0 if e.on_ground else 0.0, 1.0 if bool(e.memory.get("cinema_oculto", false)) else 0.0,
+			1.0 if charging else 0.0, integ]
 	samples.append({"t": t, "a": a})
+
+
+## Os sons da cena viram momentos (quem, o quê, onde, quanto pesa) — passos não contam.
+const PESO_MOMENTO := {"explosao": 4.0, "confronto": 4.5, "feixe": 3.2, "transformacao": 4.0, "teleporte": 3.0, "impacto_energia": 2.6,
+	"golpe": 1.6, "lancamento": 1.8, "investida": 1.5, "retorno": 3.5, "invocacao": 3.0, "campo": 2.2, "cura": 1.5, "queda": 1.2}
+
+
+func _on_sound_moment(ev: Dictionary) -> void:
+	var kind := str(ev.natureza)
+	if not PESO_MOMENTO.has(kind):
+		return
+	var who := ""
+	var e := world.find(int(ev.get("autor", 0)))
+	if e != null:
+		who = str(e.memory.get("cinema_ator", ""))
+	moments.append({"t": t, "tipo": kind, "ator": who, "pos": ev.pos, "peso": float(PESO_MOMENTO[kind]) + maxf(float(ev.db) - 90.0, 0.0) / 20.0})
 
 
 ## Pose amostrada (interpolada) de cada ator em `at`, se esse trecho já foi simulado.

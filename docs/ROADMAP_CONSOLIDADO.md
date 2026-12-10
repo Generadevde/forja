@@ -53,7 +53,7 @@ Documentos (em `docs/especificacoes/`):
 7. **EG 3 — infraestrutura de VFX e áudio base.** Camadas de efeito, curvas, barramentos de áudio.
 8. **CI 2 — direção de personagens** (feito na 0.7.7: expressões, poses, objetos, voo, fala com emoção). Poses e expressões (precisa do EG 2), animações com
    quadros-chave, diálogo completo, objetos, troca de controladores por canal.
-9. **CI 3 — diretor automático.** Avaliação de planos, estilos (anime, épico, drama,
+9. **CI 3 — diretor automático** (feito na 0.7.8). Avaliação de planos, estilos (anime, épico, drama,
    documentário, trailer, técnico), direção de batalhas sem mudar o resultado.
 10. **CI 4 — gravação e replay.** Estados, ações, checkpoints, câmeras alternativas; precisa das
     coordenadas do PJ (o replay sobrevive à mudança de origem).

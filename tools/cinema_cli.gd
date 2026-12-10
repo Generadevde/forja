@@ -32,6 +32,18 @@ func _init() -> void:
 		var rajada := reg.get_def("base:entidade.rajada")
 		CinemaModel.template_scene("narrativa", p, [aprendiz, civil], "cidade")
 		CinemaModel.template_scene("poder", p, [rajada], "ruinas")
+	elif src.begins_with("demo3"):
+		# Etapa 3: batalha de verdade dirigida automaticamente ("demo3:anime", "demo3:epico"…).
+		# A mesma cena (mesmo id = mesma luta) com outra direção = outra versão.
+		var est := src.split(":")[1] if src.contains(":") else "anime"
+		p = CinemaModel.new_project(nome)
+		var sc := CinemaModel.template_scene("batalha", p, [reg.get_def("base:entidade.rajada"), reg.get_def("base:entidade.cacador_rubro")], "cidade")
+		sc.id = "batalha_demo3"
+		sc.cenario.seed = "batalha_demo3"
+		var dres := AutoDirector.direct_scene(reg, p, 0, AutoDirector.ESTILOS.get(est, AutoDirector.ESTILOS.anime), 1)
+		print("direção %s: %d planos" % [dres.estilo, (dres.planos as Array).size()])
+		for l in dres.registro:
+			print("  %5.1f s  %s" % [float(l.t), l.motivo])
 	elif src.ends_with(".json"):
 		var r := AtomicFile.read_json(src)
 		p = r.data if r.ok else {}

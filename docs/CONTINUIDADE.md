@@ -56,9 +56,11 @@ joga, população agregada por lugar com consequências, indicadores do mundo. E
 corpo em malha única com esqueleto (chamadas de desenho −27% no Laboratório), expressões pelo
 estado, voo e pouso na pose, espaço de cor certo por renderizador. Cinema 2 feito na 0.7.7
 (expressões e poses como clipes, objetos e voo de verdade, emoção e gesto na fala, cena narrativa e
-demonstração de poder renderizadas). **Próximo:** Cinema 3 (diretor automático: planos, estilos,
-batalhas dirigidas), depois Cinema 4 (gravação e replay), civilizações e cidades; EG 2 parte 2
-(materiais, rosto) quando couber; §232–286 onde forem dependência.
+demonstração de poder renderizadas). Cinema 3 feito na 0.7.8: diretor automático (a cena gravada
+vira planos e cortes editáveis por pontos, 6 estilos misturáveis, planos julgados do começo ao fim,
+registro com o porquê, versões diferentes da mesma luta). **Próximo:** Cinema 4 (gravação e
+replay), civilizações e cidades; EG 2 parte 2 (materiais, rosto) quando couber; §232–286 onde forem
+dependência.
 
 ### Histórico da etapa anterior
 **Forja de Poderes (Anexo VII, §217–231)** — "integração dos personagens e poderes" da ordem
@@ -119,9 +121,10 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.7.5 | UV 3 parte 1: níveis de simulação, população agregada | runtime/universe/multiscale.gd, runtime/universe/distant_sim.gd (run_region), presentation/planet/planet_mode.gd, editors/universe_screen.gd |
 | 0.7.6 | EG 2 parte 1: corpo com esqueleto, expressões, voo/pouso | presentation/actor/body_baker.gd, presentation/actor/actor_visual.gd, presentation/planet/planet_shading.gd, tools/expressoes.gd |
 | 0.7.7 | Cinema 2: direção de personagens | runtime/cinema/cinema_model.gd, cinema_director.gd, presentation/cinema/cinema_stage.gd, presentation/actor/actor_visual.gd, editors/cinema_studio.gd, tools/cinema_cli.gd |
+| 0.7.8 | Cinema 3: diretor automático | runtime/cinema/auto_director.gd, runtime/cinema/cinema_playback.gd (momentos), editors/cinema_studio.gd (Direção automática), tools/cinema_cli.gd (demo3), runtime/procgen/arena_generator.gd (borda) |
 
 ## Decisões recentes
-DECISIONS.md 101–163 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
+DECISIONS.md 101–168 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
 (posições planetárias em precisão dupla fora do Vector3), 116 (referencial local por face),
 117 (detalhe do terreno não pode vir do ruído de 32 bits em coordenadas globais).
 

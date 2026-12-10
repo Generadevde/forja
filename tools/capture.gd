@@ -417,6 +417,17 @@ func _process(delta: float) -> bool:
 				current_scene.call("_select", "clipe", str(tr.id), str(tr.clipes[0].id))
 		if _scene == "cinema_exportar":
 			current_scene.call("_export_dialog")
+		if _scene == "cinema_dirigir":
+			# Etapa 3: uma batalha de verdade dirigida no estilo anime; inspector da cena com o registro.
+			var reg: ContentRegistry = root.get_node("Forja").get("registry")
+			var bp := CinemaModel.new_project("Batalha dirigida")
+			var bsc := CinemaModel.template_scene("batalha", bp, [reg.get_def("base:entidade.rajada"), reg.get_def("base:entidade.cacador_rubro")], "cidade")
+			bsc.id = "batalha_demo3"
+			bsc.cenario.seed = "batalha_demo3"
+			AutoDirector.direct_scene(reg, bp, 0, AutoDirector.ESTILOS.anime, 1)
+			current_scene.call("_open_project", bp)
+			current_scene.call("_on_seek", 9.6)
+			current_scene.call("_select", "", "", "")
 		print("cinema t=", st.call("time"))
 	# Planeta: FORJA_ALT (km) e FORJA_LATLON ("lat,lon") posicionam a câmera; clica no centro.
 	if _scene.begins_with("planeta") and _t > 0.3 and current_scene != null and not current_scene.has_meta("pl"):
