@@ -50,9 +50,11 @@ de áudio (Anexo VIII A0–A2) com clima básico.
 som nenhum), eventos sonoros da simulação, audição dos NPCs, síntese de 15 presets, mixer com
 canais, vozes 3D com prioridade, passos e quedas pelo material do chão, legendas de som. Clima básico
 feito na 0.7.3: tempo determinístico por lugar e instante, chuva/neve/cinzas/tempestade, vento,
-neblina, dia e noite pela hora solar, fundo sonoro, mascaramento para os NPCs. **Próximo da fila
-(resposta 10.1): simulação multiescala (UV 3)**, depois esqueleto e materiais (EG 2), Cinema 2–4,
-civilizações e cidades; §232–286 onde forem dependência.
+neblina, dia e noite pela hora solar, fundo sonoro, mascaramento para os NPCs. Simulação multiescala
+(UV 3) — parte 1 feita na 0.7.5: níveis 0/1/2 por relevância, vida distante andando enquanto se
+joga, população agregada por lugar com consequências, indicadores do mundo. **Próximo da fila:
+esqueleto e materiais (EG 2)**, depois Cinema 2–4, civilizações e cidades; §232–286 onde forem
+dependência.
 
 ### Histórico da etapa anterior
 **Forja de Poderes (Anexo VII, §217–231)** — "integração dos personagens e poderes" da ordem
@@ -110,9 +112,10 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.7.2 | FORJA Audio A0–A2 (fundação) | runtime/audio/*, presentation/audio/audio_runtime.gd, runtime/ai/combat_ai.gd (_investigate), tools/audio_amostras.gd |
 | 0.7.3 | Clima básico e dia/noite, fundo sonoro | runtime/world/weather_system.gd, presentation/world/weather_view.gd, runtime/audio/* |
 | 0.7.4 | Atualizador com manifesto (P-051) | core/updater.gd, tools/gerar_manifesto.py, manifesto.json |
+| 0.7.5 | UV 3 parte 1: níveis de simulação, população agregada | runtime/universe/multiscale.gd, runtime/universe/distant_sim.gd (run_region), presentation/planet/planet_mode.gd, editors/universe_screen.gd |
 
 ## Decisões recentes
-DECISIONS.md 101–157 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
+DECISIONS.md 101–159 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
 (posições planetárias em precisão dupla fora do Vector3), 116 (referencial local por face),
 117 (detalhe do terreno não pode vir do ruído de 32 bits em coordenadas globais).
 

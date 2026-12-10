@@ -30,6 +30,13 @@ func run(target_time: float) -> Dictionary:
 	return report
 
 
+## Uma região só (a simulação em escalas chama uma por vez enquanto se joga).
+func run_region(rid: String, target_time: float) -> Dictionary:
+	if rid != s.loaded_region and not s.instances_in(rid).is_empty():
+		_region(rid, target_time)
+	return report
+
+
 func _region(rid: String, target_time: float) -> void:
 	var w := SimWorld.new(s.registry, s.universe_id)
 	w.evolution.rng.seed = rng.randi()

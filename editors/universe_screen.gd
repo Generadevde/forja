@@ -131,7 +131,8 @@ func _build() -> void:
 		c.queue_free()
 	for c in _right.get_children():
 		c.queue_free()
-	_left.add_child(Style.label("Dia %d" % session.day(), 15, Style.TEXT))
+	var ind: Dictionary = session.state.data.get("indicadores", {})
+	_left.add_child(Style.label("Dia %d%s" % [session.day(), ("  •  %s habitantes, %d personagem(ns), %d viajando, %d região(ões) em crise" % [PlanetSpec._thousands(int(ind.populacao)), int(ind.personagens), int(ind.viajando), int(ind.regioes_em_crise)]) if not ind.is_empty() else ""], 15, Style.TEXT))
 	for r in session.regions():
 		var rid := str(r.get("id", ""))
 		var n_items := 0
@@ -146,6 +147,10 @@ func _build() -> void:
 		if rid != _region:
 			continue
 		_left.add_child(Style.label("   " + str(r.get("descricao", "")), 12, Style.TEXT_DIM))
+		var pop: Dictionary = Multiscale.ensure_population(session).get(rid, {})
+		if not pop.is_empty():
+			_left.add_child(Style.label("   População: %s habitantes, %s • comida %d%% • segurança %d%% • ânimo %d%%" % [PlanetSpec._thousands(int(pop.populacao)), pop.estado,
+				roundi(float(pop.comida) * 100.0), roundi(float(pop.seguranca) * 100.0), roundi(float(pop.humor) * 100.0)], 12, Style.GOLD if str(pop.estado) in ["tranquila", "próspera"] else Style.WARN))
 		for iid in session.instances_in(rid):
 			var rec: Dictionary = session.instances()[iid]
 			var act := str(rec.get("vida", {}).get("atividade", {}).get("tipo", ""))

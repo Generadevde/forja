@@ -492,6 +492,7 @@ func advance(hours: float, seed_value: int = 0) -> Dictionary:
 	report.partidas = travel_decisions(hours, rng)
 	report.chegadas = advance_travel(seconds)
 	_advance_clock(seconds)
+	report.populacao = Multiscale.advance_aggregates(self)
 	return report
 
 

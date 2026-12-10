@@ -30,7 +30,7 @@ Fatos da auditoria que valem para tudo abaixo:
 | 13 | IA de vida: percepção, conhecimento, objetivos, planejamento, replanejar, explicar | `NpcLife` (utilidade, percepção do que vê); sem planejamento de várias etapas nem painel de "por quê" completo | C | navegação | 3 | test_vida_npc |
 | 14 | Ações reais com cadeia causal (procurar alguém = viajar e procurar) | procurar mestre agora é viajar até a região de quem ouviu falar (motivo na crônica); disputas/achados distantes ainda por sorteio informado (`DistantSim`) | B | navegação, mundo | 2–3 | — |
 | 15 | Navegação hierárquica e viagens autônomas | **0.4.3**: `RoutePlanner` (rota a pé pelo terreno), viagem com duração/posição/motivo em `UniverseSession`, partida por objetivo (mestre, explorar), viajante de corpo inteiro na rota (`WorldMode`). Faltam estradas, transporte, paradas e encontros (P-127, P-129) | B | mundo | 2 | test_viagens |
-| 16 | Níveis de simulação A/B/C/D sem duplicar | região carregada ou lugar perto no Mundo Principal (A) ↔ dado/`DistantSim` (≈C), com histerese; sem B nem D | C | — | 3 | test_universo_vivo, test_mundo_etapa2 |
+| 16 | Níveis de simulação A/B/C/D sem duplicar | 0.7.5: nível 0 (corpo inteiro), 1 (perto, só dados, visto de longe), 2 (distante: DistantSim em blocos enquanto se joga, uma região por vez, nunca a de corpo inteiro) + agregados (população, mundo) — `Multiscale` | C | — | 3 | test_multiescala, test_universo_vivo |
 | 17 | Relações individuais/unilaterais, memórias, conhecimento limitado, rumores | relações coletivas no estado do universo; mentor; `conhecido` do NPC | C | — | 4 | test_eventos, test_vida_npc |
 | 18 | Diálogo estruturado validado pelo motor | — | A | conhecimento | 4 | — |
 | 19 | Forja de Organizações (energia compartilhada etc.) | facções só como texto na ficha | A | — | 4 | — |
@@ -47,7 +47,7 @@ Fatos da auditoria que valem para tudo abaixo:
 | 30 | Tela inicial "o que fazer" (continuar universo, criar universo…) | menu com Continuar, Jogar, Criar, Biblioteca, Aprender | C | — | 6 | captura do menu |
 | 31 | Objetivos do jogador ligados a entidades reais | — | A | — | 6 | — |
 | 32 | Mapa universal em escalas (criador × personagem) | mapa macro do mundo (M) com posição; sem camadas nem mapa do personagem | C | mundo | 6 | captura |
-| 33 | Clima e dia/noite regionais com efeito lógico | ação "clima" visual dos acontecimentos | C (só visual) | mundo | 5 | — |
+| 33 | Clima e dia/noite regionais com efeito lógico | 0.7.3: tempo determinístico por lugar e instante, dia/noite pela hora solar, chuva/vento mascaram a audição dos NPCs, ação "clima" real | C (sem estações, chão molhado/neve acumulada) | mundo | 5 | test_clima_basico |
 | 34 | Planetas, dimensões, realidades com ancestralidade | realidade alternativa com ancestralidade (`fork`) | C | mundo | 7 | test_universo_vivo |
 | 35 | Persistência particionada, autosave, incremental, migrações | escrita atômica, backups, estado por universo (um arquivo por universo) | C (monolítico por universo; sem autosave) | — | 1–3 | test_core |
 | 36 | Direção de arte low poly com identidade | corpo por peças, arenas facetadas | C | — | gráfico 1–2 | capturas |
@@ -72,7 +72,7 @@ Fatos da auditoria que valem para tudo abaixo:
 | 52–53 | Governos e decisões com consequências reais | — | A | civilizações, organizações | 4 |
 | 54 | Diplomacia | relações coletivas simples (aliado/hostil) | C | governos | 4 |
 | 55 | Economia funcional e agregada | — | A | assentamentos | 4 |
-| 56 | População com estado social agregado e grupos | — | A | população agregada | 4 |
+| 56 | População com estado social agregado e grupos | 0.7.5: população por lugar com comida, segurança, ânimo e estado (tranquila, próspera, assustada, com fome, sitiada…), cerco e violência com consequência que fica, crônica | P (sem grupos sociais, classes, migração entre lugares) | UV 3 | 4 | test_multiescala |
 | 57 | Emoções individuais influenciando decisões | civis fogem/abrigam (`CombatAI` modo civil), sem emoções explícitas | C | conhecimento | 4–5 |
 | 58–59 | Reputação com escopo e consequências físicas | — | A | conhecimento, notícias | 5 |
 | 60 | Heróis como instituição | — | A | organizações | 4 |
@@ -80,7 +80,7 @@ Fatos da auditoria que valem para tudo abaixo:
 | 62 | Notícias e rumores com origem e confiabilidade | — | A | conhecimento | 5 |
 | 63 | Leis, crimes, investigação | "leis da realidade" (físicas) por lugar; leis sociais ausentes | A | governos | 5 |
 | 64 | Mundo fisicamente reativo ao estado agregado | — | A | tudo acima | 5–6 |
-| 65 | Granularidade variável da simulação social | — | A | níveis de simulação | 3–4 |
+| 65 | Granularidade variável da simulação social | intervalos por nível (regra `escalas`: nível 1 em metros, nível 2 por dia pendente, nível 3 a cada 6 h, nível 4 diário) | P | UV 3 | 4 | test_multiescala |
 | 66 | Oficina de Sociedades com templates | — | A | 52–63 | 4 |
 | 67 | Aceitação "Queda de uma Metrópole" | — | A | 47–66 | 5–6 |
 | 68 | Ordem por dependência (terreno → urbano → persistência → navegação → destruição → população → governos…) | adotada nesta matriz | — | — | — |

@@ -92,6 +92,10 @@ Crie um JSON `tipo: "grafo"` com nós do catálogo e referencie no poder (`verbo
 - `SimWorld.weather` (a cada segundo), `impose_weather`, `universe_time` (dia do universo às 8 h); `SoundWorld` usa `ruido_db` (mascaramento) e faz trovões.
 - `presentation/world/weather_view.gd`: chuva/neve/cinzas, céu, neblina, sol pela hora solar, lua, relâmpago (respeita reduzir flashes), linha do tempo na HUD; fundo sonoro de vento, chuva e pássaros no `AudioRuntime`.
 
+### Simulação em escalas (UV 3, 0.7.5)
+- `runtime/universe/multiscale.gd`: `classify` (níveis 0/1/2), `tick` (DistantSim uma região por vez via `DistantSim.run_region`), população agregada (`ensure_population`, `advance_aggregates`, `note_violence`, `under_blockade`) e `indicators`; `UniverseSession.advance` também avança os agregados.
+- `PlanetMode`: chama o `Multiscale` depois da presença, marcadores do nível 1, violência perto de lugares de corpo inteiro, linha "Escalas" no F4.
+
 ## Combate
 
 `CombatResolver` lê as chaves do RuleSet (`propriedade_integridade`, `propriedade_resistencia`, `dano.k_resistencia`, `derrota.limite`, `impulso_max`, `hitstop_mult`, `gravidade`). Derrota por entidade: `morrer`, `incapacitar` (imortal volta), `retorno` com condição genérica (`proximidade_tag`, `propriedade`). Projéteis: varredura segmento×cápsula/caixa/cilindro/chão por tick (sem atravessar a 800 m/s). Choque com muralhas e com explosões.

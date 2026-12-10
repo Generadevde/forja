@@ -39,6 +39,9 @@ var _gen_ms := 0.0
 var registry: ContentRegistry
 var session: UniverseSession = null    # o universo vivo deste mundo (regiões em lugares do planeta)
 var presence: PlanetPresence = null    # quem está de corpo inteiro em volta de você
+var multiscale: Multiscale = null      # níveis 1–4: vistos de longe, vida distante, população, mundo
+var _far := {}                         # instância no nível 1 -> marcador visto de longe
+var _far_t := 99.0
 var _labels := {}                      # região de corpo inteiro -> Label3D com o nome
 var _map_marks: Node3D
 var _map_list: Label
@@ -115,6 +118,8 @@ func _open_universe() -> void:
 			store.meta[k] = session.planet.meta[k]
 	session.attach_planet(store)
 	presence = PlanetPresence.new(session, world, frame)
+	multiscale = Multiscale.new(session)
+	world.sound.emitted.connect(_on_world_sound)
 
 
 func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
@@ -164,13 +169,21 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 			horizon.rebase(nf)
 		if presence != null:
 			presence.rebase(t, nf)
+			_far_t = 99.0                 # marcadores de longe: recalcula já no referencial novo
 		rebases += 1
 		rebased.emit(t)
 	if presence != null:
 		world.world_time = session.now()
 		for ev in presence.tick(dt, e.position):
 			_on_universe_event(ev)
+		var focus_dir := PlanetMath.normalized(frame.to_global(e.position))
+		for ev2 in multiscale.tick(dt, focus_dir, presence.bodies, presence.live):
+			_on_universe_event(ev2)
 		_update_labels()
+		_far_t += dt
+		if _far_t >= 0.5:
+			_far_t = 0.0
+			_update_far(e)
 	if _debug != null and _debug.visible:
 		_debug.text = debug_text(e)
 	if _flight != null:
@@ -292,7 +305,10 @@ func _on_universe_event(ev: Dictionary) -> void:
 			hud.toast("%s chegou a %s" % [ev.nome, ev.nome_regiao], Style.GOLD, 2.5)
 		"regiao":
 			var rid := str(ev.regiao)
-			hud.toast("%s — região do universo, %d personagem(ns) vivendo aqui" % [session.region(rid).get("nome", rid), int(ev.quantos)], Style.GOLD, 3.0)
+			var pop: Dictionary = Multiscale.ensure_population(session).get(rid, {})
+			hud.toast("%s — %s habitantes, %s • %d personagem(ns) do universo vivendo aqui" % [session.region(rid).get("nome", rid), PlanetSpec._thousands(int(pop.get("populacao", 0))), pop.get("estado", ""), int(ev.quantos)], Style.GOLD, 3.5)
+		"populacao":
+			hud.toast("%s agora está %s" % [session.region(str(ev.regiao)).get("nome", ev.regiao), ev.agora], Style.GOLD, 3.0)
 		"retomou":
 			hud.toast("%s retomou a viagem de onde você o deixou (caminho refeito)" % ev.nome, TRAVEL_COLOR, 2.5)
 		"viajante":
@@ -323,6 +339,73 @@ func _update_labels() -> void:
 		lb.position = (presence.live[rid] as Vector3) + Vector3(0.0, 9.0, 0.0)
 
 
+## Violência perto de um lugar de corpo inteiro assusta a população dele (consequência que fica).
+func _on_world_sound(ev: Dictionary) -> void:
+	if not str(ev.natureza) in ["explosao", "derrota", "confronto"]:
+		return
+	for rid in presence.live:
+		if (presence.live[rid] as Vector3).distance_to(ev.pos) < 400.0:
+			Multiscale.note_violence(session, str(rid), 0.05 if str(ev.natureza) != "derrota" else 0.03)
+
+
+## Nível 1: quem está a até alguns km aparece de longe (marcador simples, sem física), no lugar
+## onde o universo diz que está — inclusive quem viaja, andando.
+func _update_far(e: EntityState) -> void:
+	var keep := {}
+	for iid in multiscale.levels:
+		if int(multiscale.levels[iid]) != 1:
+			continue
+		var d := session.planet_dir(str(iid))
+		if d.is_empty():
+			continue
+		var rec: Dictionary = session.instances()[iid]
+		var p := presence.local_of(d)
+		if not rec.has("viagem") and not rec.has("parado"):
+			var off: Array = rec.get("pos", [0.0, 0.0, 0.0])
+			p = presence.local_of(d) + Vector3(float(off[0]), 0.0, float(off[2]))
+			p.y = world.ground_at(p.x, p.z)
+		var flying := rec.has("viagem") and str(rec.viagem.get("tipo_meio", "")) == "ar"
+		if flying:
+			p.y += PlanetPresence.FLY_ALT
+		var mk: Node3D = _far.get(iid)
+		if mk == null:
+			mk = _far_marker(str(rec.get("def", {}).get("nome", "?")), rec.has("viagem"))
+			_far[iid] = mk
+		mk.position = p
+		var dist := Vector2(p.x - e.position.x, p.z - e.position.z).length()
+		mk.scale = Vector3.ONE * clampf(dist / 400.0, 1.0, 6.0)
+		(mk.get_child(1) as Label3D).visible = dist < 2500.0
+		keep[iid] = true
+	for iid in _far.keys():
+		if not keep.has(iid):
+			(_far[iid] as Node).queue_free()
+			_far.erase(iid)
+
+
+func _far_marker(nome: String, traveling: bool) -> Node3D:
+	var root := Node3D.new()
+	var mi := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.35
+	cap.height = 1.8
+	mi.mesh = cap
+	mi.position = Vector3(0, 0.9, 0)
+	mi.material_override = Style.glow_mat(TRAVEL_COLOR if traveling else Style.GOLD, 1.2)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	var lb := Label3D.new()
+	lb.text = nome
+	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lb.font_size = 48
+	lb.pixel_size = 0.02
+	lb.position = Vector3(0, 2.6, 0)
+	lb.modulate = TRAVEL_COLOR if traveling else Style.GOLD
+	lb.outline_size = 10
+	root.add_child(lb)
+	get_parent().add_child(root)
+	return root
+
+
 func universe_debug() -> String:
 	if session == null:
 		return "Universo: nenhum (mundo sem universo)"
@@ -331,8 +414,10 @@ func universe_debug() -> String:
 	for iid in session.instances():
 		if session.instances()[iid].has("parado"):
 			stuck += 1
-	return "Universo: dia %d, %s • %d regiões (%d de corpo inteiro) • %d viajando (%d de corpo inteiro), %d parados" % [
-		session.day(), UniverseSession.duration_text(fmod(session.now(), 86400.0) / 3600.0), session.regions().size(), presence.live.size(), trav.size(), presence.bodies.size(), stuck]
+	var ind: Dictionary = session.state.data.get("indicadores", {})
+	return "Universo: dia %d, %s • %d regiões (%d de corpo inteiro) • %d viajando (%d de corpo inteiro), %d parados\nEscalas: nível 0 %d • nível 1 (vistos de longe) %d • nível 2 (distantes) %d • regiões que avançaram %d • população %s, %d região(ões) em crise" % [
+		session.day(), UniverseSession.duration_text(fmod(session.now(), 86400.0) / 3600.0), session.regions().size(), presence.live.size(), trav.size(), presence.bodies.size(), stuck,
+		int(multiscale.stats.nivel0), int(multiscale.stats.nivel1), int(multiscale.stats.nivel2), int(multiscale.stats.regioes_simuladas), PlanetSpec._thousands(int(ind.get("populacao", 0))), int(ind.get("regioes_em_crise", 0))]
 
 
 # ------------------------------------------------------------------ globo (M)

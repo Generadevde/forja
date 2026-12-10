@@ -1,9 +1,9 @@
 {
-	"versao": "0.7.4",
+	"versao": "0.7.5",
 	"data": "2026-12-09",
 	"notas": [
-		"Atualizador mais seguro: cada versão vem com um manifesto (lista de arquivos com impressão digital). O ⟳ confere o pacote inteiro antes de mexer em qualquer coisa, prepara tudo à parte, guarda a cópia de segurança e só então instala; se algo falhar no meio, desfaz sozinho.",
-		"Arquivos que saíram da FORJA agora são apagados na atualização — mas só se estiverem exatamente como a FORJA os instalou. O que você mudou, mods, saves e configurações nunca são apagados, e tudo o que for apagado fica na cópia de segurança (o Desfazer devolve).",
-		"Nesta atualização saem scripts velhos de depuração e arquivos de importação antigos que tinham sobrado."
+		"O universo vive em escalas enquanto você joga: quem está perto aparece de corpo inteiro; quem está a até 5 km aparece de longe (um marcador com o nome) e as viagens continuam andando; quem está longe vive em blocos de dias, uma região por vez, sem pesar o jogo.",
+		"Cada lugar tem população com comida, segurança e ânimo: um cerco deixa a cidade sitiada e depois com fome; explosões e lutas perto de um lugar assustam o povo; tudo volta aos poucos e fica na crônica.",
+		"Tela do Universo: população e estado de cada lugar, e um resumo do mundo (habitantes, personagens, viajantes, regiões em crise). F4 no planeta mostra quantos estão em cada escala."
 	]
 }
