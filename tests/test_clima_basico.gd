@@ -52,6 +52,7 @@ func test_clima_do_lugar_manda() -> void:
 func test_imposto_por_acontecimento_e_mascaramento() -> void:
 	var reg := make_registry()
 	var w := make_world(reg)
+	w.rng.seed = 20261210                # trovão é sorteio (~3 por minuto): semente fixa, teste sem acaso
 	w.arena_radius = 1000.0
 	var guard := w.spawn("base:entidade.rajada", Vector3(25, 0, 0), 1, "ia")
 	w.step(w.clock.step(1.0 / 60.0))

@@ -1,0 +1,35 @@
+{
+	"versao": 1,
+	"descricao": "Modelos de governo, leis e cargos (anexo II §52–55). Dados genéricos e originais, editáveis: o motor lê os parâmetros, nada aqui é cânone de universo nenhum.",
+	"governos": {
+		"democracia": {"rotulo": "democracia", "sucessao": "eleicao", "mandato_anos": 4, "autoridade": 0.45, "liberdade": 0.85, "militarismo": 0.3, "corrupcao": 0.25, "capacidade": 0.7, "peso": 1.0, "lider": "presidente", "conselho": "parlamento", "porte_min": 0},
+		"republica": {"rotulo": "república", "sucessao": "eleicao", "mandato_anos": 5, "autoridade": 0.5, "liberdade": 0.75, "militarismo": 0.35, "corrupcao": 0.3, "capacidade": 0.65, "peso": 1.2, "lider": "chanceler", "conselho": "senado", "porte_min": 0},
+		"monarquia": {"rotulo": "monarquia", "sucessao": "hereditaria", "mandato_anos": 0, "autoridade": 0.75, "liberdade": 0.4, "militarismo": 0.5, "corrupcao": 0.35, "capacidade": 0.55, "peso": 1.0, "lider": "rei ou rainha", "conselho": "conselho real", "porte_min": 0},
+		"monarquia_constitucional": {"rotulo": "monarquia constitucional", "sucessao": "hereditaria", "mandato_anos": 0, "autoridade": 0.5, "liberdade": 0.75, "militarismo": 0.3, "corrupcao": 0.25, "capacidade": 0.7, "peso": 0.7, "lider": "monarca", "conselho": "parlamento", "porte_min": 0},
+		"imperio": {"rotulo": "império", "sucessao": "hereditaria", "mandato_anos": 0, "autoridade": 0.85, "liberdade": 0.3, "militarismo": 0.75, "corrupcao": 0.4, "capacidade": 0.65, "peso": 0.5, "lider": "imperador ou imperatriz", "conselho": "conselho imperial", "porte_min": 3000000},
+		"ditadura": {"rotulo": "ditadura", "sucessao": "conquista", "mandato_anos": 0, "autoridade": 0.9, "liberdade": 0.15, "militarismo": 0.7, "corrupcao": 0.55, "capacidade": 0.5, "peso": 0.4, "lider": "líder supremo", "conselho": "círculo íntimo", "porte_min": 0},
+		"governo_militar": {"rotulo": "governo militar", "sucessao": "nomeacao", "mandato_anos": 0, "autoridade": 0.85, "liberdade": 0.2, "militarismo": 0.95, "corrupcao": 0.45, "capacidade": 0.55, "peso": 0.3, "lider": "general-governador", "conselho": "junta", "porte_min": 0},
+		"teocracia": {"rotulo": "teocracia", "sucessao": "nomeacao", "mandato_anos": 0, "autoridade": 0.8, "liberdade": 0.3, "militarismo": 0.45, "corrupcao": 0.35, "capacidade": 0.5, "peso": 0.4, "lider": "sumo sacerdote", "conselho": "concílio", "porte_min": 0},
+		"oligarquia": {"rotulo": "oligarquia", "sucessao": "conselho", "mandato_anos": 0, "autoridade": 0.65, "liberdade": 0.4, "militarismo": 0.4, "corrupcao": 0.6, "capacidade": 0.6, "peso": 0.5, "lider": "primeiro magnata", "conselho": "conselho das casas", "porte_min": 0},
+		"federacao": {"rotulo": "federação", "sucessao": "eleicao", "mandato_anos": 4, "autoridade": 0.4, "liberdade": 0.8, "militarismo": 0.35, "corrupcao": 0.3, "capacidade": 0.6, "peso": 0.6, "lider": "presidente federal", "conselho": "assembleia federal", "porte_min": 2000000},
+		"confederacao": {"rotulo": "confederação", "sucessao": "conselho", "mandato_anos": 2, "autoridade": 0.25, "liberdade": 0.75, "militarismo": 0.3, "corrupcao": 0.3, "capacidade": 0.45, "peso": 0.4, "lider": "porta-voz da confederação", "conselho": "dieta", "porte_min": 0},
+		"conselho_anciaos": {"rotulo": "conselho de anciãos", "sucessao": "conselho", "mandato_anos": 0, "autoridade": 0.55, "liberdade": 0.55, "militarismo": 0.25, "corrupcao": 0.2, "capacidade": 0.4, "peso": 0.6, "lider": "ancião-mor", "conselho": "conselho de anciãos", "porte_max": 400000},
+		"governo_corporativo": {"rotulo": "governo corporativo", "sucessao": "nomeacao", "mandato_anos": 0, "autoridade": 0.7, "liberdade": 0.45, "militarismo": 0.4, "corrupcao": 0.5, "capacidade": 0.8, "peso": 0.3, "lider": "diretor-geral", "conselho": "conselho de acionistas", "porte_min": 500000},
+		"sociedade_tribal": {"rotulo": "sociedade tribal", "sucessao": "conquista", "mandato_anos": 0, "autoridade": 0.5, "liberdade": 0.6, "militarismo": 0.55, "corrupcao": 0.15, "capacidade": 0.3, "peso": 0.6, "lider": "chefe", "conselho": "roda dos clãs", "porte_max": 150000},
+		"governo_ia": {"rotulo": "governo de inteligência artificial", "sucessao": "algoritmo", "mandato_anos": 0, "autoridade": 0.8, "liberdade": 0.5, "militarismo": 0.35, "corrupcao": 0.05, "capacidade": 0.95, "peso": 0.08, "lider": "núcleo administrador", "conselho": "comitê de supervisão", "porte_min": 1000000},
+		"entidade_sobrenatural": {"rotulo": "governo de entidade sobrenatural", "sucessao": "ritual", "mandato_anos": 0, "autoridade": 0.95, "liberdade": 0.2, "militarismo": 0.5, "corrupcao": 0.2, "capacidade": 0.6, "peso": 0.06, "lider": "oráculo", "conselho": "círculo dos devotos", "porte_min": 0},
+		"anarquia": {"rotulo": "anarquia", "sucessao": "nenhuma", "mandato_anos": 0, "autoridade": 0.05, "liberdade": 0.95, "militarismo": 0.2, "corrupcao": 0.3, "capacidade": 0.15, "peso": 0.1, "lider": "porta-voz das assembleias", "conselho": "assembleias", "porte_max": 300000}
+	},
+	"cargos": ["economia", "seguranca", "defesa", "relacoes_exteriores", "saude", "infraestrutura"],
+	"cargos_rotulo": {"economia": "economia", "seguranca": "segurança pública", "defesa": "defesa", "relacoes_exteriores": "relações exteriores", "saude": "saúde", "infraestrutura": "infraestrutura"},
+	"leis_governo": {
+		"toque_recolher": {"rotulo": "toque de recolher", "seguranca": 0.15, "humor": -0.08, "economia": -0.04},
+		"registro_super": {"rotulo": "registro obrigatório de super-humanos", "seguranca": 0.06, "liberdade": -0.1, "tensao_super": 0.2},
+		"liga_oficial": {"rotulo": "liga oficial de heróis", "seguranca": 0.1, "custo": 0.03},
+		"racionamento": {"rotulo": "racionamento de comida", "comida": 0.12, "humor": -0.1},
+		"imposto_guerra": {"rotulo": "imposto de guerra", "receita": 0.25, "humor": -0.12},
+		"reconstrucao": {"rotulo": "fundo de reconstrução", "custo": 0.06, "infraestrutura": 0.2, "humor": 0.04},
+		"lei_marcial": {"rotulo": "lei marcial", "seguranca": 0.3, "liberdade": -0.3, "humor": -0.15, "economia": -0.08},
+		"abertura_comercial": {"rotulo": "abertura comercial", "economia": 0.08, "tensao": -0.05}
+	}
+}

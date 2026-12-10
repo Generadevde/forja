@@ -172,3 +172,7 @@ Reações vêm da IA: `ai_state.comportamento` = civil | fugir | abrigar | pedir
 - `PlanetMode._update_cities` — abre/fecha cidades perto (referencial tangente fixo por lugar), mato fora delas (`PlanetSurfaceView.set_tree_exclusions`); `PlanetPlaces` ganhou a metrópole.
 - `tools/cidade_amostra.gd` — imagens de uma cidade sem o planeta (aérea, do alto, rua; dia/noite).
 - `runtime/city/city_state.gd` (0.8.2) — dano e destruição de prédios por id, gravados por cidade; `runtime/city/city_crowd.gd` — moradores de corpo inteiro nas calçadas da cidade em que o jogador está (controle "cidade", IA civil com perigo). `PlanetMode._on_city_fx` aplica explosões às cidades abertas.
+
+## Civilizações (0.8.3)
+- `runtime/civ/civilizations.gd` — Estados: `base(pid)` gerada (nunca gravada), `touch/advance/incident` sobre `state.data.estados`, governo (leis), sucessão, crise, diplomacia, `describe`. Dados em `content/procgen/governos.json`.
+- `UniverseSession.civs` (criado em `attach_planet`); `Multiscale.advance_states` anda os Estados tocados e manda para a crônica; a população das regiões usa a economia do Estado; `PlanetMode` avisa em que Estado você entrou, registra prédios caídos como incidente e mostra "Aqui: …" no mapa (M).

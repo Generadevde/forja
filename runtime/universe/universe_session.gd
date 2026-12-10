@@ -650,6 +650,7 @@ const MEIOS_PADRAO := [
 
 var planet: WorldStore = null      # universo no Mundo Principal planetário: lugares e rotas na esfera
 var _pplaces: PlanetPlaces = null
+var civs: Civilizations = null     # Estados do planeta (anexo II §52–55): o que muda fica em state.data.estados
 
 
 ## Liga o universo ao planeta: cada região ganha um lugar (perto do começo do mundo, ou onde houver
@@ -657,6 +658,7 @@ var _pplaces: PlanetPlaces = null
 func attach_planet(ws: WorldStore, center: PackedFloat64Array = PackedFloat64Array()) -> Dictionary:
 	planet = ws
 	_pplaces = PlanetPlaces.new(ws.planet)
+	civs = Civilizations.new(ws.planet, _pplaces)
 	if center.is_empty():
 		var c0: Dictionary = ws.meta.get("centro_planeta", {})
 		center = PlanetMath.of(c0.dir) if c0.has("dir") else ws.planet.find_spawn(ws.planet.start_direction()).direction(ws.planet.spec)

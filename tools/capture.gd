@@ -310,6 +310,16 @@ func _process(delta: float) -> bool:
 			ce3.controller = "nenhum"
 			if ce3.body != null:
 				(ce3.body as Node3D).global_position = ce3.position
+	# FORJA_EXPLOSAO=<energia>: aos 6 s, explosões ao redor do jogador na cidade (prédios caem).
+	if _scene.begins_with("mundoplaneta") and not OS.get_environment("FORJA_EXPLOSAO").is_empty() and _t > 6.0 and current_scene != null and not current_scene.has_meta("pexp"):
+		current_scene.set_meta("pexp", true)
+		var wx: SimWorld = current_scene.get("world")
+		var cx: EntityState = current_scene.get("controlled")
+		for k in 6:
+			var ang := TAU * k / 6.0
+			var p := cx.position + Vector3(cos(ang) * 45.0, 6.0, sin(ang) * 45.0)
+			wx.bus.fx.emit("explosao", p, 14.0, Color(1.0, 0.6, 0.2), {"energia": float(OS.get_environment("FORJA_EXPLOSAO"))})
+		print("explosões disparadas")
 	# Clima imposto para a captura: FORJA_CLIMA=chuva|tempestade|neve|cinzas|limpo.
 	if not OS.get_environment("FORJA_CLIMA").is_empty() and _t > 0.5 and current_scene != null and current_scene.get("world") != null and not current_scene.has_meta("pclima"):
 		current_scene.set_meta("pclima", true)

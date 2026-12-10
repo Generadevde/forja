@@ -52,6 +52,7 @@ var _city_t := 99.0
 var _known_zones := {}
 var _crowd: CityCrowd = null
 var _crowd_city := ""
+var _city_here := ""
 var _places: PlanetPlaces = null
 const CIDADE_VER_M := 2500.0          # além do raio da cidade, a partir de onde ela aparece
 
@@ -261,6 +262,16 @@ func _update_cities(e: EntityState, dt: float) -> void:
 	if _crowd != null and _crowd_city != inside_city:
 		_crowd.clear()
 		_crowd = null
+	if inside_city != _city_here:
+		_city_here = inside_city
+		if not inside_city.is_empty() and session != null and session.civs != null:
+			var cp0: CityPlan = _cities[inside_city].plano
+			var pid := session.civs.id_at(PlanetMath.of(_cities[inside_city].dir))
+			session.civs.touch(session.state.data, pid, session.now())
+			var b := session.civs.base(pid)
+			if not b.is_empty() and hud != null:
+				var cap := " — capital de" if str(b.capital) == inside_city else " —"
+				hud.toast("%s (%s)%s %s • %s %s" % [cp0.nome, str(PlanetPlaces.TIPOS.get(cp0.tipo, {}).get("rotulo", cp0.tipo)), cap, b.nome, b.lider.titulo, b.lider.nome], Style.GOLD, 4.0)
 	if _crowd == null and not inside_city.is_empty() and registry != null and registry.has("base:entidade.habitante"):
 		_crowd = CityCrowd.new(world, _cities[inside_city].plano, registry.get_def("base:entidade.habitante"))
 		_crowd_city = inside_city
@@ -301,8 +312,12 @@ func _on_city_fx(kind: String, pos: Vector3, scale: float, _color: Color, extra:
 			v.state.save()
 			v.refresh_buildings(changed)
 			var fallen := changed.filter(func(bid: String) -> bool: return str(v.state.state_of(bid).get("estado", "")) == "destruido").size()
+			if fallen > 0 and session != null and session.civs != null:
+				var pid2 := session.civs.id_at(PlanetMath.of(cr.dir))
+				session.civs.incident(session.state.data, pid2, "destruicao", float(fallen), session.now())
+				session.civs.incident(session.state.data, pid2, "super", 1.0, session.now())
 			if fallen > 0:
-				world.bus.record("cidade", (cr.plano as CityPlan).nome, "%d prédio(s) desabaram em %s" % [fallen, (cr.plano as CityPlan).nome], {})
+				world.bus.record("cidade", (cr.plano as CityPlan).nome, ("1 prédio desabou em %s" % (cr.plano as CityPlan).nome) if fallen == 1 else ("%d prédios desabaram em %s" % [fallen, (cr.plano as CityPlan).nome]), {})
 
 
 func cities_debug() -> String:
@@ -663,6 +678,10 @@ func _draw_universe_on_map() -> void:
 		lines.append("%s: %s → %s, %s, %.0f%% (faltam ~%s)" % [rec.def.get("nome", "?"), session.region(str(v.de)).get("nome", "?") if not str(v.de).is_empty() else "estrada",
 			session.region(str(v.para)).get("nome", v.para), v.get("meio_nome", ""), 100.0 * float(v.progresso) / maxf(L, 1.0), UniverseSession.duration_text(left_h)])
 	_map_list.text = ("Viajando:\n" + "\n".join(lines.slice(0, 6))) if not lines.is_empty() else "Ninguém viajando agora (dá para mandar alguém viajar na tela do Universo)."
+	if session.civs != null and is_instance_valid(get_parent()) and get_parent().get("controlled") != null:
+		var ce: EntityState = get_parent().get("controlled")
+		var pid := session.civs.id_at(PlanetMath.normalized(frame.to_global(ce.position)))
+		_map_list.text = "Aqui: " + session.civs.describe(session.state.data, pid) + "\n\n" + _map_list.text
 
 
 func _globe_point(d: PackedFloat64Array, lift: float) -> Vector3:

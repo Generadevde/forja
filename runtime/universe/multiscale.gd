@@ -131,17 +131,50 @@ static func advance_aggregates(s: UniverseSession, live: Dictionary = {}) -> Arr
 			var nome := str(s.region(str(rid)).get("nome", rid))
 			s.state.add_chronicle({"dia": s.day(), "tipo": "populacao", "texto": "%s: %s → %s" % [nome, before, p.estado]})
 			out.append({"tipo": "populacao", "regiao": rid, "antes": before, "agora": p.estado})
+	out.append_array(advance_states(s))
 	var ind: Dictionary = s.state.data.get("indicadores", {})
 	if s.now() - float(ind.get("em", -1e18)) >= DIA:
 		s.state.data.indicadores = indicators(s)
 	return out
 
 
+## Os Estados tocados (onde há regiões do universo e onde você passou) andam até agora; o que
+## acontece (leis, eleições, guerras, quedas de regime) vai para a crônica.
+static func advance_states(s: UniverseSession) -> Array:
+	var out := []
+	if s.civs == null:
+		return out
+	var touched := {}
+	for r in s.regions():
+		var pl := s.region_planet(str(r.id))
+		if not pl.is_empty():
+			touched[s.civs.id_at(PlanetMath.of(pl.dir))] = true
+	for pid in s.state.data.get("estados", {}):
+		touched[pid] = true
+	for pid in touched:
+		for ev in s.civs.advance(s.state.data, str(pid), s.now()):
+			s.state.add_chronicle({"dia": s.day(), "tipo": "estado", "texto": str(ev.texto)})
+			out.append(ev)
+	return out
+
+
+## O Estado do lugar da região (vazio se não há planeta ou ainda não foi tocado).
+static func state_of_region(s: UniverseSession, rid: String) -> Dictionary:
+	if s.civs == null:
+		return {}
+	var pl := s.region_planet(rid)
+	if pl.is_empty():
+		return {}
+	return s.state.data.get("estados", {}).get(s.civs.id_at(PlanetMath.of(pl.dir)), {})
+
+
 ## Um passo da população de um lugar (dias = fração do dia do passo).
 static func _population_step(s: UniverseSession, rid: String, p: Dictionary, days: float) -> void:
 	var sieged := under_blockade(s, rid)
 	# Comida: produz e consome; sitiada, só o que planta dentro (metade) e nada chega de fora.
-	var prod := 1.0 if not sieged else 0.45
+	# A economia do Estado pesa (guerra, infraestrutura destruída, racionamento).
+	var est := state_of_region(s, rid)
+	var prod := (1.0 if not sieged else 0.45) * (clampf(0.55 + 0.45 * float(est.get("economia", 1.0)), 0.5, 1.15) if not est.is_empty() else 1.0)
 	var consume := 1.0
 	p.comida = clampf(float(p.comida) + (prod - consume) * 0.12 * days + (0.04 * days if not sieged else 0.0), 0.0, 1.0)
 	# Segurança volta devagar (uma semana para sair do susto); cerco mantém baixa.

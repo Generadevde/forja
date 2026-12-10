@@ -1,9 +1,11 @@
 {
-	"versao": "0.8.2",
+	"versao": "0.8.3",
 	"data": "2026-12-10",
 	"notas": [
-		"Cidades vivas: agora tem gente andando nas calçadas da cidade em que você está — mais de dia, menos de madrugada, mais no centro que no parque. Com perigo por perto (alguém hostil, uma explosão forte), elas fogem, se abrigam ou pedem ajuda.",
-		"Prédios levam dano de verdade: uma explosão derruba uma casa e mal arranha uma torre; danificado perde os andares de cima, destruído vira entulho. Fica assim — ao voltar à cidade, o que caiu continua caído.",
-		"Calçadas: os prédios agora recuam da rua, deixando a faixa por onde as pessoas andam."
+		"Civilizações: o planeta agora é dividido em Estados (cada um com uns 100 km), cada um com nome, capital, forma de governo (democracia, república, monarquia, império, ditadura, teocracia, federação, conselho de anciãos, governo corporativo, governo de IA e outros), líder, conselho e ministros.",
+		"Os Estados vivem: economia, tesouro, segurança, comida, popularidade e estabilidade mudam semana a semana. O governo reage ao que acontece: toque de recolher ou lei marcial quando falta segurança, racionamento na fome, fundo de reconstrução quando prédios caem, registro obrigatório de super-humanos ou liga oficial de heróis (conforme a ideologia de cada Estado).",
+		"Eleições no fim do mandato, sucessão nas monarquias, golpes e revoluções em crise longa, relações com os vizinhos, guerras e paz. Tudo entra na crônica do universo.",
+		"No planeta: ao entrar numa cidade aparece de que Estado ela é e quem governa; no mapa (M), \"Aqui:\" mostra o governo, as leis em vigor e como o Estado está.",
+		"Destruir prédios agora tem consequência política; a economia do Estado mexe na comida das populações."
 	]
 }
