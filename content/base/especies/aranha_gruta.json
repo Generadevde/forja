@@ -1,0 +1,75 @@
+{
+	"id": "base:especie.aranha_gruta",
+	"tipo": "especie",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Aranha-das-grutas",
+	"plural": "aranhas-das-grutas",
+	"descricao": "Do tamanho de um bezerro. Tece nas ruínas e nas grutas.",
+	"tags": [
+		"exemplo"
+	],
+	"canon": "exemplo",
+	"nivel": "fera",
+	"anatomia": "multipede",
+	"tamanho": {
+		"altura": [
+			0.7,
+			1.1
+		],
+		"largura": 1.1
+	},
+	"vida": {
+		"maxima": 10,
+		"maturidade": 1
+	},
+	"reproducao": {
+		"tipo": "ovos",
+		"filhotes": [
+			3,
+			7
+		],
+		"intervalo_dias": 200
+	},
+	"dieta": "carnivoro",
+	"habitat": [
+		"ruinas",
+		"vulcanico"
+	],
+	"tracos": [
+		"paciente"
+	],
+	"propriedades": {
+		"forca": {
+			"base": 22
+		},
+		"integridade_max": {
+			"base": 200
+		},
+		"integridade": {
+			"base": 200
+		},
+		"resistencia": {
+			"base": 10
+		}
+	},
+	"poderes": [],
+	"cores": {
+		"pele": [
+			"#2a2228",
+			"#3a2a22",
+			"#1a1a20"
+		],
+		"detalhe": [
+			"#8a2a2a"
+		],
+		"olhos": [
+			"#d83a3a"
+		]
+	},
+	"ninho": {
+		"rotulo": "ninho",
+		"inicial": 6
+	},
+	"perigo": 1.2
+}

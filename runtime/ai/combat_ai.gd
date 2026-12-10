@@ -75,12 +75,19 @@ func update(e: EntityState, w: SimWorld, dt: float) -> void:
 	var target := _pick_target(e, w, float(pers.get("percepcao", 45.0)), str(st.get("comportamento", "")))
 	if target == null:
 		it.channel_held = false
-		if _follow(e, w) or _investigate(e, w):
+		if e.flying and float(st.get("voo_troca", 0.0)) <= w.clock.time:
+			it.fly_toggle = true          # sem alvo, o alado pousa
+			st.voo_troca = w.clock.time + 1.5
+		if _follow(e, w) or _investigate(e, w) or _roam(e, w):
 			return
 		it.move = Vector2.ZERO
 		return
 	var to := target.center() - e.center()
 	var dist := Vector2(to.x, to.z).length()
+	# Corpos grandes (Etapa 7): a distância que conta é entre as superfícies, não entre os centros —
+	# senão um colosso nunca "chega perto". Para gente (raio até 0,6 m, mesmo a mais larga) nada muda.
+	if e.radius > 0.6 or target.radius > 0.6:
+		dist = maxf(0.3, dist - maxf(0.0, e.radius - 0.6) - maxf(0.0, target.radius - 0.6))
 	# --- mira com antecipação simples (erra um pouco de propósito)
 	var p := e.power()
 	var spd := 34.0
@@ -102,6 +109,54 @@ func update(e: EntityState, w: SimWorld, dt: float) -> void:
 		plan = _decide(e, w, target, dist, aggr, caut, pac, plan)
 		st.plano = plan
 	_execute(e, w, target, dist, plan, dt)
+	# Alado: levanta voo para alcançar quem está longe, mergulha no alvo e pousa para lutar de perto.
+	if e.anatomy == "alado" and e.props.has("voo") and e.props.num("voo") > 0.5:
+		if (dist > 9.0) != e.flying and float(st.get("voo_troca", 0.0)) <= w.clock.time:
+			it.fly_toggle = true
+			st.voo_troca = w.clock.time + 1.5
+		if e.flying:
+			it.look_dir = (target.center() + Vector3.UP * 0.6 - e.center()).normalized()
+			it.move = Vector2(0.0, 1.0)
+			it.sprint = false
+
+
+## Bicho sem alvo (Etapa 7): vai para onde o mandaram (`rumo`) ou fica rondando a casa (`casa`,
+## `casa_raio`). Sem nenhum dos dois, não faz nada.
+func _roam(e: EntityState, w: SimWorld) -> bool:
+	var it := e.intent
+	var dest := Vector3.ZERO
+	var has := false
+	if e.memory.has("rumo"):
+		dest = e.memory.rumo
+		has = true
+		if Vector2(dest.x - e.position.x, dest.z - e.position.z).length() < maxf(4.0, e.radius * 1.5):
+			e.memory.erase("rumo")
+			has = false
+	if not has and e.memory.has("casa"):
+		var home: Vector3 = e.memory.casa
+		var r := float(e.memory.get("casa_raio", 18.0))
+		var st := e.ai_state
+		if Vector2(home.x - e.position.x, home.z - e.position.z).length() > r:
+			dest = home
+			has = true
+		else:
+			# Ronda: de vez em quando escolhe um ponto dentro do território e anda até lá.
+			if float(st.get("ronda_t", 0.0)) <= w.clock.time:
+				st.ronda_t = w.clock.time + rng.randf_range(4.0, 10.0)
+				var a := rng.randf() * TAU
+				st.ronda = home + Vector3(cos(a), 0.0, sin(a)) * rng.randf_range(2.0, r * 0.8)
+			if st.has("ronda"):
+				dest = st.ronda
+				has = Vector2(dest.x - e.position.x, dest.z - e.position.z).length() > 2.0
+	if not has:
+		return false
+	var to := Vector3(dest.x - e.position.x, 0.0, dest.z - e.position.z)
+	var want := _avoid_statics(e, w, to.normalized())
+	it.move_basis_yaw = 0.0
+	it.move = Vector2(want.x, -want.z).limit_length(1.0) * (0.55 if not e.memory.has("rumo") else 0.8)
+	it.sprint = false
+	it.aim_dir = to.normalized()
+	return true
 
 
 ## Ouviu algo (Anexo VIII §321) e não vê ninguém: vai ver o que foi — som de inimigo, ou alto
@@ -355,7 +410,9 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 		for k in range(before, options.size()):
 			options[k].poder = pi
 			options[k].u = float(options[k].u) - 0.05     # trocar custa um instante
-	if dist < 2.6:
+	# Alcance do golpe: o de gente, ou o do golpe natural mais curto do corpo (Etapa 7).
+	var nat_reach := _natural_reach(e)
+	if dist < (2.6 if nat_reach <= 0.0 else nat_reach + 0.3):
 		options.append({"acao": "golpear", "u": 0.6 + aggr * 0.5})
 	options.append({"acao": "posicionar", "u": 0.3})
 	if integ_frac < 0.25 and caut > 0.5:
@@ -379,8 +436,20 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 		var mid := _preferred_from_hints(p)
 		if mid > 0.0:
 			best.dist_pref = lerpf(mid * 0.8, mid * 1.1, caut)
+	if nat_reach > 0.0 and float(best.dist_pref) <= 1.7:
+		best.dist_pref = nat_reach * 0.9 - 1.0     # fica onde a mordida alcança
 	best.lado = -1.0 if rng.randf() < 0.5 else 1.0
 	return best
+
+
+## Até que distância (entre superfícies, como a IA mede) o golpe natural mais curto alcança. 0 = corpo de gente.
+func _natural_reach(e: EntityState) -> float:
+	if e.natural.is_empty():
+		return 0.0
+	var a := 1.0e9
+	for g in e.natural:
+		a = minf(a, float(g.get("alcance", 1.0)))
+	return a * clampf(e.height / 1.8, 0.7, 6.0) + minf(e.radius, 0.6) + 0.38
 
 
 func _execute(e: EntityState, w: SimWorld, target: EntityState, dist: float, plan: Dictionary, dt: float) -> void:

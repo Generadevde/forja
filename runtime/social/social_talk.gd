@@ -78,8 +78,8 @@ func oath_of(iid: String) -> String:
 ## `who` passa a seguir `leader` (por vontade, ou por medo): luta ao lado dele e vai aonde ele for,
 ## mas continua com a própria vida — pode abandonar ou trair. Com muita admiração, jura lealdade.
 func recruit(leader: String, who: String, motivo: String = "", by_fear: bool = false) -> Dictionary:
-	if leader == who or not sw.can_fight(who) or not leader_of(who).is_empty() or leader_of(leader) == who:
-		return {"ok": false}
+	if leader == who or not sw.can_fight(who) or not sw.can_fight(leader) or not leader_of(who).is_empty() or leader_of(leader) == who:
+		return {"ok": false}                 # criança não segue nem é seguida (FG-03)
 	if not sw.d.seguidores.has(leader):
 		sw.d.seguidores[leader] = {}
 	sw.d.seguidores[leader][who] = {"desde": sw._dia, "motivo": motivo, "medo": by_fear}

@@ -178,6 +178,85 @@ func add_region(nome: String, bioma: String, descricao: String = "") -> Dictiona
 	return {"ok": true, "id": rid}
 
 
+## Espécie de um lugar (Etapa 7, ES-05): "" = misto. Fica na definição do universo, junto da região.
+func set_region_species(rid: String, species_id: String) -> bool:
+	if registry.is_base(universe_id):
+		return false
+	var d := registry.get_raw(universe_id).duplicate(true)
+	var found := false
+	for r in d.get("regioes", []):
+		if str(r.get("id", "")) == rid:
+			if species_id.is_empty():
+				r.erase("especie")
+			else:
+				r.especie = Species.id_of(species_id)
+			found = true
+	return found and bool(registry.save_def(d).ok)
+
+
+## De que espécie é uma organização ou Estado (ES-05): "de pedrenses" se quase todos os membros
+## são dela, "mista" se há mais de uma, "" se não há membros conhecidos.
+func org_species_label(org: Dictionary) -> String:
+	var counts := {}
+	var total := 0
+	for iid in org.get("membros", {}):
+		var rec: Dictionary = instances().get(str(iid), {})
+		if rec.is_empty() or str(rec.get("estado", "ativo")) == "morto":
+			continue
+		var sid := Species.id_in(rec.get("def", {}))
+		counts[sid] = int(counts.get(sid, 0)) + 1
+		total += 1
+	if total == 0:
+		return ""
+	for k in counts:
+		if int(counts[k]) * 4 >= total * 3:
+			return "de %s" % Species.plural(Species.get_def(registry, str(k)))
+	return "mista"
+
+
+## Espécie que dá o tom de um lugar: a marcada na região, ou a de quase todos que vivem lá (3/4).
+func region_species(rid: String) -> String:
+	var own := str(region(rid).get("especie", ""))
+	if not own.is_empty():
+		return own
+	var counts := species_in(rid)
+	var total := 0
+	for k in counts:
+		total += int(counts[k])
+	for k in counts:
+		if total >= 4 and int(counts[k]) * 4 >= total * 3 and str(k) != Species.HUMANO:
+			return str(k)
+	return ""
+
+
+## Arquitetura (cores de parede e telhado) do lugar do planeta `place_id`, pela cultura da espécie
+## da região que fica ali. {} = a de sempre.
+func architecture_at(place_id: String) -> Dictionary:
+	if planet == null:
+		return {}
+	var map: Dictionary = planet.meta.get("regioes_planeta", {})
+	for rid in map:
+		if str(map[rid].get("id", "")) != place_id:
+			continue
+		var sp := Species.get_def(registry, region_species(str(rid)))
+		var key := str(sp.get("cultura", {}).get("arquitetura", "padrao"))
+		var a: Dictionary = Species.rules().get("arquiteturas", {}).get(key, {})
+		return a if not str(a.get("parede", "")).is_empty() else {}
+	return {}
+
+
+## Espécies que vivem num lugar agora: {id: quantos} (só gente viva; bichos domados não contam).
+func species_in(rid: String) -> Dictionary:
+	var out := {}
+	for iid in instances_in(rid):
+		var rec: Dictionary = instances()[iid]
+		if bool(rec.get("bicho", false)) or str(rec.get("estado", "ativo")) == "morto":
+			continue
+		var sid := Species.id_in(rec.get("def", {}))
+		out[sid] = int(out.get(sid, 0)) + 1
+	return out
+
+
 # ------------------------------------------------------------------ origem (anexo 04.1)
 
 ## Origem da instância: a gravada nela; saves antigos usam a da definição de onde ela veio.
@@ -838,6 +917,8 @@ func org_people() -> Array:
 	var out := []
 	for iid in instances():
 		var rec: Dictionary = instances()[iid]
+		if bool(rec.get("bicho", false)):
+			continue                     # monstro domado não entra em organização
 		var d: Dictionary = rec.get("def", {})
 		if d.is_empty() and registry.has(str(rec.get("def_id", ""))):
 			d = registry.get_def(str(rec.def_id))

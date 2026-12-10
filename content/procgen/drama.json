@@ -361,7 +361,17 @@
 		"guerra_grupos": 8,
 		"segredo_grupo": 7,
 		"morador": 1,
-		"termino": 4
+		"termino": 4,
+		"ninho": 5,
+		"monstros": 4,
+		"ataque_monstros": 8,
+		"domou": 5,
+		"bestiario": 2,
+		"tita_desperta": 10,
+		"tita": 8,
+		"tita_caiu": 10,
+		"evacuacao": 7,
+		"lugar": 4
 	},
 	"frases": {
 		"romance": [
@@ -777,7 +787,15 @@
 		"rachou_grupo": "Rachou {b} e fundou {c}",
 		"traiu_grupo": "Traiu {b}",
 		"liderou_grupo": "Passou a liderar {b}",
-		"disputou_heranca": "Disputou a herança de {b}"
+		"disputou_heranca": "Disputou a herança de {b}",
+		"defendeu_ataque": "Defendeu {lugar} de um ataque de {b}",
+		"cacou_monstros": "Caçou {b} perto de {lugar}",
+		"domou": "Domou um(a) {b}",
+		"dobrou_monstros": "Pôs os {b} a seu serviço",
+		"despertou_tita": "Despertou {b}",
+		"enfrentou_tita": "Enfrentou {b} em {lugar}",
+		"derrubou_tita": "Derrubou {b} em {lugar}",
+		"evacuou_tita": "Tirou gente de {lugar} quando {b} veio"
 	},
 	"eventos_rotulos": {
 		"salvar": "Salvar uma vida",
@@ -915,6 +933,201 @@
 		"virou_heroi",
 		"pactuou",
 		"expulso_grupo",
-		"deteve"
-	]
+		"deteve",
+		"derrubou_tita",
+		"despertou_tita",
+		"domou",
+		"enfrentou_tita",
+		"dobrou_monstros"
+	],
+	"feito_cronica": {
+		"amou": [
+			"romance"
+		],
+		"casou": [
+			"casamento"
+		],
+		"teve_filho": [
+			"nascimento"
+		],
+		"adotou": [
+			"nascimento"
+		],
+		"morreu": [
+			"morte",
+			"vinganca",
+			"tita",
+			"ataque_monstros"
+		],
+		"morreu_velhice": [
+			"morte"
+		],
+		"matou": [
+			"morte",
+			"vinganca",
+			"emboscada"
+		],
+		"venceu": [
+			"duelo",
+			"vinganca",
+			"emboscada",
+			"disputa_item"
+		],
+		"perdeu_duelo": [
+			"duelo",
+			"vinganca",
+			"emboscada",
+			"disputa_item"
+		],
+		"jurou": [
+			"jura"
+		],
+		"traiu": [
+			"traicao"
+		],
+		"traido": [
+			"traicao"
+		],
+		"herdou": [
+			"heranca"
+		],
+		"sucedeu": [
+			"sucessao"
+		],
+		"liderou_grupo": [
+			"sucessao",
+			"grupo"
+		],
+		"fundou_grupo": [
+			"grupo"
+		],
+		"entrou_grupo": [
+			"grupo",
+			"recrutamento"
+		],
+		"saiu_grupo": [
+			"grupo"
+		],
+		"expulso_grupo": [
+			"grupo"
+		],
+		"rachou_grupo": [
+			"racha"
+		],
+		"ganhou_poder": [
+			"surgimento"
+		],
+		"virou_heroi": [
+			"virada",
+			"surgimento"
+		],
+		"virou_vilao": [
+			"virada",
+			"surgimento"
+		],
+		"pactuou": [
+			"surgimento"
+		],
+		"achou": [
+			"achado",
+			"artefato"
+		],
+		"cresceu": [
+			"maioridade"
+		],
+		"agiu_por_rancor": [
+			"jura",
+			"vinganca",
+			"rivalidade"
+		],
+		"dominou": [
+			"dominio"
+		],
+		"deteve": [
+			"reacao",
+			"plano_frustrado",
+			"libertacao"
+		],
+		"rival": [
+			"rivalidade"
+		],
+		"reconciliou": [
+			"reconciliacao"
+		],
+		"salvou": [
+			"salvamento",
+			"protecao"
+		],
+		"salvo": [
+			"salvamento",
+			"protecao"
+		],
+		"perdeu": [
+			"morte"
+		],
+		"domou": [
+			"domou"
+		],
+		"derrubou_tita": [
+			"tita_caiu"
+		],
+		"enfrentou_tita": [
+			"tita"
+		],
+		"despertou_tita": [
+			"tita_desperta"
+		],
+		"evacuou_tita": [
+			"tita"
+		],
+		"cacou_monstros": [
+			"monstros"
+		],
+		"defendeu_ataque": [
+			"ataque_monstros"
+		],
+		"dobrou_monstros": [
+			"monstros"
+		],
+		"disputou_heranca": [
+			"heranca",
+			"disputa_item"
+		],
+		"traiu_grupo": [
+			"grupo",
+			"traicao",
+			"segredo_grupo"
+		],
+		"partiu_atras": [
+			"perseguicao"
+		],
+		"quebrou_juramento": [
+			"juramento_quebrado",
+			"abandono"
+		],
+		"jurou_lealdade": [
+			"juramento",
+			"recrutamento"
+		],
+		"seguiu": [
+			"recrutamento",
+			"sucessao"
+		],
+		"vingou": [
+			"vinganca"
+		],
+		"descobriu": [
+			"segredo"
+		],
+		"cumpriu": [
+			"promessa_cumprida"
+		],
+		"frustrado": [
+			"vinganca",
+			"recuo"
+		],
+		"recusado": [
+			"recusa"
+		]
+	}
 }

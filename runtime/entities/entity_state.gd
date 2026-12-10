@@ -52,6 +52,8 @@ var form: String = ""
 var evo: Dictionary = {}              # estado da evolução (progresso, maestria, regras, histórico) — EvolutionSystem
 var life: Dictionary = {}             # vida própria (conhecimento, atividade, mestre, crônica, versões) — NpcLife
 var form_timer: float = -1.0
+var anatomy: String = "humanoide"   # anatomia do corpo (Etapa 7): decide colisão, golpes naturais e onde equipa
+var natural: Array = []              # golpes naturais da anatomia (mordida, garra, cauda, investida); vazio = golpe comum
 var flying: bool = false             # em voo (quem tem a propriedade de voo liga e desliga)
 var history: Array = []
 
@@ -93,6 +95,9 @@ func socket(name: String) -> Vector3:
 		"cabeca": return position + Vector3.UP * 1.68 * s
 		"pes": return position + Vector3.UP * 0.05
 		"frente": return position + Vector3.UP * 1.1 * s + f * 1.2 * s
+		"boca": return position + Vector3.UP * height * 0.78 + f * (radius + 0.25 * s)
+		"cauda": return position + Vector3.UP * height * 0.45 - f * (radius + 0.6 * s)
+		"dorso": return position + Vector3.UP * height
 	return center()
 
 

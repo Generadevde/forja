@@ -1,0 +1,52 @@
+{
+	"id": "base:especie.humano",
+	"tipo": "especie",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Humano",
+	"plural": "humanos",
+	"descricao": "Gente comum: a espécie padrão de todo personagem.",
+	"tags": [
+		"exemplo"
+	],
+	"canon": "exemplo",
+	"nivel": "civilizada",
+	"anatomia": "humanoide",
+	"tamanho": {
+		"altura": [
+			1.55,
+			1.95
+		],
+		"largura": 1.0
+	},
+	"vida": {
+		"maxima": 110,
+		"maturidade": 12
+	},
+	"reproducao": {
+		"tipo": "filhos"
+	},
+	"dieta": "onivoro",
+	"habitat": [],
+	"tracos": [],
+	"propriedades": {},
+	"poderes": [],
+	"cores": {
+		"pele": [
+			"#f1c9a5",
+			"#e0ac7e",
+			"#c4906c",
+			"#a46e4c",
+			"#7d4f35",
+			"#5b3826",
+			"#d8b59a",
+			"#b98a6a"
+		]
+	},
+	"rotulo": "human{o}",
+	"cultura": {
+		"nomes": "",
+		"arquitetura": "padrao",
+		"valores": []
+	}
+}

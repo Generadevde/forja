@@ -96,6 +96,8 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 	var k := float(rule("dano.k_resistencia", 100.0))
 	var dealt := amount * k / (k + resist)
 	dealt = _shield_block(t, dealt, src)
+	if t.memory.has("tita_partes"):
+		dealt = _titan_part(t, dealt, src, cause)
 	var applied := -t.props.add_base(ik, -dealt)
 	t.hurt_timer = 0.22
 	t.last_damage_time = world.clock.time
@@ -116,6 +118,55 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 	check_defeat(t, src)
 	world.bus.hit_resolved.emit(t, applied, src, tipo, cause, t.is_active())
 	return applied
+
+
+## Combate em partes (Etapa 7, TI-03): o titã tem partes com vida própria e pontos fracos. O golpe
+## cai na parte mais próxima de onde quem ataca mira (ou de onde está, se é corpo a corpo): ponto
+## fraco multiplica o dano; a casca, longe de qualquer parte, absorve quase tudo. Parte quebrada
+## deixa de proteger e o titã cambaleia. `t.memory.tita_partes`: {id: vida que resta na parte}.
+func _titan_part(t: EntityState, dealt: float, src: EntityState, cause: String) -> float:
+	var spec: Dictionary = t.def.get("tita", {})
+	var parts: Array = spec.get("partes", [])
+	if parts.is_empty() or src == null or src == t:
+		return dealt
+	var state: Dictionary = t.memory.tita_partes
+	var melee := cause in ["golpe", "mordida", "garra", "cauda", "investida"]
+	var ref := src.center() if melee else src.aim_point
+	var best := {}
+	var best_d := 1.0e18
+	for p in parts:
+		var wp := titan_part_position(t, p)
+		var dd := wp.distance_to(ref) - float(p.get("raio", 0.08)) * t.height * 1.6
+		if dd < best_d:
+			best_d = dd
+			best = p
+	if best.is_empty() or best_d > 0.0:
+		return dealt * float(spec.get("casca", 0.35))
+	var id := str(best.id)
+	var left := float(state.get(id, 0.0))
+	if left <= 0.0:
+		return dealt                       # parte já quebrada: o golpe entra inteiro, sem bônus
+	var mult := float(spec.get("fraco_mult", 3.0)) if bool(best.get("fraco", false)) else 1.0
+	var out := dealt * mult
+	state[id] = left - out
+	if float(state[id]) <= 0.0:
+		state[id] = 0.0
+		t.stagger = maxf(t.stagger, 1.2)
+		t.memory["tita_quebrou"] = (t.memory.get("tita_quebrou", []) as Array) + [id]
+		world.bus.record("tita", t.nome, "%s: %s quebrou!" % [t.nome, str(best.get("rotulo", id))], {"parte": id, "por": src.nome})
+		world.bus.fx.emit("golpe", t.position + Vector3.UP * float((best.get("pos", [0, 0.5, 0]) as Array)[1]) * t.height, 6.0, Color(1, 0.8, 0.4), {"dono": src.uid, "dano": out})
+		world.bus.fx.emit("tremor", t.position, 1.0, Color.WHITE, {"dono": t.uid})
+	return out
+
+
+## Posição no mundo de uma parte do titã (para a mira, a IA e a apresentação).
+static func titan_part_position(t: EntityState, p: Dictionary) -> Vector3:
+	var f := Vector3(t.facing.x, 0.0, t.facing.z).normalized()
+	if f.length_squared() < 0.01:
+		f = Vector3.FORWARD
+	var r := f.cross(Vector3.UP).normalized()
+	var pos: Array = p.get("pos", [0, 0.5, 0])
+	return t.position + (r * float(pos[0]) + Vector3.UP * float(pos[1]) + f * float(pos[2])) * t.height
 
 
 ## Escudo em qualquer mão bloqueia parte do dano que vem pela frente (golpes e projéteis com dono).
@@ -320,24 +371,35 @@ func resolve_strike(e: EntityState) -> void:
 	if held != null and held.props.has("alcance"):
 		reach += held.props.num("alcance")
 	var f := Vector3(e.facing.x, 0, e.facing.z).normalized()
+	# Golpe natural da anatomia (Etapa 7, CO-02): mordida, garra, cauda, investida — um por vez,
+	# na ordem do combo. Quem tem arma na mão ou corpo humanoide usa o golpe comum.
+	var nat := {}
+	if not e.natural.is_empty() and held == null:
+		nat = e.natural[e.strike_combo % e.natural.size()]
+		reach = e.radius + float(nat.get("alcance", 1.0)) * clampf(s, 0.7, 6.0)
+		e.memory["ultimo_golpe"] = str(nat.get("id", ""))
+		if nat.has("avanco") and e.on_ground:
+			e.velocity += f * float(nat.avanco)
+	var sweep := bool(nat.get("varre", false))
+	var origin := e.center() if not sweep else e.position + Vector3.UP * minf(e.height * 0.3, 1.2)
 	var hit_any := false
-	for t in world.select_sphere(e.center() + f * reach * 0.5, reach, "outros", e):
+	for t in world.select_sphere(origin + (f * reach * 0.5 if not sweep else Vector3.ZERO), reach if not sweep else reach + e.radius, "outros", e):
 		var to: Vector3 = t.center() - e.center()
 		to.y = 0.0
-		if to.length() > reach + t.radius or (to.length() > 0.3 and f.dot(to.normalized()) < 0.35):
+		if to.length() > reach + t.radius or (not sweep and to.length() > 0.3 and f.dot(to.normalized()) < 0.35):
 			continue
-		var force: float = e.props.num("forca", 10.0) * float(COMBO_MULT[e.strike_combo])
+		var force: float = e.props.num("forca", 10.0) * float(COMBO_MULT[e.strike_combo]) * float(nat.get("mult", 1.0))
 		# Técnica marcial (aprendida treinando ou observando): até +50% no golpe.
 		if e.props.has("tecnica"):
 			force *= 1.0 + clampf(e.props.num("tecnica"), 0.0, 100.0) / 200.0
-		var tipo := "impacto"
+		var tipo := str(nat.get("tipo", "impacto"))
 		var weapon := world.items.in_hand(e, "mao_d") if world.items != null else null
 		if weapon != null and weapon.props.has("dano"):
 			# A arma soma o próprio dano ao golpe (mesmo resolvedor, sem sistema paralelo).
 			force += weapon.props.num("dano") * float(COMBO_MULT[e.strike_combo])
 			tipo = str(weapon.def.get("tipo_dano", "corte"))
 		var was_active: bool = t.is_active()
-		var dealt := damage(t, force, e, tipo, "golpe")
+		var dealt := damage(t, force, e, tipo, str(nat.get("id", "golpe")) if not nat.is_empty() else "golpe")
 		if weapon != null:
 			world.items.fire(weapon, "ao_acertar", {"alvo": t, "quantidade": dealt})
 			if was_active and not t.is_active():
@@ -347,13 +409,20 @@ func resolve_strike(e: EntityState) -> void:
 				weapon.props.add_base("integridade", -float(weapon.def.get("desgaste_por_golpe", 1.0)))
 				if weapon.props.has("integridade") and weapon.props.num("integridade") <= 0.0:
 					world.items.break_item(weapon, "desgaste")
-		push(t, (f + Vector3.UP * 0.25) * force * float(rule("impulso_golpe", 0.35)))
+		var dir := f if not sweep or to.length() < 0.2 else to.normalized()
+		push(t, (dir + Vector3.UP * 0.25) * force * float(rule("impulso_golpe", 0.35)) * float(nat.get("impulso", 1.0)))
 		world.bus.struck.emit(e, t, force)
-		world.bus.fx.emit("golpe", t.center() - f * t.radius, clampf(force / 60.0, 0.5, 3.0), _strike_color(e), {"dono": e.uid, "dano": dealt})
+		world.bus.fx.emit("golpe", t.center() - dir * t.radius, clampf(force / 60.0, 0.5, 3.0), _strike_color(e), {"dono": e.uid, "dano": dealt, "golpe": str(nat.get("id", ""))})
 		world.clock.hitstop(clampf(0.03 + force / 2500.0, 0.03, 0.11) * float(rule("hitstop_mult", 1.0)))
 		hit_any = true
+	if nat.has("tremor"):
+		world.bus.fx.emit("tremor", e.position, float(nat.tremor) * clampf(s / 3.0, 0.3, 4.0), _strike_color(e), {"dono": e.uid})
+		if e.def.has("tita"):
+			# O pisão de um titã derruba o que estiver em volta (a destruição de prédios é a de sempre:
+			# quem mostra a cidade ouve "explosao" e aplica o estrago nas construções).
+			world.bus.fx.emit("explosao", e.position + f * e.radius, e.radius * 0.8, _strike_color(e), {"dono": e.uid, "energia": e.props.num("forca", 100.0) * 12.0, "sem_dano": true})
 	if not hit_any:
-		world.bus.fx.emit("golpe_vazio", e.socket("frente"), 1.0, _strike_color(e), {"dono": e.uid})
+		world.bus.fx.emit("golpe_vazio", e.socket(str(nat.get("parte", "frente"))), 1.0, _strike_color(e), {"dono": e.uid})
 
 
 func _strike_color(e: EntityState) -> Color:

@@ -69,6 +69,8 @@ var talk: SocialTalk                  # conversa, recrutas, juramentos e promess
 var groups: SocialGroups              # grupos com agenda (Etapa 6)
 var narrator: Narrator                # situações que viram fios e acontecimentos (Etapa 5)
 var plans: SocialPlans                # planos de vilão, reação dos heróis, quem vem de longe (Etapa 5)
+var monsters: SocialMonsters          # ninhos de monstros, bestiário, domar (Etapa 7)
+var titans: SocialTitans              # titãs: dormem, despertam, andam, são enfrentados (Etapa 7)
 
 
 func _init(session: UniverseSession) -> void:
@@ -97,6 +99,8 @@ func _init(session: UniverseSession) -> void:
 	groups = SocialGroups.new(self)
 	narrator = Narrator.new(self)
 	plans = SocialPlans.new(self)
+	monsters = SocialMonsters.new(self)
+	titans = SocialTitans.new(self)
 
 
 static func data() -> Dictionary:
@@ -166,9 +170,63 @@ func _vec(a: String, b: String) -> Array:
 	var row: Dictionary = d.sent[a]
 	if not row.has(b):
 		row[b] = DEFAULT.duplicate()
+		_species_first(a, b, row[b])
 	while (row[b] as Array).size() < KEYS.size():
 		(row[b] as Array).append(0.0)
 	return row[b]
+
+
+# ------------------------------------------------------------------ espécies (Etapa 7)
+
+var _sp_cache: Dictionary = {}
+
+
+## Está fora de casa porque um titã passou (TI-02)? Volta quando o perigo acaba.
+func evacuated(iid: String) -> bool:
+	for t in titans.awake():
+		for rid in t.get("evacuados", {}):
+			if iid in t.evacuados[rid].get("quem", []):
+				return true
+	return false
+
+
+## Id da espécie de alguém (padrão: humano).
+func species_id(iid: String) -> String:
+	if not _sp_cache.has(iid):
+		_sp_cache[iid] = Species.id_in(s.instances().get(iid, {}).get("def", {}))
+	return _sp_cache[iid]
+
+
+func species_of(iid: String) -> Dictionary:
+	return Species.get_def(s.registry, species_id(iid))
+
+
+## Relações entre espécies deste universo (ES-04): {"idA|idB": alianca | comercio | desconfianca | odio}.
+func species_relations() -> Dictionary:
+	var t: Variant = rule("relacoes_especies")
+	return t if typeof(t) == TYPE_DICTIONARY else {}
+
+
+func set_species_relation(a: String, b: String, kind: String) -> void:
+	var t := species_relations().duplicate(true)
+	if kind == "neutra" or kind.is_empty():
+		t.erase(Species.pair_key(a, b))
+	else:
+		t[Species.pair_key(a, b)] = kind
+	set_rule("relacoes_especies", t)
+
+
+## A primeira impressão entre dois de espécies diferentes vem da relação entre os povos:
+## é o ponto de partida do sentimento, que a convivência depois muda como qualquer outro.
+func _species_first(a: String, b: String, v: Array) -> void:
+	var t := species_relations()
+	if t.is_empty():
+		return
+	var feel_d := Species.relation_feel(Species.relation(t, species_id(a), species_id(b)))
+	for k in feel_d:
+		var i := KEYS.find(str(k))
+		if i >= 0:
+			v[i] = clampf(float(v[i]) + float(feel_d[k]), 0.0, 100.0)
 
 
 ## Muda o que A sente por B (`delta` com nomes de sentimento). Retornos decrescentes perto dos
@@ -714,6 +772,8 @@ func hear(iid: String, r: Dictionary, ver: int = 0) -> void:
 		return
 	var who := str(about[0])
 	var target := str(about[1]) if about.size() > 1 else ""
+	if fato.is_empty() or str(r.tipo) == "obito":
+		return                           # notícia de uma morte sem culpado: ninguém passa a temer ou odiar o morto
 	if who != iid and not iid in about:
 		if spec.has("sobre_primeiro"):
 			var delta: Dictionary = spec.sobre_primeiro
@@ -918,8 +978,8 @@ func _refresh() -> void:
 			(_held[holder] as Array).append(str(uid))
 	for iid in s.instances():
 		var rec: Dictionary = s.instances()[iid]
-		if str(rec.get("estado", "ativo")) == "morto":
-			continue
+		if str(rec.get("estado", "ativo")) == "morto" or bool(rec.get("bicho", false)):
+			continue                     # bichos (monstro domado, titã) não têm vida social de gente
 		var k := str(iid)
 		_alive.append(k)
 		_alive_set[k] = true
@@ -957,6 +1017,8 @@ func _step(n: int) -> void:
 	narrator.step(n)
 	plans.step(n)
 	groups.step(n)
+	monsters.step(n)
+	titans.step(n)
 	rise.step(n)
 	family.step(n)
 	if (_dia % 7) < n or n >= 7:
@@ -1623,7 +1685,13 @@ func kill(v: String, k: String, motivo: String = "", where: String = "", legacy:
 		else:
 			chron("morte", line("morte_so", {"v": nome(v), "lugar": place_name(rid), "motivo": motivo}, v + str(_dia)), [v], rid)
 			deed(v, "morreu", {"b": "ninguém que se saiba"})
-		rumor("morte", "%s morreu em %s" % [nome(v), place_name(rid)], [v], rid)
+		rumor("obito", "%s morreu em %s" % [nome(v), place_name(rid)], [v], rid)     # ninguém matou: não é rumor de assassinato
+	# Jura contra quem morreu não tem mais alvo: acaba (a não ser a de quem o matou, que se cumpriu).
+	for ja in d.juras.keys():
+		if str(d.juras[ja].get("alvo", "")) == v:
+			d.juras.erase(ja)
+	for hk in d.get("herdado", {}):
+		((d.herdado[hk] as Dictionary).get("rancores", []) as Array).erase(v)
 	var mourners := relatives(v)
 	for x in d.sent:
 		if _alive_set.has(str(x)) and value(str(x), v, "afeto") >= 55.0 and not str(x) in mourners:
@@ -1871,8 +1939,11 @@ func _succession(v: String, rid: String) -> void:
 		d.seguidores.erase(v)
 		if not moved.is_empty():
 			chron("sucessao", line("seguidores_herdados", {"v": nome(v), "h": nome(h)}, v + h + "seg"), [h, v] + moved, rid, {"seguidores": moved})
+	# O comando de um grupo é do grupo: ele escolhe o novo líder (o herdeiro, se for membro) e o título
+	# vai com o cargo. Só os outros títulos (de família) passam por herança.
+	groups.on_death(v, h, rid)
 	for t in (d.get("titulos", {}).get(v, []) as Array).duplicate():
-		if h.is_empty():
+		if h.is_empty() or str(t) in titles(h):
 			continue
 		if not d.titulos.has(h):
 			d.titulos[h] = []
@@ -1880,7 +1951,6 @@ func _succession(v: String, rid: String) -> void:
 		chron("sucessao", line("sucessao", {"v": nome(v), "h": nome(h), "titulo": str(t)}, v + h + str(t)), [h, v], rid, {"titulo": str(t)})
 		deed(h, "sucedeu", {"b": nome(v), "titulo": str(t)})
 	d.get("titulos", {}).erase(v)
-	groups.on_death(v, h, rid)
 
 
 ## Títulos de alguém (líder de grupo, chefe de família nobre…): texto livre, passam por herança.
@@ -1956,7 +2026,17 @@ func biography(iid: String) -> Dictionary:
 	for f in deeds(iid):
 		var row: Dictionary = (f as Dictionary).duplicate()
 		var hits: Array = by_clock.get("%.3f" % float(f.get("relogio", -2.0)), [])
-		row.cronica = int(hits[0]) if not hits.is_empty() else -1
+		# Entre as entradas daquele instante com a pessoa, a que fala do mesmo assunto: mesmo tipo de
+		# acontecimento, ou que cita o outro nome do feito. Sem nenhuma que combine, não há link.
+		var want: Array = cfg.get("feito_cronica", {}).get(str(f.get("tipo", "")), [])
+		var pick := -1
+		for hi in hits:
+			if str(cron[int(hi)].get("tipo", "")) in want:
+				pick = int(hi)
+				break
+		if pick < 0 and hits.size() == 1 and want.is_empty():
+			pick = int(hits[0])
+		row.cronica = pick
 		lived.append(row)
 	var autoral := s.instance_origin(iid) == "autoral"
 	var proposed := ""
@@ -2052,9 +2132,13 @@ func _ambush(a: String, c: String, b: String, sc: Dictionary) -> void:
 
 
 func _betray(a: String, b: String) -> void:
+	if not can_fight(a):
+		return                           # criança não trai nem rouba (FG-03)
 	var g := _gain(a, b)
 	if g.is_empty():
 		return
+	if g.begins_with("item:") and not items.can_dispute(a, b):
+		return                           # o artefato do velho fica com ele até a herança (DECISIONS 304)
 	var acao := ""
 	if g.begins_with("item:"):
 		var uid := g.substr(5)
@@ -2133,6 +2217,8 @@ func _situation(kind: String) -> bool:
 func begin_now() -> void:
 	_t = s.now()
 	_dia = s.day()
+	monsters.rng.seed = absi(hash("%s|mo|agora|%d|%d" % [seed_str, _dia, (d.intervencoes as Array).size()]))
+	titans.rng.seed = absi(hash("%s|ti|agora|%d|%d" % [seed_str, _dia, (d.intervencoes as Array).size()]))
 	_buf = []
 	_out = []
 	_refresh()
@@ -2144,6 +2230,8 @@ func end_now() -> void:
 
 ## Tira alguém da rede inteira (quando a pessoa deixa de existir no universo).
 func forget_person(iid: String) -> void:
+	d.get("titulos", {}).erase(iid)
+	d.get("herdado", {}).erase(iid)
 	for l in d.get("seguidores", {}).keys():
 		(d.seguidores[l] as Dictionary).erase(iid)
 	d.get("seguidores", {}).erase(iid)
@@ -2341,19 +2429,30 @@ func counts() -> Dictionary:
 
 ## Gente comum numa região (famílias e vizinhos), pelo gerador de fichas: nascem como POPULAÇÃO,
 ## separadas do seu cânone, e entram no universo sem controle. Devolve as instâncias.
-static func populate(sess: UniverseSession, rid: String, n: int, seed_value: int, count: bool = true) -> Dictionary:
+## especie: "" = a do lugar (região de um povo) ou humanos; um id = todos dessa espécie (Etapa 7, ES-02/ES-05).
+static func populate(sess: UniverseSession, rid: String, n: int, seed_value: int, count: bool = true, especie: String = "") -> Dictionary:
 	if sess.region(rid).is_empty():
 		return {"ok": false, "erro": "região inexistente"}
 	var g := HeroSheetGenerator.new(sess.registry)
 	var lugar := str(sess.region(rid).get("nome", rid))
+	var esp := especie if not especie.is_empty() else str(sess.region(rid).get("especie", ""))
+	if not esp.is_empty():
+		var spd := Species.get_def(sess.registry, esp)
+		if spd.is_empty():
+			return {"ok": false, "erro": "espécie inexistente"}
+		if not Species.civilized(spd):
+			return {"ok": false, "erro": "%s não forma povoado: é %s (use um ninho)" % [Species.nome(spd), Species.level(spd)]}
 	var iids := []
 	var fams := clampi(n / 6, 0, 4)
 	var batches := []
 	for k in fams:
-		batches.append(g.generate(seed_value + 31 * k, {"tipo": "familia", "quantidade": 4, "universo": sess.universe_id, "lugar": lugar}))
+		batches.append(g.generate(seed_value + 31 * k, {"tipo": "familia", "quantidade": 4, "universo": sess.universe_id, "lugar": lugar, "especie": esp if not esp.is_empty() else "humano"}))
 	var rest := n - fams * 4
 	if rest > 0:
-		batches.append(g.generate(seed_value + 977, {"tipo": "populacao", "quantidade": rest, "universo": sess.universe_id, "lugar": lugar}))
+		var po := {"tipo": "populacao", "quantidade": rest, "universo": sess.universe_id, "lugar": lugar}
+		if not esp.is_empty():
+			po.especie = esp
+		batches.append(g.generate(seed_value + 977, po))
 	for sheets in batches:
 		for sh in sheets:
 			g.fix(sh, sheets)

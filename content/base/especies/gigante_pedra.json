@@ -1,0 +1,72 @@
+{
+	"id": "base:especie.gigante_pedra",
+	"tipo": "especie",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Gigante-de-pedra",
+	"plural": "gigantes-de-pedra",
+	"descricao": "Bípede de pedra viva, três vezes a altura de um homem. Anda só.",
+	"tags": [
+		"exemplo"
+	],
+	"canon": "exemplo",
+	"nivel": "fera",
+	"anatomia": "colosso",
+	"tamanho": {
+		"altura": [
+			4.5,
+			6.5
+		],
+		"largura": 1.2
+	},
+	"vida": {
+		"maxima": 400,
+		"maturidade": 40
+	},
+	"reproducao": {
+		"tipo": "nenhuma"
+	},
+	"dieta": "energia",
+	"habitat": [
+		"ruinas",
+		"deserto",
+		"vulcanico"
+	],
+	"tracos": [
+		"lento",
+		"teimoso"
+	],
+	"propriedades": {
+		"forca": {
+			"base": 120
+		},
+		"integridade_max": {
+			"base": 1400
+		},
+		"integridade": {
+			"base": 1400
+		},
+		"resistencia": {
+			"base": 70
+		}
+	},
+	"poderes": [],
+	"cores": {
+		"pele": [
+			"#7a7a6a",
+			"#6a6458",
+			"#8a8478"
+		],
+		"detalhe": [
+			"#4a463e"
+		],
+		"olhos": [
+			"#ffb03a"
+		]
+	},
+	"ninho": {
+		"rotulo": "pedreira",
+		"inicial": 2
+	},
+	"perigo": 2.2
+}

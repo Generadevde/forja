@@ -355,7 +355,28 @@ func _refresh_left() -> void:
 			var idn: Dictionary = cur.identidade
 			_text_row("Nome", str(cur.get("nome", "")), _set_root.bind("nome"))
 			_text_row("Título", str(cur.get("titulo", "")), _set_root.bind("titulo"))
-			_text_row("Espécie", str(idn.get("especie", "")), _set_ident.bind("especie"))
+			# Espécie (Etapa 7, ES-02): uma das da biblioteca; padrão humano. Decide anatomia, golpes e
+			# onde equipa; o texto livre de antes continua valendo como descrição.
+			var sp_ob := OptionButton.new()
+			var sp_ids := []
+			for sd in Forja.registry.list_by_origin("especie"):
+				sp_ob.add_item("%s — %s" % [Forja.registry.label_with_origin(sd), str(Species.anatomy(str(sd.get("anatomia", "humanoide"))).get("rotulo", ""))])
+				sp_ids.append(str(sd.id))
+				if str(sd.id) == Species.id_in(cur):
+					sp_ob.select(sp_ob.item_count - 1)
+			sp_ob.item_selected.connect(func(i: int) -> void:
+				if str(sp_ids[i]) == Species.HUMANO:
+					cur.erase("especie")
+				else:
+					cur.especie = str(sp_ids[i])
+				var an := str(Forja.registry.get_def(str(sp_ids[i])).get("anatomia", "humanoide"))
+				if an == "humanoide":
+					(cur.corpo as Dictionary).erase("forma")
+				else:
+					cur.corpo.forma = an
+				_change())
+			ForgeCommon.row(left, "Espécie", sp_ob, 128)
+			_text_row("Linhagem", str(idn.get("linhagem", "")), _set_ident.bind("linhagem"))
 			_text_row("Origem", str(idn.get("origem", "")), _set_ident.bind("origem"))
 			_text_row("Objetivos", str(idn.get("objetivos", "")), _set_ident.bind("objetivos"))
 			left.add_child(Style.label("Biografia", 13, Style.TEXT_DIM))

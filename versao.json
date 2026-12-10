@@ -1,15 +1,15 @@
 {
-	"versao": "0.9.14",
+	"versao": "0.9.15",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 6 — Família, gerações, biografia e grupos.",
-		"Casais têm filhos (regra por universo: nenhum, poucos, normal, muitos). O filho herda aparência, parte da personalidade, às vezes o dom ou o potencial, e os rancores da família — e aos 16 pode agir por eles.",
-		"Crianças crescem e viram adultas com objetivos próprios. Gente velha morre de velhice (os seus personagens, não). A herança passa: artefatos, seguidores, títulos e lideranças; parentes ambiciosos podem disputar.",
-		"Painel J → Personagens → 'Ficha de …': árvore genealógica e biografia viva (o que a pessoa viveu aqui, em ordem, com 'ver na crônica'). O passado proposto pelo gerador fica à parte. Para os seus personagens é 'vida neste universo': a ficha que você escreveu não muda.",
-		"Grupos com agenda: ordem de heróis, culto, gangue, guilda, família nobre, escola de luta. Surgem sozinhos, recrutam, expulsam, racham, conspiram, entram em guerra e podem ser declarados fora da lei. Segredo que vaza vira fio.",
-		"Painel J → Drama → Grupos: ver todos (com os segredos), criar o seu (fica na biblioteca) e pôr no universo. Pela conversa (F → Grupo…): entrar, fundar, chamar alguém ou trair o grupo.",
-		"Painel J → Agora: passar 1 ano e 10 anos de uma vez.",
-		"Universos longos ficaram estáveis: vinganças têm intervalo e fim, artefatos não mudam de dono todo mês, chega gente nova quando a cidade esvazia, e o dia do universo calcula bem mais rápido.",
-		"Correções da revisão independente da Etapa 5: duelo do narrador não deixa ninguém preso na equipe do duelo (nem ao salvar), sem vencedor inventado quando você sai de perto, dom pelo luto só por quem morreu de verdade, criança nunca é alvo de jura, plano ou despertar, e 'raro' ficou raro."
+		"Etapa 7 — Forja de Espécies: raças, monstros e titãs.",
+		"Menu → Criar → Forja de Espécies: crie povos e monstros sem mexer em arquivo. Nível (fera, social, civilizada), anatomia (humanoide, quadrúpede, alado, serpente, multípede, colosso, amorfo), tamanho, cores, tempo de vida; no modo avançado, reprodução, dieta, habitat, traços, propriedades, poderes inatos, cultura (nomes e construções) e ninho.",
+		"Corpos novos de verdade: cada anatomia tem o seu corpo, colisão, jeito de andar e golpes (mordida, garra, cauda, investida). A mesma IA luta com qualquer corpo. As formas Fera, Colosso e Miúdo do metamorfo agora usam esses corpos. Sela só no dorso de quadrúpede; capacete só em quem tem cabeça de gente.",
+		"Toda ficha tem espécie (padrão: humano). O gerador de personagens e o de população usam a espécie para idade, aparência, nomes e cultura. Item pode ser vinculado a uma espécie ou a uma linhagem (Oficina de Objetos → Regras).",
+		"Painel J → Criaturas: quem vive onde, povoar um lugar com um povo, relações entre espécies (aliança, comércio, desconfiança, ódio antigo — viram a primeira impressão entre as pessoas e um fio do narrador), ninhos, bestiário e titãs.",
+		"Monstros: ninhos por região que crescem, passam fome, atacam a vila, migram, podem ser caçados por heróis, domados (o bicho passa a andar e lutar com o dono) ou postos a serviço de um vilão. Aparecem de corpo inteiro quando você está lá. O bestiário se preenche quando você ou alguém do universo encontra a criatura.",
+		"Titãs: colossos de dezenas de metros, com nome e história. Dormem até serem despertados — por você, por um vilão ou pela regra do universo (padrão: um a cada ~3 anos). Andam até as cidades; os moradores evacuam, as forças do lugar reagem e os heróis decidem se enfrentam. De corpo inteiro a luta é por partes: mire nos pontos que brilham (dói o triplo); a casca absorve quase tudo; abaixo de 66% e 33% ele entra em fúria; por onde anda, prédios caem.",
+		"Correções da conferência da Etapa 5: tentar tomar um artefato e perder volta a contar como acontecimento do narrador; o narrador não abre mais o fio impossível contra portador de 70 anos ou mais.",
+		"Correções da revisão independente da Etapa 6: líder vivo que sai não gera mais 'com a morte de…'; o comando de um grupo fica com alguém do grupo (não com herdeiro de fora) e o título não se repete; morte de velhice não vira rumor de assassinato; 'ver na crônica' leva à entrada do mesmo assunto; criança não trai, não rouba e não é seguida; grupo respeita o máximo de membros, é de quem mora no lugar e os rachas param no teto; juras contra quem morreu acabam."
 	]
 }

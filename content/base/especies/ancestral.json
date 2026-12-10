@@ -1,0 +1,52 @@
+{
+	"id": "base:especie.ancestral",
+	"tipo": "especie",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Ancestral",
+	"plural": "ancestrais",
+	"descricao": "Povo antigo, de vida longuíssima.",
+	"tags": [
+		"exemplo"
+	],
+	"canon": "exemplo",
+	"nivel": "civilizada",
+	"anatomia": "humanoide",
+	"tamanho": {
+		"altura": [
+			1.85,
+			2.4
+		],
+		"largura": 1.05
+	},
+	"vida": {
+		"maxima": 100000,
+		"maturidade": 50
+	},
+	"reproducao": {
+		"tipo": "filhos"
+	},
+	"dieta": "onivoro",
+	"habitat": [],
+	"tracos": [
+		"calculista"
+	],
+	"propriedades": {},
+	"poderes": [],
+	"cores": {
+		"pele": [
+			"#d8d4e8",
+			"#c0c8d8",
+			"#e8e0d0",
+			"#b8b0c8"
+		]
+	},
+	"rotulo": "ancestral",
+	"cultura": {
+		"nomes": "antiga",
+		"arquitetura": "torres",
+		"valores": [
+			"memória"
+		]
+	}
+}

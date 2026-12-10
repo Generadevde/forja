@@ -269,6 +269,10 @@ func tick(dt: float, focus: Vector3) -> Array:
 	if _nar_t >= 2.0:
 		_nar_t = 0.0
 		narrator_live()
+	_cre_t += dt
+	if _cre_t >= 1.0:
+		_cre_t = 0.0
+		out.append_array(creatures_live())
 	_fios_t += dt
 	if _fios_t >= 5.0:
 		_fios_t = 0.0
@@ -601,6 +605,7 @@ func go_to_dir(dest: PackedFloat64Array, nome: String, focus: Vector3, store: Wo
 	(session.instances()[player_iid] as Dictionary).mundo = {"dir": PlanetMath.to_array(dest)}
 	var to_rid := Ambitions.nearest_region(session, dest, 3000.0)
 	if not to_rid.is_empty():
+		session.social().monsters.follow_owner(player_iid, to_rid)     # o bicho domado vai junto (MO-04)
 		for f in with_me:
 			var fr: Dictionary = session.instances()[f]
 			if fr.has("viagem"):
@@ -638,6 +643,8 @@ func mark_followers() -> void:
 		var iid := str(e.memory.get("inst_id", ""))
 		if e == player or iid.is_empty() or e.memory.has("duelo_narrador"):
 			continue
+		if bool(session.instances().get(iid, {}).get("bicho", false)):
+			continue                     # bicho domado segue o dono dele (creatures_live), não a regra dos recrutados
 		if iid in fs:
 			var frec: Dictionary = session.social().d.seguidores[player_iid][iid]
 			if not frec.has("equipe_antes"):
@@ -650,6 +657,230 @@ func mark_followers() -> void:
 			e.memory.erase("segue_uid")
 			e.team = int(e.memory.get("equipe_antes", e.team))
 			e.memory.erase("equipe_antes")
+
+
+# ------------------------------------------------------------------ monstros e titãs de corpo inteiro (Etapa 7)
+
+const EQUIPE_MONSTROS := 50
+const VER_BICHO := 45.0               # a esta distância você "viu" a criatura (bestiário)
+var _cre_t := 0.0
+var _packs: Dictionary = {}           # ninho -> [EntityState] do bando que está no mundo agora
+var _titans_live: Dictionary = {}     # titã -> {e, inst, partes já avisadas, t do último estrago}
+var _beast_falls: Array = []          # bichos e titãs que caíram: [quem caiu, quem derrubou]
+var _seen_sp: Dictionary = {}
+
+
+func _inst_of(e: EntityState) -> String:
+	if e == null:
+		return ""
+	if e.memory.has("inst_id"):
+		return str(e.memory.inst_id)
+	# Invocação ou bicho domado: quem conta é o dono.
+	var owner := world.find(e.summoner_uid) if e.summoner_uid != 0 else null
+	return str(owner.memory.get("inst_id", "")) if owner != null else ""
+
+
+func _nest_home(nest_id: String, off: Vector3) -> Vector3:
+	var a := float(absi(hash("casa" + nest_id)) % 628) / 100.0
+	var p := off + Vector3(cos(a), 0.0, sin(a)) * 140.0
+	p.y = world.ground_at(p.x, p.z) + 0.05
+	return p
+
+
+## Onde há ninho num lugar de corpo inteiro, parte do bando está no mundo: ronda o ninho, ataca
+## quem chega perto e, com fome (ou a mando de alguém), desce sobre o povoado. Cada bicho que cai
+## sai do ninho de verdade; ver a criatura abre a página do bestiário. O titã desperto que está
+## no lugar aparece de corpo inteiro, com partes, fases e o estrago nas construções.
+## Devolve o que aconteceu agora (para avisos e testes).
+func creatures_live() -> Array:
+	var out := []
+	var sw := session.social()
+	var mo := sw.monsters
+	var mc := SocialMonsters.cfg()
+	sw._live = presence.live
+	# --- quem caiu
+	if not _beast_falls.is_empty():
+		var list := _beast_falls
+		_beast_falls = []
+		sw.begin_now()
+		for f in list:
+			var t: EntityState = f[0]
+			var by := _inst_of(f[1])
+			if t.memory.has("ninho"):
+				var nid := str(t.memory.ninho)
+				var spn := Species.nome(Species.of(session.registry, t.def))
+				mo.live_kill(nid, by)
+				out.append({"tipo": "monstro_abatido", "nome": spn, "por": sw.nome(by) if not by.is_empty() else "", "restam": int(mo.nest(nid).get("n", 0)), "ninho_acabou": mo.nest(nid).is_empty()})
+			elif t.memory.has("tita"):
+				var tid := str(t.memory.tita)
+				sw.titans.live_fall(tid, by)
+				_end_titan_event(tid, "caiu")
+				_titans_live.erase(tid)
+				out.append({"tipo": "tita_caiu", "nome": t.nome, "por": sw.nome(by) if not by.is_empty() else ""})
+		sw.end_now()
+		_fios_sujo = true
+	# --- bandos
+	for nid2 in _packs.keys():
+		var n0: Dictionary = mo.nest(str(nid2))
+		if n0.is_empty() or not presence.live.has(str(n0.get("regiao", ""))):
+			for e0 in _packs[nid2]:
+				if is_instance_valid(e0) and e0 in world.entities:
+					world.remove_entity(e0)
+			_packs.erase(nid2)
+	for n in mo.nests():
+		var rid := str(n.regiao)
+		if not presence.live.has(rid):
+			continue
+		var nid := str(n.id)
+		var sp := Species.get_def(session.registry, str(n.especie))
+		if sp.is_empty():
+			continue
+		var off: Vector3 = presence.live[rid]
+		var home := _nest_home(nid, off)
+		var pack: Array = (_packs.get(nid, []) as Array).filter(func(e: Variant) -> bool: return is_instance_valid(e) and e in world.entities and (e as EntityState).is_active())
+		var want := mini(int(mc.get("max_ao_vivo", 5)), int(n.n)) - pack.size()
+		for k in maxi(0, want):
+			var def := Species.creature_def(sp, absi(hash(nid)) + int(n.get("mortos", 0)) * 31 + pack.size() * 7 + k)
+			var a := float(pack.size()) * 1.3
+			var pos := home + Vector3(cos(a), 0.0, sin(a)) * (3.0 + float(pack.size()))
+			pos.y = world.ground_at(pos.x, pos.z) + 0.05
+			var e := world.spawn(def, pos, EQUIPE_MONSTROS, "ia")
+			if e == null:
+				break
+			e.memory.ninho = nid
+			e.memory.casa = home
+			e.memory.casa_raio = 22.0
+			pack.append(e)
+		_packs[nid] = pack
+		# Fome ou mando: o bando desce sobre o povoado agora, na sua frente.
+		var lord := str(n.get("senhor", ""))
+		var wait := int(mc.get("espera_ataque_dias", 45)) / (2 if not lord.is_empty() else 1)
+		if not pack.is_empty() and session.day() - int(n.ultimo_ataque) >= wait and (float(n.fome) >= float(mc.get("fome_ataque", 0.55)) or not lord.is_empty()):
+			n.ultimo_ataque = session.day()
+			n.ataques = int(n.get("ataques", 0)) + 1
+			n.fome = clampf(float(n.fome) - 0.4, 0.0, 1.2)
+			for e2 in pack:
+				(e2 as EntityState).memory.rumo = Vector3(off.x, 0.0, off.z)
+			sw.begin_now()
+			var key := "ataque_mando" if not lord.is_empty() else "ataque"
+			var txt := mo._line(key, mo._vars(n, {"resultado": mo._line("res_ao_vivo", {}, nid), "senhor": sw.nome(lord)}), nid + str(session.day()))
+			sw.chron("ataque_monstros", txt, [lord] if not lord.is_empty() else [], rid, {"ninho": nid, "especie": str(n.especie), "ao_vivo": true, "destaque": true})
+			sw.end_now()
+			_calm = 0.0
+			out.append({"tipo": "ataque_monstros", "ninho": nid, "texto": txt})
+		# Você (ou quem você encarna) viu a criatura: bestiário.
+		if player != null and not player_iid.is_empty() and not _seen_sp.has(str(n.especie)):
+			for e3 in pack:
+				if (e3 as EntityState).position.distance_to(player.position) < VER_BICHO:
+					_seen_sp[str(n.especie)] = true
+					sw.begin_now()
+					var first := mo.see(str(n.especie), player_iid, rid)
+					sw.end_now()
+					out.append({"tipo": "bestiario", "especie": str(n.especie), "nome": Species.nome(sp), "novo": first})
+					break
+	# --- bichos domados: andam e lutam com o dono (o vínculo de invocador de sempre)
+	for e4 in world.entities:
+		var iid := str(e4.memory.get("inst_id", ""))
+		if iid.is_empty() or not bool(session.instances().get(iid, {}).get("bicho", false)):
+			continue
+		var owner := live_entity(str(session.instances()[iid].get("dono", "")))
+		if owner != null and owner.is_active():
+			e4.summoner_uid = owner.uid
+			e4.memory.segue_uid = owner.uid
+			e4.team = owner.team
+		else:
+			e4.memory.erase("segue_uid")
+	# --- titãs
+	for tid2 in _titans_live.keys():
+		var t0: Dictionary = sw.titans.get_titan(str(tid2))
+		var st0: Dictionary = _titans_live[tid2]
+		var e5: EntityState = st0.e
+		if t0.is_empty() or str(t0.estado) != "desperto" or bool(t0.get("andando", false)) or not presence.live.has(str(t0.regiao)) or not is_instance_valid(e5) or not e5 in world.entities:
+			if is_instance_valid(e5) and e5 in world.entities and e5.is_active():
+				world.remove_entity(e5)
+			_end_titan_event(str(tid2), "impasse")
+			_titans_live.erase(tid2)
+	for t in sw.titans.awake():
+		var tid := str(t.id)
+		var rid2 := str(t.regiao)
+		if bool(t.get("andando", false)) or not presence.live.has(rid2):
+			continue
+		var off2: Vector3 = presence.live[rid2]
+		if not _titans_live.has(tid):
+			var e6 := _spawn_titan(t, off2)
+			if e6 == null:
+				continue
+			out.append({"tipo": "tita_aqui", "tita": tid, "nome": str(t.nome), "texto": "%s, %s, está em %s." % [str(t.nome), str(t.epiteto), sw.place_name(rid2)]})
+			_calm = 0.0
+		var st: Dictionary = _titans_live[tid]
+		var e7: EntityState = st.e
+		if not e7.is_active():
+			continue
+		var ik := world.combat.integrity_key()
+		var frac := e7.props.num(ik) / maxf(1.0, e7.props.max_value(ik))
+		var by2 := _inst_of(world.find(e7.last_attacker_uid)) if e7.last_attacker_uid != 0 else ""
+		var broke: Array = e7.memory.get("tita_quebrou", [])
+		if frac < float(t.vida) - 0.002 or broke.size() > int(st.avisadas):
+			sw.begin_now()
+			for i in range(int(st.avisadas), broke.size()):
+				sw.titans.live_damage(tid, 0.0, str(broke[i]), by2)
+				out.append({"tipo": "tita_parte", "tita": tid, "parte": str(broke[i]), "por": sw.nome(by2) if not by2.is_empty() else ""})
+			st.avisadas = broke.size()
+			if frac < float(t.vida) - 0.002:
+				sw.titans.live_damage(tid, float(t.vida) - frac, "", by2)
+			sw.end_now()
+		# O titã anda pelo povoado: o que está no caminho vem abaixo.
+		if Vector2(e7.velocity.x, e7.velocity.z).length() > 0.5 and Vector2(e7.position.x - off2.x, e7.position.z - off2.z).length() < 400.0 				and session.now() - float(st.get("estrago_t", -1e18)) >= 2.0 * maxf(1.0, scale_now()):
+			st.estrago_t = session.now()
+			world.bus.fx.emit("explosao", e7.position, e7.radius * 0.7, Color(0.8, 0.7, 0.6), {"dono": e7.uid, "energia": 2500.0, "sem_dano": true})
+	return out
+
+
+func _spawn_titan(t: Dictionary, off: Vector3) -> EntityState:
+	var def := session.registry.get_def(str(t.def_id))
+	if def.is_empty():
+		return null
+	var a := float(absi(hash("tita" + str(t.id))) % 628) / 100.0
+	var h := float(t.get("altura", 60.0))
+	var pos := off + Vector3(cos(a), 0.0, sin(a)) * (160.0 + h)
+	pos.y = world.ground_at(pos.x, pos.z) + 0.05
+	var e := world.spawn(def, pos, EQUIPE_MONSTROS, "ia")
+	if e == null:
+		return null
+	e.memory.tita = str(t.id)
+	e.memory.rumo = Vector3(off.x, 0.0, off.z)
+	e.memory.casa = Vector3(off.x, pos.y, off.z)
+	e.memory.casa_raio = 120.0
+	# O que já aconteceu com ele fora da tela continua valendo: vida e partes quebradas.
+	var ik := world.combat.integrity_key()
+	e.props.set_base(ik, e.props.max_value(ik) * clampf(float(t.vida), 0.02, 1.0))
+	var broke := []
+	for pid in t.partes:
+		if float(t.partes[pid]) <= 0.0 and (e.memory.tita_partes as Dictionary).has(str(pid)):
+			e.memory.tita_partes[str(pid)] = 0.0
+			broke.append(str(pid))
+	e.memory.tita_quebrou = broke
+	var inst := {}
+	if world.events != null:
+		inst = world.events.start(session.social().titans.live_event_def(t), {"chefe": [e]})
+	_titans_live[str(t.id)] = {"e": e, "inst": inst, "avisadas": broke.size(), "estrago_t": -1e18}
+	return e
+
+
+func _end_titan_event(tid: String, outcome: String) -> void:
+	var st: Dictionary = _titans_live.get(tid, {})
+	var inst: Dictionary = st.get("inst", {})
+	if world.events != null and not inst.is_empty() and not bool(inst.get("fim", false)) and inst in world.events.active:
+		world.events.finish(inst, outcome)
+
+
+## O titã que está de corpo inteiro agora (para a mira e a interface): {e, tita} ou {}.
+func titan_here() -> Dictionary:
+	for tid in _titans_live:
+		var e: EntityState = _titans_live[tid].e
+		if is_instance_valid(e) and e in world.entities and e.is_active():
+			return {"e": e, "tita": session.social().titans.get_titan(str(tid))}
+	return {}
 
 
 # ------------------------------------------------------------------ narrador de corpo inteiro (Etapa 5, NR-02)
@@ -869,6 +1100,8 @@ func is_creator() -> bool:
 func _on_defeated(t: EntityState, src: EntityState) -> void:
 	if t != null and t.memory.has("inst_id"):
 		_falls.append([t, src])
+	elif t != null and (t.memory.has("ninho") or t.memory.has("tita")):
+		_beast_falls.append([t, src])
 
 
 ## O que aconteceu de verdade perto de você entra na história (GP-05, GP-10): quem caiu, por

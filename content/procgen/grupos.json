@@ -196,6 +196,10 @@
 		"traiu": [
 			"{a} traiu {g}: contou a {b} o que o grupo escondia.",
 			"{a} entregou o segredo de {g} a {b}."
+		],
+		"sucessao_saida": [
+			"{v} deixou o comando de {g}: {h} passou a liderar.",
+			"{g} tem novo comando: {h}, no lugar de {v}, que saiu."
 		]
 	},
 	"pesos": {

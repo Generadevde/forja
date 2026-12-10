@@ -81,7 +81,7 @@ func generate(seed_value: int, opts: Dictionary = {}) -> Array:
 	var specs: Array = []   # restrições por ficha
 	match tipo:
 		"familia":
-			specs = _family_specs(rng, n, str(opts.get("lugar", rng.sub("lugar").pick(places))))
+			specs = _family_specs(rng, n, str(opts.get("lugar", rng.sub("lugar").pick(places))), str(opts.get("especie", "humano")))
 		"equipe":
 			for i in maxi(n, 2):
 				specs.append({"papel": "heroi", "grupo": "equipe"})
@@ -166,16 +166,17 @@ func _faction(rng: ProcRng, lugar: String) -> String:
 	return lib.fill(str(rng.pick(bio.get("faccoes", ["Bando de {lugar}"]))), {"nucleo": str(rng.pick(t.get("nucleos", ["Brasa"]))), "adjetivo": str(rng.pick(t.get("adjetivos", ["Rubra"]))), "lugar": lugar})
 
 
-func _family_specs(rng: ProcRng, n: int, lugar: String) -> Array:
-	var sobrenome := lib.name_for(rng.sub("sobrenome"))
+func _family_specs(rng: ProcRng, n: int, lugar: String, especie: String = "humano") -> Array:
+	var spd := Species.get_def(registry, especie)
+	var sobrenome := Species.name_for(spd, rng.sub("sobrenome"))
 	var cultura := str(rng.sub("cultura").pick(lib.section("culturas").keys()))
 	var kids := clampi(n - 2, 1, 4)
-	var out := [{"papel": "comum", "perfil": "pessoa_comum", "idade": [38, 56], "sobrenome": sobrenome, "cultura": cultura, "especie": "humano", "familia": "pai", "genero": "m"},
-		{"papel": "comum", "perfil": "pessoa_comum", "idade": [36, 52], "sobrenome": sobrenome, "cultura": cultura, "especie": "humano", "familia": "mae", "genero": "f"}]
+	var out := [{"papel": "comum", "perfil": "pessoa_comum", "idade": [38, 56], "sobrenome": sobrenome, "cultura": cultura, "especie": especie, "familia": "pai", "genero": "m"},
+		{"papel": "comum", "perfil": "pessoa_comum", "idade": [36, 52], "sobrenome": sobrenome, "cultura": cultura, "especie": especie, "familia": "mae", "genero": "f"}]
 	for i in kids:
 		# Um dos filhos é o protagonista da família (aprendiz que começa fraco).
 		out.append({"papel": "heroi" if i == 0 else "comum", "perfil": "aprendiz" if i == 0 else "pessoa_comum", "idade": [14, 22],
-			"sobrenome": sobrenome, "cultura": cultura, "especie": "humano", "familia": "filho"})
+			"sobrenome": sobrenome, "cultura": cultura, "especie": especie, "familia": "filho"})
 	if not lugar.is_empty():
 		for s in out:
 			s.lugar = lugar
@@ -354,14 +355,20 @@ func _gen_field(sh: Dictionary, f: String) -> void:
 		"especie":
 			if r.has("especie"):
 				c.especie = str(r.especie)
+			elif not str(o.get("especie", "")).is_empty():
+				c.especie = str(o.especie)          # lote de uma espécie só (Etapa 7, ES-02)
 			elif _perfil().has("especies"):
 				c.especie = str(rng.pick(_perfil().especies))
 			else:
 				c.especie = str(rng.weighted(bio.get("especies_comuns", {"humano": 1})))
 		"cultura":
 			c.cultura = str(r.get("cultura", rng.pick(lib.section("culturas").keys())))
+			# A espécie pode ter a sua cultura de nomes (uma das da biblioteca).
+			var spc: Variant = Species.get_def(registry, str(c.get("especie", ""))).get("cultura", {}).get("nomes", "")
+			if typeof(spc) == TYPE_STRING and lib.section("culturas").has(str(spc)):
+				c.cultura = str(spc)
 		"nome":
-			var nm := lib.name_for(rng, str(c.get("cultura", "")))
+			var nm := Species.name_for(Species.get_def(registry, str(c.get("especie", ""))), rng, str(c.get("cultura", "")))
 			if str(c.get("especie", "")) == "constructo":
 				nm = "%s-%d" % [nm, rng.range_i(2, 99)]
 			c.nome = nm + (" " + str(r.sobrenome) if r.has("sobrenome") else "")
@@ -370,6 +377,11 @@ func _gen_field(sh: Dictionary, f: String) -> void:
 			var span: Array = r.get("idade", _perfil().get("idade", [16, 40]))
 			var lo := int(span[0])
 			var hi := mini(int(span[1]), int(esp.get("idade_max", 110)))
+			# Espécie de vida mais curta que a humana: as idades encolhem junto (adulto continua adulto).
+			var fmax := clampf(float(esp.get("idade_max", 110)) / 110.0, 0.45, 1.0)
+			if fmax < 1.0:
+				lo = maxi(int(round(lo * fmax)), mini(lo, 18))
+				hi = maxi(lo, mini(int(round(int(span[1]) * fmax)), int(float(esp.get("idade_max", 110)) * 0.92)))
 			c.idade = rng.range_i(mini(lo, hi), hi)
 		"lugar":
 			c.lugar = str(r.get("lugar", rng.pick(o.get("lugares", ["Lugar Nenhum"]))))
@@ -493,8 +505,13 @@ func _perfil() -> Dictionary:
 	return _cur_perfil
 
 
+## A espécie da ficha: a da biblioteca (Etapa 7) ou, se não existir lá, a tabela antiga das biografias.
 func _especie(c: Dictionary) -> Dictionary:
-	return bio.get("especies", {}).get(str(c.get("especie", "humano")), {"idade_max": 110, "maturidade": 12})
+	var key := str(c.get("especie", "humano"))
+	var d := Species.get_def(registry, key)
+	if not d.is_empty():
+		return Species.sheet_view(d)
+	return bio.get("especies", {}).get(key, {"idade_max": 110, "maturidade": 12})
 
 
 func _years(c: Dictionary) -> int:
@@ -566,6 +583,14 @@ func _body(rng: ProcRng, c: Dictionary) -> Dictionary:
 	else:
 		detail = str(rng.pick(["#c9a24a", "#7a8a9a", "#8a5a3a", "#5a7a5a", "#9a6a8a"]))
 	var skin: Array = esp.get("pele", SKIN)
+	if str(esp.get("anatomia", "humanoide")) != "humanoide":
+		# Povo de outra anatomia: o corpo vem da espécie (cores, tamanho, forma).
+		var b := Species.body_for(Species.get_def(registry, str(c.get("especie", ""))), rng)
+		b.cores.roupa = str(rng.pick(CLOTH))
+		b.cores.roupa2 = str(rng.pick(CLOTH))
+		if not c.get("poder", {}).is_empty():
+			b.cores.emissao = str(c.poder.get("cor", b.cores.emissao))
+		return b
 	return {"forma": "humanoide", "altura": snappedf(rng.range_f(float(h[0]), float(h[1])) * grow, 0.01),
 		"largura": snappedf(rng.range_f(0.9, 1.12) * float(esp.get("peso", 1.0)), 0.01),
 		"musculatura": snappedf(clampf(rng.range_f(0.2, 0.75), 0.0, 1.0), 0.01),
@@ -932,13 +957,14 @@ func to_def(sh: Dictionary, ids: Dictionary = {}, batch: Array = []) -> Dictiona
 		"nome": str(c.get("nome", "?")), "titulo": titulo,
 		"descricao": render("%s Quer %s." % [str(c.get("motivo", "")).split(":")[0] + ".", str(c.get("desejo", {}).get("texto", ""))], c),
 		"tags": tags, "universo": str(sh.opcoes.get("universo", "")), "canon": "canon",
+		"especie": Species.id_of(str(c.get("especie", "humano"))),
 		"origem": "populacao" if bool(r.get("populacao", false)) else "gerado",
 		"identidade": {
 			"especie": str(_especie(c).get("rotulo", "")), "origem": str(bio.get("origens_poder", {}).get(str(c.get("origem_poder", "")), {}).get("rotulo", "")),
 			"lugar": str(c.get("lugar", "")), "cultura": str(c.get("cultura", "")), "era": str(c.get("era", "")),
 			"objetivos": render(str(c.get("objetivo", {}).get("texto", "")), c), "desejo": render(str(c.get("desejo", {}).get("texto", "")), c),
 			"conflito": render(_conflict_text(c), c), "valores": c.get("valores", []).duplicate(), "motivo": render(str(c.get("motivo", "")), c),
-			"genero": str(c.get("genero", "")),
+			"genero": str(c.get("genero", "")), "linhagem": str(r.get("sobrenome", "")),
 			"limitacao": str(c.get("limitacao", {}).get("texto", "")), "faccao": str(r.get("faccao", "")),
 			"biografia": "Passado proposto (antes da simulação): " + summary(sh),
 			"passado_proposto": true, "experiencias": (c.get("experiencias", []) as Array).map(func(e: Dictionary) -> Dictionary:

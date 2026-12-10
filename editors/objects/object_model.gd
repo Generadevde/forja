@@ -485,6 +485,10 @@ func validate(reg: ContentRegistry) -> PackedStringArray:
 		var v: Dictionary = r.vinculo
 		if v.has("entidade") and reg != null and not reg.has(str(v.entidade)):
 			out.append("Vínculo: personagem '%s' não existe" % v.entidade)
+		if v.has("especie") and reg != null and not reg.has(Species.id_of(str(v.especie))):
+			out.append("Vínculo: a espécie '%s' não existe" % v.especie)
+		if v.has("linhagem") and str(v.linhagem).strip_edges().is_empty():
+			out.append("Vínculo por linhagem: escreva o nome de família")
 	return out
 
 

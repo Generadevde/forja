@@ -91,6 +91,31 @@ func derive() -> Array:
 			out.append({"id": "dominio|" + str(rid_d), "tipo": "plano_vilao", "titulo": "%s manda em %s" % [_nome(ruler), _lugar(str(rid_d))],
 				"muda": "Enquanto ninguém derrubar %s, %s vive com medo. Um herói pode libertar o lugar." % [_nome(ruler), _lugar(str(rid_d))],
 				"envolvidos": [ruler], "lugar": str(rid_d), "lugar_nome": _lugar(str(rid_d)), "urgencia": 3, "sugestoes": [ruler], "fase": 3})
+	# Etapa 7: ninhos que já atacaram ou estão perigosos (MO-02) e titãs (dormindo, a caminho, na cidade).
+	for nst in sw.monsters.nests():
+		var nrid := str(nst.regiao)
+		var dang := sw.monsters.danger(nrid)
+		if int(nst.get("ataques", 0)) <= 0 and dang < 0.25 and str(nst.get("senhor", "")).is_empty():
+			continue
+		var nv: Dictionary = sw.monsters._vars(nst)
+		var npl: Array = [str(nst.senhor)] if not str(nst.get("senhor", "")).is_empty() and _alive(str(nst.senhor)) else []
+		var fighters: Array = s.instances_in(nrid).filter(func(x: String) -> bool: return _alive(x) and sw.can_fight(x) and not bool(s.instances()[x].get("bicho", false)))
+		fighters.sort_custom(func(a: String, b: String) -> bool: return sw.strength(a) > sw.strength(b) if sw.strength(a) != sw.strength(b) else a < b)
+		out.append(_thread("ninho", str(nst.id), nv, npl, nrid, 3 if dang >= 0.55 or not npl.is_empty() else 2, fighters.slice(0, 3),
+			{"ninho": str(nst.id), "especie": str(nst.especie), "perigo": dang, "ataques": int(nst.get("ataques", 0))}))
+	for ti in sw.titans.all():
+		var st := str(ti.estado)
+		if st == "derrubado":
+			continue
+		var trid := str(ti.get("destino", ti.regiao)) if bool(ti.get("andando", false)) else str(ti.regiao)
+		var tv := {"nome": str(ti.nome), "epiteto": str(ti.epiteto), "lugar": _lugar(trid)}
+		if st == "dormindo":
+			out.append(_thread("tita_dorme", str(ti.id), tv, [], trid, 1, [], {"tita": str(ti.id)}))
+			continue
+		var th_h: Array = s.instances_in(trid).filter(func(x: String) -> bool: return _alive(x) and sw.can_fight(x) and sw.plans.is_hero(x))
+		th_h.sort()
+		out.append(_thread("tita", str(ti.id), tv, (ti.get("enfrentou", []) as Array).filter(func(x: String) -> bool: return _alive(x)), trid, 3, th_h.slice(0, 3),
+			{"tita": str(ti.id), "vida": float(ti.vida)}))
 	# Grupos: segredo que vazou e guerra entre grupos (Etapa 6).
 	for lk in sw.groups.leaked():
 		var g: Dictionary = lk.grupo

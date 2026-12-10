@@ -447,6 +447,11 @@ func regions_of(actor: EntityState) -> Array:
 		return an.regioes
 	if "objeto" in actor.tags:
 		return []
+	# Etapa 7 (CO-04): cada anatomia tem os seus lugares de equipar (sela no dorso do quadrúpede;
+	# quem não tem cabeça de gente não usa capacete).
+	var by_anatomy: Variant = Species.regions(actor.anatomy)
+	if by_anatomy != null:
+		return by_anatomy
 	return DEFAULT_REGIONS
 
 
@@ -707,6 +712,11 @@ func allowed(actor: EntityState, it: ItemInstance) -> bool:
 	if v.has("entidade") and actor.def_id != str(v.entidade):
 		return false
 	if v.has("tag") and not str(v.tag) in actor.tags:
+		return false
+	# Etapa 7 (ES-03): vínculo por espécie e por linhagem (o nome de família de quem carrega).
+	if v.has("especie") and Species.id_in(actor.def) != Species.id_of(str(v.especie)):
+		return false
+	if v.has("linhagem") and str(actor.def.get("identidade", {}).get("linhagem", "")).to_lower() != str(v.linhagem).to_lower():
 		return false
 	if v.has("condicao") and not w.combat.condition_ok(actor, v.condicao):
 		return false

@@ -45,3 +45,17 @@ sem estáticos 0,55 ms por passo; **900 caixas espalhadas em 700×700 m (uma cid
 antes do índice espacial, 0,71 ms depois**. Mede a simulação, não a tela; no hardware-alvo os números
 absolutos serão outros.
 
+
+## Etapas 6 e 7 (0.9.15) — o que foi e o que NÃO foi medido
+
+Nada disto foi medido na máquina de referência (Ryzen 7 7735HS, Radeon 680M): esta sessão roda numa
+nuvem de 2 núcleos, sem placa de vídeo. Os números abaixo são dessa nuvem, com outros processos
+disputando os núcleos, e servem só de ordem de grandeza da SIMULAÇÃO (não da tela).
+
+- Vida social (medido pela revisão independente da Etapa 6): ~23 pessoas, 1 ano em 2,9 a 5,7 s e
+  30 anos em 123 a 253 s; ~60 pessoas, 1 ano em 12,4 s e 10 anos em 210 s.
+- TI-05 ("um titã em cena junto de uma cidade a 30 fps ou mais"): **não medido** (P-323). As capturas
+  desta sessão saem a ~7 fps em renderização por software, o que não vale como medida.
+
+A medir aí: Meu Universo → entrar numa cidade com um titã desperto (painel J → Criaturas → pôr um
+titã sob o lugar → Despertar) e ler o contador de FPS no canto de baixo.

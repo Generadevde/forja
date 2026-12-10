@@ -414,6 +414,8 @@ func _open_city(pl: Dictionary) -> void:
 	var v := CityView.new()
 	v.state = CityState.open(store.dir, str(pl.id))
 	get_parent().add_child(v)
+	if session != null:
+		v.arquitetura = session.architecture_at(str(pl.id))
 	v.setup(plan, world)
 	v.set_frame_transform(cf.rebase_transform(frame))
 	_cities[str(pl.id)] = {"view": v, "frame": cf, "plano": plan, "dir": pl.dir, "lugar": pl}

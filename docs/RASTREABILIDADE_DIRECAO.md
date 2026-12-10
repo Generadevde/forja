@@ -40,7 +40,7 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | GP-11 | parcial | story_threads.gd (`derive`) | os dois testes de fios (jura, rivais, artefato, mestre, viagem, Estados, acontecimento agendado) | nada agenda sozinho acontecimentos gerados (chegada, invasão) — é do narrador, Etapa 5 (P-216) |
 | GP-12 | feito | arena.gd (`_toggle_record`, `_replay_opts`), replay_recorder.gd | tests/test_gameplay_etapa2.gd::test_criador_assiste_e_grava_no_meu_universo; captura `FORJA_E2=gravar` (replay "planeta" na lista do Cinema) | — |
 | GP-13 | feito | planet_mode.gd (`leave_body(watch_rid)`, `_enter_as_creator`), universe_world.gd (`go_to_dir` sem corpo), encounter_runner.gd (o "olhar") | mesmo teste (o olhar vai, o tempo não passa, ninguém encarnado); docs/capturas/etapa2/criador.jpg | — |
-| Aceite E2 | feito | — | tests/test_gameplay_etapa2.gd::test_aceite_etapa2_manchetes_fio_encarnar_resolver_trocar_e_consequencia (semente fixa; 3 execuções seguidas iguais) | Feito pela API no teste (declarado): a morte inicial (`SocialWeb.kill`), a regra "vinganças podem matar" desligada, o golpe que resolve (`combat.damage`), a viagem por `UniverseWorld.go_to` e a recarga do mundo pelo ajudante `_enter` (as telas equivalentes foram conferidas por captura, P-217). Emergem do jogo: a jura, o fio, o desfecho, as repercussões e as manchetes do mês |
+| Aceite E2 | feito | — | tests/test_gameplay_etapa2.gd::test_aceite_etapa2_manchetes_fio_encarnar_resolver_trocar_e_consequencia (semente fixa — os dias depois da morte usam 300+k desde a 0.9.15, DECISIONS 316 / P-318; 3 execuções seguidas iguais) | Feito pela API no teste (declarado): a morte inicial (`SocialWeb.kill`), a regra "vinganças podem matar" desligada, o golpe que resolve (`combat.damage`), a viagem por `UniverseWorld.go_to` e a recarga do mundo pelo ajudante `_enter` (as telas equivalentes foram conferidas por captura, P-217). Emergem do jogo: a jura, o fio, o desfecho, as repercussões e as manchetes do mês |
 
 ## Etapa 3 — Nova história (PRONTA na 0.9.10: revisão independente e conferência final feitas — aceite parcial declarado: falta você cronometrar)
 
@@ -73,7 +73,7 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | VS-12 | feito | social_talk.gd (`recruit`, `leave`, `backing`, `step`), universe_world.gd (`mark_followers`, seguidores viajam junto), combat_ai.gd (`_follow`) | ::test_recrutar_seguir_abandonar_e_trair; ::test_conversa_ao_vivo_recruta_segue_e_luta_do_seu_lado; test_social_etapa4b::test_recruta_por_medo_fica_e_recruta_trai_voce, ::test_ao_vivo_equipe_luta_e_viagem | luta real contra inimigo com o recruta ao lado não tem teste (prova-se a troca de equipe); troca de lado que dura: test_social_etapa4b::test_traicao_de_lado_dura…; recruta que fica para trás numa viagem para fora de uma região não alcança você sozinho — P-268 |
 | VS-13 | feito | social_talk.gd (`promise`, `check_promises`, `_close`), conversa.json (`promessas`) | ::test_promessas_cumpridas_e_quebradas; ::test_aceite_etapa4; test_social_etapa4b::test_promessas_sem_atalho | quatro tipos de promessa (proteger, trazer artefato, derrubar alguém, voltar) — P-269 |
 | VS-14 | feito | social_web.gd (`relations_report`), presentation/ui/relations_view.gd, universe_panel.gd (`_relations`), talk_panel.gd (botão Relações) | ::test_relacoes_o_que_sente_sabe_e_a_verdade; docs/capturas/etapa4/relacoes.jpg (criador) e relacoes_sem.jpg | — |
-| Aceite | feito (em dados) / parcial (pela tela) | tests/test_social_etapa4.gd | ::test_aceite_etapa4_um_ano_e_depois_eu_converso (semente 409 — era 404 até a 0.9.13; ver DECISIONS 302 e P-312 — posta antes de criar o universo, ritmo normal: 30 comuns + 2 heróis, 1 ano → a assinatura do ano é impressa pelo teste e foi igual em 3 execuções do revisor na 0.9.12 (328|18|6|23); muda quando a simulação muda — na 0.9.13, com o narrador novo, é outra, também fixa; depois pergunto, recruto em 4 dias de conversa, prometo, quebro e vejo a consequência) | a parte "eu converso" é provada em dados e por capturas com botões reais; não há teste automático da tela (P-259) |
+| Aceite | feito (em dados) / parcial (pela tela) | tests/test_social_etapa4.gd | ::test_aceite_etapa4_um_ano_e_depois_eu_converso (semente 404 de novo desde a 0.9.15 — foi 409 na 0.9.14; ver DECISIONS 302, 319 e P-312: o roteiro inteiro passa em 4 de 9 sementes — posta antes de criar o universo, ritmo normal: 30 comuns + 2 heróis, 1 ano → a assinatura do ano é impressa pelo teste e foi igual em 3 execuções do revisor na 0.9.12 (328|18|6|23); muda quando a simulação muda — na 0.9.13, com o narrador novo, é outra, também fixa; depois pergunto, recruto em 4 dias de conversa, prometo, quebro e vejo a consequência) | a parte "eu converso" é provada em dados e por capturas com botões reais; não há teste automático da tela (P-259) |
 
 ## Etapa 5 — Narrador, novos heróis e vilões, mão invisível (construída na 0.9.13; revisão independente na 0.9.13: não pronta; correções na 0.9.14; conferência final a seguir)
 
@@ -95,7 +95,9 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | MI-04 | feito | social_items.gd (`_far`: artefatos), social_plans.gd (`_drawn`, `arrived`: pessoas poderosas) | ::test_mao_rumor… (alguém sai de outra região pela fama e chega); aceite (quem veio de longe pela arma) | — |
 | Aceite | feito (em dados) / parcial (pela tela) | tests/test_narrador_etapa5.gd | ::test_aceite_etapa5_arma_na_vila_e_surgido_no_planeta (semente 558 — ver P-313 —, regras padrão: quem achou, quem disputou, como o portador mudou, quem veio de longe; um surgido com origem explicada, encontrado de corpo inteiro e encarnado) | pela tela: capturas do painel (P-259) |
 
-## Etapa 6 — Família, gerações, biografia e grupos (construída na 0.9.14; revisão independente a seguir)
+## Etapa 6 — Família, gerações, biografia e grupos (0.9.14; revisão independente: não pronta — achados corrigidos na 0.9.15, conferência final pedida)
+
+Status revistos pela revisão independente (P-311, DECISIONS 318): FG-02, FG-03, FG-04, BV-02 e GR-01 estavam "feito" sem prova bastante. Depois das correções da 0.9.15 a prova nova é `tests/test_familia_etapa6.gd::test_revisao_lider_que_sai_titulos_velhice_crianca_e_limites_de_grupo`. Continuam **parciais**: FG-02 (das relações dos pais só passam os rancores; aparência/dom/potencial provados só pelo rótulo do que veio de quem), GR-01 (pelo painel escolhe-se nome, tipo e líder; objetivo e segredo vêm do tipo), GR-02 ("fora da lei" é rótulo — P-308). O aceite passa com a montagem declarada; sem ela o artefato herdado aparece em 2 de 5 sementes.
 
 | Código | Status | Arquivos | Prova | O que falta |
 |---|---|---|---|---|
@@ -113,9 +115,29 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | GR-04 | feito | social_talk.gd (opção "grupo": entrar, fundar, chamar, trair) | ::test_grupo_pela_conversa | pela tela: mesma conversa da Etapa 4 (captura não refeita) |
 | Aceite | feito (em dados) | tests/test_familia_etapa6.gd | ::test_aceite_etapa6_trinta_anos (semente 630, 2 cidades, 30 anos: filho que cresceu e agiu por rancor herdado; artefato por herança; grupo que surgiu, recrutou e rachou; três biografias contando) | o artefato começa com um velho de família (P-311); leva ~2 min |
 
-## Etapa 7 — Forja de Espécies (não começada)
+## Etapa 7 — Forja de Espécies: raças, monstros e titãs (construída na 0.9.15; revisão independente a seguir)
 
-ES-01 a ES-05, CO-01 a CO-04, MO-01 a MO-04, TI-01 a TI-05: **não feito**.
+| Código | Status | Arquivos | Prova | O que falta |
+|---|---|---|---|---|
+| ES-01 | feito (titãs fora da Forja — P-324) | core/content/def_types.gd (tipo `especie`), runtime/species/species.gd, content/base/especies/*.json, content/procgen/especies.json, editors/species_forge.gd, scenes/forja_especies.tscn | tests/test_especies_etapa7.gd::test_tipo_especie_na_biblioteca; docs/capturas/etapa7/forja_simples.jpg, forja_avancado.jpg | roteiro de cliques automático na Forja (a tela é provada por captura; os dados, pelas mesmas chamadas) |
+| ES-02 | feito | runtime/procgen/hero_sheet_generator.gd (`_especie`, nome, idade, corpo, `to_def`), social_web.gd (`populate(..., especie)`), sim_world.gd (propriedades e poderes da espécie), editors/character_forge.gd (seletor) | ::test_ficha_tem_especie_e_geradores_usam | — |
+| ES-03 | feito (fecha P-079) | runtime/items/item_system.gd (`allowed`: `especie`, `linhagem`), editors/object_workshop.gd (Regras → Vínculo), editors/objects/object_model.gd | ::test_vinculo_por_especie_e_linhagem | na vida social fora da tela (quem pega artefato por trás) o vínculo por espécie não é consultado |
+| ES-04 | feito | social_web.gd (`species_relations`, `set_species_relation`, `_species_first`), runtime/story/narrator.gd (`odio_especies`), situacoes.json (padrão "ódio antigo"), painel J → Criaturas | ::test_relacoes_entre_especies_sentimentos_e_narrador; docs/capturas/etapa7/painel.jpg | as relações valem como primeira impressão (DECISIONS 309); não mexem em diplomacia de Estados |
+| ES-05 | parcial | universe_session.gd (`set_region_species`, `region_species`, `architecture_at`, `org_species_label`), creator_hand.gd (`found_town`), presentation/city/city_view.gd (cores), painel | ::test_ficha_tem_especie_e_geradores_usam (lugar da espécie), ::test_aceite_etapa7… (cidade da espécie nova) | arquitetura só nas cores (P-317); "Estado de uma espécie" é rótulo calculado pelos membros; a cor da cidade ao vivo não tem teste nem captura |
+| CO-01 | parcial | sim_world.gd (`_apply_body_and_props`), presentation/actor/creature_builder.gd, actor_visual.gd, especies.json (anatomias) | ::test_anatomias_colisao_movimento_golpes_e_ia; docs/capturas/etapa7/corpos.jpg | uma cápsula por corpo (P-316); o colosso usa o corpo humanoide pesado |
+| CO-02 | feito | runtime/combat/combat_resolver.gd (`resolve_strike`: golpes naturais), runtime/ai/combat_ai.gd (distância entre superfícies, `_natural_reach`, voo, `_roam`) | ::test_anatomias_colisao_movimento_golpes_e_ia; ::test_ao_vivo_encarno_a_especie_nova_e_luto_com_o_monstro; test_arquetipos::test_ia_usa_os_arquetipos (formas da Muda) | sem combate aéreo sustentado (P-325) |
+| CO-03 | feito | content/base/poderes/metamorfose.json (formas com `corpo.forma`) | ::test_metamorfo_e_equipar_por_anatomia; test_arquetipos::test_metamorfo | Miúdo = quadrúpede pequeno (DECISIONS 308); sem animação de transição |
+| CO-04 | feito | item_system.gd (`regions_of` por anatomia), especies.json (`regioes`) | ::test_metamorfo_e_equipar_por_anatomia | não há item "sela" de exemplo na biblioteca base (o teste cria um) |
+| MO-01 | feito (com limites — P-326) | runtime/social/social_monsters.gd (`place`, `step`, `capacity`, `_migrate`, `_raid`) | ::test_monstros_ninho_ataque_migracao_bestiario_domar | território = região; caça = fome × capacidade do bioma |
+| MO-02 | feito | social_monsters.gd (`danger`), runtime/story/story_threads.gd (fio `ninho`), painel | ::test_monstros… (perigo, fio); ::test_aceite_etapa7… | — |
+| MO-03 | feito | social_monsters.gd (`see`, `bestiary`, `bestiary_text`), universe_world.gd (`creatures_live`), painel | ::test_monstros… (NPC); ::test_ao_vivo_encarno… (você) | — |
+| MO-04 | feito | social_monsters.gd (`tame`, `companions_of`, `_week`: senhor), creator_hand.gd (`tame`), universe_world.gd (vínculo de invocador ao vivo) | ::test_monstros… (domar, vilão); ::test_ao_vivo_encarno… (bicho domado ao vivo) | domar pelo painel, não por gesto na cena (P-326) |
+| TI-01 | feito | runtime/social/social_titans.gd (`make_def`, `create`), creator_hand.gd (`bury_titan`) | ::test_tita_desperta_anda_evacua_e_e_enfrentado | — |
+| TI-02 | feito (rota por regiões — P-327) | social_titans.gd (`_route`, `_depart`, `_arrive`, `_evacuate`, `_state_reacts`, `_heroes_decide`), story_threads.gd (fios `tita`, `tita_dorme`) | ::test_tita_desperta… ; ::test_aceite_etapa7… | — |
+| TI-03 | feito | combat_resolver.gd (`_titan_part`), social_titans.gd (`face`, `live_event_def`), universe_world.gd (`_spawn_titan`, estrago), actor_visual.gd (pontos fracos) | ::test_ao_vivo_tita_partes_pontos_fracos_e_fases; docs/capturas/etapa7/tita.jpg ("1 prédio desabou") | partes sem corpo próprio (DECISIONS 313) |
+| TI-04 | feito | creator_hand.gd (`awaken_titan`), social_titans.gd (`step`: regra; `_villains`), gameplay.json (manchetes) | ::test_tita_desperta… (mão, regra, vilão, manchete) | — |
+| TI-05 | **não feito (não medido)** | — | — | medir na máquina de referência (P-323) |
+| Aceite | feito (em dados e de corpo inteiro) / parcial (pela tela da Forja) | tests/test_especies_etapa7.gd | ::test_aceite_etapa7_povo_novo_monstro_tita_e_luta (semente 777) | montagem declarada (P-328); as telas por captura |
 
 ## Etapa 8 — Materiais que reagem (não começada; acrescentada ao pedido em 10/12/2026)
 
@@ -163,3 +185,11 @@ ES-01 a ES-05, CO-01 a CO-04, MO-01 a MO-04, TI-01 a TI-05: **não feito**.
 | Roteiro curto para o criador | no relatório de cada etapa |
 | Revisão independente | um agente novo, sem o histórico desta sessão, clona o repositório e confere código por código ao fim de cada etapa |
 | Desempenho na máquina de referência | **a medir aí** — esta sessão roda numa nuvem sem a Radeon 680M (P-191) |
+
+## Pedidos recebidos em 10/12/2026 (fora do Pedido de direção v1)
+
+| Pedido | Documento | Status | Ordem (DECISIONS 320) |
+|---|---|---|---|
+| Personagens low poly heroicos (10 itens + critério de aceite) | docs/PEDIDO_PERSONAGENS_LOW_POLY.md | não começado | logo depois da Etapa 7 |
+| Aventuras, Campanhas e Vida (9 fases) | docs/PEDIDO_AVENTURAS.md | não começado | fases 1 a 5 depois dos personagens; 6 a 9 depois das Etapas 8 e 9 |
+

@@ -105,7 +105,16 @@
 			"promessa_quebrada": 7,
 			"crenca": 2,
 			"ameaca": 3,
-			"termino": 5
+			"termino": 5,
+			"ninho": 5,
+			"monstros": 4,
+			"ataque_monstros": 8,
+			"domou": 5,
+			"bestiario": 1,
+			"tita_desperta": 10,
+			"tita": 8,
+			"tita_caiu": 10,
+			"evacuacao": 7
 		},
 		"bonus": {
 			"importante": 2,
@@ -159,6 +168,19 @@
 					"ciume",
 					"promessa_quebrada",
 					"juramento_quebrado"
+				]
+			},
+			"criaturas": {
+				"rotulo": "Monstros e titãs",
+				"tipos": [
+					"ninho",
+					"monstros",
+					"ataque_monstros",
+					"domou",
+					"tita_desperta",
+					"tita",
+					"tita_caiu",
+					"evacuacao"
 				]
 			}
 		},
@@ -312,6 +334,30 @@
 				],
 				"muda": "{muda}",
 				"expira_dias": 240
+			},
+			"ninho": {
+				"titulo": [
+					"{plural} ameaçam {lugar}",
+					"Há um {ninho} de {plural} perto de {lugar}"
+				],
+				"muda": "O bando pode atacar de novo, migrar ou ser caçado; alguém pode limpar o {ninho} — ou domar um deles.",
+				"expira_dias": 400
+			},
+			"tita": {
+				"titulo": [
+					"{nome}, {epiteto}, está a caminho de {lugar}",
+					"{nome} anda: {lugar} é a próxima"
+				],
+				"muda": "A cidade evacua; as forças do lugar reagem; um herói pode enfrentá-lo e quebrar suas partes — ou cair.",
+				"expira_dias": 200
+			},
+			"tita_dorme": {
+				"titulo": [
+					"Algo dorme sob {lugar}: {nome}",
+					"{nome}, {epiteto}, dorme sob {lugar}"
+				],
+				"muda": "Você, um vilão ou o tempo podem despertá-lo.",
+				"expira_dias": 100000
 			}
 		},
 		"desfecho_sem_registro": "A situação se desfez sem ninguém anotar como.",

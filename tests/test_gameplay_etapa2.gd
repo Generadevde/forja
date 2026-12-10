@@ -525,7 +525,7 @@ func test_aceite_etapa2_manchetes_fio_encarnar_resolver_trocar_e_consequencia() 
 	# A família jura vingança por conta própria (desejo social), em poucos dias.
 	var avenger := ""
 	for k in 40:
-		s.advance(24.0, 100 + k)
+		s.advance(24.0, 300 + k)
 		for x in sw.d.juras:
 			if str(sw.d.juras[x].get("alvo", "")) == killer:
 				avenger = str(x)

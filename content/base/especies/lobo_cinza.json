@@ -1,0 +1,76 @@
+{
+	"id": "base:especie.lobo_cinza",
+	"tipo": "especie",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Lobo-cinza",
+	"plural": "lobos-cinza",
+	"descricao": "Caça em bando nas matas e desce às vilas quando a fome aperta.",
+	"tags": [
+		"exemplo"
+	],
+	"canon": "exemplo",
+	"nivel": "fera",
+	"anatomia": "quadrupede",
+	"tamanho": {
+		"altura": [
+			0.9,
+			1.25
+		],
+		"largura": 1.0
+	},
+	"vida": {
+		"maxima": 16,
+		"maturidade": 2
+	},
+	"reproducao": {
+		"tipo": "ninhada",
+		"filhotes": [
+			2,
+			4
+		],
+		"intervalo_dias": 150
+	},
+	"dieta": "carnivoro",
+	"habitat": [
+		"bosque",
+		"geleira"
+	],
+	"tracos": [
+		"feroz",
+		"territorial"
+	],
+	"propriedades": {
+		"forca": {
+			"base": 26
+		},
+		"integridade_max": {
+			"base": 260
+		},
+		"integridade": {
+			"base": 260
+		},
+		"resistencia": {
+			"base": 14
+		}
+	},
+	"poderes": [],
+	"cores": {
+		"pele": [
+			"#6a6a70",
+			"#4a4a52",
+			"#8a8478"
+		],
+		"detalhe": [
+			"#d8d4c8"
+		],
+		"olhos": [
+			"#e8c84a"
+		]
+	},
+	"ninho": {
+		"rotulo": "covil",
+		"inicial": 5
+	},
+	"perigo": 1.0
+}

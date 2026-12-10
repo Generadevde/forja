@@ -168,7 +168,7 @@ func alignment(iid: String, why: Dictionary) -> Dictionary:
 		dark += 0.45
 		dark_why = "jurou vingança contra %s" % sw.nome(str(sw.d.juras[iid].alvo))
 	elif max_re >= 60.0:
-		dark_why = "não perdoa %s" % sw.nome(max_re_who)
+		dark_why = ("não perdoa %s" if sw._alive_set.has(max_re_who) else "nunca perdoou %s, nem depois de morto") % sw.nome(max_re_who)
 	elif float(t.amb) >= 0.6:
 		dark_why = "sempre quis mais do que tinha"
 	# Gratidão: quem foi salvo ou protegido por alguém deve algo ao mundo.
@@ -187,7 +187,7 @@ func alignment(iid: String, why: Dictionary) -> Dictionary:
 		dark_why = "aceitou um pacto, e o pacto cobra"
 	if str(why.get("emocao", "")) == "odio":
 		dark += 0.4
-		dark_why = "não perdoa %s" % sw.nome(str(why.get("alvo", "")))
+		dark_why = ("não perdoa %s" if sw._alive_set.has(str(why.get("alvo", ""))) else "nunca perdoou %s, nem depois de morto") % sw.nome(str(why.get("alvo", "")))
 	if str(why.get("origem", "")) == "artefato":
 		var idf: Dictionary = sw.s.items().get(str(why.get("item", "")), {}).get("def", {})
 		if "amaldicoado" in idf.get("categorias", []) or "amaldicoado" in idf.get("tags", []):

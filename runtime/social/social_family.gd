@@ -42,11 +42,13 @@ func _old_age(n: int) -> void:
 	for iid in sw._alive.duplicate():
 		var k := str(iid)
 		var age := sw.age(k)
-		if age < from or k == sw.s.player_iid() or not bool(sw._phys.get(k, false)):
+		# Cada espécie envelhece no seu tempo (Etapa 7): a velhice começa na mesma fração da vida.
+		var from_k := from * maxf(0.3, Species.max_age(sw.species_of(k)) / 110.0)
+		if age < from_k or k == sw.s.player_iid() or not bool(sw._phys.get(k, false)):
 			continue
 		if sw.s.instance_origin(k) == "autoral":
 			continue                     # os seus personagens não morrem de velhice por trás (cânone protegido)
-		var per_year := minf(float(vc.get("maximo_por_ano", 0.5)), (age - from + 1.0) * float(vc.get("por_ano_por_ano", 0.022)))
+		var per_year := minf(float(vc.get("maximo_por_ano", 0.5)), (age - from_k + 1.0) * float(vc.get("por_ano_por_ano", 0.022)))
 		if sw.rng.randf() < 1.0 - pow(1.0 - per_year / 365.0, float(n)):
 			sw.kill(k, "", "velhice", str(sw._region_of.get(k, "")))
 
@@ -68,6 +70,8 @@ func _births(n: int) -> void:
 			continue
 		if sw.age(a) > IDADE_MAX or sw.age(b) > IDADE_MAX or not sw.adult(a) or not sw.adult(b):
 			continue
+		if str(sw.species_of(a).get("reproducao", {}).get("tipo", "filhos")) == "nenhuma" or str(sw.species_of(b).get("reproducao", {}).get("tipo", "filhos")) == "nenhuma":
+			continue                     # espécie que não se reproduz (constructo)
 		if sw.value(a, b, "afeto") < 50.0 or sw.value(b, a, "afeto") < 50.0:
 			continue
 		if sw._dia - int(sw.d.ultimos.get("filho|" + str(key), -9999)) < INTERVALO_DIAS:
@@ -90,7 +94,9 @@ func birth(a: String, b: String) -> String:
 		return ""
 	var ga := _genero(ra)
 	var gb := _genero(rb)
-	var adopted := not ga.is_empty() and ga == gb
+	# Espécies diferentes não geram filho de sangue (Etapa 7): o casal adota, e a criança é da
+	# espécie de um dos dois.
+	var adopted := (not ga.is_empty() and ga == gb) or sw.species_id(a) != sw.species_id(b)
 	var rng := ProcRng.new(absi(hash("%s|filho|%s|%s|%d" % [sw.seed_str, a, b, sw._dia])))
 	var da: Dictionary = ra.get("def", {})
 	var db: Dictionary = rb.get("def", {})
@@ -99,12 +105,13 @@ func birth(a: String, b: String) -> String:
 	var sobrenome := _surname(str(da.get("nome", "")))
 	if sobrenome.is_empty():
 		sobrenome = _surname(str(db.get("nome", "")))
-	var first := lib.name_for(rng.sub("nome"), cultura)
+	var from_a := rng.sub("corpo").chance(0.5)
+	var child_sp := sw.species_id(a if from_a else b)
+	var first := Species.name_for(Species.get_def(s.registry, child_sp), rng.sub("nome"), cultura)
 	var nome := (first + " " + sobrenome).strip_edges()
 	var genero := "f" if rng.sub("genero").chance(0.5) else "m"
 	var ca: Dictionary = da.get("corpo", {})
 	var cb: Dictionary = db.get("corpo", {})
-	var from_a := rng.sub("corpo").chance(0.5)
 	var corpo: Dictionary = (ca if from_a else cb).duplicate(true)
 	if not adopted:
 		var cores: Dictionary = (corpo.get("cores", {}) as Dictionary).duplicate()
@@ -132,7 +139,8 @@ func birth(a: String, b: String) -> String:
 		"nome": nome, "titulo": "criança de %s" % sw.place_name(rid),
 		"descricao": "%s de %s e %s, nascid%s em %s." % ["Filh" + ("a" if genero == "f" else "o") + (" adotiv" + ("a" if genero == "f" else "o") if adopted else ""), sw.nome(a), sw.nome(b), "a" if genero == "f" else "o", sw.place_name(rid)],
 		"tags": ["gerado", "populacao", "crianca", "civil"], "universo": s.universe_id, "canon": "canon", "origem": "populacao",
-		"identidade": {"genero": genero, "cultura": cultura, "lugar": sw.place_name(rid), "pais": [str(ra.get("def_id", "")), str(rb.get("def_id", ""))], "adotado": adopted},
+		"especie": child_sp,
+		"identidade": {"genero": genero, "cultura": cultura, "linhagem": sobrenome, "lugar": sw.place_name(rid), "pais": [str(ra.get("def_id", "")), str(rb.get("def_id", ""))], "adotado": adopted},
 		"feitos": [],
 		"corpo": corpo,
 		"altura_adulta": snappedf(adult_h, 0.01),

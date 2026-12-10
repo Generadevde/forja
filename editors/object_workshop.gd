@@ -1091,14 +1091,39 @@ func _tab_rules(v: VBoxContainer) -> void:
 	v.add_child(ind)
 	ForgeCommon.section(v, "Vínculo: quem pode carregar")
 	var vk: Dictionary = r.get("vinculo", {})
-	var mode := "ninguem" if vk.is_empty() else ("entidade" if vk.has("entidade") else "tag")
-	ForgeCommon.row(v, "Restrito a", _options(["ninguem", "tag", "entidade"], mode, func(x: String) -> void:
+	var mode := "ninguem" if vk.is_empty() else ("entidade" if vk.has("entidade") else ("especie" if vk.has("especie") else ("linhagem" if vk.has("linhagem") else "tag")))
+	ForgeCommon.row(v, "Restrito a", _options(["ninguem", "tag", "entidade", "especie", "linhagem"], mode, func(x: String) -> void:
 		model.checkpoint()
 		match x:
 			"ninguem": model.rules().erase("vinculo")
 			"tag": model.rules().vinculo = {"tag": "heroi"}
 			"entidade": model.rules().vinculo = {"entidade": "base:entidade.jhon_black"}
-		_changed(), {"ninguem": "qualquer um", "tag": "quem tem uma etiqueta", "entidade": "um personagem"}))
+			"especie": model.rules().vinculo = {"especie": Species.HUMANO}
+			"linhagem": model.rules().vinculo = {"linhagem": ""}
+		_changed(), {"ninguem": "qualquer um", "tag": "quem tem uma etiqueta", "entidade": "um personagem", "especie": "uma espécie", "linhagem": "uma linhagem (nome de família)"}))
+	if mode == "especie":
+		# Etapa 7 (ES-03): só quem é da espécie carrega.
+		var sps := []
+		var spn := {}
+		for d in Forja.registry.list_by_origin("especie"):
+			sps.append(str(d.id))
+			spn[str(d.id)] = Forja.registry.label_with_origin(d)
+		ForgeCommon.row(v, "Espécie", _options(sps, Species.id_of(str(vk.get("especie", ""))), func(x: String) -> void:
+			model.checkpoint()
+			model.rules().vinculo = {"especie": x}
+			_touch(), spn))
+	elif mode == "linhagem":
+		var ll := LineEdit.new()
+		ll.text = str(vk.get("linhagem", ""))
+		ll.placeholder_text = "o nome de família (ex.: Vornakoth)"
+		ll.text_submitted.connect(func(t: String) -> void:
+			model.checkpoint()
+			model.rules().vinculo = {"linhagem": t.strip_edges()}
+			_touch())
+		ForgeCommon.row(v, "Linhagem", ll)
+		var ln := Style.label("Vale o sobrenome de quem carrega (quem nasce no universo herda o da família). Enter confirma.", 12, Style.TEXT_DIM)
+		ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(ln)
 	if mode == "tag":
 		var tl := LineEdit.new()
 		tl.text = str(vk.get("tag", ""))

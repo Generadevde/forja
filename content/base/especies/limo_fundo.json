@@ -1,0 +1,75 @@
+{
+	"id": "base:especie.limo_fundo",
+	"tipo": "especie",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Limo-do-fundo",
+	"plural": "limos-do-fundo",
+	"descricao": "Massa viva que escorre dos porões e das ruínas alagadas.",
+	"tags": [
+		"exemplo"
+	],
+	"canon": "exemplo",
+	"nivel": "fera",
+	"anatomia": "amorfo",
+	"tamanho": {
+		"altura": [
+			0.6,
+			1.2
+		],
+		"largura": 1.2
+	},
+	"vida": {
+		"maxima": 200,
+		"maturidade": 1
+	},
+	"reproducao": {
+		"tipo": "divisao",
+		"filhotes": [
+			1,
+			1
+		],
+		"intervalo_dias": 120
+	},
+	"dieta": "onivoro",
+	"habitat": [
+		"ruinas",
+		"cidade"
+	],
+	"tracos": [
+		"lento"
+	],
+	"propriedades": {
+		"forca": {
+			"base": 18
+		},
+		"integridade_max": {
+			"base": 300
+		},
+		"integridade": {
+			"base": 300
+		},
+		"resistencia": {
+			"base": 16
+		}
+	},
+	"poderes": [],
+	"cores": {
+		"pele": [
+			"#4a8a5a",
+			"#3a6a7a",
+			"#6a8a3a"
+		],
+		"detalhe": [
+			"#c8e8a8"
+		],
+		"olhos": [
+			"#ffffff"
+		]
+	},
+	"ninho": {
+		"rotulo": "poço",
+		"inicial": 4
+	},
+	"perigo": 0.8
+}

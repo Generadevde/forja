@@ -966,6 +966,7 @@ const CREATE := [
 	["Forja de Personagem", "Identidade, proporções, cores, propriedades e poderes.", "res://scenes/forja_personagem.tscn", ""],
 	["Gerador de personagens", "Fichas com passado, desejo, conflito e poder coerente com a origem; família, equipe, vila ou rivais. Você aprova quem entra no universo.", "res://scenes/gerador_personagens.tscn", ""],
 	["Forja de Poderes", "Verbos, aplicações, parâmetros e cor — testando na hora.", "res://scenes/forja_poderes.tscn", ""],
+	["Forja de Espécies", "Raças e monstros: anatomia (quadrúpede, alado, serpente…), tamanho, tempo de vida, cultura ou ninho — e põe no universo como povoado ou bando.", "res://scenes/forja_especies.tscn", ""],
 	["Regras do universo", "Leis, propriedades padrão e estados (queimando, congelado…).", "res://scenes/regras_universo.tscn", ""],
 	["Editor de grafo avançado", "Nós, portas, erros no nó e bancada com trace passo a passo.", "res://scenes/editor_grafo.tscn", ""],
 	["Oficina de Evolução", "Como cada personagem muda: curvas com gráfico, potencial, maestria, regras e bancada que simula anos de treino.", "res://scenes/oficina_evolucao.tscn", ""],

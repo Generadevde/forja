@@ -1,149 +1,172 @@
 {
-	"versao": 1,
-	"descricao": "Padrões de situação do narrador (Etapa 5, NR-01 a NR-04). Cada padrão tem nome, condição (o que o narrador procura na rede de relações, sentimentos, rumores e poder), quanto tempo a situação leva para amadurecer e os acontecimentos possíveis quando amadurece. Você cria os seus pelo painel (ficam em user://forja/situacoes.json).",
-	"fios_por_regiao": 3,
-	"abrir_por_dia": 0.22,
-	"esfria_dias": 120,
-	"padroes": [
-		{
-			"id": "triangulo",
-			"nome": "Triângulo amoroso",
-			"condicao": {
-				"tipo": "triangulo",
-				"atracao": 65,
-				"afeto": 35
-			},
-			"titulo": [
-				"{c} quer {b}, que está com {a}",
-				"Entre {a} e {b} apareceu {c}"
-			],
-			"muda": "{c} pode cortejar {b}, {a} pode morrer de ciúme, e os dois podem acabar num duelo.",
-			"amadurece": [
-				10,
-				30
-			],
-			"acontecimentos": [
-				"ciume",
-				"corte",
-				"duelo"
-			]
-		},
-		{
-			"id": "segredo_mestre",
-			"nome": "O aprendiz e o segredo do mestre",
-			"condicao": {
-				"tipo": "segredo_mestre"
-			},
-			"titulo": [
-				"{a} está perto de descobrir o que {b} esconde",
-				"{b} esconde algo de {a}, que aprende com ele"
-			],
-			"muda": "Se {a} descobrir, a confiança no mestre pode acabar — e o segredo pode se espalhar.",
-			"amadurece": [
-				8,
-				25
-			],
-			"acontecimentos": [
-				"revelar"
-			]
-		},
-		{
-			"id": "rivais_cidade",
-			"nome": "Dois rivais na mesma cidade",
-			"condicao": {
-				"tipo": "rivais"
-			},
-			"titulo": [
-				"{a} e {b}, rivais, dividem {lugar}",
-				"{a} e {b} não cabem os dois em {lugar}"
-			],
-			"muda": "Pode acabar em duelo, em emboscada ou, se houver afeto, em paz.",
-			"amadurece": [
-				10,
-				40
-			],
-			"acontecimentos": [
-				"duelo",
-				"emboscada",
-				"reconciliar"
-			]
-		},
-		{
-			"id": "rancor_poder",
-			"nome": "Ressentimento e uma chance de poder",
-			"condicao": {
-				"tipo": "rancor_poder",
-				"ressentimento": 70
-			},
-			"titulo": [
-				"{a} guarda ódio de {b} — e o poder está ao alcance",
-				"O ódio de {a} por {b} só precisa de uma faísca"
-			],
-			"muda": "{a} pode despertar um poder pelo ódio, ou jurar vingança contra {b}.",
-			"amadurece": [
-				15,
-				40
-			],
-			"acontecimentos": [
-				"despertar",
-				"jura"
-			]
-		},
-		{
-			"id": "artefato_ambicioso",
-			"nome": "Um artefato perto de alguém ambicioso",
-			"condicao": {
-				"tipo": "artefato_ambicioso",
-				"ambicao": 0.6
-			},
-			"titulo": [
-				"{a} não tira os olhos de {item}",
-				"{item} está perto demais de {a}"
-			],
-			"muda": "{a} pode pegar {item} — ou tentar tomá-lo de quem o carrega.",
-			"amadurece": [
-				5,
-				20
-			],
-			"acontecimentos": [
-				"achar_item",
-				"tomar_item"
-			]
-		}
-	],
-	"condicoes": {
-		"triangulo": "Alguém atraído por quem já tem par (na mesma cidade)",
-		"segredo_mestre": "Um aprendiz cujo mestre guarda um segredo",
-		"rivais": "Dois rivais na mesma cidade",
-		"rancor_poder": "Alguém com muito ressentimento e uma chance de ganhar poder",
-		"artefato_ambicioso": "Um artefato perto de alguém ambicioso",
-		"sentimento": "Alguém que sente muito de um sentimento por outra pessoa (você escolhe qual e quanto)"
-	},
-	"acontecimentos": {
-		"ciume": "Cena de ciúme",
-		"corte": "Uma declaração (cortejar)",
-		"duelo": "Duelo",
-		"emboscada": "Emboscada",
-		"reconciliar": "Pedido de paz",
-		"revelar": "O segredo é descoberto",
-		"despertar": "Um poder desperta",
-		"jura": "Jura de vingança",
-		"achar_item": "Pega o artefato largado",
-		"tomar_item": "Tenta tomar o artefato",
-		"rumor": "Um rumor começa a correr",
-		"aproximar": "Os dois se aproximam"
-	},
-	"frases": {
-		"desfez": [
-			"A situação se desfez sozinha.",
-			"Nada aconteceu: cada um seguiu a sua vida."
-		],
-		"desafio": [
-			"{a} desafia {b}!",
-			"{a} veio tirar satisfação com {b}."
-		],
-		"x_vence": "{a} venceu {b}.",
-		"y_vence": "{b} venceu {a}.",
-		"impasse": "{a} e {b} se separaram sem vencedor."
-	}
+ "versao": 1,
+ "descricao": "Padrões de situação do narrador (Etapa 5, NR-01 a NR-04). Cada padrão tem nome, condição (o que o narrador procura na rede de relações, sentimentos, rumores e poder), quanto tempo a situação leva para amadurecer e os acontecimentos possíveis quando amadurece. Você cria os seus pelo painel (ficam em user://forja/situacoes.json).",
+ "fios_por_regiao": 3,
+ "abrir_por_dia": 0.22,
+ "esfria_dias": 120,
+ "padroes": [
+  {
+   "id": "triangulo",
+   "nome": "Triângulo amoroso",
+   "condicao": {
+    "tipo": "triangulo",
+    "atracao": 65,
+    "afeto": 35
+   },
+   "titulo": [
+    "{c} quer {b}, que está com {a}",
+    "Entre {a} e {b} apareceu {c}"
+   ],
+   "muda": "{c} pode cortejar {b}, {a} pode morrer de ciúme, e os dois podem acabar num duelo.",
+   "amadurece": [
+    10,
+    30
+   ],
+   "acontecimentos": [
+    "ciume",
+    "corte",
+    "duelo"
+   ]
+  },
+  {
+   "id": "segredo_mestre",
+   "nome": "O aprendiz e o segredo do mestre",
+   "condicao": {
+    "tipo": "segredo_mestre"
+   },
+   "titulo": [
+    "{a} está perto de descobrir o que {b} esconde",
+    "{b} esconde algo de {a}, que aprende com ele"
+   ],
+   "muda": "Se {a} descobrir, a confiança no mestre pode acabar — e o segredo pode se espalhar.",
+   "amadurece": [
+    8,
+    25
+   ],
+   "acontecimentos": [
+    "revelar"
+   ]
+  },
+  {
+   "id": "rivais_cidade",
+   "nome": "Dois rivais na mesma cidade",
+   "condicao": {
+    "tipo": "rivais"
+   },
+   "titulo": [
+    "{a} e {b}, rivais, dividem {lugar}",
+    "{a} e {b} não cabem os dois em {lugar}"
+   ],
+   "muda": "Pode acabar em duelo, em emboscada ou, se houver afeto, em paz.",
+   "amadurece": [
+    10,
+    40
+   ],
+   "acontecimentos": [
+    "duelo",
+    "emboscada",
+    "reconciliar"
+   ]
+  },
+  {
+   "id": "rancor_poder",
+   "nome": "Ressentimento e uma chance de poder",
+   "condicao": {
+    "tipo": "rancor_poder",
+    "ressentimento": 70
+   },
+   "titulo": [
+    "{a} guarda ódio de {b} — e o poder está ao alcance",
+    "O ódio de {a} por {b} só precisa de uma faísca"
+   ],
+   "muda": "{a} pode despertar um poder pelo ódio, ou jurar vingança contra {b}.",
+   "amadurece": [
+    15,
+    40
+   ],
+   "acontecimentos": [
+    "despertar",
+    "jura"
+   ]
+  },
+  {
+   "id": "artefato_ambicioso",
+   "nome": "Um artefato perto de alguém ambicioso",
+   "condicao": {
+    "tipo": "artefato_ambicioso",
+    "ambicao": 0.6
+   },
+   "titulo": [
+    "{a} não tira os olhos de {item}",
+    "{item} está perto demais de {a}"
+   ],
+   "muda": "{a} pode pegar {item} — ou tentar tomá-lo de quem o carrega.",
+   "amadurece": [
+    5,
+    20
+   ],
+   "acontecimentos": [
+    "achar_item",
+    "tomar_item"
+   ]
+  },
+  {
+   "id": "odio_antigo",
+   "nome": "Ódio antigo entre espécies",
+   "condicao": {
+    "tipo": "odio_especies",
+    "ressentimento": 20
+   },
+   "titulo": [
+    "{a} e {b}: dois povos que se odeiam, na mesma {lugar}",
+    "O ódio antigo entre o povo de {a} e o de {b} chegou a {lugar}"
+   ],
+   "muda": "Pode acabar em duelo, num rumor maldoso — ou os dois podem provar que o ódio dos avós não é deles.",
+   "amadurece": [
+    10,
+    35
+   ],
+   "acontecimentos": [
+    "duelo",
+    "rumor",
+    "reconciliar"
+   ]
+  }
+ ],
+ "condicoes": {
+  "triangulo": "Alguém atraído por quem já tem par (na mesma cidade)",
+  "segredo_mestre": "Um aprendiz cujo mestre guarda um segredo",
+  "rivais": "Dois rivais na mesma cidade",
+  "rancor_poder": "Alguém com muito ressentimento e uma chance de ganhar poder",
+  "artefato_ambicioso": "Um artefato perto de alguém ambicioso",
+  "sentimento": "Alguém que sente muito de um sentimento por outra pessoa (você escolhe qual e quanto)",
+  "odio_especies": "Duas pessoas de espécies com ódio antigo na mesma cidade (Regras do universo → Espécies)"
+ },
+ "acontecimentos": {
+  "ciume": "Cena de ciúme",
+  "corte": "Uma declaração (cortejar)",
+  "duelo": "Duelo",
+  "emboscada": "Emboscada",
+  "reconciliar": "Pedido de paz",
+  "revelar": "O segredo é descoberto",
+  "despertar": "Um poder desperta",
+  "jura": "Jura de vingança",
+  "achar_item": "Pega o artefato largado",
+  "tomar_item": "Tenta tomar o artefato",
+  "rumor": "Um rumor começa a correr",
+  "aproximar": "Os dois se aproximam"
+ },
+ "frases": {
+  "desfez": [
+   "A situação se desfez sozinha.",
+   "Nada aconteceu: cada um seguiu a sua vida."
+  ],
+  "desafio": [
+   "{a} desafia {b}!",
+   "{a} veio tirar satisfação com {b}."
+  ],
+  "x_vence": "{a} venceu {b}.",
+  "y_vence": "{b} venceu {a}.",
+  "impasse": "{a} e {b} se separaram sem vencedor."
+ }
 }

@@ -9,11 +9,11 @@ extends RefCounted
 ##   snapshot = SaveSnapshot
 
 const SCHEMA_VERSION := 1
-const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote", "estilo_visual", "cinematica", "grupo"]
+const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote", "estilo_visual", "cinematica", "grupo", "especie"]
 const TIPO_PASTA := {
 	"universo": "universos", "entidade": "entidades", "poder": "poderes",
 	"grafo": "grafos", "evento": "eventos", "item": "itens", "snapshot": "snapshots", "pacote": "pacotes",
-	"estilo_visual": "estilos", "cinematica": "cinema", "grupo": "grupos",
+	"estilo_visual": "estilos", "cinematica": "cinema", "grupo": "grupos", "especie": "especies",
 }
 ## Origem de uma definição (anexo 04.1). Quem a fez — não a situação na história ("canon").
 ##   autoral   — feita ou importada por você (inclui cópias suas de exemplos)
@@ -75,6 +75,13 @@ static func validate(def: Variant) -> PackedStringArray:
 		"universo":
 			_check_type(d, "regras", TYPE_DICTIONARY, e)
 			_check_type(d, "propriedades_padrao", TYPE_DICTIONARY, e)
+		"especie":
+			if not str(d.get("nivel", "civilizada")) in ["fera", "social", "civilizada"]:
+				e.append("nível de espécie desconhecido: '%s'" % str(d.get("nivel")))
+			if not str(d.get("anatomia", "humanoide")) in ["humanoide", "quadrupede", "alado", "serpente", "multipede", "colosso", "amorfo"]:
+				e.append("anatomia desconhecida: '%s'" % str(d.get("anatomia")))
+			_check_type(d, "tamanho", TYPE_DICTIONARY, e)
+			_check_type(d, "vida", TYPE_DICTIONARY, e)
 		"estilo_visual":
 			_check_type(d, "paleta", TYPE_DICTIONARY, e)
 			_check_type(d, "luz", TYPE_DICTIONARY, e)
@@ -106,6 +113,13 @@ static func references(def: Dictionary) -> PackedStringArray:
 					r.append(p)
 			if typeof(def.get("universo")) == TYPE_STRING and not str(def.universo).is_empty():
 				r.append(def.universo)
+			# Espécie (Etapa 7): só as que você criou seguram a exclusão; humano é o padrão implícito.
+			if typeof(def.get("especie")) == TYPE_STRING and not str(def.especie).is_empty() and not str(def.especie).begins_with("base:"):
+				r.append(def.especie)
+		"especie":
+			for p in def.get("poderes", []):
+				if typeof(p) == TYPE_STRING:
+					r.append(p)
 		"poder":
 			for v in def.get("verbos", []):
 				if typeof(v) == TYPE_DICTIONARY and typeof(v.get("grafo")) == TYPE_STRING:

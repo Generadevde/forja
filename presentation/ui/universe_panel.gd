@@ -69,7 +69,7 @@ func _ready() -> void:
 	top.add_child(Style.button("Fechar (%s)" % Forja.key_of("painel_universo"), close, 32))
 	v.add_child(top)
 	var tabs := HBoxContainer.new()
-	for t in [["geral", "Agora"], ["manchetes", "Manchetes"], ["fios", "Fios"], ["regioes", "Regiões"], ["gente", "Personagens"], ["criar", "Pôr e criar"], ["drama", "Drama"], ["mao", "Mão invisível"], ["avisos", "Avisos"], ["cronica", "Crônica"]]:
+	for t in [["geral", "Agora"], ["manchetes", "Manchetes"], ["fios", "Fios"], ["regioes", "Regiões"], ["gente", "Personagens"], ["criar", "Pôr e criar"], ["drama", "Drama"], ["criaturas", "Criaturas"], ["mao", "Mão invisível"], ["avisos", "Avisos"], ["cronica", "Crônica"]]:
 		var tid: String = t[0]
 		var b := Style.button(t[1], func() -> void:
 			_tab = tid
@@ -137,6 +137,7 @@ func _build() -> void:
 		"drama": _drama()
 		"criar": _create()
 		"mao": _hand()
+		"criaturas": _creatures()
 		"avisos": _notices()
 		"cronica": _chronicle_tab()
 	_fit(_box)
@@ -1199,6 +1200,212 @@ func _people_pairs(filter: Callable = Callable()) -> Array:
 
 func _region_pairs() -> Array:
 	return uw.session.regions().map(func(r: Dictionary) -> Array: return [str(r.get("nome", r.id)), str(r.id)])
+
+
+# ------------------------------------------------------------------ espécies, monstros e titãs (Etapa 7)
+
+## Espécies deste universo (quem vive onde, relações entre os povos), ninhos de monstros com o
+## perigo de cada lugar, bestiário e titãs. Tudo o que se faz aqui é a sua mão invisível.
+func _creatures() -> void:
+	var s := uw.session
+	var sw := s.social()
+	var reg := s.registry
+	var R := Species.rules()
+	var go := func(r: Dictionary, okmsg: String) -> void:
+		uw.presence.unload_all()
+		_say(okmsg if bool(r.get("ok", false)) else "Não deu: %s" % str(r.get("erro", "")), Style.GOLD if bool(r.get("ok", false)) else Style.WARN)
+		_build()
+	var top := HBoxContainer.new()
+	var tl := Style.label("Raças, monstros e titãs deste universo. Espécies novas você cria na Forja de Espécies.", 12, Style.TEXT_DIM)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(tl)
+	top.add_child(Style.button("Abrir a Forja de Espécies", func() -> void:
+		if pm.save_position(pm.focus_entity()) != OK:
+			_say("Não salvou; a Forja fica para depois.", Style.WARN)
+			return
+		Forja.goto("res://scenes/forja_especies.tscn", {"voltar": {"cena": ARENA, "nav": pm.nav, "rotulo": "Meu Universo"}}), 30))
+	_box.add_child(top)
+	# ---------------- povos
+	ForgeCommon.section(_box, "Povos: quem vive onde")
+	var present := {}
+	for r in s.regions():
+		var rid := str(r.id)
+		var counts := s.species_in(rid)
+		var parts := PackedStringArray()
+		for sid in counts:
+			present[sid] = true
+			var spx := Species.get_def(reg, str(sid))
+			parts.append("%d %s" % [int(counts[sid]), "de espécie apagada" if spx.is_empty() else (Species.nome(spx).to_lower() if int(counts[sid]) == 1 else Species.plural(spx))])
+		var own := str(r.get("especie", ""))
+		var kind := "lugar de %s" % Species.plural(Species.get_def(reg, own)) if not own.is_empty() and not Species.get_def(reg, own).is_empty() else ("misto" if counts.size() > 1 else "")
+		_lbl("• %s%s: %s — %s" % [str(r.get("nome", rid)), " (%s)" % kind if not kind.is_empty() else "", ", ".join(parts) if not parts.is_empty() else "ninguém", SocialMonsters.danger_label(sw.monsters.danger(rid))], 13)
+	var civs := Species.all(reg, "civilizada").map(func(d: Dictionary) -> Array: return [str(d.nome), str(d.id)])
+	var hp := HBoxContainer.new()
+	var osp := _opt(civs)
+	var orp := _opt(_region_pairs())
+	var qn := SpinBox.new()
+	qn.min_value = 2
+	qn.max_value = 30
+	qn.value = 8
+	hp.add_child(Style.label("Povoar ", 13))
+	hp.add_child(orp)
+	hp.add_child(Style.label(" com ", 13))
+	hp.add_child(qn)
+	hp.add_child(osp)
+	hp.add_child(Style.accent_button("Povoar", func() -> void:
+		if osp.item_count == 0 or orp.item_count == 0:
+			return
+		var rid2 := str(orp.get_item_metadata(orp.selected))
+		var r := SocialWeb.populate(s, rid2, int(qn.value), absi(hash("%s|%d" % [rid2, s.day()])), true, str(osp.get_item_metadata(osp.selected)))
+		go.call(r, "Chegaram %d moradores." % (r.get("instancias", []) as Array).size()), 30))
+	_box.add_child(hp)
+	if not reg.is_base(s.universe_id):
+		var hr := HBoxContainer.new()
+		var orx := _opt(_region_pairs())
+		var osx := _opt([["misto (qualquer espécie)", ""]] + civs)
+		hr.add_child(Style.label("Fazer de ", 13))
+		hr.add_child(orx)
+		hr.add_child(Style.label(" um lugar de ", 13))
+		hr.add_child(osx)
+		hr.add_child(Style.button("Aplicar", func() -> void:
+			var okk := s.set_region_species(str(orx.get_item_metadata(orx.selected)), str(osx.get_item_metadata(osx.selected)))
+			go.call({"ok": okk, "erro": "não deu para gravar"}, "Feito: quem nascer ou chegar ali sem espécie definida será desse povo, e as construções seguem a cultura dele."), 30))
+		_box.add_child(hr)
+	var orgs: Dictionary = Organizations.all(s.state.data)
+	var olines := PackedStringArray()
+	for oid in orgs:
+		var lab := s.org_species_label(orgs[oid])
+		if Organizations.active(orgs[oid]) and not lab.is_empty():
+			olines.append("%s (%s)" % [str(orgs[oid].nome), lab])
+	if not olines.is_empty():
+		_lbl("Organizações e Estados: %s." % ", ".join(olines), 12, Style.TEXT_DIM)
+	# ---------------- relações
+	ForgeCommon.section(_box, "Relações entre as espécies (regra deste universo)")
+	var ids: Array = present.keys()
+	ids.sort()
+	var table := sw.species_relations()
+	for key in table:
+		for x in str(key).split("|"):
+			if not x in ids and not Species.get_def(reg, x).is_empty():
+				ids.append(x)
+	var kinds := []
+	for k in R.get("relacoes", {}):
+		kinds.append([str(R.relacoes[k].get("rotulo", k)), str(k)])
+	if ids.size() < 2:
+		_lbl("Só há uma espécie de gente aqui. Traga outro povo (acima) e escolha como eles se veem: aliança, comércio, desconfiança ou ódio antigo.", 12, Style.TEXT_DIM)
+	for i in ids.size():
+		for j in range(i + 1, ids.size()):
+			var a := str(ids[i])
+			var b := str(ids[j])
+			var hx := HBoxContainer.new()
+			var lx := Style.label("%s e %s:" % [Species.nome(Species.get_def(reg, a)), Species.nome(Species.get_def(reg, b))], 13)
+			lx.custom_minimum_size.x = 320
+			hx.add_child(lx)
+			var ok := _opt(kinds)
+			var cur := Species.relation(table, a, b)
+			for q in ok.item_count:
+				if str(ok.get_item_metadata(q)) == cur:
+					ok.select(q)
+			ok.item_selected.connect(func(q: int) -> void:
+				sw.set_species_relation(a, b, str(ok.get_item_metadata(q)))
+				_say("Regra gravada. Vale como primeira impressão entre quem ainda não se conhece — e o narrador passa a procurar (ou deixa de procurar) o “ódio antigo”."))
+			hx.add_child(ok)
+			_box.add_child(hx)
+	# ---------------- monstros
+	ForgeCommon.section(_box, "Ninhos de monstros")
+	var nests := sw.monsters.nests()
+	if nests.is_empty():
+		_lbl("Nenhum ninho neste universo.", 12, Style.TEXT_DIM)
+	for n in nests:
+		var sp := Species.get_def(reg, str(n.especie))
+		var hn := HBoxContainer.new()
+		var lord := str(n.get("senhor", ""))
+		var ln := Style.label("• %s de %s perto de %s — %d bichos, fome %d%%, %d ataque(s)%s" % [str(sp.get("ninho", {}).get("rotulo", "ninho")).capitalize(), Species.plural(sp),
+			sw.place_name(str(n.regiao)), int(n.n), int(clampf(float(n.fome), 0.0, 1.0) * 100.0), int(n.get("ataques", 0)), " — obedecem a %s" % sw.nome(lord) if not lord.is_empty() else ""], 13)
+		ln.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hn.add_child(ln)
+		if uw.player != null and not uw.player_iid.is_empty():
+			var nid := str(n.id)
+			hn.add_child(Style.button("Tentar domar (%d%%)" % int(sw.monsters.tame_chance(uw.player_iid, nid) * 100.0), func() -> void:
+				uw.sync_player()
+				var r := sw.hand.tame(uw.player_iid, nid)
+				go.call(r, "Deu certo: ele agora anda com você e luta do seu lado."), 28))
+		_box.add_child(hn)
+	var beasts := Species.all(reg, "fera").map(func(d: Dictionary) -> Array: return [str(d.nome), str(d.id)])
+	var hm := HBoxContainer.new()
+	var om := _opt(beasts)
+	var orm := _opt(_region_pairs())
+	hm.add_child(Style.label("Pôr um ninho de ", 13))
+	hm.add_child(om)
+	hm.add_child(Style.label(" perto de ", 13))
+	hm.add_child(orm)
+	hm.add_child(Style.accent_button("Pôr", func() -> void:
+		if om.item_count == 0 or orm.item_count == 0:
+			return
+		go.call(sw.hand.place_nest(str(om.get_item_metadata(om.selected)), str(orm.get_item_metadata(orm.selected))), "O bando se instalou. Com o tempo cresce, passa fome e ataca."), 30))
+	_box.add_child(hm)
+	# ---------------- bestiário
+	ForgeCommon.section(_box, "Bestiário (preenche quando você ou alguém do universo encontra a criatura)")
+	var best := sw.monsters.bestiary()
+	if best.is_empty():
+		_lbl("Ainda vazio: ninguém viu um monstro.", 12, Style.TEXT_DIM)
+	for b2 in best:
+		_lbl("• " + str(b2.texto), 13)
+	# ---------------- titãs
+	ForgeCommon.section(_box, "Titãs")
+	var hrule := HBoxContainer.new()
+	hrule.add_child(Style.label("Titãs despertam sozinhos: ", 13))
+	var rl: Dictionary = SocialTitans.cfg().get("regra_rotulos", {})
+	var ot := _opt(rl.keys().map(func(k: String) -> Array: return [str(rl[k]), k]))
+	for q2 in ot.item_count:
+		if str(ot.get_item_metadata(q2)) == sw.titans.rate_name():
+			ot.select(q2)
+	ot.item_selected.connect(func(q3: int) -> void:
+		sw.set_rule("titas", str(ot.get_item_metadata(q3)))
+		_say("Regra gravada."))
+	hrule.add_child(ot)
+	_box.add_child(hrule)
+	var titans := sw.titans.all()
+	if titans.is_empty():
+		_lbl("Nenhum titã conhecido. Pela regra, um que ninguém conhecia pode acordar no lugar mais vazio.", 12, Style.TEXT_DIM)
+	for t in titans:
+		var ht := HBoxContainer.new()
+		var lt := Style.label("• " + sw.titans.describe(t), 13, Style.WARN if str(t.estado) == "desperto" else Style.TEXT)
+		lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lt.tooltip_text = str(t.historia)
+		ht.add_child(lt)
+		if str(t.estado) == "dormindo":
+			var tid := str(t.id)
+			ht.add_child(Style.button("Despertar", func() -> void:
+				Style.confirm(self, "Despertar %s? Ele vai andar até as cidades; os moradores fogem, e pode morrer gente." % str(t.nome), "Despertar", func() -> void:
+					go.call(sw.hand.awaken_titan(tid), "A terra tremeu. Está nas manchetes.")), 28))
+		_box.add_child(ht)
+		_lbl("   " + str(t.historia), 12, Style.TEXT_DIM)
+	var hb := HBoxContainer.new()
+	var orb := _opt(_region_pairs())
+	var nmt := LineEdit.new()
+	nmt.placeholder_text = "nome (vazio = um nome gerado)"
+	nmt.custom_minimum_size.x = 220
+	var alt := SpinBox.new()
+	alt.min_value = 30
+	alt.max_value = 200
+	alt.value = 60
+	alt.suffix = " m"
+	hb.add_child(Style.label("Pôr um titã para dormir sob ", 13))
+	hb.add_child(orb)
+	hb.add_child(nmt)
+	hb.add_child(alt)
+	hb.add_child(Style.accent_button("Pôr", func() -> void:
+		if orb.item_count == 0:
+			return
+		var o := {"altura": float(alt.value)}
+		if not nmt.text.strip_edges().is_empty():
+			o.nome = nmt.text.strip_edges()
+		go.call(sw.hand.bury_titan(str(orb.get_item_metadata(orb.selected)), o), "Ele dorme lá. A ficha dele está na sua biblioteca como GERADO."), 30))
+	_box.add_child(hb)
+	_lbl("De corpo inteiro o titã tem partes: mire nos pontos que brilham (cabeça e núcleo do peito doem o triplo); a casca absorve quase tudo. Abaixo de 66% e de 33% de vida ele entra em fúria.", 12, Style.TEXT_DIM)
 
 
 func _hand() -> void:

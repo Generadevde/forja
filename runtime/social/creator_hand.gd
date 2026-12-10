@@ -168,3 +168,82 @@ func awaken(iid: String) -> Dictionary:
 		(sw.d.intervencoes as Array).pop_back()
 	r.id = id
 	return r
+
+
+# ------------------------------------------------------------------ espécies, monstros e titãs (Etapa 7)
+
+## Põe um ninho de monstros perto de um lugar (MO-01).
+func place_nest(species_id: String, rid: String, count: int = 0) -> Dictionary:
+	sw.begin_now()
+	var r := sw.monsters.place(species_id, rid, count, "mao")
+	if bool(r.ok):
+		var sp := Species.get_def(sw.s.registry, species_id)
+		r.mao = _log("ninho", "Você pôs um %s de %s perto de %s." % [str(sp.get("ninho", {}).get("rotulo", "ninho")), Species.plural(sp), sw.place_name(rid)], {"ninho": str(r.id), "regiao": rid})
+	sw.end_now()
+	return r
+
+
+## Funda um povoado de uma espécie civilizada: um lugar novo (ou um que já existe) com gente dela (ES-05).
+func found_town(species_id: String, nome: String, bioma: String, n: int, seed_value: int = 0) -> Dictionary:
+	var sp := Species.get_def(sw.s.registry, species_id)
+	if sp.is_empty() or not Species.civilized(sp):
+		return {"ok": false, "erro": "escolha uma espécie civilizada"}
+	var r := sw.s.add_region(nome, bioma, "Povoado de %s." % Species.plural(sp))
+	if not bool(r.ok):
+		return r
+	var rid := str(r.id)
+	sw.s.set_region_species(rid, species_id)
+	var pr := SocialWeb.populate(sw.s, rid, clampi(n, 2, 40), seed_value if seed_value != 0 else absi(hash(sw.seed_str + rid)), true, species_id)
+	if not bool(pr.ok):
+		return pr
+	sw.begin_now()
+	sw.chron("lugar", "%s: os %s fundaram um povoado (%d moradores)." % [nome, Species.plural(sp), (pr.instancias as Array).size()], [], rid, {"especie": species_id, "destaque": true})
+	_log("povoado", "Você fundou %s, povoado de %s." % [nome, Species.plural(sp)], {"regiao": rid, "especie": species_id})
+	sw.end_now()
+	return {"ok": true, "regiao": rid, "instancias": pr.instancias}
+
+
+## Um titã adormecido sob um lugar (TI-01). opts: nome, altura.
+func bury_titan(rid: String, opts: Dictionary = {}) -> Dictionary:
+	sw.begin_now()
+	var r := sw.titans.create(rid, opts)
+	if bool(r.ok):
+		var t: Dictionary = sw.titans.get_titan(str(r.id))
+		_log("tita", "Você pôs %s, %s, para dormir sob %s." % [str(t.nome), str(t.epiteto), sw.place_name(rid)], {"tita": str(r.id)})
+	sw.end_now()
+	return r
+
+
+## Desperta um titã (TI-04). Sem id: o primeiro adormecido; se não há nenhum, cria um sob o lugar dado.
+func awaken_titan(id: String = "", rid: String = "") -> Dictionary:
+	sw.begin_now()
+	var tid := id
+	if tid.is_empty():
+		for t in sw.titans.all():
+			if str(t.estado) == "dormindo":
+				tid = str(t.id)
+				break
+	if tid.is_empty():
+		var where := rid if not rid.is_empty() else str(sw.s.regions()[0].get("id", ""))
+		var cr := sw.titans.create(where)
+		if not bool(cr.ok):
+			sw.end_now()
+			return cr
+		tid = str(cr.id)
+	var t2: Dictionary = sw.titans.get_titan(tid)
+	var lid := _log("tita", "Você despertou %s." % str(t2.get("nome", "o titã")), {"tita": tid})
+	sw._cause = lid
+	var r := sw.titans.awaken(tid, "mao")
+	sw._cause = ""
+	sw.end_now()
+	if not bool(r.ok):
+		(sw.d.intervencoes as Array).pop_back()
+	return r
+
+
+## Quem você escolher tenta domar um bicho do ninho (MO-04).
+func tame(iid: String, nest_id: String) -> Dictionary:
+	sw.begin_now()
+	var r := sw.monsters.tame(iid, nest_id)
+	sw.end_now()
+	return r

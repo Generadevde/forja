@@ -544,3 +544,136 @@ func test_aceite_etapa6_trinta_anos() -> void:
 	eq(s.save(), OK, "o universo de 30 anos salva")
 	reg.delete_def(s.universe_id, true)
 	wipe(ROOT)
+
+
+## Conferência da revisão independente (0.9.14 → 0.9.15): achados 1 a 6, 8 e 13.
+func test_revisao_lider_que_sai_titulos_velhice_crianca_e_limites_de_grupo() -> void:
+	wipe(ROOT)
+	var reg := make_registry("fg_rev")
+	ForjaUUID.set_test_seed(660)
+	var s := _vila(reg, "Vila da Revisão", 2)
+	var rid := str(s.regions()[0].id)
+	var r2 := str(s.regions()[1].id)
+	var p := _folk(s, rid, 14)
+	var fora := _folk(s, r2, 2)
+	var sw := s.social()
+	sw.set_rule("fios_por_regiao", 0)
+	sw.set_rule("surgimento", "nunca")
+	sw.set_rule("titas", "nunca")
+	s.loaded_region = ""
+	s.advance(1.0, 1)
+	sw.begin_now()
+	_ages(sw, p)
+	_ages(sw, fora)
+	var G := sw.groups
+	# 6: máximo de membros na fundação; gente de outra cidade não entra; nem na fundação nem depois.
+	var g: Dictionary = G.found("guilda", str(p[0]), rid, {"membros": p.slice(1) + fora, "quieto": true})
+	check(not g.is_empty(), "grupo fundado")
+	var maxm := int(SocialGroups.cfg().get("max_membros", 8))
+	eq(G.members(g).size(), maxm, "a fundação respeita o máximo de membros (%d)" % maxm)
+	check(not G.members(g).has(str(fora[0])), "quem mora em outra cidade não entra na fundação")
+	G.leave(str(g.id), str(G.members(g)[maxm - 1]), "saiu")
+	check(not G.join(str(g.id), str(fora[0]), true), "nem depois")
+	check(not G.join(str(g.id), "", true), "ninguém vazio entra")
+	# 20/54: criança não entra nem funda.
+	sw.d.idade[p[12]] = 12.0
+	check(not G.join(str(g.id), str(p[12]), true), "criança não entra em grupo")
+	check(G.found("bando", str(p[12]), rid, {"quieto": true}).is_empty(), "criança não funda grupo")
+	# 1: líder VIVO que sai — a crônica não fala em morte.
+	var lider := str(g.lider)
+	var titulo := G.leader_title(g)
+	check(titulo in sw.titles(lider), "o líder tem o título")
+	var n0 := sw._buf.size()
+	G.leave(str(g.id), lider, "saiu")
+	var suc := sw._buf.slice(n0).filter(func(c: Dictionary) -> bool: return str(c.tipo) == "sucessao")
+	eq(suc.size(), 1, "saída do líder gera uma sucessão")
+	if not suc.is_empty():
+		check(not str(suc[0].texto).contains("morte"), "sem falar em morte de quem está vivo: %s" % str(suc[0].texto))
+	check(not titulo in sw.titles(lider), "quem saiu perde o título")
+	var novo := str(g.lider)
+	eq(sw.titles(novo).filter(func(t: String) -> bool: return t == titulo).size(), 1, "o novo líder tem o título uma vez só")
+	# 2: o líder morre com herdeiro FORA do grupo — o título fica com o novo líder do grupo, não com o herdeiro.
+	var herdeiro := str(p[13])
+	sw.fam(novo).filhos = [herdeiro]
+	sw.fam(herdeiro).pais = [novo]
+	sw.add_title(novo, "guardião do poço")
+	eq(sw.heir_of(novo), herdeiro, "o herdeiro é o filho, que não é do grupo")
+	sw.kill(novo, "", "velhice", rid)
+	var depois := str(g.lider)
+	check(depois != novo and depois != herdeiro and G.members(g).has(depois), "o grupo escolheu um dos seus")
+	check(not titulo in sw.titles(herdeiro), "o herdeiro de fora NÃO vira líder do grupo")
+	check("guardião do poço" in sw.titles(herdeiro), "mas herda o título de família")
+	eq(sw.titles(depois).filter(func(t: String) -> bool: return t == titulo).size(), 1, "o novo líder recebe o título do cargo, uma vez")
+	# 3: morte de velhice não vira rumor de assassinato nem medo do morto.
+	var rum: Array = (sw.d.rumores as Array).filter(func(r: Dictionary) -> bool: return novo in (r.get("sobre", SocialWeb._versions(r)[0].sobre) as Array))
+	check(not rum.is_empty(), "a morte corre de boca em boca")
+	for r in rum:
+		check(str(SocialWeb._versions(r)[0].fato) != "matou", "sem o fato 'matou' (%s)" % str(r.tipo))
+		var ouvinte := str(p[11])
+		var antes := sw.value(ouvinte, novo, "medo") + sw.value(ouvinte, novo, "ressentimento")
+		(r.conhecem as Dictionary).erase(ouvinte)
+		sw.hear(ouvinte, r)
+		near(sw.value(ouvinte, novo, "medo") + sw.value(ouvinte, novo, "ressentimento"), antes, 0.01, "quem ouve não passa a temer nem odiar o morto")
+	# 8: jura contra quem morreu acaba.
+	sw.d.juras[p[10]] = {"alvo": str(p[9]), "dia": sw._dia, "motivo": ""}
+	sw.kill(str(p[9]), "", "velhice", rid)
+	check(not sw.d.juras.has(p[10]), "a jura contra quem morreu não fica nos dados")
+	# 5: criança não trai, não rouba e ninguém a segue; ninguém rouba o artefato de quem tem 70+.
+	var art := str(sw.hand.place_item("base:item.cajado_chamas", rid).uid)
+	sw.begin_now()
+	_ages(sw, p)
+	var dono := str(p[8])
+	sw.items._give(dono, art)
+	sw.d.idade[p[12]] = 14.0
+	sw._betray(str(p[12]), dono)
+	eq(str(s.items()[art].portador_inst), dono, "criança de 14 não rouba por traição")
+	check(not bool(sw.talk.recruit(str(p[12]), str(p[7])).ok), "adulto não passa a seguir criança")
+	sw.d.idade[dono] = 75.0
+	s.instances()[p[7]].def = (s.instances()[p[7]].def as Dictionary).duplicate(true)
+	s.instances()[p[7]].def.vida = {"personalidade": {"ambicao": 1.0}, "objetivos": []}
+	sw._tr_cache = {}
+	sw._betray(str(p[7]), dono)
+	eq(str(s.items()[art].portador_inst), dono, "o artefato do velho não sai por traição de gente do lugar")
+	# 6: quem vai morar em outra cidade deixa o grupo; o teto de grupos segura os rachas.
+	var mud := str(G.members(g).filter(func(m: String) -> bool: return m != str(g.lider))[0])
+	sw._relocate(mud, r2, rid)
+	G._moved_away(g)
+	check(not G.members(g).has(mud), "quem se mudou deixou o grupo")
+	check(G.of(mud).is_empty(), "e não consta mais em grupo nenhum")
+	var maxr := int(SocialGroups.cfg().get("max_por_regiao", 3))
+	var rachas := 0
+	for k in 10:
+		var gg: Dictionary = G.in_region(rid)[0]
+		var rest: Array = G.members(gg).filter(func(m: String) -> bool: return m != str(gg.lider))
+		if rest.is_empty():
+			break
+		if not G.split(gg, str(rest[0]), []).is_empty():
+			rachas += 1
+	check(G.in_region(rid).size() <= maxr + 1, "os rachas param no teto do lugar (%d grupos, teto %d + 1)" % [G.in_region(rid).size(), maxr])
+	# 13: esquecer alguém limpa títulos e heranças guardadas.
+	sw.add_title(str(p[6]), "título de teste")
+	sw.d.herdado = sw.d.get("herdado", {})
+	sw.d.herdado[p[6]] = {"rancores": []}
+	sw.forget_person(str(p[6]))
+	check(sw.titles(str(p[6])).is_empty() and not sw.d.herdado.has(p[6]), "esquecer limpa títulos e heranças")
+	sw.end_now()
+	# 4: os links "ver na crônica" levam a uma entrada do mesmo assunto.
+	sw.set_rule("filhos", "muitos")
+	for q in 6:
+		s.advance(24.0 * 120.0, 6600 + q)
+	var cron: Array = s.state.data.cronologia
+	var mapa: Dictionary = sw.cfg.get("feito_cronica", {})
+	var links := 0
+	for iid in s.instances():
+		for f in sw.biography(str(iid)).vivido:
+			if int(f.cronica) < 0:
+				continue
+			links += 1
+			var c: Dictionary = cron[int(f.cronica)]
+			check(str(iid) in c.envolvidos, "o link cita a pessoa")
+			var want: Array = mapa.get(str(f.tipo), [])
+			check(want.is_empty() or str(c.tipo) in want, "feito '%s' aponta para entrada do mesmo assunto ('%s')" % [str(f.tipo), str(c.tipo)])
+	check(links >= 5, "há links da biografia para a crônica (%d)" % links)
+	for c in cron:
+		check(not str(c.texto).contains("pela morte de ?") and not str(c.texto).contains(".."), "texto limpo: %s" % str(c.texto))
+	reg.delete_def(s.universe_id, true)

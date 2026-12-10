@@ -267,8 +267,28 @@ func candidates(p: Dictionary) -> Array:
 					var xx := str(x)
 					if xx == h or not _ok(xx) or float(sw.traits(xx).amb) < float(c.get("ambicao", 0.6)):
 						continue
+					if not h.is_empty() and not sw.items.can_dispute(xx, h):
+						continue                 # não se abre um fio que nunca pode acontecer
 					out.append({"a": xx, "b": h, "c": "", "item": str(uid), "regiao": rid4})
 					break
+		"odio_especies":
+			# Etapa 7 (ES-04): só existe onde as Regras do universo dizem que duas espécies se odeiam.
+			var table: Dictionary = sw.species_relations()
+			if not table.is_empty():
+				for rid6 in sw._by_region:
+					var here: Array = sw._by_region[rid6]
+					for i6 in here.size():
+						var a6 := str(here[i6])
+						if not _ok(a6):
+							continue
+						for j6 in range(i6 + 1, here.size()):
+							var b6 := str(here[j6])
+							if not _ok(b6) or Species.relation(table, sw.species_id(a6), sw.species_id(b6)) != "odio":
+								continue
+							var first6 := a6 if sw.value(a6, b6, "ressentimento") >= sw.value(b6, a6, "ressentimento") else b6
+							var other6 := b6 if first6 == a6 else a6
+							if sw.value(first6, other6, "ressentimento") >= float(c.get("ressentimento", 20)):
+								out.append({"a": first6, "b": other6, "c": "", "item": "", "regiao": str(rid6)})
 		"sentimento":
 			var key2 := str(c.get("sentimento", "ressentimento"))
 			var minv := float(c.get("minimo", 60))
@@ -385,6 +405,8 @@ func still_valid(sit: Dictionary) -> bool:
 				return false
 			var where := str(sw._region_of.get(h, "")) if not h.is_empty() else str(it.get("regiao", ""))
 			return where == str(sw._region_of.get(a, ""))
+		"odio_especies":
+			return _ok(a) and _ok(b) and not _same_place(a, b).is_empty() and Species.relation(sw.species_relations(), sw.species_id(a), sw.species_id(b)) == "odio"
 		"sentimento":
 			if not (_ok(a) and _ok(b)) or sw.value(a, b, str(c0.get("sentimento", "ressentimento"))) < float(c0.get("minimo", 60)) - 15.0:
 				return false
@@ -401,7 +423,11 @@ func step(n: int) -> void:
 	var p := 1.0 - pow(1.0 - clampf(float(cfg().get("abrir_por_dia", 0.22)) * sw.factor(), 0.0, 0.95), float(n))
 	if sw.rng.randf() >= p:
 		return
-	var pats: Array = patterns().filter(func(x: Dictionary) -> bool: return bool(x.ligado))
+	# O padrão de espécies só entra no sorteio onde há relação entre espécies (assim universos sem
+	# isso seguem com a mesma sequência de sempre).
+	var has_rel := not sw.species_relations().is_empty()
+	var pats: Array = patterns().filter(func(x: Dictionary) -> bool:
+		return bool(x.ligado) and (has_rel or str(x.get("condicao", {}).get("tipo", "")) != "odio_especies"))
 	for i in pats.size():
 		var j := sw.rng.randi() % pats.size()
 		var tmp: Variant = pats[i]
@@ -546,7 +572,12 @@ func _do(sit: Dictionary, ev: String) -> bool:
 			var h := str(sw.s.items().get(uid2, {}).get("portador_inst", ""))
 			if h.is_empty() or h == a or not (_ok(a) and _ok(h)) or not (bool(phys.call(a)) and bool(phys.call(h))) or str(sw._region_of.get(a, "")) != str(sw._region_of.get(h, "")):
 				return false
-			return sw.items.dispute(a, h, uid2)
+			# Só a recusa (portador velho demais para ser desafiado) conta como "não aconteceu";
+			# tentar e perder é um acontecimento como outro qualquer.
+			if not sw.items.can_dispute(a, h):
+				return false
+			sw.items.dispute(a, h, uid2)
+			return true
 		"rumor":
 			if not sw._alive_set.has(b):
 				return false

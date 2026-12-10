@@ -1,0 +1,53 @@
+{
+	"id": "base:especie.constructo",
+	"tipo": "especie",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Constructo",
+	"plural": "constructos",
+	"descricao": "Corpo feito, não nascido. Não envelhece nem tem família.",
+	"tags": [
+		"exemplo"
+	],
+	"canon": "exemplo",
+	"nivel": "civilizada",
+	"anatomia": "humanoide",
+	"tamanho": {
+		"altura": [
+			1.8,
+			2.3
+		],
+		"largura": 1.3
+	},
+	"vida": {
+		"maxima": 100000,
+		"maturidade": 0
+	},
+	"reproducao": {
+		"tipo": "nenhuma"
+	},
+	"dieta": "energia",
+	"habitat": [],
+	"tracos": [
+		"silencioso"
+	],
+	"propriedades": {},
+	"poderes": [],
+	"cores": {
+		"pele": [
+			"#8a8f98",
+			"#6a707a",
+			"#a8a090",
+			"#5a6068"
+		]
+	},
+	"rotulo": "constructo",
+	"sem_familia": true,
+	"cultura": {
+		"nomes": "antiga",
+		"arquitetura": "pedra",
+		"valores": [
+			"dever"
+		]
+	}
+}

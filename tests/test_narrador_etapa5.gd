@@ -58,7 +58,7 @@ func test_cinco_padroes_viram_fio_e_acontecimento() -> void:
 	s.advance(1.0, 1)
 	sw.begin_now()
 	_adults(sw, p)
-	eq(nar.patterns().filter(func(x: Dictionary) -> bool: return str(x.origem) == "forja").size(), 5, "cinco padrões da FORJA, em dados")
+	check(nar.patterns().filter(func(x: Dictionary) -> bool: return str(x.origem) == "forja").size() >= 5, "os cinco padrões pedidos (e os que vieram depois) estão em dados")
 	for need in ["triangulo", "segredo_mestre", "rivais_cidade", "rancor_poder", "artefato_ambicioso"]:
 		var pt := _pat(sw, need)
 		check(not pt.is_empty() and not str(pt.nome).is_empty() and pt.has("condicao") and not (pt.acontecimentos as Array).is_empty(), "padrão %s: nome, condição e acontecimentos possíveis" % need)
@@ -870,3 +870,70 @@ func test_revisao_planos_dominio_intensidade_e_duelo_salvo() -> void:
 		check(closed.is_empty() or not (str(closed[0].get("desfecho", "")).contains("venceu") and str(closed[0].estado) == "aconteceu" and str(s3.instances()[b].get("estado", "ativo")) == "ativo" and (s3.state.data.cronologia as Array).filter(func(c: Dictionary) -> bool: return a in c.get("envolvidos", []) and b in c.get("envolvidos", [])).is_empty()), "sem luta até o fim não há vencedor inventado")
 	(g2.w as SimWorld).dispose()
 	wipe(ROOT)
+
+
+## Conferência da revisão (0.9.14 → 0.9.15, N1 e N2): tentar tomar o artefato e PERDER é um
+## acontecimento (a situação fecha como "aconteceu", com a marca na crônica); só a recusa — portador
+## de 70 anos ou mais — não acontece, e para esse portador o narrador nem abre o fio.
+func test_revisao_tomar_artefato_perder_e_acontecimento_e_velho_nao_vira_fio() -> void:
+	wipe(ROOT)
+	var reg := make_registry("nr_tomar")
+	ForjaUUID.set_test_seed(5150)
+	var s := _vila(reg, "Vila do Cajado", 1)
+	var rid := str(s.regions()[0].id)
+	var p := _folk(s, rid, 3)
+	var forte := s.add_instance(HEROI, rid, Vector3(9, 0, 0))
+	var sw := s.social()
+	sw.set_rule("surgimento", "nunca")
+	s.loaded_region = ""
+	s.advance(1.0, 1)
+	var art := str(sw.hand.place_item("base:item.cajado_chamas", rid).uid)
+	var pat := _pat(sw, "artefato_ambicioso")
+	var acontecidas := 0
+	for round in 6:
+		sw.begin_now()
+		_adults(sw, p)
+		sw.d.idade[forte] = 30.0
+		if str(s.items()[art].get("portador_inst", "")) != forte:
+			if str(s.items()[art].get("portador_inst", "")).is_empty():
+				sw.items._give(forte, art)
+			else:
+				sw._take_item(forte, str(s.items()[art].portador_inst), art)
+		var a := str(p[0])
+		var sit: Dictionary = sw.narrator.open(pat, {"a": a, "b": forte, "c": "", "item": art, "regiao": rid}, true)
+		check(not sit.is_empty(), "rodada %d: a situação abre" % round)
+		var n0 := sw._buf.size()
+		check(sw.narrator._do(sit, "tomar_item"), "rodada %d: tentar tomar (ganhando ou perdendo) aconteceu" % round)
+		check(sw._buf.size() > n0, "rodada %d: a tentativa foi para a crônica" % round)
+		# Pelo caminho inteiro (fire): fecha como "aconteceu" e marca a entrada com a situação.
+		var sit2: Dictionary = sw.narrator.open(pat, {"a": str(p[1]), "b": str(s.items()[art].portador_inst), "c": "", "item": art, "regiao": rid}, true)
+		if not sit2.is_empty() and str(sit2.b) != str(p[1]):
+			var p2 := pat.duplicate(true)
+			var n1 := sw._buf.size()
+			sw.narrator.fire(sit2, true)
+			if str(sit2.get("acontecimento", "")) == "tomar_item":
+				eq(str(sit2.estado), "aconteceu", "rodada %d: a situação fecha como acontecida" % round)
+				check(sw._buf.size() > n1 and str(sw._buf[sw._buf.size() - 1].get("situacao", "")) == str(sit2.id), "rodada %d: a entrada leva a marca da situação" % round)
+				acontecidas += 1
+		sw.end_now()
+		s.advance(24.0 * 300.0, 5150 + round)      # passa a espera entre disputas do mesmo item
+	check(acontecidas >= 1, "pelo caminho inteiro, ao menos uma tentativa fechou como acontecida (%d)" % acontecidas)
+	# Portador de 70+: o narrador não abre o fio; e a tentativa direta é recusada sem crônica.
+	sw.begin_now()
+	_adults(sw, p)
+	var velho := str(s.items()[art].portador_inst)
+	sw.d.idade[velho] = 78.0
+	s.instances()[p[0]].def = (s.instances()[p[0]].def as Dictionary).duplicate(true)
+	s.instances()[p[0]].def.vida = {"personalidade": {"ambicao": 1.0}, "objetivos": []}
+	sw._tr_cache = {}
+	check(not sw.items.can_dispute(str(p[0]), velho) or velho == str(p[0]), "ninguém do lugar disputa com quem tem 78 anos")
+	var cands := sw.narrator.candidates(pat).filter(func(c: Dictionary) -> bool: return str(c.item) == art)
+	eq(cands.size(), 0, "para o portador velho o narrador não abre o fio de tomar o artefato")
+	var other := str(p[0]) if velho != str(p[0]) else str(p[1])
+	var sit3: Dictionary = sw.narrator.open(pat, {"a": other, "b": velho, "c": "", "item": art, "regiao": rid}, true)
+	var n3 := sw._buf.size()
+	check(not sw.narrator._do(sit3, "tomar_item"), "forçada, a tentativa contra o velho não acontece")
+	eq(sw._buf.size(), n3, "e nada vai para a crônica")
+	eq(str(s.items()[art].portador_inst), velho, "o artefato continua com ele")
+	sw.end_now()
+	reg.delete_def(s.universe_id, true)

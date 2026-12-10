@@ -1,0 +1,76 @@
+{
+	"id": "base:especie.harpia_cume",
+	"tipo": "especie",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Harpia-do-cume",
+	"plural": "harpias-do-cume",
+	"descricao": "Ave grande dos penhascos: leva cabrito, e criança se deixarem.",
+	"tags": [
+		"exemplo"
+	],
+	"canon": "exemplo",
+	"nivel": "fera",
+	"anatomia": "alado",
+	"tamanho": {
+		"altura": [
+			1.0,
+			1.5
+		],
+		"largura": 1.0
+	},
+	"vida": {
+		"maxima": 30,
+		"maturidade": 3
+	},
+	"reproducao": {
+		"tipo": "ovos",
+		"filhotes": [
+			1,
+			2
+		],
+		"intervalo_dias": 320
+	},
+	"dieta": "carnivoro",
+	"habitat": [
+		"geleira",
+		"vulcanico",
+		"deserto"
+	],
+	"tracos": [
+		"arisca"
+	],
+	"propriedades": {
+		"forca": {
+			"base": 22
+		},
+		"integridade_max": {
+			"base": 190
+		},
+		"integridade": {
+			"base": 190
+		},
+		"resistencia": {
+			"base": 9
+		}
+	},
+	"poderes": [],
+	"cores": {
+		"pele": [
+			"#8a7a5a",
+			"#5a4a3a",
+			"#a89a7a"
+		],
+		"detalhe": [
+			"#e8e0d0"
+		],
+		"olhos": [
+			"#e8a83a"
+		]
+	},
+	"ninho": {
+		"rotulo": "ninhal",
+		"inicial": 4
+	},
+	"perigo": 1.1
+}

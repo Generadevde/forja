@@ -46,6 +46,12 @@ func _process(delta: float) -> bool:
 			var r := g.generate(seed_value, {"modo": "batalha", "fonte": "mistura", "leis": false})
 			forja.nav = {"encontro": r.encontro, "captura": true}
 			path = "res://scenes/arena.tscn"
+		elif _scene == "especies":
+			# Etapa 7: um bicho de cada anatomia no laboratório (FORJA_ESPECIES=ids separados por vírgula).
+			var esp := OS.get_environment("FORJA_ESPECIES")
+			var lista: Array = Array(esp.split(",")) if not esp.is_empty() else ["base:especie.lobo_cinza", "base:especie.aranha_gruta", "base:especie.serpe_brejo", "base:especie.harpia_cume", "base:especie.limo_fundo", "base:especie.gigante_pedra"]
+			forja.nav = {"modo": "laboratorio", "jogador": OS.get_environment("FORJA_JOGADOR") if not OS.get_environment("FORJA_JOGADOR").is_empty() else "base:entidade.jhon_black", "oponentes": lista, "captura": OS.get_environment("FORJA_LUTA") != "1"}
+			path = "res://scenes/arena.tscn"
 		elif _scene == "feixes":
 			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.emissor", "oponentes": ["base:entidade.emissor"], "captura": true}
 			path = "res://scenes/arena.tscn"
@@ -180,6 +186,41 @@ func _process(delta: float) -> bool:
 				print("mão: ", hand.place_item("base:item.cajado_chamas", "ruinas_kael"))
 				mus.state.data.captura_fio = true
 				mus.save()
+			# FORJA_E7=painel|ninho|tita (Etapa 7, uma vez): um povo novo (Pedrenses) em Varn, ódio antigo com os
+			# humanos, um covil de lobos-cinza perto de Varn e um titã dormindo sob as Ruínas de Kael.
+			# ninho: você entra como alguém do povo novo. tita: o titã já acorda em Varn.
+			var e7 := OS.get_environment("FORJA_E7")
+			if not e7.is_empty() and not mus.state.data.has("captura_e7"):
+				var spd := Species.blank("Pedrense", "civilizada", "humanoide")
+				spd.plural = "pedrenses"
+				spd.tamanho = {"altura": [2.0, 2.3], "largura": 1.3}
+				spd.vida = {"maxima": 200, "maturidade": 16}
+				spd.cores = {"pele": ["#7a8a9a", "#6a7a8a"], "detalhe": ["#d8d4c8"], "olhos": ["#3ad8ff"]}
+				spd.cultura = {"nomes": {"inicio": ["Gru", "Bol", "Tar"], "meio": ["mo", "da"], "fim": ["rok", "dum"]}, "arquitetura": "pedra", "valores": ["paciência"]}
+				spd.origem = "teste"
+				var spr: Dictionary = forja.registry.save_def(spd)
+				var pp := SocialWeb.populate(mus, "varn", 6, 71, true, str(spr.def.id))
+				print("e7 povo: ", pp.ok, " ", (pp.get("instancias", []) as Array).size())
+				var swe := mus.social()
+				swe.set_species_relation(Species.HUMANO, str(spr.def.id), "odio")
+				swe.set_rule("titas", "nunca")
+				print("e7 ninho: ", swe.hand.place_nest("base:especie.lobo_cinza", "varn", 5))
+				var bt := swe.hand.bury_titan("varn" if e7 == "tita" else "ruinas_kael", {"altura": 45.0})
+				print("e7 titã: ", bt)
+				if e7 == "tita":
+					print("e7 despertar: ", swe.hand.awaken_titan(str(bt.id)))
+				if e7 == "ninho":
+					swe.begin_now()
+					for x in pp.instancias:
+						if swe.adult(str(x)):
+							miid = str(x)
+					swe.end_now()
+					mus.release_instance(mus.player_iid())
+					mus.set_player(miid)
+					forja.nav = {"mundo": {"universo": muid, "inst": miid}, "captura": true}
+					print("e7 você agora: ", mus.instances()[miid].get("def", {}).get("nome", "?"))
+				mus.state.data.captura_e7 = true
+				mus.save()
 			# FORJA_DRAMA=<dias>: passa esse tempo antes de entrar (para haver manchetes e fios).
 			if not OS.get_environment("FORJA_DRAMA").is_empty() and not mus.state.data.has("captura_drama"):
 				mus.advance(float(OS.get_environment("FORJA_DRAMA")) * 24.0, 77)
@@ -223,6 +264,13 @@ func _process(delta: float) -> bool:
 			path = "res://scenes/regras_universo.tscn"
 		elif _scene == "forja_eventos":
 			path = "res://scenes/forja_eventos.tscn"
+		elif _scene == "forja_especies":
+			# FORJA_ESPECIE=id (padrão: lobo-cinza); FORJA_MODO=avancado abre o modo avançado.
+			forja.nav = {"especie": OS.get_environment("FORJA_ESPECIE") if not OS.get_environment("FORJA_ESPECIE").is_empty() else "base:especie.lobo_cinza"}
+			if not OS.get_environment("FORJA_NOVA").is_empty():
+				forja.nav["nova"] = OS.get_environment("FORJA_NOVA")
+			forja.settings["modo_edicao"] = "avancado" if OS.get_environment("FORJA_MODO") == "avancado" else "simples"
+			path = "res://scenes/forja_especies.tscn"
 		elif _scene == "forja_personagem":
 			path = "res://scenes/forja_personagem.tscn"
 		elif _scene == "forja_poderes":
@@ -449,6 +497,45 @@ func _process(delta: float) -> bool:
 				rig.set("pitch", -0.12)
 			print("interior: ", cv.plan.nome, " ", bestb.tipo, " ", bestb.id, " andares ", bestb.andares, " andar ", want, " aberto ", cv.interior_info().get("montados", "não"))
 			break
+	# FORJA_E7=ninho: aos 4 s, põe você ao lado do bando (a luta com o monstro). FORJA_E7=tita: olha para o titã.
+	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_E7") in ["ninho", "tita"] and _t > 4.0 and current_scene != null and not current_scene.has_meta("pe7"):
+		var pm7 = current_scene.get("planet_mode")
+		if pm7 != null and pm7.get("uw") != null:
+			var uw7: UniverseWorld = pm7.get("uw")
+			var me7: EntityState = current_scene.get("controlled")
+			if OS.get_environment("FORJA_E7") == "ninho":
+				for nid7 in uw7._packs:
+					var pk: Array = uw7._packs[nid7]
+					if not pk.is_empty() and me7 != null:
+						current_scene.set_meta("pe7", true)
+						var b7: EntityState = pk[0]
+						me7.position = b7.position + Vector3(4.5, 0.3, 0.0)
+						if me7.body != null and is_instance_valid(me7.body):
+							(me7.body as Node3D).global_position = me7.position
+						me7.facing = (b7.position - me7.position).normalized()
+						var rigb = current_scene.get("rig")
+						if rigb != null:
+							rigb.set("yaw", atan2(-me7.facing.x, -me7.facing.z))
+							rigb.set("pitch", -0.2)
+						print("e7: ao lado do bando (", pk.size(), " bichos) como ", me7.nome)
+			else:
+				var th7 := uw7.titan_here()
+				if not th7.is_empty() and me7 != null:
+					current_scene.set_meta("pe7", true)
+					var t7: EntityState = th7.e
+					var away := (me7.position - t7.position)
+					away.y = 0.0
+					me7.position = t7.position + away.normalized() * (t7.height * 1.6)
+					me7.position.y = uw7.world.ground_at(me7.position.x, me7.position.z) + 0.3
+					if me7.body != null and is_instance_valid(me7.body):
+						(me7.body as Node3D).global_position = me7.position
+					me7.facing = (t7.position - me7.position).normalized()
+					var rig7 = current_scene.get("rig")
+					if rig7 != null:
+						rig7.set("yaw", atan2(-me7.facing.x, -me7.facing.z))
+						rig7.set("pitch", 0.28)
+						rig7.set("distance", 9.0)
+					print("e7: diante de ", t7.nome, " (", t7.height, " m)")
 	# FORJA_PAINEL=<aba>: aos 4 s, abre o painel do universo (Meu Universo) nessa aba; com
 	# FORJA_PASSAR=<horas>, passa esse tempo antes (mostra "Enquanto isso").
 	if _scene.begins_with("meu_universo") and not OS.get_environment("FORJA_PAINEL").is_empty() and _t > 4.0 and current_scene != null and not current_scene.has_meta("ppainel"):

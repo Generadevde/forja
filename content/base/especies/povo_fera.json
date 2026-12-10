@@ -1,0 +1,60 @@
+{
+	"id": "base:especie.povo_fera",
+	"tipo": "especie",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Povo-fera",
+	"plural": "povo-fera",
+	"descricao": "Povo forte e peludo, de vida mais curta e pavio também.",
+	"tags": [
+		"exemplo"
+	],
+	"canon": "exemplo",
+	"nivel": "civilizada",
+	"anatomia": "humanoide",
+	"tamanho": {
+		"altura": [
+			1.7,
+			2.15
+		],
+		"largura": 1.25
+	},
+	"vida": {
+		"maxima": 90,
+		"maturidade": 10
+	},
+	"reproducao": {
+		"tipo": "filhos"
+	},
+	"dieta": "onivoro",
+	"habitat": [
+		"bosque"
+	],
+	"tracos": [
+		"orgulhoso",
+		"protetor"
+	],
+	"propriedades": {
+		"forca": {
+			"mult": 1.2
+		}
+	},
+	"poderes": [],
+	"cores": {
+		"pele": [
+			"#8a6a4a",
+			"#6a5040",
+			"#a07a50",
+			"#4a3a30"
+		]
+	},
+	"rotulo": "do povo-fera",
+	"cultura": {
+		"nomes": "aspera",
+		"arquitetura": "madeira",
+		"valores": [
+			"honra",
+			"família"
+		]
+	}
+}

@@ -175,7 +175,11 @@ func found(tipo: String, leader: String, rid: String, opts: Dictionary = {}) -> 
 	g.membros[leader] = {"desde": sw._dia, "cargo": 0}
 	d[gid] = g
 	sw.add_title(leader, leader_title(g))
-	var with: Array = (opts.get("membros", []) as Array).filter(func(x: Variant) -> bool: return str(x) != leader and of(str(x)).is_empty() and sw.s.instances().has(str(x)) and sw.can_fight(str(x)))
+	# Quem entra na fundação: gente do lugar, com idade, sem outro grupo — até o máximo de membros.
+	var with: Array = (opts.get("membros", []) as Array).filter(func(x: Variant) -> bool:
+		return str(x) != leader and of(str(x)).is_empty() and sw.s.instances().has(str(x)) and sw.can_fight(str(x)) and _lives_in(str(x), rid))
+	if with.size() > int(cfg().get("max_membros", 8)) - 1:
+		with.resize(int(cfg().get("max_membros", 8)) - 1)
 	for m in with:
 		g.membros[str(m)] = {"desde": sw._dia, "cargo": 1}
 		_bond(g, str(m))
@@ -228,6 +232,8 @@ func join(gid: String, iid: String, quiet: bool = false) -> bool:
 		return false
 	if members(g).size() >= int(cfg().get("max_membros", 8)):
 		return false
+	if not _lives_in(iid, str(g.territorio)):
+		return false                     # grupo é do lugar: quem mora em outra cidade não entra
 	g.membros[iid] = {"desde": sw._dia, "cargo": 1}
 	_bond(g, iid)
 	_hist(g, "%s entrou" % sw.nome(iid))
@@ -282,6 +288,30 @@ func dissolve(g: Dictionary, motivo: String = "") -> void:
 	_chron("grupo", _line("acabou", {"g": str(g.nome), "motivo": motivo}, str(g.id) + "fim"), [str(g.lider)] if sw.s.instances().has(str(g.lider)) else [], str(g.territorio), {"grupo": str(g.id), "acao": "acabou"})
 
 
+## Mora (ou está, se é você de corpo inteiro) no lugar do grupo. Quem viaja ou foi evacuado continua contando como de casa.
+func _lives_in(iid: String, rid: String) -> bool:
+	var rec: Dictionary = sw.s.instances().get(iid, {})
+	var r := str(rec.get("regiao", ""))
+	return r.is_empty() or r == rid or rec.has("viagem") or sw.evacuated(iid)
+
+
+## Quem foi morar em outro lugar deixa o grupo (sem mágoa); se era o líder, o comando passa adiante.
+func _moved_away(g: Dictionary) -> void:
+	for m in members(g):
+		var k := str(m)
+		if k == sw.s.player_iid() or _lives_in(k, str(g.territorio)):
+			continue
+		var was_leader := str(g.lider) == k
+		(g.membros as Dictionary).erase(k)
+		sw.remove_title(k, leader_title(g))
+		_hist(g, "%s foi morar em outro lugar" % sw.nome(k))
+		if members(g).is_empty():
+			dissolve(g, " — todos foram embora")
+			return
+		if was_leader:
+			_succeed(g, k, "", "mudanca")
+
+
 ## Novo líder: o herdeiro, se é do grupo; senão o membro mais admirado pelos outros.
 func _succeed(g: Dictionary, old: String, heir: String, why: String) -> void:
 	var ms := members(g)
@@ -305,7 +335,7 @@ func _succeed(g: Dictionary, old: String, heir: String, why: String) -> void:
 	g.membros[pick].cargo = 0
 	sw.add_title(pick, leader_title(g))
 	_hist(g, "%s passou a liderar" % sw.nome(pick))
-	_chron("sucessao", _line("sucessao", {"v": sw.nome(old), "h": sw.nome(pick), "g": str(g.nome)}, str(g.id) + pick), [pick, old], str(g.territorio), {"grupo": str(g.id), "titulo": leader_title(g), "motivo": why})
+	_chron("sucessao", _line("sucessao" if why == "morte" else "sucessao_saida", {"v": sw.nome(old), "h": sw.nome(pick), "g": str(g.nome)}, str(g.id) + pick), [pick, old], str(g.territorio), {"grupo": str(g.id), "titulo": leader_title(g), "motivo": why})
 	sw.deed(pick, "liderou_grupo", {"b": str(g.nome)})
 
 
@@ -445,6 +475,9 @@ func _emerge(weeks: int) -> void:
 
 
 func _week(g: Dictionary, weeks: int) -> void:
+	_moved_away(g)
+	if not bool(g.get("ativo", true)):
+		return
 	var gid := str(g.id)
 	var rid := str(g.territorio)
 	var lead := str(g.lider)
@@ -559,6 +592,9 @@ func split(g: Dictionary, rebel: String, supporters: Array) -> Dictionary:
 	var gid := str(g.id)
 	var rid := str(g.territorio)
 	if not (g.membros as Dictionary).has(rebel) or rebel == str(g.lider):
+		return {}
+	# O lugar não comporta grupos sem fim: um racha a mais que o teto, e chega.
+	if in_region(rid).size() > int(cfg().get("max_por_regiao", 3)):
 		return {}
 	var took: Array = supporters.filter(func(x: Variant) -> bool: return (g.membros as Dictionary).has(str(x)) and str(x) != str(g.lider) and str(x) != rebel)
 	for x in [rebel] + took:

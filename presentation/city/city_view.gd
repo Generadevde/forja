@@ -89,6 +89,9 @@ const ABRE_M := 9.0                  # distância da porta para abrir
 const FECHA_M := 30.0
 
 
+var arquitetura: Dictionary = {}      # {parede, telhado}: cultura da espécie do lugar (vazio = padrão)
+
+
 func setup(p: CityPlan, w: SimWorld = null) -> void:
 	plan = p
 	world = w
@@ -433,7 +436,16 @@ func clear_statics() -> void:
 func _wall_color(matiz: float, riqueza: float, tower: bool) -> Color:
 	var pal: Array = PALETAS[1] if tower else PALETAS[0]
 	var c: Color = pal[int(matiz * pal.size()) % pal.size()]
-	return c.darkened(0.25 * (1.0 - riqueza)).lerp(Color(0.6, 0.58, 0.55), 0.15 * (1.0 - riqueza))
+	c = c.darkened(0.25 * (1.0 - riqueza)).lerp(Color(0.6, 0.58, 0.55), 0.15 * (1.0 - riqueza))
+	# Cidade de um povo (Etapa 7, ES-05): as paredes puxam para o material da cultura dele.
+	var wall := str(arquitetura.get("parede", ""))
+	return c.lerp(Color.html(wall), 0.72) if not wall.is_empty() else c
+
+
+## Cor das telhas: a da arquitetura do povo do lugar, ou a de sempre.
+func _roof_color() -> Color:
+	var r := str(arquitetura.get("telhado", ""))
+	return Color.html(r) if not r.is_empty() else COR_TELHA
 
 
 ## Tamanho que vale agora (destruído = entulho baixo; danificado = andares de cima perdidos).
@@ -479,7 +491,7 @@ func _building(st: SurfaceTool, b: Dictionary) -> void:
 	var top := base.y + body_h + extra
 	match roof:
 		"duas_aguas":
-			_gable(st, Vector3(base.x, top, base.z), w, minf(w, d) * 0.32, d, COR_TELHA)
+			_gable(st, Vector3(base.x, top, base.z), w, minf(w, d) * 0.32, d, _roof_color())
 		"cupula":
 			_dome(st, Vector3(base.x, top, base.z), minf(w, d) * 0.38, col.lightened(0.15))
 		"arco":

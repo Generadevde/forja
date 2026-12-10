@@ -1,0 +1,709 @@
+{
+	"especies": {
+		"descricao": "Regras da Forja de Espécies (Etapa 7): anatomias, níveis, relações entre espécies, ninhos de monstros e titãs. Tudo aqui é dado: mude sem tocar em código.",
+		"versao": 1,
+		"niveis": {
+			"fera": {
+				"rotulo": "Fera",
+				"ajuda": "Bicho ou monstro: vive em ninho ou covil, caça, se reproduz e migra. Não fala nem funda cidade."
+			},
+			"social": {
+				"rotulo": "Social",
+				"ajuda": "Vive em bando com laços, mas sem cidade nem Estado."
+			},
+			"civilizada": {
+				"rotulo": "Civilizada",
+				"ajuda": "Povo: tem nomes, cultura, cidades e pode formar Estados."
+			}
+		},
+		"dietas": {
+			"carnivoro": "Carnívoro",
+			"herbivoro": "Herbívoro",
+			"onivoro": "Onívoro",
+			"energia": "Vive de energia"
+		},
+		"reproducoes": {
+			"filhos": "Poucos filhos, criados em família",
+			"ninhada": "Ninhada",
+			"ovos": "Ovos",
+			"divisao": "Divide-se",
+			"nenhuma": "Não se reproduz"
+		},
+		"arquiteturas": {
+			"padrao": {
+				"rotulo": "Como os humanos",
+				"parede": "",
+				"telhado": "",
+				"altura": 1.0
+			},
+			"pedra": {
+				"rotulo": "Pedra pesada",
+				"parede": "#7a7468",
+				"telhado": "#4a463e",
+				"altura": 0.85
+			},
+			"madeira": {
+				"rotulo": "Madeira e palha",
+				"parede": "#8a6a42",
+				"telhado": "#b89a52",
+				"altura": 0.9
+			},
+			"torres": {
+				"rotulo": "Torres finas",
+				"parede": "#c8c4d8",
+				"telhado": "#5a4a8a",
+				"altura": 1.45
+			},
+			"tocas": {
+				"rotulo": "Tocas baixas",
+				"parede": "#6a5a44",
+				"telhado": "#4a6a3a",
+				"altura": 0.6
+			},
+			"cristal": {
+				"rotulo": "Cristal",
+				"parede": "#9ad0d8",
+				"telhado": "#4a8a9a",
+				"altura": 1.2
+			}
+		},
+		"anatomias": {
+			"humanoide": {
+				"rotulo": "Humanoide",
+				"ajuda": "Duas pernas, dois braços.",
+				"raio": 0.2333,
+				"altura": [
+					1.5,
+					2.2
+				],
+				"golpes": [],
+				"props": {}
+			},
+			"quadrupede": {
+				"rotulo": "Quadrúpede",
+				"ajuda": "Quatro patas: corre muito, morde e investe.",
+				"raio": 0.5,
+				"altura": [
+					0.6,
+					2.5
+				],
+				"regioes": [
+					"dorso",
+					"pescoco",
+					"patas"
+				],
+				"golpes": [
+					{
+						"id": "mordida",
+						"rotulo": "mordida",
+						"parte": "boca",
+						"alcance": 0.9,
+						"mult": 1.15,
+						"tipo": "perfuracao"
+					},
+					{
+						"id": "garra",
+						"rotulo": "patada",
+						"parte": "frente",
+						"alcance": 1.0,
+						"mult": 0.9,
+						"tipo": "corte"
+					},
+					{
+						"id": "investida",
+						"rotulo": "investida",
+						"parte": "frente",
+						"alcance": 1.3,
+						"mult": 1.45,
+						"tipo": "impacto",
+						"avanco": 9.0,
+						"impulso": 1.6
+					}
+				],
+				"props": {
+					"velocidade": {
+						"mult": 1.45
+					},
+					"aceleracao": {
+						"mult": 1.3
+					},
+					"corrida_mult": {
+						"base": 1.7
+					}
+				}
+			},
+			"alado": {
+				"rotulo": "Alado",
+				"ajuda": "Tem asas e voa: ataca em rasantes.",
+				"raio": 0.42,
+				"altura": [
+					0.5,
+					4.0
+				],
+				"regioes": [
+					"dorso",
+					"pescoco",
+					"garras"
+				],
+				"golpes": [
+					{
+						"id": "garra",
+						"rotulo": "garras",
+						"parte": "frente",
+						"alcance": 1.0,
+						"mult": 1.0,
+						"tipo": "corte"
+					},
+					{
+						"id": "mordida",
+						"rotulo": "bicada",
+						"parte": "boca",
+						"alcance": 0.9,
+						"mult": 1.1,
+						"tipo": "perfuracao"
+					},
+					{
+						"id": "investida",
+						"rotulo": "rasante",
+						"parte": "frente",
+						"alcance": 1.4,
+						"mult": 1.35,
+						"tipo": "impacto",
+						"avanco": 12.0,
+						"impulso": 1.3
+					}
+				],
+				"props": {
+					"voo": {
+						"base": 1,
+						"tipo": "float",
+						"rotulo": "Voo"
+					},
+					"velocidade_voo": {
+						"base": 17,
+						"tipo": "float",
+						"rotulo": "Velocidade de voo"
+					},
+					"velocidade": {
+						"mult": 0.8
+					}
+				},
+				"voa": true
+			},
+			"serpente": {
+				"rotulo": "Serpente",
+				"ajuda": "Corpo longo sem pernas: rasteja, morde e varre com a cauda.",
+				"raio": 0.55,
+				"altura": [
+					0.3,
+					3.0
+				],
+				"regioes": [
+					"pescoco"
+				],
+				"golpes": [
+					{
+						"id": "mordida",
+						"rotulo": "bote",
+						"parte": "boca",
+						"alcance": 1.5,
+						"mult": 1.3,
+						"tipo": "perfuracao",
+						"avanco": 4.0
+					},
+					{
+						"id": "cauda",
+						"rotulo": "cauda",
+						"parte": "cauda",
+						"alcance": 1.6,
+						"mult": 0.9,
+						"tipo": "impacto",
+						"varre": true,
+						"impulso": 1.8
+					}
+				],
+				"props": {
+					"salto": {
+						"mult": 0.0
+					},
+					"saltos_extras": {
+						"base": 0
+					},
+					"velocidade": {
+						"mult": 0.95
+					}
+				}
+			},
+			"multipede": {
+				"rotulo": "Multípede",
+				"ajuda": "Muitas patas (aranha, inseto): rápido de arrancar, morde e fura.",
+				"raio": 0.6,
+				"altura": [
+					0.3,
+					3.0
+				],
+				"regioes": [
+					"dorso"
+				],
+				"golpes": [
+					{
+						"id": "mordida",
+						"rotulo": "quelíceras",
+						"parte": "boca",
+						"alcance": 0.9,
+						"mult": 1.2,
+						"tipo": "perfuracao"
+					},
+					{
+						"id": "garra",
+						"rotulo": "pata",
+						"parte": "frente",
+						"alcance": 1.3,
+						"mult": 0.85,
+						"tipo": "perfuracao"
+					}
+				],
+				"props": {
+					"velocidade": {
+						"mult": 1.2
+					},
+					"aceleracao": {
+						"mult": 1.8
+					},
+					"saltos_extras": {
+						"base": 0
+					}
+				}
+			},
+			"colosso": {
+				"rotulo": "Colosso",
+				"ajuda": "Bípede gigante: lento, pesado, esmaga.",
+				"raio": 0.26,
+				"altura": [
+					2.6,
+					250.0
+				],
+				"golpes": [
+					{
+						"id": "garra",
+						"rotulo": "punho",
+						"parte": "frente",
+						"alcance": 1.2,
+						"mult": 1.3,
+						"tipo": "impacto",
+						"impulso": 1.8
+					},
+					{
+						"id": "investida",
+						"rotulo": "pisão",
+						"parte": "pes",
+						"alcance": 1.5,
+						"mult": 1.5,
+						"tipo": "impacto",
+						"varre": true,
+						"impulso": 2.2,
+						"tremor": 0.7
+					}
+				],
+				"props": {
+					"velocidade": {
+						"mult": 0.72
+					},
+					"massa": {
+						"mult": 6.0
+					},
+					"salto": {
+						"mult": 0.5
+					},
+					"saltos_extras": {
+						"base": 0
+					}
+				}
+			},
+			"amorfo": {
+				"rotulo": "Amorfo",
+				"ajuda": "Massa sem forma fixa: lento, difícil de ferir, engolfa.",
+				"raio": 0.62,
+				"altura": [
+					0.3,
+					6.0
+				],
+				"regioes": [],
+				"golpes": [
+					{
+						"id": "investida",
+						"rotulo": "engolfar",
+						"parte": "frente",
+						"alcance": 0.8,
+						"mult": 1.1,
+						"tipo": "acido",
+						"varre": true
+					},
+					{
+						"id": "cauda",
+						"rotulo": "pseudópode",
+						"parte": "frente",
+						"alcance": 1.8,
+						"mult": 0.8,
+						"tipo": "impacto",
+						"impulso": 1.2
+					}
+				],
+				"props": {
+					"velocidade": {
+						"mult": 0.6
+					},
+					"salto": {
+						"mult": 0.4
+					},
+					"saltos_extras": {
+						"base": 0
+					},
+					"resistencia": {
+						"mult": 1.5
+					}
+				}
+			}
+		},
+		"relacoes": {
+			"neutra": {
+				"rotulo": "Neutra",
+				"sentir": {}
+			},
+			"alianca": {
+				"rotulo": "Aliança",
+				"sentir": {
+					"confianca": 14,
+					"afeto": 6,
+					"admiracao": 4
+				}
+			},
+			"comercio": {
+				"rotulo": "Comércio",
+				"sentir": {
+					"confianca": 8,
+					"afeto": 2
+				}
+			},
+			"desconfianca": {
+				"rotulo": "Desconfiança",
+				"sentir": {
+					"confianca": -14,
+					"medo": 6
+				}
+			},
+			"odio": {
+				"rotulo": "Ódio antigo",
+				"sentir": {
+					"confianca": -22,
+					"ressentimento": 26,
+					"afeto": -10,
+					"medo": 6
+				}
+			}
+		},
+		"monstros": {
+			"capacidade_bioma": {
+				"bosque": 14,
+				"geleira": 8,
+				"ruinas": 10,
+				"deserto": 6,
+				"vulcanico": 6,
+				"cidade": 8
+			},
+			"capacidade_padrao": 8,
+			"fome_por_dia": 0.012,
+			"fome_ataque": 0.55,
+			"lotado_ataque": 0.9,
+			"espera_ataque_dias": 45,
+			"migrar_acima": 1.15,
+			"migrar_parte": 0.4,
+			"min_migrar": 3,
+			"perdas_ataque": [
+				0.15,
+				0.4
+			],
+			"max_vitimas": 2,
+			"cacada_chance_semana": 0.06,
+			"max_ao_vivo": 5,
+			"domar_minimo": 45,
+			"frases": {
+				"ninho_surge": [
+					"Um {ninho} de {plural} apareceu perto de {lugar}.",
+					"{plural_cap} fizeram {ninho} nos arredores de {lugar}."
+				],
+				"cresce": [
+					"O {ninho} de {plural} perto de {lugar} cresceu: já são uns {n}."
+				],
+				"ataque": [
+					"{plural_cap} do {ninho} atacaram {lugar}: {resultado}.",
+					"Fome no {ninho}: {plural} desceram sobre {lugar} — {resultado}."
+				],
+				"ataque_mando": [
+					"A mando de {senhor}, {plural} atacaram {lugar}: {resultado}."
+				],
+				"res_repelido": [
+					"os moradores os puseram para correr ({mortos} bicho(s) a menos)"
+				],
+				"res_ferido": [
+					"{feridos} ficaram feridos e {mortos} bicho(s) morreram"
+				],
+				"res_morte": [
+					"{vitimas} não resistiu aos ferimentos; {mortos} bicho(s) morreram"
+				],
+				"migra": [
+					"Parte dos {plural} de {lugar} migrou para {destino} e fez {ninho} lá."
+				],
+				"cacada": [
+					"{heroi} foi ao {ninho} de {plural} perto de {lugar} e matou {n}.",
+					"{heroi} caçou {plural} nos arredores de {lugar}: {n} a menos."
+				],
+				"limpo": [
+					"O {ninho} de {plural} perto de {lugar} acabou: {heroi} deu fim ao último.",
+					"Não há mais {plural} perto de {lugar}: {heroi} limpou o {ninho}."
+				],
+				"definha": [
+					"O {ninho} de {plural} perto de {lugar} definhou e sumiu."
+				],
+				"domou": [
+					"{quem} domou um(a) {especie} perto de {lugar}: agora anda com {ele}.",
+					"{quem} ganhou a confiança de um(a) {especie}, que passou a segui-l{o}."
+				],
+				"domar_falhou": [
+					"{quem} tentou domar um(a) {especie} e saiu ferid{o}."
+				],
+				"senhor": [
+					"{senhor} dobrou os {plural} do {ninho} perto de {lugar}: agora eles obedecem."
+				],
+				"bestiario": [
+					"{quem} viu {plural} pela primeira vez, perto de {lugar}."
+				],
+				"res_ao_vivo": [
+					"o ataque está acontecendo agora",
+					"eles já estão entre as casas"
+				]
+			},
+			"fora_do_habitat": 0.7
+		},
+		"titas": {
+			"regra": {
+				"nunca": 0.0,
+				"raro": 0.12,
+				"normal": 0.33,
+				"frequente": 1.0
+			},
+			"regra_rotulos": {
+				"nunca": "Nunca",
+				"raro": "Raro (um a cada ~8 anos)",
+				"normal": "Normal (um a cada ~3 anos)",
+				"frequente": "Frequente (um por ano)"
+			},
+			"dias_por_trecho": [
+				6,
+				14
+			],
+			"dias_na_cidade": 5,
+			"destruicao_por_dia": 0.12,
+			"dano_estado": [
+				0.06,
+				0.16
+			],
+			"coragem_minima": 0.45,
+			"altura": [
+				35.0,
+				140.0
+			],
+			"partes": [
+				{
+					"id": "cabeca",
+					"rotulo": "cabeça",
+					"fraco": true,
+					"vida": 0.14,
+					"pos": [
+						0.0,
+						0.92,
+						0.05
+					],
+					"raio": 0.07
+				},
+				{
+					"id": "peito",
+					"rotulo": "núcleo do peito",
+					"fraco": true,
+					"vida": 0.2,
+					"pos": [
+						0.0,
+						0.66,
+						0.1
+					],
+					"raio": 0.09
+				},
+				{
+					"id": "braco_d",
+					"rotulo": "braço direito",
+					"fraco": false,
+					"vida": 0.22,
+					"pos": [
+						0.2,
+						0.55,
+						0.0
+					],
+					"raio": 0.07
+				},
+				{
+					"id": "braco_e",
+					"rotulo": "braço esquerdo",
+					"fraco": false,
+					"vida": 0.22,
+					"pos": [
+						-0.2,
+						0.55,
+						0.0
+					],
+					"raio": 0.07
+				},
+				{
+					"id": "perna_d",
+					"rotulo": "perna direita",
+					"fraco": false,
+					"vida": 0.3,
+					"pos": [
+						0.09,
+						0.2,
+						0.0
+					],
+					"raio": 0.08
+				},
+				{
+					"id": "perna_e",
+					"rotulo": "perna esquerda",
+					"fraco": false,
+					"vida": 0.3,
+					"pos": [
+						-0.09,
+						0.2,
+						0.0
+					],
+					"raio": 0.08
+				}
+			],
+			"fraco_mult": 3.0,
+			"fases": [
+				{
+					"abaixo": 0.66,
+					"rotulo": "Fúria",
+					"forca": 1.3,
+					"velocidade": 1.15
+				},
+				{
+					"abaixo": 0.33,
+					"rotulo": "Agonia",
+					"forca": 1.6,
+					"velocidade": 1.35
+				}
+			],
+			"nomes": {
+				"inicio": [
+					"Org",
+					"Bal",
+					"Thur",
+					"Mag",
+					"Vor",
+					"Kal",
+					"Uru",
+					"Zar",
+					"Hok",
+					"Mol"
+				],
+				"meio": [
+					"ga",
+					"tho",
+					"ra",
+					"mu",
+					"ne",
+					"do",
+					""
+				],
+				"fim": [
+					"roth",
+					"mur",
+					"dan",
+					"gor",
+					"thuun",
+					"kar",
+					"bal",
+					"zeth"
+				]
+			},
+			"epitetos": [
+				"o Que Dorme Sob a Pedra",
+				"a Montanha que Anda",
+				"o Devorador de Colinas",
+				"o Velho do Fundo",
+				"a Sombra Sobre os Vales",
+				"o Último dos Primeiros"
+			],
+			"historias": [
+				"Dizem que {nome} já andava antes de haver cidades. Dormiu quando o mundo esfriou, sob {lugar}.",
+				"{nome} foi posto para dormir sob {lugar} por gente cujo nome ninguém lembra. As canções só guardaram o aviso.",
+				"Os velhos de {lugar} contam que o chão ali respira. É {nome}, e ele sonha."
+			],
+			"frases": {
+				"desperta_regra": [
+					"A terra tremeu sob {lugar}: {nome}, {epiteto}, despertou.",
+					"{nome}, {epiteto}, levantou-se de sob {lugar}."
+				],
+				"desperta_mao": [
+					"Algo o chamou: {nome}, {epiteto}, despertou em {lugar}."
+				],
+				"desperta_vilao": [
+					"{quem} acordou o que devia dormir: {nome}, {epiteto}, ergueu-se em {lugar}."
+				],
+				"anda": [
+					"{nome} deixou {origem} e caminha para {destino}.",
+					"O chão treme entre {origem} e {destino}: {nome} está a caminho."
+				],
+				"chega": [
+					"{nome} chegou a {lugar}."
+				],
+				"evacua": [
+					"{lugar} foi evacuada: {n} moradores fugiram para {destino} antes de {nome} chegar.",
+					"Com {nome} no horizonte, {n} pessoas deixaram {lugar} rumo a {destino}."
+				],
+				"sem_fuga": [
+					"{lugar} não tinha para onde fugir: os moradores se esconderam como puderam."
+				],
+				"destroi": [
+					"{nome} atravessou {lugar}: {pct}% das construções vieram abaixo."
+				],
+				"estado": [
+					"{org} mandou suas forças contra {nome} em {lugar}: feriram a criatura, mas não a pararam.",
+					"As forças de {org} enfrentaram {nome} em {lugar} e recuaram com perdas."
+				],
+				"heroi_vai": [
+					"{heroi} decidiu enfrentar {nome} em {lugar}."
+				],
+				"heroi_recua": [
+					"{heroi} viu {nome} e achou melhor tirar as pessoas dali do que lutar."
+				],
+				"heroi_fere": [
+					"{heroi} enfrentou {nome} em {lugar}: quebrou {parte} da criatura e teve de recuar.",
+					"{heroi} acertou {parte} de {nome} em {lugar}, mas não foi o bastante."
+				],
+				"heroi_cai": [
+					"{heroi} enfrentou {nome} em {lugar} e caiu."
+				],
+				"derrubado": [
+					"{heroi} derrubou {nome}, {epiteto}, em {lugar}.",
+					"{nome} caiu em {lugar}: {heroi} acertou {parte} e a criatura não se levantou."
+				],
+				"volta": [
+					"Passado o perigo, {n} moradores voltaram para {lugar}."
+				],
+				"dorme": [
+					"{nome} parou em {lugar}, deitou-se e voltou a dormir."
+				]
+			}
+		}
+	}
+}

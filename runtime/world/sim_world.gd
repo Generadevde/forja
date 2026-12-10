@@ -288,6 +288,13 @@ func spawn(def_or_id: Variant, pos: Vector3, team: int, controller: String = "ne
 		pi.trace_enabled = trace_powers
 		e.powers.append(pi)
 		e.memory["historico_s"] = maxf(float(e.memory.get("historico_s", 0.0)), float(pd.get("historico_s", 0.0)))
+	# Titã (Etapa 7, TI-03): cada parte tem a sua fatia da vida; a luta é por partes.
+	if d.has("tita"):
+		var tp := {}
+		var mx := e.props.max_value(combat.integrity_key()) if e.props.has(combat.integrity_key()) else 1000.0
+		for part in d.tita.get("partes", []):
+			tp[str(part.id)] = mx * float(part.get("vida", 0.2))
+		e.memory["tita_partes"] = tp
 	var f := Vector3(-pos.x, 0, -pos.z)
 	e.facing = f.normalized() if f.length() > 0.1 else Vector3.FORWARD
 	e.aim_dir = e.facing
@@ -304,15 +311,36 @@ func spawn(def_or_id: Variant, pos: Vector3, team: int, controller: String = "ne
 ## Usado na criação e nas transformações (mesmo caminho, sem duplicar regras).
 func _apply_body_and_props(e: EntityState, d: Dictionary) -> Array[Dictionary]:
 	var corpo: Dictionary = d.get("corpo", {})
-	e.height = clampf(float(corpo.get("altura", 1.8)), 0.4, 12.0)
-	e.radius = clampf(0.42 * float(corpo.get("largura", 1.0)) * e.height / 1.8, 0.15, 4.0)
+	# Etapa 7: a anatomia (da forma do corpo ou da espécie) decide o tamanho da colisão, os golpes
+	# naturais e parte do movimento. Humanoide fica exatamente como sempre foi.
+	var sp := Species.of(registry, d)
+	e.anatomy = Species.anatomy_of(registry, d)
+	var an := Species.anatomy(e.anatomy)
+	var living := e.anatomy in Species.ANATOMIAS
+	var big := living and e.anatomy != "humanoide"
+	e.height = clampf(float(corpo.get("altura", 1.8)), 0.25 if big else 0.4, 250.0 if big else 12.0)
+	if big:
+		e.radius = clampf(float(an.get("raio", 0.3)) * float(corpo.get("largura", 1.0)) * e.height, 0.15, 60.0)
+	else:
+		e.radius = clampf(0.42 * float(corpo.get("largura", 1.0)) * e.height / 1.8, 0.15, 4.0)   # a conta de sempre, bit a bit
+	e.natural = an.get("golpes", []) if living else []
 	e.props = PropertySet.new()
 	var preset := str(d.get("preset_propriedades", "humanoide"))
 	var defaults: Dictionary = universe.get("propriedades_padrao", {}).get(preset, {})
 	for k in defaults:
 		e.props.define(k, defaults[k])
+	if living:
+		_species_props(e, an.get("props", {}))
+		_species_props(e, sp.get("propriedades", {}))
 	var power_defs: Array[Dictionary] = []
-	for pid in d.get("poderes", []):
+	var plist: Array = d.get("poderes", [])
+	if not (sp.get("poderes", []) as Array).is_empty():
+		# Poderes inatos da espécie vêm antes dos do personagem (sem repetir).
+		plist = (sp.poderes as Array).duplicate()
+		for p0 in d.get("poderes", []):
+			if not p0 in plist:
+				plist.append(p0)
+	for pid in plist:
 		var pd := registry.get_def(str(pid)) if typeof(pid) == TYPE_STRING else (pid as Dictionary)
 		if pd.is_empty():
 			bus.record("aviso", e.nome, "poder ausente: %s" % pid)
@@ -334,6 +362,23 @@ func _apply_body_and_props(e: EntityState, d: Dictionary) -> Array[Dictionary]:
 			dd.base = over
 			e.props.define(k, dd)
 	return power_defs
+
+
+## Propriedades padrão de uma anatomia ou espécie: {"chave": {"mult": x}} multiplica a base do
+## universo; {"chave": {"base": v, ...}} define ou troca a base. A ficha do personagem ainda ganha.
+func _species_props(e: EntityState, table: Dictionary) -> void:
+	for k in table:
+		var v: Variant = table[k]
+		if typeof(v) != TYPE_DICTIONARY:
+			v = {"base": v}
+		var spec: Dictionary = v
+		var cur := e.props.get_def(k).duplicate(true) if e.props.has(k) else {"tipo": "float", "base": 0.0}
+		if spec.has("mult") and e.props.has(k):
+			cur.base = float(cur.get("base", 0.0)) * float(spec.mult)
+		for kk in spec:
+			if kk != "mult":
+				cur[kk] = spec[kk]
+		e.props.define(k, cur)
 
 
 # ------------------------------------------------------------------ transformação e poderes

@@ -61,6 +61,7 @@ const EXPRESSOES := {
 	"concentracao": {"giro": 0.2, "alt": -0.003, "boca_l": 0.85, "boca_a": 1.0, "postura": 0.02},
 }
 var baked: Dictionary = {}             # {skeleton, mesh_instance, material, bones…} (BodyBaker)
+var _weak: Dictionary = {}             # partes do titã que aparecem no corpo: id -> marcador
 var _glow_now := 1.0
 var preview_pose := "idle"
 
@@ -73,7 +74,23 @@ func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
 	j.clear()
 	glow_mats.clear()
 	_cape.clear()
-	_form = str(corpo.get("forma", "humanoide"))
+	_form = str(corpo.get("forma", entity.anatomy if entity != null else "humanoide"))
+	if _form == "colosso":
+		# Bípede gigante (Etapa 7): o corpo de gente com proporções pesadas — ombros largos, cabeça pequena.
+		corpo = corpo.duplicate(true)
+		corpo.musculatura = maxf(float(corpo.get("musculatura", 1.0)), 0.9)
+		corpo.ombros = float(corpo.get("ombros", 1.0)) * 1.3
+		corpo.cabeca = float(corpo.get("cabeca", 1.0)) * 0.72
+		corpo.bracos = float(corpo.get("bracos", 1.0)) * 1.12
+		corpo.largura = float(corpo.get("largura", 1.0)) * 1.15
+		if not corpo.has("cabelo"):
+			corpo.cabelo = "raspado"
+		var cc: Dictionary = corpo.get("cores", {})
+		if not cc.has("roupa") and cc.has("pele"):
+			cc.roupa = Color.html(str(cc.pele)).darkened(0.25).to_html(false)
+			cc.roupa2 = Color.html(str(cc.pele)).darkened(0.4).to_html(false)
+			corpo.cores = cc
+		_form = "humanoide"
 	var cores: Dictionary = corpo.get("cores", {})
 	_emit_color = Color.html(str(cores.get("emissao", "#ff2238")))
 	if entity != null and entity.power() != null:
@@ -82,6 +99,7 @@ func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
 	_body_root.name = "pose"
 	add_child(_body_root)
 	var real_size := _form in OBJECT_FORMS
+	var creature := _form in CreatureBuilder.FORMS
 	match _form:
 		"armadura": _build_armor_stand(cores)
 		"boneco": _build_dummy(cores)
@@ -89,11 +107,24 @@ func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
 		_:
 			if real_size:
 				_build_object(_form, corpo, cores)
+			elif creature:
+				CreatureBuilder.build(self, _form, corpo, cores)
 			else:
 				_build_humanoid(cores)
-	var s := 1.0 if real_size else float(corpo.get("altura", 1.8)) / 1.8
+	var s := 1.0 if real_size else (float(corpo.get("altura", 1.0)) if creature else float(corpo.get("altura", 1.8)) / 1.8)
 	_body_root.scale = Vector3.ONE * s
 	baked = BodyBaker.bake(self, _body_root, glow_mats) if bake_body else {}
+	# Titã (Etapa 7, TI-03): os pontos fracos brilham no corpo; parte quebrada apaga.
+	_weak.clear()
+	if entity != null and entity.def.has("tita"):
+		var unit := float(corpo.get("altura", 1.8)) / s
+		for part in entity.def.tita.get("partes", []):
+			var pp: Array = part.get("pos", [0, 0.5, 0])
+			var weak := bool(part.get("fraco", false))
+			var mk := Style.mesh_node(Style.low_sphere(float(part.get("raio", 0.08)) * unit * (0.55 if weak else 0.3), 7, 4),
+				Style.glow_mat(_emit_color if weak else Color(0.75, 0.75, 0.8), 3.5 if weak else 0.6), Vector3(float(pp[0]), float(pp[1]), -float(pp[2]) - 0.09) * unit)
+			_body_root.add_child(mk)
+			_weak[str(part.id)] = mk
 	if entity != null:
 		_prev = entity.position
 		_yaw = atan2(-entity.facing.x, -entity.facing.z)
@@ -395,11 +426,19 @@ func _animate_all(delta: float) -> void:
 	_glow_now = lerpf(_glow_now, g, clampf(delta * 6.0, 0.0, 1.0))
 	for m in glow_mats:
 		m.emission_energy_multiplier = _glow_now
+	if not _weak.is_empty():
+		var tp: Dictionary = e.memory.get("tita_partes", {})
+		for wid in _weak:
+			(_weak[wid] as Node3D).visible = float(tp.get(wid, 1.0)) > 0.0 and e.state != "morto"
 	if aura:
 		aura.emitting = coat > 2.0 or (channel and pw.active_verb == "revestir")
 	match _form:
 		"humanoide":
 			_animate_humanoid(delta)
+		"quadrupede", "alado", "serpente", "multipede", "amorfo":
+			var stp := 1.0 - e.strike_timer / CombatResolver.STRIKE_TIME if e.strike_timer > 0.0 else 0.0
+			CreatureBuilder.animate(self, _form, delta, {"t": _t, "phase": phase, "spd": _spd_s, "strike": stp,
+				"golpe": str(e.memory.get("ultimo_golpe", "")), "down": e.state != "ativo", "flying": e.flying})
 		"artefato":
 			if j.has("peito"):
 				j.peito.rotation.y += delta * 1.4
@@ -628,6 +667,13 @@ func _animate_humanoid(delta: float) -> void:
 
 ## Pose de vitrine nas Forjas (sem simulação).
 func _animate_preview(delta: float) -> void:
+	if _form in CreatureBuilder.FORMS:
+		phase += delta * (4.0 if preview_pose == "acao" else 0.0)
+		var stp := fmod(_t, 1.6) / 0.5 if preview_pose == "acao" and fmod(_t, 1.6) < 0.5 else 0.0
+		var gs: Array = Species.strikes(_form)
+		var g := str(gs[int(_t / 1.6) % gs.size()].get("id", "")) if not gs.is_empty() else ""
+		CreatureBuilder.animate(self, _form, delta, {"t": _t, "phase": phase, "spd": 0.6 if preview_pose == "acao" else 0.0, "strike": stp, "golpe": g})
+		return
 	if j.has("boca"):
 		_apply_expression(delta)
 	var breathe := sin(_t * 2.0) * 0.015

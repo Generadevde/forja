@@ -232,7 +232,10 @@ func _lab_encounter(nav: Dictionary) -> Dictionary:
 	var foes := []
 	var ids: Array = nav.get("oponentes", ["base:entidade.vilg_bronze"])
 	for i in ids.size():
-		var d := reg.get_def(str(ids[i]))
+		# Um id da biblioteca, uma ficha pronta, ou uma ESPÉCIE (Etapa 7): nesse caso entra um bicho dela.
+		var d: Dictionary = (ids[i] as Dictionary) if ids[i] is Dictionary else reg.get_def(str(ids[i]))
+		if str(d.get("tipo", "")) == "especie":
+			d = Species.creature_def(d, 100 + i)
 		if d.is_empty():
 			continue
 		var sp: Array = arena.spawns[1 + i % (arena.spawns.size() - 1)]

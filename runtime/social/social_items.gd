@@ -229,9 +229,15 @@ func _covet(n: int) -> void:
 				break
 
 
+## Ninguém bate num velho por um artefato (só quem já escolheu o lado sombrio): ele o guarda até
+## morrer, e aí vem a herança. Quem pergunta antes de abrir uma situação ou tentar a disputa usa isto.
+func can_dispute(c: String, h: String) -> bool:
+	return sw.age(h) < 70.0 or sw.plans.is_villain(c)
+
+
+## Devolve se o desafiante TOMOU o item. Falso também quando a disputa nem acontece (can_dispute).
 func dispute(c: String, h: String, uid: String) -> bool:
-	# Ninguém bate num velho por um artefato (só quem já escolheu o lado sombrio): ele o guarda até morrer, e aí vem a herança.
-	if sw.age(h) >= 70.0 and not sw.plans.is_villain(c):
+	if not can_dispute(c, h):
 		return false
 	sw.d.ultimos["disputa_item|" + uid] = sw._dia
 	sw.d.ultimos["disputou|" + c] = sw._dia
