@@ -454,9 +454,38 @@ func _go(rid: String, travel: bool) -> void:
 
 # ------------------------------------------------------------------ Personagens
 
+var _rel_iid := ""
+var _rel_truth := true
+
+
+## A ficha de Relações de uma pessoa (VS-14). O olhar de criador mostra também a verdade.
+func _relations() -> void:
+	var sw := uw.session.social()
+	var h := HBoxContainer.new()
+	h.add_child(Style.button("← Voltar aos personagens", func() -> void:
+		_rel_iid = ""
+		_build(), 30))
+	h.add_child(Style.button("Ver a verdade (olhar de criador): %s" % ("sim" if _rel_truth else "não — só o que a pessoa sente e sabe"), func() -> void:
+		_rel_truth = not _rel_truth
+		_build(), 30))
+	var locked := sw.romance_locked(_rel_iid)
+	var who_r := _rel_iid
+	h.add_child(Style.button("Romance para esta pessoa: %s" % ("travado" if locked else "permitido"), func() -> void:
+		sw.set_romance_locked(who_r, not locked)
+		_say("%s: romance %s neste universo." % [sw.nome(who_r), "permitido" if locked else "travado (ninguém corteja, e ela não corteja ninguém)"])
+		_build(), 30))
+	_box.add_child(h)
+	_lbl("Relações de %s — %s" % [sw.nome(_rel_iid), uw.where_text(_rel_iid)], 16, Style.GOLD)
+	RelationsView.fill(_box, sw, _rel_iid, _rel_truth)
+
+
 func _people() -> void:
 	var s := uw.session
+	if not _rel_iid.is_empty() and s.instances().has(_rel_iid):
+		_relations()
+		return
 	ForgeCommon.section(_box, "Personagens do universo")
+	_lbl("Para conversar com alguém, chegue perto de corpo inteiro e aperte %s. \"Relações\" mostra o que cada pessoa sente, sabe e acredita." % Forja.key_of("conversar"), 12, Style.TEXT_DIM)
 	var rids := []
 	var opts := OptionButton.new()
 	for r in s.regions():
@@ -476,6 +505,11 @@ func _people() -> void:
 			_lbl("   feitos: " + " • ".join(ff.slice(maxi(0, ff.size() - 4)).map(func(f: Dictionary) -> String: return "%s (dia %d)" % [f.texto, int(f.dia)])), 12, Style.TEXT_DIM)
 		var who0 := str(iid)
 		var alive0 := str(rec.get("estado", "ativo")) != "morto"
+		var rb := Style.button("Relações de %s" % str(rec.get("def", {}).get("nome", "?")), func() -> void:
+			_rel_iid = who0
+			_build(), 26)
+		rb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_box.add_child(rb)
 		if alive0:
 			var amb := Ambitions.texts(s, who0)
 			if not amb.is_empty():
@@ -725,6 +759,51 @@ func _drama() -> void:
 		sw.set_rule("surgimento", not surge)
 		_build(), 30))
 	_box.add_child(h2)
+	ForgeCommon.section(_box, "Regras dos sentimentos (deste universo)")
+	var hr := HBoxContainer.new()
+	hr.add_child(Style.label("Romance: ", 13, Style.TEXT))
+	var rom := str(sw.rule("romance"))
+	for f2 in [["livre", "livre"], ["raro", "raro"], ["nenhum", "não existe"]]:
+		var rid2: String = f2[0]
+		hr.add_child((Style.accent_button if rid2 == rom else Style.button).call(("● " if rid2 == rom else "") + str(f2[1]), func() -> void:
+			sw.set_rule("romance", rid2)
+			_say("Romance neste universo: %s. (Sempre só entre adultos, nunca entre parentes.)" % str(f2[1]))
+			_build(), 28))
+	_box.add_child(hr)
+	_lbl("Quanto cada acontecimento pesa no que as pessoas sentem (×0 = não muda nada; ×1 = normal; ×2 = o dobro). O tempo apaga devagar afeto, atração, medo e mágoa comum; mágoa grave (70 ou mais) não se apaga.", 12, Style.TEXT_DIM)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	for er in sw.event_rules():
+		var eid := str(er.id)
+		var row := HBoxContainer.new()
+		var nl := Style.label(str(er.rotulo), 12, Style.TEXT)
+		nl.custom_minimum_size.x = 250
+		nl.clip_text = true
+		row.add_child(nl)
+		for m in [0.0, 0.5, 1.0, 2.0]:
+			var mm: float = m
+			var on := is_equal_approx(float(er.peso), mm)
+			var bt := Style.button(("●" if on else "") + "×%s" % str(mm).trim_suffix(".0"), func() -> void:
+				sw.set_event_mult(eid, mm)
+				_say("“%s” agora pesa ×%s neste universo." % [str(er.rotulo), str(mm).trim_suffix(".0")])
+				_build(), 24)
+			bt.custom_minimum_size.x = 52
+			row.add_child(bt)
+		grid.add_child(row)
+	_box.add_child(grid)
+	ForgeCommon.section(_box, "Quem segue quem, juramentos e promessas")
+	var any_f := false
+	for ld in sw.d.get("seguidores", {}):
+		for fw in sw.talk.followers(str(ld)):
+			any_f = true
+			_lbl("%s segue %s%s%s" % [sw.nome(fw), sw.nome(str(ld)), " — por medo" if bool(sw.d.seguidores[ld][fw].get("medo", false)) else "", " (jurou lealdade)" if sw.talk.oath_of(fw) == str(ld) else ""], 13)
+	for pr in (sw.d.get("promessas", []) as Array).slice(maxi(0, (sw.d.get("promessas", []) as Array).size() - 8)):
+		any_f = true
+		_lbl("%s prometeu a %s: %s — %s" % [sw.nome(str(pr.de)), sw.nome(str(pr.para)), str(pr.texto), str({"aberta": "até o dia %d" % int(pr.prazo)}.get(str(pr.estado), str(pr.estado)))], 13,
+			Style.WARN if str(pr.estado) == "quebrada" else Style.TEXT)
+	if not any_f:
+		_lbl("Ninguém ainda.", 12, Style.TEXT_DIM)
 	ForgeCommon.section(_box, "Heróis e vilões que surgiram (GERADOS — fora do seu cânone até você promover)")
 	var risen := sw.rise.list()
 	if risen.is_empty():

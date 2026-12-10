@@ -21,13 +21,14 @@ extends RefCounted
 
 const VERSION := 1
 const DAY := 86400.0
-const KEYS := ["afeto", "atracao", "confianca", "ressentimento", "admiracao"]
+const KEYS := ["afeto", "atracao", "confianca", "ressentimento", "admiracao", "medo"]
 const AF := 0
 const AT := 1
 const CO := 2
 const RE := 3
 const AD := 4
-const DEFAULT := [0.0, 0.0, 30.0, 0.0, 0.0]
+const ME := 5
+const DEFAULT := [0.0, 0.0, 30.0, 0.0, 0.0, 0.0]
 const ADULTO := 18.0
 const IDADE_LUTA := 16.0              # abaixo disto é criança: não luta nem é alvo (FG-03)
 const MAX_DIAS_POR_PASSO := 7
@@ -64,6 +65,7 @@ var rise: SocialRise                  # surgimento de heróis e vilões (D)
 var family: SocialFamily              # filhos e gerações (F)
 var items: SocialItems                # artefatos: achar, disputar, mudar quem carrega, vir de longe (J)
 var hand: CreatorHand                 # a sua mão invisível (J)
+var talk: SocialTalk                  # conversa, recrutas, juramentos e promessas (Etapa 4)
 
 
 func _init(session: UniverseSession) -> void:
@@ -88,6 +90,7 @@ func _init(session: UniverseSession) -> void:
 	family = SocialFamily.new(self)
 	items = SocialItems.new(self)
 	hand = CreatorHand.new(self)
+	talk = SocialTalk.new(self)
 
 
 static func data() -> Dictionary:
@@ -105,7 +108,7 @@ static func data() -> Dictionary:
 ## Regras do drama (no estado do universo, não na definição): frequencia (calmo|normal|novela),
 ## mortes (duelos podem matar), surgimento (gente comum pode ganhar poder sozinha).
 func rule(key: String) -> Variant:
-	var defaults := {"frequencia": "normal", "mortes": true, "surgimento": true, "morte_encarnado": "definitiva"}
+	var defaults := {"frequencia": "normal", "mortes": true, "surgimento": true, "morte_encarnado": "definitiva", "romance": "livre", "vida_social_max": 200}
 	var from_def: Dictionary = s.universe_def().get("regras", {}).get("drama", {})
 	if (d.regras as Dictionary).has(key):
 		return d.regras[key]
@@ -124,7 +127,12 @@ func factor() -> float:
 
 func feel(a: String, b: String) -> Array:
 	var row: Dictionary = d.sent.get(a, {})
-	return (row[b] as Array).duplicate() if row.has(b) else DEFAULT.duplicate()
+	if not row.has(b):
+		return DEFAULT.duplicate()
+	var v: Array = (row[b] as Array).duplicate()
+	while v.size() < KEYS.size():
+		v.append(0.0)                    # universos de antes do medo (VS-01): começa em zero
+	return v
 
 
 func value(a: String, b: String, key: String) -> float:
@@ -137,6 +145,8 @@ func _vec(a: String, b: String) -> Array:
 	var row: Dictionary = d.sent[a]
 	if not row.has(b):
 		row[b] = DEFAULT.duplicate()
+	while (row[b] as Array).size() < KEYS.size():
+		(row[b] as Array).append(0.0)
 	return row[b]
 
 
@@ -157,7 +167,35 @@ func change(a: String, b: String, delta: Dictionary) -> void:
 		v[i] = clampf(cur + x, 0.0, 100.0)
 
 
-func _apply_event(kind: String, author: String, target: String, mult: float = 1.0) -> void:
+## Quanto um tipo de acontecimento pesa NESTE universo (VS-02): 1 por padrão; a definição do
+## universo (`regras.drama.eventos`) e o criador, no painel, mudam (`social.regras.eventos`).
+func event_mult(kind: String) -> float:
+	var mine: Dictionary = d.regras.get("eventos", {})
+	if mine.has(kind):
+		return float(mine[kind])
+	return float(s.universe_def().get("regras", {}).get("drama", {}).get("eventos", {}).get(kind, 1.0))
+
+
+func set_event_mult(kind: String, x: float) -> void:
+	if not d.regras.has("eventos"):
+		d.regras.eventos = {}
+	d.regras.eventos[kind] = clampf(x, 0.0, 4.0)
+
+
+## Os acontecimentos que mexem com sentimentos, com rótulo e o peso neste universo (para a tela).
+func event_rules() -> Array:
+	var out := []
+	var labels: Dictionary = cfg.get("eventos_rotulos", {})
+	for k in cfg.get("eventos", {}):
+		out.append({"id": str(k), "rotulo": str(labels.get(k, k)), "peso": event_mult(str(k)), "efeito": cfg.eventos[k]})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.rotulo) < str(b.rotulo))
+	return out
+
+
+func _apply_event(kind: String, author: String, target: String, mult0: float = 1.0) -> void:
+	var mult := mult0 * event_mult(kind)
+	if mult <= 0.0:
+		return
 	var ev: Dictionary = cfg.get("eventos", {}).get(kind, {})
 	if ev.has("ambos"):
 		change(author, target, _scaled(ev.ambos, mult))
@@ -179,6 +217,26 @@ static func _scaled(dd: Dictionary, m: float) -> Dictionary:
 func compat(a: String, b: String) -> float:
 	var key := (a + b) if a < b else (b + a)
 	return float(absi(hash(seed_str + "|c|" + key)) % 10007) / 10006.0
+
+
+## O quanto A pode se sentir atraído por B (0–1): a química do par (fixa pela semente) pesa metade;
+## a outra metade vem da personalidade — quem admira força olha para quem é forte, quem é
+## sociável e paciente combina com gente parecida, ambição demais dos dois lados afasta (VS-04).
+func romance_compat(a: String, b: String) -> float:
+	var ta := traits(a)
+	var tb := traits(b)
+	var like := 1.0 - (absf(float(ta.soc) - float(tb.soc)) + absf(float(ta.pac) - float(tb.pac))) * 0.5
+	var pull := 0.0
+	if bool(ta.forte) and strength(b) >= strength(a):
+		pull += 0.15
+	if float(ta.amb) >= 0.7 and float(tb.amb) >= 0.7:
+		pull -= 0.15
+	return clampf(0.5 * compat(a, b) + 0.5 * clampf(like + pull, 0.0, 1.0), 0.0, 1.0)
+
+
+## Regra do universo para romance: "livre" (padrão), "raro" ou "nenhum" — multiplica a atração.
+func romance_rate() -> float:
+	return float(cfg.get("romance_regra", {}).get(str(rule("romance")), 1.0))
 
 
 # ================================================================== quem é quem
@@ -386,13 +444,15 @@ static func _add_unique(arr: Array, v: String) -> void:
 
 # ================================================================== memória, feitos, crônica
 
-func remember(iid: String, who: String, did: String, target: String) -> void:
+## Memória social (VS-03): [dia, quem fez, o quê, a quem, fonte] — fonte "viu" (estava lá, ou foi
+## com ela) ou "ouviu" (contaram). Entradas antigas, sem fonte, contam como "viu".
+func remember(iid: String, who: String, did: String, target: String, fonte: String = "viu") -> void:
 	if iid.is_empty():
 		return
 	if not d.memorias.has(iid):
 		d.memorias[iid] = []
 	var m: Array = d.memorias[iid]
-	m.append([_dia, who, did, target])
+	m.append([_dia, who, did, target, fonte])
 	while m.size() > MEM_MAX:
 		m.pop_front()
 
@@ -400,6 +460,16 @@ func remember(iid: String, who: String, did: String, target: String) -> void:
 ## Quem fez o quê a quem, do ponto de vista de `iid` (as memórias dele).
 func memories(iid: String) -> Array:
 	return d.memorias.get(iid, [])
+
+
+static func memory_source(m: Array) -> String:
+	if m.size() >= 5:
+		return str(m[4])
+	return "ouviu" if str(m[2]).begins_with("ouviu:") else "viu"
+
+
+static func memory_fact(m: Array) -> String:
+	return str(m[2]).trim_prefix("ouviu:")
 
 
 func deed(iid: String, kind: String, vars: Dictionary = {}) -> void:
@@ -462,9 +532,17 @@ func chron(kind: String, text: String, who: Array, rid: String = "", extra: Dict
 
 # ================================================================== rumores e segredos
 
+const RUMOR_FATO := {"morte": "matou", "traicao": "traiu", "duelo": "venceu", "vinganca": "jurou", "heroismo": "salvou",
+	"romance": "namora", "segredo": "segredo", "artefato": "achou", "poder": "poder"}
+
+
+## Um rumor nasce de um fato: o que aconteceu (`versoes[0]` é a verdade), sobre quem, onde. Ao
+## passar de boca em boca e de região em região ele pode ganhar versões distorcidas (VS-08); cada
+## pessoa guarda a versão que ouviu (`versao_de`) e age por ela (VS-09).
 func rumor(kind: String, text: String, about: Array, rid: String, item: String = "") -> Dictionary:
 	var r := {"id": "rum_%d_%d" % [_dia, d.rumores.size() + rng.randi() % 100000], "tipo": kind, "texto": text, "sobre": about,
-		"item": item, "dia": _dia, "origem": rid, "conhecem": {}, "regioes": {}}
+		"item": item, "dia": _dia, "origem": rid, "conhecem": {}, "regioes": {},
+		"versoes": [{"texto": text, "sobre": about.duplicate(), "fato": str(RUMOR_FATO.get(kind, kind))}], "versao_de": {}, "versao_regiao": {}}
 	if not rid.is_empty():
 		r.regioes[rid] = true
 	for w in about:
@@ -473,6 +551,28 @@ func rumor(kind: String, text: String, about: Array, rid: String, item: String =
 	while (d.rumores as Array).size() > RUMORES_MAX:
 		(d.rumores as Array).pop_front()
 	return r
+
+
+static func _versions(r: Dictionary) -> Array:
+	if not r.has("versoes"):
+		r.versoes = [{"texto": str(r.get("texto", "")), "sobre": (r.get("sobre", []) as Array).duplicate(), "fato": str(RUMOR_FATO.get(str(r.get("tipo", "")), str(r.get("tipo", ""))))}]
+		r.versao_de = {}
+		r.versao_regiao = {}
+	return r.versoes
+
+
+## A versão do rumor que `iid` conhece ({texto, sobre, fato}); quem não ouviu, ou viveu o fato, tem a verdade.
+func rumor_version(r: Dictionary, iid: String) -> Dictionary:
+	var vs := _versions(r)
+	return vs[clampi(int(r.versao_de.get(iid, 0)), 0, vs.size() - 1)]
+
+
+## A versão é falsa? (fala de outra pessoa, ou de outro fato, que a verdade)
+static func rumor_false(r: Dictionary, ver: int) -> bool:
+	var vs := _versions(r)
+	if ver <= 0 or ver >= vs.size():
+		return false
+	return str(vs[ver].fato) != str(vs[0].fato) or JSON.stringify(vs[ver].sobre) != JSON.stringify(vs[0].sobre)
 
 
 ## O que `iid` ouviu dizer (os rumores que conhece, mais novos primeiro).
@@ -485,32 +585,91 @@ func rumors_known(iid: String) -> Array:
 	return out
 
 
-func hear(iid: String, r: Dictionary) -> void:
+## Uma versão distorcida do rumor (VS-08), a partir da versão `base`: exagero (o duelo vira morte,
+## o namoro vira traição) ou troca de autor (a culpa cai em outra pessoa do lugar). Devolve o
+## índice da versão nova, ou `base` se não há como distorcer.
+func _distort(r: Dictionary, base: int, rid: String) -> int:
+	var vs := _versions(r)
+	if vs.size() >= 4:
+		return base
+	var cur: Dictionary = vs[base]
+	var about: Array = cur.sobre
+	if about.is_empty():
+		return base
+	var dc: Dictionary = cfg.get("distorcao", {})
+	var ex := str(dc.get("exagero", {}).get(str(r.tipo), ""))
+	var frases: Dictionary = dc.get("frases", {})
+	var nv := {}
+	if not ex.is_empty() and str(RUMOR_FATO.get(ex, ex)) != str(cur.fato) and frases.has(ex) and (about.size() >= 2 or ex == "heroismo") and rng.randf() < 0.6:
+		var txt := _fill(str(frases[ex]), {"a": nome(str(about[0])), "b": nome(str(about[1])) if about.size() > 1 else ""})
+		nv = {"texto": txt, "sobre": about.duplicate(), "fato": str(RUMOR_FATO.get(ex, ex)), "como": "exagero"}
+	else:
+		# Troca de autor: a história passa a ser sobre outra pessoa da região de onde ela saiu.
+		var pool: Array = []
+		for x in _by_region.get(str(r.get("origem", rid)), []):
+			if not str(x) in about and can_fight(str(x)):
+				pool.append(str(x))
+		if pool.is_empty():
+			return base
+		pool.sort()
+		var other := str(pool[rng.randi() % pool.size()])
+		var na := about.duplicate()
+		na[0] = other
+		nv = {"texto": str(cur.texto).replace(nome(str(about[0])), nome(other)), "sobre": na, "fato": str(cur.fato), "como": "troca"}
+	if str(nv.texto) == str(cur.texto):
+		return base
+	vs.append(nv)
+	return vs.size() - 1
+
+
+## `iid` ouve o rumor na versão `ver`. Sente e age por ESSA versão (VS-09): o que pensa de quem
+## ela aponta muda; se a versão diz que alguém matou um parente ou alguém que ela ama, a mágoa é
+## quase a de ter visto — mesmo que seja mentira. A memória guarda a fonte: "ouviu".
+func hear(iid: String, r: Dictionary, ver: int = 0) -> void:
 	if (r.conhecem as Dictionary).has(iid):
 		return
+	var vs := _versions(r)
+	ver = clampi(ver, 0, vs.size() - 1)
 	r.conhecem[iid] = _dia
+	if ver > 0:
+		r.versao_de[iid] = ver
 	var spec: Dictionary = cfg.get("rumores", {}).get(str(r.tipo), {})
-	var about: Array = r.get("sobre", [])
-	if spec.has("sobre_primeiro") and not about.is_empty():
-		var who := str(about[0])
-		if who != iid and not iid in about:
+	var about: Array = vs[ver].sobre
+	var fato := str(vs[ver].fato)
+	if about.is_empty():
+		return
+	var who := str(about[0])
+	var target := str(about[1]) if about.size() > 1 else ""
+	if who != iid and not iid in about:
+		if spec.has("sobre_primeiro"):
 			var delta: Dictionary = spec.sobre_primeiro
 			var negative := false
 			for k in delta:
-				if (str(k) == "ressentimento" and float(delta[k]) > 0.0) or (str(k) != "ressentimento" and float(delta[k]) < 0.0):
+				if (str(k) in ["ressentimento", "medo"] and float(delta[k]) > 0.0) or (not str(k) in ["ressentimento", "medo"] and float(delta[k]) < 0.0):
 					negative = true
 			# Família e quem ama não acreditam fácil no pior.
 			if not (negative and (who in relatives(iid) or value(iid, who, "afeto") >= 60.0)):
 				change(iid, who, delta)
-	remember(iid, str(about[0]) if not about.is_empty() else "", "ouviu:" + str(r.tipo), str(about[1]) if about.size() > 1 else "")
+		# Acreditar que mataram (ou traíram) alguém seu pesa quase como ter visto.
+		if not target.is_empty() and target != iid and (target in relatives(iid) or value(iid, target, "afeto") >= 55.0):
+			if fato == "matou" and not who in relatives(iid):
+				_apply_event("matar_parente", who, iid, 0.6)
+				if rumor_false(r, ver) and not d.ultimos.has("crenca|" + iid + "|" + str(r.id)):
+					d.ultimos["crenca|" + iid + "|" + str(r.id)] = _dia
+					chron("crenca", line("crenca", {"a": nome(iid), "b": nome(who), "fato": "matou %s" % nome(target)}, iid + str(r.id)), [iid, who], str(_region_of.get(iid, "")), {"falso": true, "rumor": str(r.id)})
+			elif fato == "traiu":
+				_apply_event("trair", who, iid, 0.4)
+	remember(iid, who, fato, target, "ouviu")
 
 
 func _spread_rumors(n: int) -> void:
 	var f := factor()
+	var dc: Dictionary = cfg.get("distorcao", {})
 	for r in d.rumores:
 		var spec: Dictionary = cfg.get("rumores", {}).get(str(r.tipo), {})
 		if _dia - int(r.dia) > int(spec.get("dias", 120)):
 			continue
+		_versions(r)
 		var peso := float(spec.get("peso", 1.0))
 		for who in r.conhecem:
 			var rid := str(_region_of.get(who, ""))
@@ -518,28 +677,60 @@ func _spread_rumors(n: int) -> void:
 				r.regioes[rid] = true
 		for rid in (r.regioes as Dictionary).keys():
 			var people: Array = _by_region.get(rid, [])
-			var k := 0
+			var knowers: Array = []
 			for p in people:
 				if (r.conhecem as Dictionary).has(p):
-					k += 1
+					knowers.append(p)
+			var k := knowers.size()
 			var base := clampf(0.05 * peso * (0.7 + 0.3 * f), 0.0, 0.5)
 			for p in people:
 				if (r.conhecem as Dictionary).has(p):
 					continue
 				if rng.randf() < 1.0 - pow(1.0 - base, float(maxi(1, k) * n)):
-					hear(str(p), r)
-		# Boato viaja com mercadores e viajantes para outra região.
+					# Ouve de alguém do lugar, na versão que essa pessoa conhece — e às vezes já torta.
+					var ver := int(r.versao_regiao.get(rid, 0))
+					if not knowers.is_empty():
+						ver = int(r.versao_de.get(str(knowers[rng.randi() % knowers.size()]), ver))
+					if rng.randf() < float(dc.get("chance_pessoa", 0.06)):
+						ver = _distort(r, ver, str(rid))
+					hear(str(p), r, ver)
+		# Boato viaja com mercadores e viajantes para outra região, e pode chegar distorcido (VS-08).
 		if s.regions().size() > 1 and rng.randf() < 1.0 - pow(1.0 - 0.035 * peso, float(n)):
 			var others: Array = []
 			for reg in s.regions():
 				if not (r.regioes as Dictionary).has(str(reg.id)):
 					others.append(str(reg.id))
-			if not others.is_empty():
+			var from_list: Array = (r.regioes as Dictionary).keys()
+			if not others.is_empty() and not from_list.is_empty():
 				var to := str(others[rng.randi() % others.size()])
+				var from := str(from_list[rng.randi() % from_list.size()])
+				var ver2 := int(r.versao_regiao.get(from, 0))
+				if rng.randf() < float(dc.get("chance_regiao", 0.35)):
+					ver2 = _distort(r, ver2, from)
 				r.regioes[to] = true
+				r.versao_regiao[to] = ver2
 				var there: Array = _by_region.get(to, [])
 				if not there.is_empty():
-					hear(str(there[rng.randi() % there.size()]), r)
+					hear(str(there[rng.randi() % there.size()]), r, ver2)
+				var vtxt := str(_versions(r)[ver2].texto)
+				var torto := rumor_false(r, ver2)
+				chron("rumor", line("rumor_torto" if torto else "rumor_chegou", {"lugar": place_name(to), "texto": vtxt}, str(r.id) + to),
+					(r.versoes[ver2].sobre as Array).duplicate(), to, {"rumor": str(r.id), "de": from, "distorcido": torto, "peso": 5 if torto else 4})
+
+
+## No que `iid` acredita por ter ouvido dizer, e o que é verdade (VS-14, para o criador):
+## [{acredita, verdade, falso, dia}].
+func beliefs(iid: String) -> Array:
+	var out := []
+	for r in d.rumores:
+		if not (r.conhecem as Dictionary).has(iid) or iid in r.get("sobre", []):
+			continue
+		_versions(r)
+		var ver := int(r.versao_de.get(iid, 0))
+		out.append({"acredita": str(r.versoes[clampi(ver, 0, r.versoes.size() - 1)].texto), "verdade": str(r.versoes[0].texto),
+			"falso": rumor_false(r, ver), "dia": int(r.conhecem[iid]) if typeof(r.conhecem[iid]) != TYPE_BOOL else int(r.dia), "tipo": str(r.tipo)})
+	out.reverse()
+	return out
 
 
 func secret(kind: String, about: Array, target: String, text: String, extra: Dictionary = {}) -> Dictionary:
@@ -658,6 +849,7 @@ func _refresh() -> void:
 				_by_region[rid] = []
 			(_by_region[rid] as Array).append(k)
 		_phys[k] = k != me and not rid.is_empty() and not _live.has(rid) and not rec.has("viagem")
+	_mark_full()
 
 
 func _step(n: int) -> void:
@@ -669,10 +861,11 @@ func _step(n: int) -> void:
 	items.step(n)
 	_pursuits()
 	_due_echoes()
+	talk.step(n)
 	var order := _alive.duplicate()
 	order.sort()
 	for iid in order:
-		if _alive_set.has(iid) and iid != s.player_iid():
+		if _alive_set.has(iid) and iid != s.player_iid() and _full.has(iid):
 			_desires(str(iid), n)
 	_narrator(n)
 	rise.step(n)
@@ -683,13 +876,46 @@ func _step(n: int) -> void:
 
 # ------------------------------------------------------------------ conviver
 
+var _full: Dictionary = {}            # quem tem vida social completa (limite por região)
+
+
+## Limite de gente com vida social completa por região (regra do universo; padrão 200). Passou
+## disso, ficam os seus personagens, os notáveis e quem já tem laços; o resto vive como multidão
+## (ainda pode ser procurado pelos outros, mas não toma iniciativa).
+func _mark_full() -> void:
+	_full = {}
+	var cap := maxi(2, int(rule("vida_social_max")))
+	for iid in _alive:
+		if str(_region_of.get(iid, "")).is_empty():
+			_full[iid] = true
+	for rid in _by_region:
+		var people: Array = _by_region[rid]
+		if people.size() <= cap:
+			for p in people:
+				_full[p] = true
+			continue
+		var rows := []
+		for p in people:
+			var rec: Dictionary = s.instances()[p]
+			var w := (1000 if s.instance_origin(str(p)) == "autoral" else 0) + (500 if bool(rec.get("importante", false)) else 0) \
+				+ (200 if d.juras.has(p) or not talk.leader_of(str(p)).is_empty() or d.seguidores.has(p) else 0) + mini(150, (d.sent.get(p, {}) as Dictionary).size() * 3)
+			rows.append([w, str(p)])
+		rows.sort_custom(func(x: Array, y: Array) -> bool: return int(x[0]) > int(y[0]) if int(x[0]) != int(y[0]) else str(x[1]) < str(y[1]))
+		for i in cap:
+			_full[rows[i][1]] = true
+
+
+func full_social(iid: String) -> bool:
+	return _full.has(iid)
+
+
 func _live_together(n: int) -> void:
 	for rid in _by_region:
 		var people: Array = _by_region[rid]
 		if people.size() < 2:
 			continue
 		for a in people:
-			if str(a) == s.player_iid():
+			if str(a) == s.player_iid() or not _full.has(a):
 				continue
 			var ta := traits(str(a))
 			var meets := 2 if n == 1 else 2 + n / 2
@@ -727,9 +953,14 @@ func _meet_once(a: String, b: String, ta: Dictionary, m0: float) -> void:
 	var m := m0 * pow(factor(), 0.6)
 	var c := compat(a, b)
 	var v := _vec(a, b)
-	var dv := {"afeto": 0.8 * (0.35 + c) * float(ta.soc) * rng.randf_range(0.5, 1.5) * m, "confianca": 0.35 * m}
-	if romance_ok(a, b) and c > 0.55:
-		dv.atracao = 1.7 * (c - 0.55) / 0.45 * rng.randf_range(0.4, 1.6) * m
+	var live_w := event_mult("conviver")       # "morar na mesma cidade" (VS-02), ajustável por universo
+	var dv := {"afeto": 0.8 * (0.35 + c) * float(ta.soc) * rng.randf_range(0.5, 1.5) * m * live_w, "confianca": 0.35 * m * live_w}
+	var rc := romance_compat(a, b)
+	if romance_ok(a, b) and rc > 0.5 and romance_rate() > 0.0:
+		dv.atracao = 1.7 * (rc - 0.5) / 0.5 * rng.randf_range(0.4, 1.6) * m * romance_rate()
+	# Quem é muito mais forte e esquentado mete medo em quem convive com ele.
+	if strength(b) > strength(a) * 1.8 and float(traits(b).agr) >= 0.6 and rng.randf() < 0.2 * m:
+		dv.medo = 1.5
 	# Atrito: quem não combina e é esquentado acumula mágoa.
 	if c < 0.3 and rng.randf() < 0.22 * m:
 		dv.ressentimento = 4.0 * (0.5 + float(ta.agr)) * (0.3 - c) / 0.3 + 1.0
@@ -761,8 +992,22 @@ func can_fight(iid: String) -> bool:
 	return age(iid) >= IDADE_LUTA
 
 
+## Romance travado para esta pessoa (você decide, por personagem): ninguém a corteja nem ela corteja.
+func romance_locked(iid: String) -> bool:
+	return bool(s.instances().get(iid, {}).get("sem_romance", false))
+
+
+func set_romance_locked(iid: String, on: bool) -> void:
+	if not s.instances().has(iid):
+		return
+	if on:
+		s.instances()[iid].sem_romance = true
+	else:
+		(s.instances()[iid] as Dictionary).erase("sem_romance")
+
+
 func romance_ok(a: String, b: String) -> bool:
-	if a == b or not adult(a) or not adult(b) or blood(a, b):
+	if a == b or not adult(a) or not adult(b) or blood(a, b) or romance_locked(a) or romance_locked(b):
 		return false
 	return absf(age(a) - age(b)) <= 18.0
 
@@ -774,11 +1019,16 @@ func _decay(n: int) -> void:
 		var pac := float(traits(str(a)).pac) if _alive_set.has(a) else 0.5
 		for b in row.keys():
 			var v: Array = row[b]
-			v[AT] = maxf(0.0, float(v[AT]) - 0.03 * n)
-			v[AF] = maxf(0.0, float(v[AF]) - 0.012 * n)
-			if str(b) != sworn:
-				v[RE] = maxf(0.0, float(v[RE]) - 0.05 * (0.4 + pac) * n)
-			if float(v[AF]) < 0.5 and float(v[AT]) < 0.5 and float(v[RE]) < 0.5 and float(v[AD]) < 0.5 and absf(float(v[CO]) - 30.0) < 1.0:
+			while v.size() < KEYS.size():
+				v.append(0.0)
+			var fg: Dictionary = cfg.get("esquecer", {})
+			v[AT] = maxf(0.0, float(v[AT]) - float(fg.get("atracao", 0.03)) * n)
+			v[AF] = maxf(0.0, float(v[AF]) - float(fg.get("afeto", 0.012)) * n)
+			v[ME] = maxf(0.0, float(v[ME]) - float(fg.get("medo", 0.04)) * n)
+			# O tempo apaga devagar — menos o ressentimento grave (VS-02) e o de quem jurou.
+			if str(b) != sworn and float(v[RE]) < float(fg.get("ressentimento_grave", 70)):
+				v[RE] = maxf(0.0, float(v[RE]) - float(fg.get("ressentimento", 0.05)) * (0.4 + pac) * n)
+			if float(v[AF]) < 0.5 and float(v[AT]) < 0.5 and float(v[RE]) < 0.5 and float(v[AD]) < 0.5 and float(v[ME]) < 0.5 and absf(float(v[CO]) - 30.0) < 1.0:
 				row.erase(b)
 
 
@@ -858,8 +1108,14 @@ func desires(a: String) -> Array:
 				out.append({"tipo": "reconciliar", "alvo": b, "u": 0.45 * float(ta.pac) + float(v[AF]) / 220.0 - float(v[RE]) / 200.0})
 			if float(v[AF]) >= 60.0 and _threatened(b) and int(d.protecoes.get(b, {}).get("ate", -1)) < _dia:
 				out.append({"tipo": "proteger", "alvo": b, "u": float(v[AF]) / 100.0 * (0.55 + float(ta.dev))})
+			# Aproximar-se de quem já se gosta um pouco; recrutar quem confia e admira (VS-05).
+			if float(v[AF]) >= 25.0 and float(v[AF]) < 60.0 and float(ta.soc) >= 0.6 and float(v[RE]) < 20.0:
+				out.append({"tipo": "aproximar", "alvo": b, "u": 0.18 + float(ta.soc) * 0.1})
+			if float(ta.amb) >= 0.6 and (d.juras.has(a) or bool(ta.forte)) and value(b, a, "confianca") >= 55.0 and value(b, a, "admiracao") >= 40.0 \
+					and can_fight(b) and talk.leader_of(b).is_empty() and talk.leader_of(a) != b and talk.followers(a).size() < 3:
+				out.append({"tipo": "recrutar", "alvo": b, "u": 0.4 + 0.2 * float(ta.amb)})
 		if float(v[RE]) >= 70.0 or b == sworn:
-			out.append({"tipo": "vingar", "alvo": b, "u": float(v[RE]) / 100.0 + 0.3 * float(ta.agr) + (0.3 if b == sworn else 0.0) - 0.3 * float(ta.medo)})
+			out.append({"tipo": "vingar", "alvo": b, "u": float(v[RE]) / 100.0 + 0.3 * float(ta.agr) + (0.3 if b == sworn else 0.0) - 0.3 * float(ta.medo) - (float(v[ME]) / 250.0 if v.size() > ME else 0.0)})
 	return out
 
 
@@ -937,6 +1193,12 @@ func act(a: String, o: Dictionary) -> void:
 				chron("reconciliacao", line("reconciliacao", {"a": nome(a), "b": nome(b), "lugar": lugar}, a + b + str(_dia)), [a, b], rid)
 				deed(a, "reconciliou", {"b": nome(b)})
 				deed(b, "reconciliou", {"b": nome(a)})
+		"aproximar":
+			change(a, b, {"afeto": 2.5, "confianca": 1.0})
+			change(b, a, {"afeto": 1.5, "confianca": 1.0})
+		"recrutar":
+			var sworn_to := str(d.juras.get(a, {}).get("alvo", ""))
+			talk.recruit(a, b, (" contra %s" % nome(sworn_to)) if not sworn_to.is_empty() else "")
 		"proteger":
 			d.protecoes[b] = {"por": a, "ate": _dia + 90}
 			_apply_event("proteger", a, b)
@@ -1131,8 +1393,9 @@ func _confront(a: String, b: String, kind: String, origem: String = "", motivo: 
 		var g := str(pr.get("por", ""))
 		if g != a and _alive_set.has(g) and str(_region_of.get(g, "")) == rid and bool(_phys.get(g, false)) and can_fight(g):
 			guard = g
-	var sa := strength(a) * rng.randf_range(0.7, 1.3)
-	var sb := (strength(b) + (strength(guard) * 0.8 if not guard.is_empty() else 0.0)) * rng.randf_range(0.7, 1.3)
+	# Quem tem gente ao lado luta com ela (VS-12): os seguidores que estão no lugar somam força.
+	var sa := (strength(a) + talk.backing(a, rid)) * rng.randf_range(0.7, 1.3)
+	var sb := (strength(b) + talk.backing(b, rid) + (strength(guard) * 0.8 if not guard.is_empty() else 0.0)) * rng.randf_range(0.7, 1.3)
 	var a_wins := sa > sb
 	var res := {"vencedor": a if a_wins else b, "perdedor": b if a_wins else a, "morte": false, "salvo_por": ""}
 	var resultado := ""
@@ -1645,6 +1908,10 @@ func end_now() -> void:
 
 ## Tira alguém da rede inteira (quando a pessoa deixa de existir no universo).
 func forget_person(iid: String) -> void:
+	for l in d.get("seguidores", {}).keys():
+		(d.seguidores[l] as Dictionary).erase(iid)
+	d.get("seguidores", {}).erase(iid)
+	d.get("juramentos", {}).erase(iid)
 	d.sent.erase(iid)
 	for a in d.sent:
 		(d.sent[a] as Dictionary).erase(iid)
@@ -1694,6 +1961,9 @@ func ties(iid: String, limit: int = 6) -> Array:
 		elif float(v[RE]) >= 70.0:
 			label = "odeia"
 			score = 140.0 + float(v[RE])
+		elif v.size() > ME and float(v[ME]) >= 45.0:
+			label = "teme"
+			score = 135.0 + float(v[ME])
 		elif float(v[AF]) >= 65.0 and float(v[AT]) >= 55.0:
 			label = "ama"
 			score = 130.0 + float(v[AF])
@@ -1720,6 +1990,74 @@ func ties(iid: String, limit: int = 6) -> Array:
 			"morto": str(s.instances()[bb].get("estado", "")) == "morto"})
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.score) > float(y.score))
 	return out.slice(0, limit)
+
+
+## A aba "Relações" de uma pessoa (VS-14): o que ela sente, o que ela sabe (com data e fonte) e no
+## que acredita. Com `truth` (você como criador), também a verdade: o que os outros sentem por ela,
+## os segredos dela e, em cada coisa que ela ouviu, se é falsa e qual é o fato.
+func relations_report(iid: String, truth: bool = false) -> Dictionary:
+	var out := {"nome": nome(iid), "sente": [], "formais": [], "sabe": [], "acredita": [], "sentem": [], "segredos": [], "promessas": []}
+	for t in ties(iid, 14):
+		var v: Array = _vec_of(t.valores)
+		out.sente.append({"com": str(t.com), "nome": str(t.nome), "rotulo": str(t.rotulo), "morto": bool(t.morto),
+			"valores": {"afeto": v[AF], "atracao": v[AT], "confianca": v[CO], "ressentimento": v[RE], "admiracao": v[AD], "medo": v[ME]}})
+	for k in d.lacos:
+		var ab: PackedStringArray = str(k).split("|")
+		if iid in ab:
+			var o := ab[1] if ab[0] == iid else ab[0]
+			var l: Dictionary = d.lacos[k]
+			out.formais.append("%s %s desde o dia %d" % [str({"casal": "casamento com", "namoro": "namoro com", "rivais": "rivalidade com"}.get(str(l.get("tipo", "")), str(l.get("tipo", "")))), nome(o), int(l.get("desde", 0))])
+	var jura := str(d.juras.get(iid, {}).get("alvo", ""))
+	if not jura.is_empty():
+		out.formais.append("jura de vingança contra %s" % nome(jura))
+	if not talk.oath_of(iid).is_empty():
+		out.formais.append("juramento de lealdade a %s (dia %d)" % [nome(talk.oath_of(iid)), int(d.juramentos[iid].get("dia", 0))])
+	var lead := talk.leader_of(iid)
+	if not lead.is_empty():
+		out.formais.append("segue %s%s" % [nome(lead), " — por medo" if bool(d.seguidores[lead][iid].get("medo", false)) else ""])
+	var fs := talk.followers(iid)
+	if not fs.is_empty():
+		out.formais.append("seguido por: " + ", ".join(fs.map(func(f: String) -> String: return nome(f))))
+	for p in talk.promises(iid, false):
+		var mine := str(p.de) == iid
+		out.promessas.append("%s %s: %s — %s" % ["prometeu a" if mine else "ouviu a promessa de", nome(str(p.para if mine else p.de)), str(p.texto),
+			str({"aberta": "até o dia %d" % int(p.prazo), "cumprida": "cumprida", "quebrada": "quebrada", "encerrada": "encerrada"}.get(str(p.estado), str(p.estado)))])
+	var facts: Dictionary = SocialTalk.data().get("fatos", {})
+	var srcs: Dictionary = SocialTalk.data().get("fonte", {})
+	var ms: Array = memories(iid)
+	for i in range(ms.size() - 1, maxi(-1, ms.size() - 25), -1):
+		if (out.sabe as Array).size() >= 12:
+			break
+		var m: Array = ms[i]
+		var fact := memory_fact(m)
+		var txt := _fill(str(facts.get(fact, fact)), {"alvo": nome(str(m[3])) if not str(m[3]).is_empty() and s.instances().has(str(m[3])) else "alguém"})
+		if (out.sabe as Array).any(func(x: Dictionary) -> bool: return str(x.quem) == nome(str(m[1])) and str(x.texto) == txt):
+			continue                     # a mesma coisa, ouvida de novo: fica a mais recente
+		out.sabe.append({"dia": int(m[0]), "quem": nome(str(m[1])), "texto": txt, "fonte": str(srcs.get(memory_source(m), memory_source(m)))})
+	for b in beliefs(iid).slice(0, 10):
+		var row := {"dia": int(b.dia), "acredita": str(b.acredita)}
+		if truth:
+			row.falso = bool(b.falso)
+			row.verdade = str(b.verdade)
+		out.acredita.append(row)
+	if truth:
+		for o in d.sent:
+			var oo := str(o)
+			if oo == iid or not s.instances().has(oo) or not (d.sent[o] as Dictionary).has(iid):
+				continue
+			for t in ties(oo, 30):
+				if str(t.com) == iid:
+					out.sentem.append({"de": oo, "nome": nome(oo), "rotulo": str(t.rotulo)})
+		for sc in secrets_of(iid):
+			out.segredos.append("%s (sabem: %d)" % [str(sc.texto), (sc.conhecem as Dictionary).size()])
+	return out
+
+
+func _vec_of(v: Variant) -> Array:
+	var a: Array = (v as Array).duplicate()
+	while a.size() < DEFAULT.size():
+		a.append(DEFAULT[a.size()])
+	return a
 
 
 func ties_text(iid: String, limit: int = 5) -> String:

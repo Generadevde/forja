@@ -5,7 +5,7 @@ Atualizado na 0.9.10 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N
 
 > As versões 0.9.0 e 0.9.1 foram feitas antes de o pedido chegar, sob o pedido anterior (partes 1–3), e adiantaram partes das Etapas 4, 5 e 6. Nada delas é declarado "feito" antes da vez da etapa e da revisão independente; aqui aparecem como **parcial** com o que existe (DECISIONS 221).
 
-## Etapa 1 — Meu Universo (conferência final da revisão independente feita na 0.9.3/0.9.4: tudo feito, menos o 1:1 em conversa do MU-06, que é da Etapa 4)
+## Etapa 1 — Meu Universo (conferência final da revisão independente feita na 0.9.3/0.9.4: tudo feito; o 1:1 em conversa do MU-06 foi fechado na Etapa 4, 0.9.11)
 
 Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, criar, descanso, mao). Revisão: DECISIONS 236; apontamentos P-198 a P-210.
 
@@ -16,7 +16,7 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | MU-03 | feito | universe_world.gd (`map_destinations`, `go_to`, `go_to_dir`, `trip_to`), planet_mode.gd (mapa: zoom, clique, `go_region`, `go_dir`) | test_meu_universo::test_aceite_etapa1_pelo_mapa_e_item_de_um_morador, ::test_mapa_lugar_escala_da_vida_e_save_continuo; captura mapa.jpg; `FORJA_MAPA=1` na captura confere o clique no globo (11 de 11) | o clique em si não tem teste automático (P-209) |
 | MU-04 | feito | presentation/arena/arena.gd (arena da região sem salvar; `_in_my_universe`), universe_panel.gd (`_duel`) | revisão independente (roteiro duelo.gd); leitura do código | — |
 | MU-05 | feito | universe_world.gd (`tick`), multiscale.gd, distant_sim.gd, npc_life.gd (`minutes_per_second` pela escala) | test_meu_universo::test_a_vida_corre_enquanto_voce_anda, ::test_mapa_lugar_escala_da_vida_e_save_continuo | — |
-| MU-06 | parcial | universe_world.gd (`scale_now`, `in_action`, `rest`, `base_scale_of`, acontecimento em andamento), planet_mode.gd, arena.gd (`_open_rest`, tecla B) | test_meu_universo::test_escala_de_tempo_e_descanso, ::test_acontecimento_em_andamento_deixa_o_tempo_1_para_1; captura descanso.jpg | 1:1 **em conversa** chega com a conversa (Etapa 4; P-205); tecla B e "dormir sob um teto" sem teste automático (P-209) |
+| MU-06 | feito (0.9.11) | universe_world.gd (`scale_now`, `in_action`, `rest`, `base_scale_of`, acontecimento em andamento), planet_mode.gd, arena.gd (`_open_rest`, tecla B) | test_meu_universo::test_escala_de_tempo_e_descanso, ::test_acontecimento_em_andamento_deixa_o_tempo_1_para_1; captura descanso.jpg | 1:1 em conversa fechado na 0.9.11 (`talk_begin` liga `talking`; test_social_etapa4::test_conversa_ao_vivo…); tecla B e "dormir sob um teto" sem teste automático (P-209) |
 | MU-07 | feito | universe_world.gd (`attach_player`, `sync_player`), encounter_runner.gd (`registro`) | test_meu_universo (os dois aceites) | — |
 | MU-08 | feito | universe_world.gd (`pending_all`), planet_mode.gd (avisos) | test_meu_universo::test_tecnicas_aprovadas_dentro_do_mundo | — |
 | MU-09 | feito | arena.gd (F5, `_notification` ao fechar, F8/F9 desligados), universe_world.gd (`autosave_due`), planet_mode.gd | test_meu_universo (salvar e reabrir; `autosave_due`); `FORJA_F9=1` na captura; roteiros da revisão (save de 5 min e fechar a janela gravam) | F5 e fechar a janela sem teste automático (P-209) |
@@ -55,20 +55,25 @@ Capturas em 1366×768: `docs/capturas/etapa1/` (menu, mapa, agora, regioes, cria
 | (passos) | feito | story_wizard.gd (`_idea`, `_cast`, `_place`, `_event`, `_live`, `_film`) | docs/capturas/etapa3/1_ideia.jpg … 6_filmado.jpg | lugar novo sem escolher o ponto no mapa (P-240) |
 | Aceite E3 | parcial | — | tests/test_historia_etapa3.gd::test_aceite_etapa3_com_a_biblioteca e test_aceite_etapa3_do_zero; docs/capturas/etapa3/roteiros_pela_tela.txt (11 e 13 apertos de botão, sem JSON nem grafo) | os 15 e 30 minutos precisam ser cronometrados por você (P-239); as telas não têm teste automático (P-259). Nos testes e roteiros o capítulo é encerrado por dano direto no vilão, não por luta de teclado |
 
-## Etapa 4 — Vida social e conversa (base adiantada na 0.9.0)
+## Etapa 4 — Vida social e conversa (construída na 0.9.11; revisão independente a seguir)
 
 | Código | Status | Arquivos | Prova | O que falta |
 |---|---|---|---|---|
-| VS-01 | parcial | runtime/social/social_web.gd | test_vida_social | o valor **medo** |
-| VS-02 | parcial | social_web.gd, content/procgen/drama.json | test_vida_social | regras editáveis nas Regras do universo (hoje são dados globais); dar presente; quebrar promessa |
-| VS-03 | parcial | social_web.gd (`remember`) | test_vida_social | fonte (viu × ouviu falar) em todas as memórias |
-| VS-04 | parcial | social_web.gd (`romance_ok`, `compat`) | test_vida_social::test_menores_fora_do_romance | atração pela personalidade e pelas regras do universo |
-| VS-05 | parcial | social_web.gd (`desires`) | test_vida_social | recrutar aliados |
-| VS-06 | parcial | social_web.gd | test_vida_social::test_um_ano_de_drama | revisão independente |
-| VS-07 | parcial | social_web.gd (`lacos`) | test_vida_social | juramento formal |
-| VS-08 | parcial | social_web.gd (`_spread_rumors`) | test_vida_social | distorção no caminho |
-| VS-09 | não feito | — | — | agir pelo que se acredita |
-| VS-10 a VS-14 | não feito | — | — | conversa, recrutados, promessas, aba Relações |
+| VS-01 | feito | runtime/social/social_web.gd (`KEYS`, `ME`, `feel`), content/procgen/drama.json (`sentimentos.medo`) | test_social_etapa4::test_medo_regras_do_universo_e_o_que_o_tempo_apaga (seis valores; vetor antigo de 5 continua lendo) | — |
+| VS-02 | feito | social_web.gd (`_apply_event`, `event_mult`, `set_event_mult`, `event_rules`, `_decay`), drama.json (`eventos`, `eventos_rotulos`, `esquecer`), universe_panel.gd (Drama → "Regras dos sentimentos") | ::test_medo_regras_do_universo_e_o_que_o_tempo_apaga (os 8 acontecimentos pedidos existem em dados; peso ×0 e ×2 por universo, gravado; mágoa ≥ 70 não se apaga); docs/capturas/etapa4/regras.jpg | os números de cada regra se editam no arquivo de dados; na tela edita-se o peso (×0, ×0,5, ×1, ×2) — P-266 |
+| VS-03 | feito | social_web.gd (`remember` com fonte, `memory_source`, `memory_fact`, `hear`) | ::test_memoria_com_fonte_e_atracao_pela_personalidade; ::test_relacoes_o_que_sente_sabe_e_a_verdade | — |
+| VS-04 | feito | social_web.gd (`romance_compat`, `romance_rate`, `romance_ok`, `romance_locked`), drama.json (`romance_regra`) | ::test_memoria_com_fonte…, ::test_romance_travado_por_personagem_e_limite_de_vida_social; test_vida_social::test_menores_fora_do_romance; no aceite, todo casal é de adultos sem parentesco | — |
+| VS-05 | feito | social_web.gd (`desires`, `act`: aproximar, cortejar, casar, proteger, vingar, conspirar, trair, reconciliar, recrutar) | test_vida_social (os antigos); ::test_aceite_etapa4 (recrutamentos, romances, vinganças, traições na crônica de 1 ano) | — |
+| VS-06 | feito | social_web.gd (tudo sai de `desires` e de `_apply_event`; não há roteiro) | ::test_aceite_etapa4_um_ano_e_depois_eu_converso; test_vida_social::test_um_ano_de_drama | — |
+| VS-07 | feito | social_web.gd (`lacos`: namoro, casal, rivais), social_talk.gd (`recruit` → juramento; `leave` → juramento quebrado) | ::test_recrutar_seguir_abandonar_e_trair (juramento nasce e é quebrado) | — |
+| VS-08 | feito | social_web.gd (`rumor` com `versoes`, `_distort`, `_spread_rumors`, crônica "rumor"), drama.json (`distorcao`) | ::test_rumor_distorce_e_as_pessoas_agem_pelo_que_acreditam; ::test_aceite_etapa4 (rumor chegou a outra região) | viajantes levam o rumor pela regra de regiões vizinhas, não pessoa a pessoa na estrada — P-267 |
+| VS-09 | feito | social_web.gd (`hear` age pela versão ouvida; `beliefs`; crônica "crenca") | ::test_rumor_distorce… (o irmão passa a odiar quem "matou" alguém que está vivo) | — |
+| VS-10 | feito | runtime/social/social_talk.gd (`options`, `say`, `greeting`), content/procgen/conversa.json, presentation/ui/talk_panel.gd, arena.gd (`_talk_near`, tecla F) | ::test_conversa_resultado_depende_de_quem_ouve; ::test_conversa_ao_vivo…; docs/capturas/etapa4/conversa.jpg, recrutar.jpg, prometer.jpg (botões apertados pela tela) | — |
+| VS-11 | feito | social_talk.gd (`say` usa `_apply_event`, `_court`, `hear`, `reveal` — as mesmas funções dos NPCs) | ::test_conversa_resultado_depende_de_quem_ouve (amiga × quem tem mágoa × quem tem medo) | — |
+| VS-12 | feito | social_talk.gd (`recruit`, `leave`, `backing`, `step`), universe_world.gd (`mark_followers`, seguidores viajam junto), combat_ai.gd (`_follow`) | ::test_recrutar_seguir_abandonar_e_trair; ::test_conversa_ao_vivo_recruta_segue_e_luta_do_seu_lado | recruta que fica para trás numa viagem para fora de uma região não alcança você sozinho — P-268 |
+| VS-13 | feito | social_talk.gd (`promise`, `check_promises`, `_close`), conversa.json (`promessas`) | ::test_promessas_cumpridas_e_quebradas; ::test_aceite_etapa4 | quatro tipos de promessa (proteger, trazer artefato, derrubar alguém, voltar) — P-269 |
+| VS-14 | feito | social_web.gd (`relations_report`), presentation/ui/relations_view.gd, universe_panel.gd (`_relations`), talk_panel.gd (botão Relações) | ::test_relacoes_o_que_sente_sabe_e_a_verdade; docs/capturas/etapa4/relacoes.jpg (criador) e relacoes_sem.jpg | — |
+| Aceite | feito (em dados) / parcial (pela tela) | tests/test_social_etapa4.gd | ::test_aceite_etapa4_um_ano_e_depois_eu_converso (semente 404, ritmo normal: 30 comuns + 2 heróis, 1 ano → romances, traições, rumor em outra região; depois pergunto, recruto em 8 dias de conversa, prometo, quebro e vejo a consequência) | a parte "eu converso" é provada em dados e por capturas com botões reais; não há teste automático da tela (P-259) |
 
 ## Etapa 5 — Narrador, novos heróis e vilões, mão invisível (base adiantada na 0.9.0–0.9.1)
 

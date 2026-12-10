@@ -259,6 +259,11 @@ func _choose(e: EntityState) -> Dictionary:
 		var who := _find_protected(e, protect)
 		if who != null and who.position.distance_to(e.position) > 6.0:
 			options.append({"tipo": "proteger", "alvo": who.uid, "u": 0.9 * float(protect.get("prioridade", 1.0))})
+	# Quem segue alguém (recrutado no universo) fica por perto dele; ao lado, vive a própria vida.
+	if e.memory.has("segue_uid"):
+		var lead := w.find(int(e.memory.segue_uid))
+		if lead != null and lead.is_active() and lead.position.distance_to(e.position) > 7.0:
+			options.append({"tipo": "proteger", "alvo": lead.uid, "u": 1.4})
 	var explore := 0.15 + float(pers.get("curiosidade", 0.4)) * 0.3
 	if not _has_goal(e, "explorar").is_empty() or not _has_goal(e, "encontrar_artefato").is_empty():
 		explore += 0.25

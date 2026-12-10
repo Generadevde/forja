@@ -1,11 +1,15 @@
 {
-	"versao": "0.9.10",
+	"versao": "0.9.11",
 	"data": "2026-12-10",
 	"notas": [
-		"Etapa 3 (Nova história) aprovada na conferência final da revisão independente; últimos restos fechados.",
-		"História começada numa versão anterior mantém o acontecimento que já tinha (e o que você ajustou nele).",
-		"Se você ajustou o acontecimento na Forja de Eventos e depois mudou o elenco, o passo 5 avisa que o ajuste se perde.",
-		"Passo 2: papel sem personagem aparece vazio ('— escolha —') e não deixa seguir.",
-		"Personagem morto na cronologia do universo não entra no capítulo, mesmo que exista outra cópia viva."
+		"Etapa 4 — Vida social e conversa. Aperte F perto de alguém (de corpo inteiro) para conversar: falas prontas e escolhas — perguntar sobre alguém ou um artefato, pedir ajuda, prometer, ameaçar, elogiar, cortejar, recrutar, contar um rumor ou segredo, dar um presente, trair.",
+		"O resultado de cada fala sai do que a pessoa sente por você e de como ela é; o que você faz mexe nos sentimentos pelas mesmas regras que valem entre os NPCs. Em conversa o tempo corre 1:1.",
+		"Novo sentimento: medo. Ameaça, humilhação e derrota metem medo; o medo passa com o tempo.",
+		"Recrutas seguem você, lutam do seu lado e viajam junto — mas têm vida própria: podem ir embora, trair, ou jurar lealdade (e quebrar o juramento).",
+		"Promessas ficam registradas com prazo. Cumprir aumenta muito a confiança; quebrar conta como traição, vira rumor e pode custar o recruta.",
+		"Rumores agora distorcem no caminho (exagero, troca de autor) e cada pessoa age pelo que ouviu, não pelo que é verdade. Rumor que chega a outra região aparece na crônica.",
+		"Painel J → Personagens → 'Relações de …': o que a pessoa sente, o que sabe (com data e se viu ou ouviu dizer) e no que acredita. Com o olhar de criador você vê também a verdade, e pode travar o romance por personagem.",
+		"Painel J → Drama → 'Regras dos sentimentos': romance livre, raro ou inexistente, e quanto cada acontecimento pesa (×0 a ×2), por universo.",
+		"NPCs também recrutam aliados e se aproximam de quem gostam."
 	]
 }

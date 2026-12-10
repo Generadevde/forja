@@ -28,6 +28,28 @@ func _init(seed_value: int = 1) -> void:
 	rng.seed = seed_value
 
 
+## Quem segue alguém (recrutado no universo, VS-12) fica por perto quando não há luta.
+func _follow(e: EntityState, w: SimWorld) -> bool:
+	if not e.memory.has("segue_uid"):
+		return false
+	var lead := w.find(int(e.memory.segue_uid))
+	if lead == null or not lead.is_active():
+		return false
+	var to := lead.position - e.position
+	to.y = 0.0
+	var it := e.intent
+	it.channel_held = false
+	it.move_basis_yaw = 0.0
+	if to.length() <= 5.0:
+		it.move = Vector2.ZERO
+		it.sprint = false
+		return true
+	var want := _avoid_statics(e, w, to.normalized())
+	it.move = Vector2(want.x, -want.z).limit_length(1.0)
+	it.sprint = to.length() > 12.0
+	return true
+
+
 func update(e: EntityState, w: SimWorld, dt: float) -> void:
 	var it := e.intent
 	var st := e.ai_state
@@ -40,6 +62,8 @@ func update(e: EntityState, w: SimWorld, dt: float) -> void:
 	_item_tactics(e, w)
 	var beh := str(st.get("comportamento", "civil" if "civil" in e.tags else ""))
 	if beh in ["civil", "fugir", "abrigar", "pedir_ajuda", "observar", "abrigado"]:
+		if beh == "civil" and str(st.get("comportamento", "")).is_empty() and _follow(e, w):
+			return
 		_civilian(e, w, dt, beh)
 		return
 	if beh == "intervir":
@@ -51,7 +75,7 @@ func update(e: EntityState, w: SimWorld, dt: float) -> void:
 	var target := _pick_target(e, w, float(pers.get("percepcao", 45.0)), str(st.get("comportamento", "")))
 	if target == null:
 		it.channel_held = false
-		if _investigate(e, w):
+		if _follow(e, w) or _investigate(e, w):
 			return
 		it.move = Vector2.ZERO
 		return

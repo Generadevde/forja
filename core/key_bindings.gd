@@ -13,7 +13,7 @@ const LABELS := {
 	"reiniciar": "Reiniciar", "modo_espectador": "Espectador", "proximo_poder": "Próximo poder", "evento_surpresa": "Acontecimento surpresa", "gravar_replay": "Gravar replay (liga/desliga)",
 	"pegar": "Pegar item", "soltar": "Soltar item", "arremessar_item": "Arremessar item", "usar_item": "Usar/consumir item",
 	"inventario": "Inventário", "cronica": "Crônica dos personagens", "mapa": "Mapa do mundo", "depuracao_mundo": "Painel de chunks (mundo)",
-	"voar": "Voar (liga/desliga; saltar sobe, esquivar desce, correr = turbo)", "painel_universo": "Painel do universo (Meu Universo)", "descansar": "Descansar (dormir sob um teto, acampar fora: o tempo passa)", "encarnar": "Encarnar quem está perto (Meu Universo)",
+	"voar": "Voar (liga/desliga; saltar sobe, esquivar desce, correr = turbo)", "painel_universo": "Painel do universo (Meu Universo)", "descansar": "Descansar (dormir sob um teto, acampar fora: o tempo passa)", "encarnar": "Encarnar quem está perto (Meu Universo)", "conversar": "Conversar com quem está perto (Meu Universo)",
 }
 
 

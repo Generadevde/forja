@@ -146,6 +146,7 @@ func test_um_ano_de_drama() -> void:
 ## A mesma semente conta a mesma história: realidade alternativa (cópia) passando o mesmo tempo.
 func test_mesma_semente_mesma_historia() -> void:
 	wipe(ROOT)
+	ForjaUUID.set_test_seed(77)               # ids fixos: sem isso a química de cada par mudava a cada execução (P-265)
 	var reg := make_registry("social_det")
 	var s := _vila(reg)
 	var rid := str(s.regions()[0].id)

@@ -387,7 +387,7 @@ func save_region_world(w: SimWorld, rid: String, offset: Vector3) -> Dictionary:
 		rec.inst_id = iid
 		rec.regiao = rid
 		rec.sim_ate = now()
-		for k in ["def_rev", "importante", "origem", "controlavel"]:
+		for k in ["def_rev", "importante", "origem", "controlavel", "sem_romance"]:
 			if old.has(k):
 				rec[k] = old[k]
 		rec.pos = [e.position.x - offset.x, maxf(0.0, e.position.y - w.ground_at(e.position.x, e.position.z)), e.position.z - offset.z]
@@ -450,6 +450,8 @@ func save_region(w: SimWorld, region_id: String = "") -> void:
 		rec.sim_ate = float(e.memory.get("sim_ate", now()))
 		rec.def_rev = old.get("def_rev", 1)
 		rec.importante = old.get("importante", false)
+		if old.has("sem_romance"):
+			rec.sem_romance = true
 		if old.has("origem"):
 			rec.origem = old.origem
 		instances()[iid] = rec

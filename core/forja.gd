@@ -2,7 +2,7 @@ extends Node
 ## Raiz de composição (autoload "Forja"): biblioteca, configurações, sessão e navegação.
 ## Propositalmente fino — lógica de jogo mora nos módulos, não aqui.
 
-const VERSION := "0.9.10"
+const VERSION := "0.9.11"
 const SETTINGS_PATH := "user://forja/configuracoes.json"
 const SESSION_PATH := "user://forja/sessao.json"
 
@@ -55,7 +55,7 @@ const INPUTS := {
 	"proximo_poder": [KEY_G], "evento_surpresa": [KEY_F6], "gravar_replay": [KEY_F7],
 	"pegar": [KEY_E], "soltar": [KEY_Z], "arremessar_item": [KEY_T], "usar_item": [KEY_U],
 	"inventario": [KEY_I], "cronica": [KEY_K], "mapa": [KEY_M], "depuracao_mundo": [KEY_F4],
-	"voar": [KEY_V], "painel_universo": [KEY_J], "descansar": [KEY_B], "encarnar": [KEY_N],
+	"voar": [KEY_V], "painel_universo": [KEY_J], "descansar": [KEY_B], "encarnar": [KEY_N], "conversar": [KEY_F],
 }
 const MOUSE_INPUTS := {
 	"acao_primaria": MOUSE_BUTTON_LEFT, "canal_poder": MOUSE_BUTTON_RIGHT,

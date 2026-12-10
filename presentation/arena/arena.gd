@@ -465,6 +465,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_universe_panel()
 	elif _in_my_universe() and event.is_action_pressed("encarnar"):
 		_incarnate_near()
+	elif _in_my_universe() and event.is_action_pressed("conversar"):
+		_talk_near()
 	elif event.is_action_pressed("carregar_rapido"):
 		if _in_my_universe():
 			hud.toast("No Meu Universo não há instante para carregar: tudo o que acontece vale (%s salva o universo)." % Forja.key_of("salvar_rapido"), Style.TEXT_DIM, 3.0)
@@ -491,7 +493,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			controlled.intent.intensity_steps += 1
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			controlled.intent.intensity_steps -= 1
-		elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and _talk_panel == null:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -500,6 +502,13 @@ func _gather_input() -> void:
 	if e == null or e.controller != "jogador":
 		return
 	var it := e.intent
+	if _talk_panel != null:
+		# Conversando: você fica parado (o mundo segue, 1:1).
+		it.move = Vector2.ZERO
+		it.sprint = false
+		it.channel_held = false
+		it.app_held = false
+		return
 	var mv := Vector2(
 		Input.get_action_strength("mover_direita") - Input.get_action_strength("mover_esquerda"),
 		Input.get_action_strength("mover_frente") - Input.get_action_strength("mover_tras"))
@@ -812,6 +821,41 @@ func _ask_trip(to: String) -> void:
 		resume.call()
 		if not Headlines.since(planet_mode.session).is_empty():
 			_headlines_wait = 0.4)
+
+
+var _talk_panel: TalkPanel
+
+
+## Conversar com quem está perto (Etapa 4): abre as falas prontas; o tempo corre 1:1 enquanto dura.
+func _talk_near(iid: String = "") -> void:
+	if _talk_panel != null or _inv_panel != null or paused or controlled == null:
+		return
+	if _is_eye():
+		hud.toast("Sem corpo você só observa. Encarne alguém (%s) para conversar." % Forja.key_of("encarnar"), Style.TEXT_DIM, 3.5)
+		return
+	var uw := planet_mode.uw
+	if iid.is_empty():
+		var bd := 6.0
+		for o in world.entities:
+			var oi := str(o.memory.get("inst_id", ""))
+			if oi.is_empty() or o == controlled or not o.is_active():
+				continue
+			var dd := o.position.distance_to(controlled.position)
+			if dd < bd:
+				bd = dd
+				iid = oi
+	if iid.is_empty():
+		hud.toast("Ninguém perto o bastante para conversar (chegue a uns 5 passos).", Style.TEXT_DIM, 3.0)
+		return
+	_talk_panel = TalkPanel.open(_ui_layer, uw, iid)
+	if _talk_panel == null:
+		hud.toast("Não dá para conversar: %s." % uw.can_talk(iid), Style.WARN, 3.5)
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_talk_panel.closed.connect(func() -> void:
+		_talk_panel = null
+		if not capture_mode and not paused:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
 
 
 ## Encarnar quem está perto (GP-01): a primeira vez pergunta, a segunda confirma.

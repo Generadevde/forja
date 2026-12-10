@@ -1,0 +1,305 @@
+{
+	"versao": 1,
+	"descricao": "Conversa por falas prontas (Etapa 4, VS-10): o que você diz e o que a pessoa responde, por frases-modelo escolhidas pela semente. Sem IA de linguagem. {eu} = quem fala, {tu} = quem ouve, {x} = de quem ou do que se fala.",
+	"opcoes": {
+		"perguntar_pessoa": "Perguntar sobre alguém",
+		"perguntar_item": "Perguntar sobre um artefato",
+		"pedir_ajuda": "Pedir ajuda",
+		"prometer": "Prometer",
+		"ameacar": "Ameaçar",
+		"elogiar": "Elogiar",
+		"cortejar": "Cortejar",
+		"recrutar": "Recrutar",
+		"contar": "Contar um rumor ou segredo",
+		"presentear": "Dar um presente",
+		"trair": "Trair",
+		"dispensar": "Dispensar (deixa de me seguir)"
+	},
+	"falas": {
+		"perguntar_pessoa": [
+			"O que você sabe de {x}?",
+			"Me fale de {x}."
+		],
+		"perguntar_item": [
+			"Você sabe onde está {x}?",
+			"Ouvi falar de {x}. Sabe de alguma coisa?"
+		],
+		"pedir_ajuda": [
+			"Preciso de alguém do meu lado. Posso contar com você?",
+			"Estou em apuros. Você me ajuda?"
+		],
+		"prometer": [
+			"Dou a minha palavra: {x}.",
+			"Eu prometo — {x}."
+		],
+		"ameacar": [
+			"Pense bem no que faz. Você não quer me ter como inimigo.",
+			"Vou dizer uma vez só: não fique no meu caminho."
+		],
+		"elogiar": [
+			"Pouca gente faria o que você faz.",
+			"Gosto do seu jeito, {tu}."
+		],
+		"cortejar": [
+			"Tenho pensado em você mais do que devia.",
+			"Fica comigo, {tu}."
+		],
+		"recrutar": [
+			"Venha comigo. Tenho um caminho e preciso de gente boa.",
+			"Lute ao meu lado, {tu}."
+		],
+		"contar": [
+			"Você soube? {x}",
+			"Vou te contar uma coisa: {x}"
+		],
+		"presentear": [
+			"Isto é para você: {x}.",
+			"Quero que fique com {x}."
+		],
+		"trair": [
+			"Mudei de ideia. Não vou cumprir o que disse.",
+			"A promessa acabou, {tu}."
+		],
+		"dispensar": [
+			"Daqui em diante cada um segue o seu caminho.",
+			"Você está livre, {tu}. Obrigado."
+		]
+	},
+	"respostas": {
+		"perguntar_pessoa": {
+			"fala": [
+				"{sente}. {sabe}",
+				"De {x}? {sente}. {sabe}"
+			],
+			"nada": [
+				"Não tenho nada a dizer sobre {x}.",
+				"{x}? Mal conheço."
+			],
+			"fecha": [
+				"Isso não é da sua conta.",
+				"Não falo dos outros com quem não conheço."
+			]
+		},
+		"perguntar_item": {
+			"sabe": [
+				"{sabe}",
+				"Pelo que sei, {sabe}"
+			],
+			"nada": [
+				"Nunca ouvi falar.",
+				"Não sei de nada disso."
+			],
+			"fecha": [
+				"E por que eu contaria a você?"
+			]
+		},
+		"pedir_ajuda": {
+			"sim": [
+				"Conte comigo. Quem mexer com você mexe comigo.",
+				"Fico de olho. Ninguém encosta em você."
+			],
+			"medo": [
+				"Está bem, está bem... eu ajudo.",
+				"Não quero confusão com você. Eu ajudo."
+			],
+			"nao": [
+				"Não posso me meter nisso.",
+				"Cada um com os seus problemas."
+			]
+		},
+		"prometer": {
+			"sim": [
+				"Vou cobrar.",
+				"Palavra dada. Não esqueça."
+			],
+			"duvida": [
+				"Promessa é fácil de fazer. Vamos ver.",
+				"Já ouvi isso antes."
+			]
+		},
+		"ameacar": {
+			"cede": [
+				"Calma... eu não quero briga.",
+				"Entendi. Não precisa repetir."
+			],
+			"desafia": [
+				"Você não me assusta.",
+				"Tente. Vai se arrepender."
+			]
+		},
+		"elogiar": {
+			"sim": [
+				"Obrigado. É bom ouvir isso.",
+				"Você também não é de se jogar fora."
+			],
+			"cansou": [
+				"Você já disse isso hoje.",
+				"Chega de conversa mole."
+			],
+			"nao": [
+				"Guarde os elogios.",
+				"Não venha com essa."
+			]
+		},
+		"cortejar": {
+			"sim": [
+				"Eu estava esperando você dizer isso.",
+				"Então fica."
+			],
+			"segredo": [
+				"Ninguém pode saber disto.",
+				"Isto fica entre nós."
+			],
+			"nao": [
+				"Não. Não é assim que eu vejo você.",
+				"Melhor esquecer isso."
+			],
+			"nao_pode": [
+				"Não.",
+				"Isso não tem cabimento."
+			]
+		},
+		"recrutar": {
+			"sim": [
+				"Vou com você.",
+				"Até onde for preciso."
+			],
+			"jura": [
+				"Vou com você — e dou a minha palavra: até o fim.",
+				"Minha lealdade é sua."
+			],
+			"medo": [
+				"Eu vou... não tenho escolha, tenho?",
+				"Está bem. Eu sigo você."
+			],
+			"nao": [
+				"Tenho a minha vida aqui.",
+				"Ainda não confio em você para tanto."
+			],
+			"ja": [
+				"Eu já sigo outra pessoa.",
+				"Já estou com você."
+			]
+		},
+		"contar": {
+			"acredita": [
+				"Não acredito... então é isso.",
+				"Eu devia ter imaginado."
+			],
+			"ja_sabia": [
+				"Disso eu já sabia.",
+				"Não é novidade para mim."
+			],
+			"duvida": [
+				"Se você diz...",
+				"Vou acreditar quando vir."
+			]
+		},
+		"presentear": {
+			"sim": [
+				"Para mim? Obrigado.",
+				"Não vou esquecer disto."
+			],
+			"nao": [
+				"Não quero nada seu."
+			]
+		},
+		"trair": {
+			"raiva": [
+				"Eu confiei em você.",
+				"Você vai pagar por isso."
+			],
+			"medo": [
+				"Eu... entendi.",
+				"Como você quiser."
+			]
+		},
+		"dispensar": {
+			"sim": [
+				"Foi bom enquanto durou.",
+				"Se precisar, sabe onde me achar."
+			],
+			"magoa": [
+				"Depois de tudo? Está bem.",
+				"Não esperava isso de você."
+			]
+		}
+	},
+	"sente": {
+		"casado com": "É a pessoa com quem eu casei",
+		"namora": "Estamos juntos",
+		"rival de": "É meu rival",
+		"odeia": "Odeio",
+		"ama": "Eu amo",
+		"atraído por": "Não consigo parar de olhar",
+		"gosta muito de": "Gosto muito",
+		"guarda mágoa de": "Tenho uma mágoa guardada",
+		"admira": "Admiro",
+		"desconfia de": "Não confio",
+		"teme": "Tenho medo",
+		"": "Não tenho nada contra nem a favor"
+	},
+	"fatos": {
+		"matou": "matou {alvo}",
+		"traiu": "traiu {alvo}",
+		"venceu": "venceu {alvo} numa luta",
+		"jurou": "jurou vingança contra {alvo}",
+		"salvou": "salvou {alvo}",
+		"namora": "está com {alvo}",
+		"humilhou": "me humilhou",
+		"duelo_perdeu": "me venceu numa luta",
+		"cortejou": "eu cortejei",
+		"foi_cortejado": "me cortejou",
+		"terminou": "terminou comigo",
+		"caso": "tem um caso",
+		"pediu_paz": "pedi paz",
+		"segredo": "esconde alguma coisa",
+		"achou": "achou um artefato",
+		"poder": "ganhou um poder",
+		"conspira": "está tramando comigo contra {alvo}",
+		"desistiu": "desisti de me vingar",
+		"flerte": "andamos trocando olhares",
+		"prometeu": "me fez uma promessa",
+		"cumpriu": "cumpriu o que me prometeu",
+		"quebrou": "quebrou a promessa que me fez",
+		"ameacou": "me ameaçou",
+		"presenteou": "me deu um presente",
+		"recrutou": "me chamou para o lado dele",
+		"abandonou": "me deixou",
+		"ciume": "me fez sentir ciúme",
+		"encontro": "se encontra com alguém às escondidas",
+		"pediu_ajuda": "me pediu ajuda",
+		"rancor_herdado": "fez mal à minha família",
+		"rival": "virou meu rival",
+		"tomou": "tomou o que era de {alvo}",
+		"vinganca": "se vingou de {alvo}",
+		"deu": "me deu o que pedi",
+		"recusou": "me negou o que pedi"
+	},
+	"fonte": {
+		"viu": "eu vi",
+		"ouviu": "ouvi dizer"
+	},
+	"promessas": {
+		"proteger": {
+			"rotulo": "Vou proteger você",
+			"texto": "proteger {tu} por {dias} dias",
+			"dias": 30
+		},
+		"trazer_item": {
+			"rotulo": "Vou trazer um artefato para você",
+			"texto": "trazer {x} em até {dias} dias",
+			"dias": 60
+		},
+		"vingar": {
+			"rotulo": "Vou acertar as contas com alguém por você",
+			"texto": "derrubar {x} em até {dias} dias",
+			"dias": 60
+		},
+		"voltar": {
+			"rotulo": "Vou voltar para ver você",
+			"texto": "voltar para ver {tu} em até {dias} dias",
+			"dias": 20
+		}
+	}
+}

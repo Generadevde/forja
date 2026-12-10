@@ -108,7 +108,7 @@ func sync_player() -> void:
 	rec.regiao = ""
 	rec.mundo = {"dir": PlanetMath.to_array(dir_of(player.position))}
 	rec.sim_ate = session.now()
-	for k in ["def_rev", "importante", "origem", "controlavel", "destino_assumido"]:
+	for k in ["def_rev", "importante", "origem", "controlavel", "destino_assumido", "sem_romance"]:
 		if old.has(k):
 			rec[k] = old[k]
 	session.instances()[player_iid] = rec
@@ -261,6 +261,10 @@ func tick(dt: float, focus: Vector3) -> Array:
 	world.life_minutes_per_second = sc / 60.0     # quem vive de corpo inteiro segue o mesmo relógio
 	var out := presence.tick(dt, focus, sc)
 	out.append_array(_resolve_falls())
+	_fol_t += dt
+	if _fol_t >= 0.5:
+		_fol_t = 0.0
+		mark_followers()
 	_fios_t += dt
 	if _fios_t >= 5.0:
 		_fios_t = 0.0
@@ -583,8 +587,26 @@ func go_to_dir(dest: PackedFloat64Array, nome: String, focus: Vector3, store: Wo
 			nome, t.meio, UniverseSession.duration_text(float(t.horas))], "quem": player_iid})
 	if player_iid.is_empty():
 		return {"ok": false, "motivo": "ninguém controlado"}
+	# Quem segue você e estava no mesmo lugar vai junto (VS-12).
+	var from_rid := Ambitions.nearest_region(session, session.planet_dir(player_iid), 3000.0)
+	var with_me := []
+	for f in session.social().talk.followers(player_iid):
+		if live_entity(f) != null or (not from_rid.is_empty() and str(session.instances()[f].get("regiao", "")) == from_rid):
+			with_me.append(f)
 	var err := save_all()
 	(session.instances()[player_iid] as Dictionary).mundo = {"dir": PlanetMath.to_array(dest)}
+	var to_rid := Ambitions.nearest_region(session, dest, 3000.0)
+	if not to_rid.is_empty():
+		for f in with_me:
+			var fr: Dictionary = session.instances()[f]
+			if fr.has("viagem"):
+				continue
+			fr.regiao = to_rid
+			fr.erase("mundo")
+			fr.pos = [_rng.randf_range(-6.0, 6.0), 0.0, _rng.randf_range(-6.0, 6.0)]
+			for uid in session.items():
+				if str(session.items()[uid].get("portador_inst", "")) == str(f):
+					session.items()[uid].regiao = to_rid
 	err = session.save() if err == OK else err
 	var spec := session.planet.planet.spec
 	var c := PlanetCoord.from_global(spec, PlanetMath.scale(dest, spec.radius()))
@@ -594,6 +616,95 @@ func go_to_dir(dest: PackedFloat64Array, nome: String, focus: Vector3, store: Wo
 	var e2 := store.save_meta()
 	info.ok = err == OK and e2 == OK
 	return info
+
+
+# ------------------------------------------------------------------ conversa e seguidores (Etapa 4)
+
+var _fol_t := 0.0
+var talk_with := ""
+
+
+## Quem segue você e está de corpo inteiro: fica do seu lado na luta e anda perto de você.
+## Quem deixou de seguir volta à equipe que tinha.
+func mark_followers() -> void:
+	if player == null or player_iid.is_empty():
+		return
+	var fs := session.social().talk.followers(player_iid)
+	for e in world.entities:
+		var iid := str(e.memory.get("inst_id", ""))
+		if e == player or iid.is_empty():
+			continue
+		if iid in fs:
+			if not e.memory.has("segue_uid"):
+				e.memory.equipe_antes = e.team
+			e.memory.segue_uid = player.uid
+			e.team = player.team
+		elif e.memory.has("segue_uid"):
+			e.memory.erase("segue_uid")
+			e.team = int(e.memory.get("equipe_antes", e.team))
+			e.memory.erase("equipe_antes")
+
+
+## Dá para conversar com `iid` agora? "" se sim; senão o motivo.
+func can_talk(iid: String) -> String:
+	if player == null or player_iid.is_empty():
+		return "sem corpo, você só observa: encarne alguém para conversar"
+	if iid == player_iid or not session.instances().has(iid):
+		return "não há com quem falar"
+	var e := live_entity(iid)
+	if e == null or not e.is_active():
+		return "a pessoa não está aqui"
+	if world.hostile(e.team, player.team) and _danger_near():
+		return "no meio da luta não dá para conversar"
+	return ""
+
+
+## Começa a conversa: enquanto durar, o tempo corre 1:1 (MU-06).
+func talk_begin(iid: String) -> Dictionary:
+	var why := can_talk(iid)
+	if not why.is_empty():
+		return {"ok": false, "erro": why}
+	sync_player()
+	talk_with = iid
+	talking = true
+	var sw := session.social()
+	return {"ok": true, "nome": sw.nome(iid), "abertura": sw.talk.greeting(player_iid, iid), "opcoes": sw.talk.options(player_iid, iid)}
+
+
+func talk_end() -> void:
+	talk_with = ""
+	talking = false
+
+
+## Diz algo na conversa aberta. O presente passa de mão em mão de verdade.
+func talk_say(opt: String, arg: String = "") -> Dictionary:
+	if talk_with.is_empty() or player == null:
+		return {"ok": false, "resposta": "Não há conversa aberta."}
+	var other := live_entity(talk_with)
+	if other == null or not other.is_active():
+		return {"ok": false, "resposta": "A pessoa já não está aqui."}
+	var sw := session.social()
+	sync_player()
+	var live_item: ItemInstance = null
+	if opt == "presentear":
+		live_item = world.items.get_item(arg)
+		if live_item == null or live_item.portador != player:
+			return {"ok": false, "resposta": "Você não tem isso."}
+	sw.begin_now()
+	var r := sw.talk.say(player_iid, talk_with, opt, arg)
+	sw.end_now()
+	if bool(r.get("ok", false)) and live_item != null and r.has("item"):
+		var err := world.items.give(player, live_item, other)
+		if not err.is_empty():
+			# Não coube na mão nem na bolsa: fica no chão, aos pés dela (o presente foi dado).
+			world.items.drop(player, live_item, other.position + Vector3(0.6, 0.3, 0.0))
+		presence.sync(talk_with)
+	mark_followers()
+	if bool(r.get("ok", false)):
+		r.opcoes = sw.talk.options(player_iid, talk_with)
+		if str(r.get("opcao", "")) == "ameacar" and str(r.get("resultado", "")) == "desafia" and sw.bond(player_iid, talk_with) == "rivais":
+			r.efeito = str(r.get("efeito", "")) + " Vocês agora são rivais."
+	return r
 
 
 ## Manda alguém viajar (painel). Quem está de corpo inteiro volta a ser dado antes de partir.

@@ -23,7 +23,8 @@
 		"atracao": "atração",
 		"confianca": "confiança",
 		"ressentimento": "ressentimento",
-		"admiracao": "admiração"
+		"admiracao": "admiração",
+		"medo": "medo"
 	},
 	"vinculos_iniciais": {
 		"pai": {
@@ -85,7 +86,8 @@
 			"alvo_para_autor": {
 				"afeto": 25,
 				"confianca": 25,
-				"admiracao": 20
+				"admiracao": 20,
+				"medo": -15
 			}
 		},
 		"trair": {
@@ -99,7 +101,8 @@
 			"alvo_para_autor": {
 				"ressentimento": 85,
 				"afeto": -50,
-				"confianca": -50
+				"confianca": -50,
+				"medo": 12
 			}
 		},
 		"treinar_junto": {
@@ -112,7 +115,8 @@
 		"perder_duelo": {
 			"autor_para_alvo": {
 				"ressentimento": 16,
-				"admiracao": 8
+				"admiracao": 8,
+				"medo": 10
 			},
 			"alvo_para_autor": {
 				"admiracao": -4
@@ -121,7 +125,8 @@
 		"humilhar": {
 			"autor_para_alvo": {
 				"ressentimento": 26,
-				"admiracao": 4
+				"admiracao": 4,
+				"medo": 14
 			}
 		},
 		"recusa": {
@@ -167,7 +172,72 @@
 		"proteger": {
 			"alvo_para_autor": {
 				"afeto": 8,
-				"confianca": 10
+				"confianca": 10,
+				"medo": -6
+			}
+		},
+		"presente": {
+			"alvo_para_autor": {
+				"afeto": 9,
+				"confianca": 5
+			}
+		},
+		"quebrar_promessa": {
+			"alvo_para_autor": {
+				"confianca": -45,
+				"ressentimento": 35,
+				"afeto": -15
+			}
+		},
+		"cumprir_promessa": {
+			"alvo_para_autor": {
+				"confianca": 22,
+				"afeto": 8,
+				"admiracao": 8
+			}
+		},
+		"prometer": {
+			"alvo_para_autor": {
+				"confianca": 4
+			}
+		},
+		"elogiar": {
+			"alvo_para_autor": {
+				"afeto": 4,
+				"admiracao": 1
+			}
+		},
+		"ameacar": {
+			"alvo_para_autor": {
+				"medo": 22,
+				"ressentimento": 14,
+				"afeto": -10,
+				"confianca": -12
+			}
+		},
+		"conviver": {
+			"ambos": {
+				"afeto": 1,
+				"confianca": 0.4
+			}
+		},
+		"recrutar": {
+			"ambos": {
+				"confianca": 10,
+				"afeto": 4
+			}
+		},
+		"abandonar": {
+			"alvo_para_autor": {
+				"confianca": -25,
+				"ressentimento": 15,
+				"afeto": -10
+			}
+		},
+		"contar_segredo": {
+			"alvo_para_autor": {
+				"confianca": 8,
+				"afeto": 3
 			}
 		}
 	},
@@ -190,7 +260,8 @@
 		"morte": {
 			"sobre_primeiro": {
 				"ressentimento": 6,
-				"confianca": -8
+				"confianca": -8,
+				"medo": 8
 			},
 			"dias": 200,
 			"peso": 1.4
@@ -260,14 +331,22 @@
 		"protecao": 3,
 		"duelo": 3,
 		"recusa": 2,
-		"promessa": 5,
+		"promessa": 4,
 		"recrutamento": 5,
 		"conversa": 3,
 		"encontro": 3,
 		"artefato": 6,
 		"ferido": 5,
 		"repercussao": 6,
-		"recuo": 4
+		"recuo": 4,
+		"rumor": 4,
+		"juramento": 5,
+		"juramento_quebrado": 6,
+		"abandono": 4,
+		"promessa_cumprida": 5,
+		"promessa_quebrada": 7,
+		"crenca": 3,
+		"ameaca": 3
 	},
 	"frases": {
 		"romance": [
@@ -438,6 +517,51 @@
 			"{b} baixou a cabeça: não quer mais briga com {a}.",
 			"Depois do que houve, {b} passou a evitar {a}.",
 			"{b} deu o assunto com {a} por encerrado — pelo menos por enquanto."
+		],
+		"rumor_chegou": [
+			"Um boato chegou a {lugar}: {texto}.",
+			"Em {lugar} já se comenta: {texto}.",
+			"Viajantes trouxeram a {lugar} uma história: {texto}."
+		],
+		"rumor_torto": [
+			"Em {lugar} a história chegou torta: {texto}.",
+			"O que se conta em {lugar} já não é o que aconteceu: {texto}."
+		],
+		"recrutamento": [
+			"{a} convenceu {b} a ficar do seu lado em {lugar}{motivo}.",
+			"Em {lugar}, {b} passou a seguir {a}{motivo}."
+		],
+		"juramento": [
+			"{b} jurou lealdade a {a} em {lugar}.",
+			"Em {lugar}, {b} deu a palavra a {a}: vai com ele até o fim."
+		],
+		"juramento_quebrado": [
+			"{b} quebrou o juramento que tinha com {a}.",
+			"A lealdade de {b} a {a} acabou{motivo}."
+		],
+		"abandono": [
+			"{b} deixou de seguir {a}{motivo}.",
+			"{b} largou {a} e voltou para a própria vida{motivo}."
+		],
+		"promessa": [
+			"{a} prometeu a {b}: {promessa}.",
+			"{a} deu a palavra a {b} — {promessa}."
+		],
+		"promessa_cumprida": [
+			"{a} cumpriu o que prometeu a {b}: {promessa}.",
+			"Palavra dada, palavra cumprida: {a} e {b} ({promessa})."
+		],
+		"promessa_quebrada": [
+			"{a} quebrou a promessa feita a {b}: {promessa}.",
+			"{b} esperou em vão: {a} não cumpriu ({promessa})."
+		],
+		"crenca": [
+			"{a} acredita que {b} {fato} — foi o que ouviu dizer.",
+			"Pelo que contaram a {a}, {b} {fato}."
+		],
+		"ameaca": [
+			"{a} ameaçou {b} em {lugar}.",
+			"Em {lugar}, {a} deixou claro a {b} o que acontece com quem o contraria."
 		]
 	},
 	"resultados": {
@@ -492,6 +616,71 @@
 		"mudou_orgulho": "Mudou desde que {b}: mais orgulho",
 		"mudou_medo": "Mudou desde que {b}: mais medo",
 		"mudou_dever": "Mudou desde que {b}: mais senso de dever",
-		"mudou_sombra": "Mudou desde que {b}: algo sombrio"
+		"mudou_sombra": "Mudou desde que {b}: algo sombrio",
+		"seguiu": "Passou a seguir {b}",
+		"jurou_lealdade": "Jurou lealdade a {b}",
+		"quebrou_juramento": "Quebrou o juramento com {b}",
+		"cumpriu": "Cumpriu o que prometeu a {b}"
+	},
+	"eventos_rotulos": {
+		"salvar": "Salvar uma vida",
+		"trair": "Trair",
+		"matar_parente": "Matar um parente",
+		"treinar_junto": "Treinar junto",
+		"perder_duelo": "Perder um duelo",
+		"conviver": "Morar na mesma cidade",
+		"presente": "Dar um presente",
+		"quebrar_promessa": "Quebrar uma promessa",
+		"cumprir_promessa": "Cumprir uma promessa",
+		"humilhar": "Humilhar",
+		"namoro": "Namorar",
+		"casamento": "Casar",
+		"ciume": "Ciúme",
+		"reconciliar": "Reconciliar",
+		"segredo_revelado": "Descobrir um segredo",
+		"proteger": "Proteger",
+		"elogiar": "Elogiar",
+		"ameacar": "Ameaçar",
+		"recrutar": "Recrutar",
+		"abandonar": "Abandonar quem segue",
+		"recusa": "Ser recusado",
+		"prometer": "Prometer",
+		"contar_segredo": "Contar um segredo"
+	},
+	"esquecer": {
+		"afeto": 0.012,
+		"atracao": 0.03,
+		"ressentimento": 0.05,
+		"medo": 0.04,
+		"ressentimento_grave": 70
+	},
+	"romance_regra": {
+		"livre": 1.0,
+		"raro": 0.35,
+		"nenhum": 0.0
+	},
+	"distorcao": {
+		"chance_pessoa": 0.06,
+		"chance_regiao": 0.35,
+		"exagero": {
+			"duelo": "morte",
+			"vinganca": "morte",
+			"traicao": "traicao",
+			"heroismo": "heroismo",
+			"romance": "traicao"
+		},
+		"frases": {
+			"exagero": [
+				"Dizem que foi bem pior: {texto}",
+				"{texto} — e contam que não ficou por isso"
+			],
+			"troca": [
+				"Já não se sabe quem começou; a história que corre é: {texto}",
+				"Ouvi dizer que {texto}"
+			],
+			"morte": "{a} matou {b}",
+			"traicao": "{a} traiu {b}",
+			"heroismo": "{a} salvou a cidade inteira"
+		}
 	}
 }

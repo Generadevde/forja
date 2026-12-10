@@ -92,7 +92,17 @@
 			"fracasso": 3,
 			"repercussao": 6,
 			"recuo": 4,
-			"ferido": 5
+			"ferido": 5,
+			"rumor": 4,
+			"recrutamento": 5,
+			"juramento": 5,
+			"juramento_quebrado": 6,
+			"abandono": 4,
+			"promessa": 3,
+			"promessa_cumprida": 5,
+			"promessa_quebrada": 7,
+			"crenca": 2,
+			"ameaca": 3
 		},
 		"bonus": {
 			"importante": 2,
@@ -143,7 +153,9 @@
 					"romance",
 					"casamento",
 					"traicao",
-					"ciume"
+					"ciume",
+					"promessa_quebrada",
+					"juramento_quebrado"
 				]
 			}
 		},

@@ -464,6 +464,20 @@ func _process(delta: float) -> bool:
 				if OS.get_environment("FORJA_CAPITULOS") == "1":
 					up.set("_only_chapters", true)
 				up.set("_tab", OS.get_environment("FORJA_PAINEL"))
+				# FORJA_REL=1 (aba gente): abre as Relações de quem tem mais laços; FORJA_REL=sem: sem o olhar de criador.
+				if not OS.get_environment("FORJA_REL").is_empty():
+					var swr = pmp.get("session").social()
+					var best_i := ""
+					var best_n := -1
+					for iid in pmp.get("session").instances():
+						var rp: Dictionary = swr.relations_report(str(iid), true)
+						var n: int = (rp.sente as Array).size() + (rp.acredita as Array).size() * 2 + (rp.sabe as Array).size()
+						if n > best_n:
+							best_n = n
+							best_i = str(iid)
+					up.set("_rel_iid", best_i)
+					up.set("_rel_truth", OS.get_environment("FORJA_REL") != "sem")
+					print("relações de: ", swr.nome(best_i), " (", best_n, ")")
 				if not OS.get_environment("FORJA_PASSAR").is_empty():
 					up.call("_advance", float(OS.get_environment("FORJA_PASSAR")))
 				up.call("_build")
@@ -526,6 +540,65 @@ func _process(delta: float) -> bool:
 	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_DESCANSO") == "1" and _t > 4.0 and current_scene != null and not current_scene.has_meta("pdesc"):
 		current_scene.set_meta("pdesc", true)
 		current_scene.call("_open_rest")
+	# FORJA_E4=conversa|recrutar|prometer (Etapa 4): aos 4 s chega perto de alguém e conversa pela tela
+	# de verdade (tecla F → painel → botões).
+	var etapa4 := OS.get_environment("FORJA_E4")
+	if _scene.begins_with("meu_universo") and not etapa4.is_empty() and _t > 4.0 and current_scene != null and current_scene.get("planet_mode") != null and not has_meta("pe4"):
+		set_meta("pe4", true)
+		var pm4 = current_scene.get("planet_mode")
+		var uw4 = pm4.get("uw")
+		var me4: EntityState = current_scene.get("controlled")
+		var near4: Array = pm4.nearest_person(me4.position, 400.0)
+		if near4.is_empty():
+			print("conversa: ninguém perto")
+		else:
+			var tg4: EntityState = uw4.live_entity(str(near4[0]))
+			me4.position = tg4.position + Vector3(2.5, 0.3, 0.0)
+			if me4.body != null:
+				(me4.body as Node3D).global_position = me4.position
+			var sw4 = pm4.get("session").social()
+			if etapa4 != "conversa":
+				sw4.d.sent[str(near4[0])] = {uw4.player_iid: [55.0, 0.0, 60.0, 0.0, 62.0, 0.0]}
+			current_scene.call("_talk_near", str(near4[0]))
+			var tp = current_scene.get("_talk_panel")
+			print("conversa aberta com ", near4[1], ": ", tp != null, " • tempo: ", pm4.call("time_text") if pm4.has_method("time_text") else uw4.scale_now())
+			if tp != null:
+				set_meta("pe4_iid", str(near4[0]))
+	if not etapa4.is_empty() and _t > 5.5 and has_meta("pe4_iid") and not has_meta("pe4b") and current_scene != null and current_scene.get("_talk_panel") != null:
+		set_meta("pe4b", true)
+		var tp2 = current_scene.get("_talk_panel")
+		var uw5 = current_scene.get("planet_mode").get("uw")
+		var sw5 = uw5.session.social()
+		var who5 := str(get_meta("pe4_iid"))
+		# Aperta os botões de verdade: procura pelo texto.
+		var press := func(txt: String) -> bool:
+			for b in tp2.find_children("*", "Button", true, false):
+				if (b as Button).text.begins_with(txt) and not (b as Button).disabled:
+					(b as Button).pressed.emit()
+					return true
+			return false
+		print("botão Elogiar: ", press.call("Elogiar"))
+		match etapa4:
+			"conversa":
+				print("botão Perguntar sobre alguém: ", press.call("Perguntar sobre alguém"))
+			"recrutar":
+				print("antes: sente ", sw5.feel(who5, uw5.player_iid), " traços ", sw5.traits(who5), " luta ", sw5.can_fight(who5), " líder '", sw5.talk.leader_of(who5), "'")
+				print("botão Recrutar: ", press.call("Recrutar"), " → segue: ", sw5.talk.leader_of(who5) == uw5.player_iid, " • equipe igual: ", uw5.live_entity(who5).team == uw5.player.team)
+			"prometer":
+				print("botão Prometer: ", press.call("Prometer"))
+	if not etapa4.is_empty() and _t > 6.5 and has_meta("pe4b") and not has_meta("pe4c") and current_scene != null and current_scene.get("_talk_panel") != null:
+		set_meta("pe4c", true)
+		var tp3 = current_scene.get("_talk_panel")
+		var uw6 = current_scene.get("planet_mode").get("uw")
+		var sub_btn: Button = null
+		for b in tp3.get("_left").find_children("*", "Button", true, false):
+			if sub_btn == null and not (b as Button).text.begins_with("←"):
+				sub_btn = b
+		if etapa4 in ["conversa", "prometer"] and sub_btn != null:
+			sub_btn.pressed.emit()
+			print("escolha: ", sub_btn.text, " • promessas: ", (uw6.session.social().d.promessas as Array).size(), " • em conversa (1:1): ", uw6.talking, " escala ", uw6.scale_now())
+		var rect: Rect2 = (tp3.get_child(0) as Control).get_global_rect()
+		print("painel da conversa: ", rect, " cabe em 1366x768: ", rect.end.x <= 1366.0 and rect.end.y <= 768.0)
 	# FORJA_E2=encarnar|tecla|morrer|sair|gravar (Etapa 2): aos 4 s faz, pela tela de verdade, o fluxo pedido.
 	var etapa2 := OS.get_environment("FORJA_E2")
 	if _scene.begins_with("meu_universo") and not etapa2.is_empty() and _t > 4.0 and current_scene != null and current_scene.get("planet_mode") != null and not has_meta("pe2"):
