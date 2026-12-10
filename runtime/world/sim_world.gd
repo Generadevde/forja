@@ -1396,6 +1396,19 @@ func remove_statics(chave: String) -> void:
 	_sgrid_dirty = true
 
 
+## Tira um estático específico (o mesmo dicionário que foi posto).
+func remove_static(st: Dictionary) -> void:
+	statics.erase(st)
+	_sgrid_dirty = true
+
+
+## Põe um estático já montado (devolve o próprio, para poder tirar depois).
+func add_static(st: Dictionary) -> Dictionary:
+	statics.append(st)
+	_sgrid_dirty = true
+	return st
+
+
 func add_static_cylinder(base: Vector3, raio: float, altura: float) -> void:
 	statics.append({"tipo": "cilindro", "base": base, "raio": raio, "altura": altura})
 	_sgrid_dirty = true

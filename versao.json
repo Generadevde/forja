@@ -1,8 +1,10 @@
 {
-	"versao": "0.8.4",
+	"versao": "0.8.5",
 	"data": "2026-12-10",
 	"notas": [
-		"Revisão: perto de uma cidade grande a simulação ficava bem mais pesada — projéteis, mira, feixes e a IA olhavam todas as centenas de prédios a cada passo. Agora só olham os prédios por perto (aqui, sem GPU: 4,4 → 0,7 ms por passo com 900 prédios).",
-		"Um teste do clima que às vezes falhava por sorteio ficou com semente fixa (o jogo continua sorteando os trovões)."
+		"Dá para entrar nos prédios das cidades: chegando perto da porta da rua o prédio abre por dentro — corredor, cômodos com uso (escritório, quarto, enfermaria, sala de aula, loja…), escada em dois lances até os andares de cima.",
+		"Só o andar em que você está, o de baixo e o de cima são montados (uma torre de 69 andares nunca carrega mais que 3); longe da porta, o prédio fecha de novo.",
+		"Casas têm hall e escada junto à parede; galpões, armazéns, mercados e templos são salões abertos. Em terreno inclinado aparece uma escadinha na porta.",
+		"Por dentro a luz é das luminárias (o céu entra pouco). Ainda sem móveis nem gente dentro dos prédios."
 	]
 }

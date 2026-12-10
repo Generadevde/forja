@@ -310,6 +310,65 @@ func _process(delta: float) -> bool:
 			ce3.controller = "nenhum"
 			if ce3.body != null:
 				(ce3.body as Node3D).global_position = ce3.position
+	# FORJA_INTERIOR=<andar>: aos 5 s, põe o jogador dentro do prédio de vários andares mais perto
+	# (no andar pedido, no patamar da escada, olhando para dentro) — o interior abre sozinho.
+	if _scene.begins_with("mundoplaneta") and not OS.get_environment("FORJA_INTERIOR").is_empty() and _t > 5.0 and current_scene != null and not current_scene.has_meta("pint"):
+		current_scene.set_meta("pint", true)
+		var pmi: Node = current_scene.get("planet_mode")
+		var cei: EntityState = current_scene.get("controlled")
+		var want := int(OS.get_environment("FORJA_INTERIOR"))
+		var cities: Dictionary = pmi.get("_cities")
+		for cid in cities:
+			var cv: CityView = cities[cid].view
+			var local: Vector3 = cv.transform.affine_inverse() * cei.position
+			if not cv.plan.inside(local.x, local.z):
+				continue
+			var bestb := {}
+			var bd := 1.0e9
+			var tt := cv.plan.tile_of(local.x, local.z)
+			for dx in [-1, 0, 1]:
+				for dz in [-1, 0, 1]:
+					for b in cv.plan.tile(tt + Vector2i(dx, dz)).edificios:
+						if int(b.andares) <= want or InteriorPlan.make(b, cv.plan.seed_value).is_empty():
+							continue
+						if cv.state != null and str(cv.state.state_of(str(b.id)).get("estado", "")) != "":
+							continue                         # derrubado por capturas antigas (estado salvo)
+						var dd := Vector2(float(b.x) - local.x, float(b.z) - local.z).length()
+						if dd < bd:
+							bd = dd
+							bestb = b
+			if bestb.is_empty():
+				continue
+			var ipc := InteriorPlan.make(bestb, cv.plan.seed_value)
+			# no térreo: no meio do maior cômodo, olhando ao longo da largura; em cima: no patamar da
+			# escada, olhando a escada que sobe
+			var big: Dictionary = ipc.pisos[want].comodos[0]
+			for rm in ipc.pisos[want].comodos:
+				if float(rm.rect[2]) * float(rm.rect[3]) > float(big.rect[2]) * float(big.rect[3]):
+					big = rm
+			var spot := Vector3(float(big.rect[0]) + float(big.rect[2]) * 0.3, 0.0, float(big.rect[1]) + float(big.rect[3]) * 0.5)
+			var look := Vector3(1, 0, 0)
+			if want > 0:
+				var corec: Array = ipc.nucleo
+				spot = Vector3(float(corec[0]) + float(corec[2]) * 0.5, 0.0, float(corec[1]) + 0.7)
+				look = Vector3(0, 0, 1)
+			var lp := Vector3(float(bestb.x) + spot.x, float(bestb.chao_alto) + 0.05 + want * float(ipc.andar_m) + 0.1, float(bestb.z) + spot.z)
+			for k in 30:
+				cv.update(lp)                            # abre o interior antes de pôr o corpo lá dentro
+			cei.position = cv.transform * lp
+			cei.velocity = Vector3.ZERO
+			cei.flying = false
+			cei.controller = "nenhum"
+			var fwd: Vector3 = cv.transform.basis * look
+			cei.facing = fwd
+			if cei.body != null:
+				(cei.body as Node3D).global_position = cei.position
+			var rig = current_scene.get("rig")
+			if rig != null:
+				rig.set("yaw", atan2(-fwd.x, -fwd.z))
+				rig.set("pitch", -0.12)
+			print("interior: ", cv.plan.nome, " ", bestb.tipo, " ", bestb.id, " andares ", bestb.andares, " andar ", want, " aberto ", cv.interior_info().get("montados", "não"))
+			break
 	# FORJA_EXPLOSAO=<energia>: aos 6 s, explosões ao redor do jogador na cidade (prédios caem).
 	if _scene.begins_with("mundoplaneta") and not OS.get_environment("FORJA_EXPLOSAO").is_empty() and _t > 6.0 and current_scene != null and not current_scene.has_meta("pexp"):
 		current_scene.set_meta("pexp", true)

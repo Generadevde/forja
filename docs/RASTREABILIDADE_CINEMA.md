@@ -48,7 +48,7 @@ Atualizado na versão 0.5.0. Estados: **F** feito e testado • **P** parcial �
 | 167 | Momentos importantes | buffer circular (opcional, desligado por padrão): derrotas, grandes impactos, transformações, confrontos — 6 s antes e 4 s depois; limite de espaço apaga as mais antigas não protegidas; duração máxima; qualidade nas Configurações | P (regiões/personagens monitorados, abrir pela Crônica: CI 7) | 4 | test_buffer_circular_guarda_antes_e_depois, test_guardar_comprimido_limite_e_protecao |
 | 168 | Documentários a partir da crônica | — | A | 7 | — |
 | 169 | Multidões | — | A (UV 3 população) | 7 | — |
-| 170 | Cenários | arenas geradas por bioma (metrópole, ruínas, floresta…), estilo visual do universo | P (mundo principal, interiores: CI 7) | 1 | captura |
+| 170 | Cenários | arenas geradas por bioma (metrópole, ruínas, floresta…), estilo visual do universo | P (mundo principal; interiores das cidades desde 0.8.5) | 1 | captura |
 | 171 | Iluminação animada | trilha de luz (sol, cor, ambiente, exposição) | P (presets de fotografia: CI 3) | 1 | test_interpolacao (luz) |
 | 172 | Edição temporal | velocidade da prévia; tempo da timeline separado do universo | P | 1–5 | — |
 | 173 | Música e mixagem | — | D (EG 3) | 5 | — |

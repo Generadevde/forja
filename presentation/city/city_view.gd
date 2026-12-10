@@ -1,5 +1,8 @@
 class_name CityView
 extends Node3D
+
+signal opened(b: Dictionary)
+signal closed(b: Dictionary)
 ## Uma cidade na tela (Júpiter §200, anexo II §48, resposta 8.5). Perto do foco, ladrilhos com
 ## prédio por prédio — fachada com janelas por pavimento (no shader, sem geometria a mais), térreo
 ## de loja com marquise, telhado plano, de duas águas, cúpula, arco, serrilhado ou agulha —, ruas e
@@ -75,6 +78,15 @@ var _focus_tile := Vector2i(999999, 999999)
 var _pending: Array = []            # ladrilhos a gerar (no máximo 2 por quadro)
 var _tree_mesh: Mesh
 var built_tiles := 0
+## Interiores (anexo II §48): perto da porta, o prédio abre — a caixa sólida sai, entra o miolo.
+var _bshape := {}                    # id do prédio -> CollisionShape3D da caixa sólida
+var _bstatic := {}                   # id do prédio -> caixa da simulação
+var _interior: InteriorView = null
+var _interior_b: Dictionary = {}
+var _interior_t := Vector2i.ZERO
+var _imat: ShaderMaterial
+const ABRE_M := 9.0                  # distância da porta para abrir
+const FECHA_M := 30.0
 
 
 func setup(p: CityPlan, w: SimWorld = null) -> void:
@@ -101,6 +113,7 @@ func set_night(v: float) -> void:
 
 ## Foco no referencial da cidade (o jogador ou a câmera).
 func update(focus: Vector3) -> void:
+	_update_interior(focus)
 	var ft := plan.tile_of(focus.x, focus.z)
 	if ft != _focus_tile:
 		_focus_tile = ft
@@ -252,6 +265,9 @@ func _make_body(t: Vector2i) -> StaticBody3D:
 		cs.shape = box
 		cs.position = center
 		body.add_child(cs)
+		_bshape[str(b.id)] = cs
+		if not _interior_b.is_empty() and str(_interior_b.id) == str(b.id):
+			cs.disabled = true
 		if world != null:
 			# Projéteis e mira: caixa envolvente no referencial da física (conservadora se a cidade
 			# estiver girada em relação a ele — ver PROBLEMAS P-003).
@@ -266,14 +282,116 @@ func _make_body(t: Vector2i) -> StaticBody3D:
 							first = false
 						else:
 							aabb = aabb.expand(p)
-			world.add_static_box(aabb, key)
+			var st := {"tipo": "caixa", "aabb": aabb, "chave": key, "ed": str(b.id)}
+			_bstatic[str(b.id)] = st
+			if _interior_b.is_empty() or str(_interior_b.id) != str(b.id):
+				world.add_static(st)
 	add_child(body)
 	return body
+
+
+# ------------------------------------------------------------------ interiores
+
+## O prédio cuja porta está perto do foco (ou em que o foco está dentro) abre; os outros fecham.
+func _update_interior(focus: Vector3) -> void:
+	if not _interior_b.is_empty():
+		var ib := _interior_b
+		var inside := _inside_b(ib, focus, 1.0)
+		var door := Vector2(float(ib.x), float(ib.z) - float(ib.tam[2]) * 0.5)
+		if not inside and door.distance_to(Vector2(focus.x, focus.z)) > FECHA_M:
+			_close_interior()
+		else:
+			_interior.show_floor(InteriorPlan.floor_at(_interior.ip, focus.y - _interior.base_y))
+			return
+	var t := plan.tile_of(focus.x, focus.z)
+	var best := {}
+	var best_t := Vector2i.ZERO
+	var bd := ABRE_M
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			var tt: Vector2i = t + Vector2i(dx, dz)
+			if not _tiles.has(tt):
+				continue
+			for b in plan.tile(tt).edificios:
+				if state != null and str(state.state_of(str(b.id)).get("estado", "")) == "destruido":
+					continue
+				var dd := 1.0e9
+				if _inside_b(b, focus, 0.0):
+					dd = 0.0
+				elif absf(focus.y - float(b.chao_alto)) < 6.0:
+					dd = Vector2(float(b.x), float(b.z) - float(b.tam[2]) * 0.5).distance_to(Vector2(focus.x, focus.z))
+				if dd < bd:
+					bd = dd
+					best = b
+					best_t = tt
+	if not best.is_empty():
+		_open_interior(best, best_t, focus)
+
+
+func _inside_b(b: Dictionary, p: Vector3, margin: float) -> bool:
+	return absf(p.x - float(b.x)) <= float(b.tam[0]) * 0.5 + margin and absf(p.z - float(b.z)) <= float(b.tam[2]) * 0.5 + margin \
+		and p.y >= float(b.base) - 2.0 and p.y <= float(b.chao_alto) + float(b.tam[1]) + 2.0
+
+
+func _open_interior(b: Dictionary, t: Vector2i, focus: Vector3) -> void:
+	var live := _live_height(b)
+	if live < float(b.tam[1]) - 0.5:
+		# danificado: só os andares que sobraram
+		b = b.duplicate()
+		b.andares = maxi(1, int(floor(live / maxf(float(b.andar_m), 1.0))))
+	var ip := InteriorPlan.make(b, plan.seed_value)
+	if ip.is_empty():
+		return
+	_interior_b = b
+	_interior_t = t
+	var bid := str(b.id)
+	if _bshape.has(bid) and is_instance_valid(_bshape[bid]):
+		(_bshape[bid] as CollisionShape3D).disabled = true
+	if world != null and _bstatic.has(bid):
+		world.remove_static(_bstatic[bid])
+	if _imat == null:
+		var sh := Shader.new()
+		sh.code = InteriorView.SHADER
+		_imat = ShaderMaterial.new()
+		_imat.shader = sh
+		_imat.set_shader_parameter("linear_space", _mat.get_shader_parameter("linear_space"))
+	_interior = InteriorView.new()
+	_interior.setup(b, ip, _imat, world, transform, plan.height(float(b.x), float(b.z) - float(b.tam[2]) * 0.5 - 1.0))
+	add_child(_interior)
+	_interior.show_floor(InteriorPlan.floor_at(ip, focus.y - _interior.base_y))
+	opened.emit(b)
+
+
+func _close_interior() -> void:
+	if _interior == null:
+		return
+	var bid := str(_interior_b.id)
+	_interior.dispose()
+	_interior.queue_free()
+	_interior = null
+	if _bshape.has(bid) and is_instance_valid(_bshape[bid]):
+		(_bshape[bid] as CollisionShape3D).disabled = false
+	var b := _interior_b
+	_interior_b = {}
+	# a caixa sólida da simulação volta (se o ladrilho ainda tem colisão)
+	if world != null and _bstatic.has(bid) and _tiles.has(_interior_t) and _tiles[_interior_t].get("body") != null:
+		world.add_static(_bstatic[bid])
+	closed.emit(b)
+
+
+func interior_info() -> Dictionary:
+	if _interior == null:
+		return {}
+	return {"id": str(_interior_b.id), "tipo": str(_interior_b.tipo), "andares": int(_interior.ip.andares), "montados": _interior.floors_built}
 
 
 ## A transformação cidade → física mudou (origem flutuante): as caixas da simulação são refeitas.
 func set_frame_transform(t: Transform3D) -> void:
 	transform = t
+	if _interior != null:
+		# quem está lá dentro continua lá dentro: o interior só refaz as caixas da simulação
+		_interior.city_xf = t
+		_interior.rebuild()
 	for tk in _tiles:
 		var rec: Dictionary = _tiles[tk]
 		if rec.get("body") != null:
@@ -286,6 +404,8 @@ func set_frame_transform(t: Transform3D) -> void:
 
 ## Prédios mudaram (dano, destruição): redesenha e refaz a colisão dos ladrilhos deles.
 func refresh_buildings(ids: Array) -> void:
+	if _interior != null and str(_interior_b.id) in ids.map(func(x: Variant) -> String: return str(x)):
+		_close_interior()                 # danificado/destruído: reabre (com o que sobrou) no próximo quadro
 	var tiles := {}
 	for bid in ids:
 		var bl := CityState.block_of(str(bid))
@@ -374,6 +494,12 @@ func _building(st: SurfaceTool, b: Dictionary) -> void:
 			_ground_patch(st, Rect2(base.x - w * 0.35, base.z - d * 0.35, w * 0.7, d * 0.7), COR_GRAMA, extra + 0.6, false)
 		_:
 			_box(st, Vector3(base.x, top, base.z), w * 1.01, 0.5, d * 1.01, col.darkened(0.15), 0.0, 0.0)   # platibanda
+	if not str(b.tipo) in ["estadio", "monumento"]:
+		# Porta da rua (dá para entrar: o interior abre quando alguém chega perto).
+		var fz := base.z - d * 0.5 - 0.04
+		var fy := float(b.chao_alto)
+		_quad(st, Vector3(base.x - InteriorPlan.PORTA, fy, fz), Vector3(base.x + InteriorPlan.PORTA, fy, fz), Vector3(base.x + InteriorPlan.PORTA, fy + 2.4, fz),
+			Vector3(base.x - InteriorPlan.PORTA, fy + 2.4, fz), Vector3(0, 0, -1), Color("#3a2a20"), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
 	if str(b.tipo) in ["comercio", "mercado"]:
 		# Marquise na frente (lado de z menor, a rua).
 		_box(st, Vector3(base.x, base.y + extra + 3.1, base.z - d * 0.5 - 0.8), w * 0.96, 0.25, 1.6, Color("#5b5f66"), 0.0, 0.0)

@@ -59,6 +59,9 @@ Documentos (em `docs/especificacoes/`):
     coordenadas do PJ (o replay sobrevive à mudança de origem).
 11. **UV 4 + A2 + A3 + PJ 5 — civilizações, organizações, metrópoles.** Governos, economia,
     diplomacia, população coletiva, geração urbana hierárquica e megacidades na esfera.
+    Feito: cidades e metrópoles (0.8.1), dano e moradores (0.8.2), Estados e governos (0.8.3),
+    interiores visitáveis (0.8.5). Falta: organizações, Oficina de Governos, móveis e gente
+    dentro dos prédios.
 12. **EG 4–5 — oficinas visuais e mundo cinematográfico** (precisa das cidades e do planeta).
 13. **UV 5 + A2 (reputação, notícias, leis) + PJ 6 — universo emergente.** Acontecimentos
     emergentes, reputação e legado, descobertas, guerras, conhecimento que se espalha com a
