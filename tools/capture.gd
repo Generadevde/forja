@@ -434,6 +434,19 @@ func _process(delta: float) -> bool:
 				if not OS.get_environment("FORJA_PASSAR").is_empty():
 					up.call("_advance", float(OS.get_environment("FORJA_PASSAR")))
 				up.call("_build")
+	# FORJA_MAPA=1 no Meu Universo: aos 4 s abre o mapa e escolhe o segundo destino (com a viagem calculada).
+	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_MAPA") == "1" and _t > 4.0 and current_scene != null and not current_scene.has_meta("pmapa"):
+		current_scene.set_meta("pmapa", true)
+		var pmm = current_scene.get("planet_mode")
+		if pmm != null and pmm.get("uw") != null:
+			pmm.call("toggle_map", current_scene.get("controlled"))
+			var tg: Array = pmm.get("_map_targets")
+			if tg.size() > 1:
+				pmm.call("_map_select", tg[1])
+	# FORJA_DESCANSO=1: aos 4 s abre o "descansar" (B).
+	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_DESCANSO") == "1" and _t > 4.0 and current_scene != null and not current_scene.has_meta("pdesc"):
+		current_scene.set_meta("pdesc", true)
+		current_scene.call("_open_rest")
 	# FORJA_IR=<região>: aos 4 s, vai direto (como criador) até a cidade da região — o mundo recarrega lá.
 	if _scene.begins_with("meu_universo") and not OS.get_environment("FORJA_IR").is_empty() and _t > 4.0 and current_scene != null and not has_meta("pir"):
 		set_meta("pir", true)
@@ -657,6 +670,11 @@ func _process(delta: float) -> bool:
 	if _scene == "menu_config" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		current_scene.call("_show_section", "config")
+	if _scene == "menu_meu" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
+		current_scene.set_meta("aberto", true)
+		root.get_node("Forja").call("tutorial_stop")
+		current_scene.set("_mode", "meu")
+		current_scene.call("_show_section", "jogar")
 	if _scene == "menu_acontecimentos" and _t > 0.5 and current_scene != null and not current_scene.has_meta("aberto"):
 		current_scene.set_meta("aberto", true)
 		current_scene.set("_mode", "acontecimentos")

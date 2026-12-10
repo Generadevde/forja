@@ -90,11 +90,10 @@ func _give(to: String, uid: String) -> void:
 		it.portador_inst = to
 		it.regiao = str(sw._region_of.get(to, ""))
 		it.erase("dentro")
+		SocialWeb.carry_state(it)
 		if not sw._held.has(to):
 			sw._held[to] = []
 		(sw._held[to] as Array).append(uid)
-	if "arma" in it.get("def", {}).get("categorias", []):
-		it.mao = "mao_d"
 	sw.d.itens[uid] = {"portador": to, "desde": sw._dia, "mao": str(sw.d.itens.get(uid, {}).get("mao", ""))}
 	sw._str.erase(to)
 	sw._str.erase(from)
@@ -147,56 +146,57 @@ func _pick_up(n: int) -> void:
 			found(best, str(uid))
 
 
-## Carregar poder muda a pessoa, pelo jeito dela e pela origem do poder.
+## Carregar poder muda a pessoa, pelo jeito dela e pela origem do poder. Cada item conta a sua
+## parte (marcos 0,2 e 0,5 por pessoa e por item — a crônica diz qual item mudou quem); o jeito da
+## pessoa (`tracos`) soma tudo. Quem ganhou poder no corpo muda pelo poder.
 func _drift(n: int) -> void:
 	var f := sqrt(sw.factor())
 	for iid in sw._alive:
 		var k := str(iid)
-		var src := ""
-		var dark := false
+		var sources := []                # [id da fonte, texto, amaldiçoado, uid]
 		for uid in sw._held.get(k, []):
 			var it: Dictionary = sw.s.items().get(uid, {})
 			if SocialWeb.notable_item(it):
-				src = "pegou %s" % item_name(str(uid))
-				dark = dark or cursed(it)
-				if dark:
-					break
-		if src.is_empty() and sw.d.get("surgidos", {}).has(k):
-			src = "ganhou poder"
-		if src.is_empty():
+				sources.append(["item:" + str(uid), "pegou %s" % item_name(str(uid)), cursed(it), str(uid)])
+		if sw.d.get("surgidos", {}).has(k):
+			sources.append(["poder", "ganhou poder", false, ""])
+		if sources.is_empty():
 			continue
 		var t := sw.traits(k)
 		var caut := float(sw.s.instances()[k].get("def", {}).get("personalidade", {}).get("cautela", 0.5))
-		var dims := {}
-		if dark:
-			dims = {"sombra": 1.0, "ambicao": 0.5}
-		elif float(t.dev) >= 0.4:
-			dims = {"dever": 1.0}
-		elif float(t.amb) >= 0.5:
-			dims = {"ambicao": 0.8, "orgulho": 0.6}
-		elif caut >= 0.65:
-			dims = {"medo": 1.0}
-		else:
-			dims = {"orgulho": 0.8}
 		if not sw.d.tracos.has(k):
 			sw.d.tracos[k] = {}
 		var tr: Dictionary = sw.d.tracos[k]
-		for dim in dims:
-			var old := float(tr.get(dim, 0.0))
-			var nv := minf(1.0, old + MUDANCA_POR_DIA * float(n) * f * float(dims[dim]))
-			tr[dim] = nv
-			for lim in LIMIARES:
-				if old < float(lim) and nv >= float(lim):
-					var uid0 := ""
-					for u in sw._held.get(k, []):
-						if SocialWeb.notable_item(sw.s.items().get(u, {})):
-							uid0 = str(u)
-					if not uid0.is_empty():
-						_with_cause(uid0)
-					sw.chron("mudanca", sw.line("mudanca_" + str(dim), {"a": sw.nome(k), "fonte": src}, k + str(dim) + str(lim)), [k],
-						str(sw._region_of.get(k, "")), {"traco": dim, "nivel": lim, "item": uid0})
-					sw.deed(k, "mudou_" + str(dim), {"b": src})
-					sw._cause = ""
+		if not tr.has("_fontes"):
+			tr._fontes = {}
+		for src in sources:
+			var dims := {}
+			if bool(src[2]):
+				dims = {"sombra": 1.0, "ambicao": 0.5}
+			elif float(t.dev) >= 0.4:
+				dims = {"dever": 1.0}
+			elif float(t.amb) >= 0.5:
+				dims = {"ambicao": 0.8, "orgulho": 0.6}
+			elif caut >= 0.65:
+				dims = {"medo": 1.0}
+			else:
+				dims = {"orgulho": 0.8}
+			var acc: Dictionary = tr._fontes.get(str(src[0]), {})
+			for dim in dims:
+				var inc := MUDANCA_POR_DIA * float(n) * f * float(dims[dim])
+				tr[dim] = minf(1.0, float(tr.get(dim, 0.0)) + inc)
+				var old := float(acc.get(dim, 0.0))
+				var nv := minf(1.0, old + inc)
+				acc[dim] = nv
+				for lim in LIMIARES:
+					if old < float(lim) and nv >= float(lim):
+						if not str(src[3]).is_empty():
+							_with_cause(str(src[3]))
+						sw.chron("mudanca", sw.line("mudanca_" + str(dim), {"a": sw.nome(k), "fonte": str(src[1])}, k + str(dim) + str(lim) + str(src[0])), [k],
+							str(sw._region_of.get(k, "")), {"traco": dim, "nivel": lim, "item": str(src[3])})
+						sw.deed(k, "mudou_" + str(dim), {"b": str(src[1])})
+						sw._cause = ""
+			tr._fontes[str(src[0])] = acc
 
 
 ## Quem cobiça e está no mesmo lugar desafia quem tem.

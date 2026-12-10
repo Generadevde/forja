@@ -46,7 +46,7 @@ func place_item(def_id: String, rid: String) -> Dictionary:
 	return {"ok": true, "uid": uid, "id": id}
 
 
-const RUMOR_TIPOS := {"traicao": "traiu alguém que confiava nele", "heroismo": "fez algo heroico", "poder": "tem um poder escondido", "segredo": "esconde um segredo", "boato": ""}
+const RUMOR_TIPOS := {"traicao": "traiu a confiança de alguém", "heroismo": "fez algo heroico", "poder": "tem um poder escondido", "segredo": "esconde um segredo", "boato": ""}
 
 
 ## Um rumor sobre alguém (ou um texto seu), plantado em duas ou três pessoas do lugar.

@@ -386,6 +386,8 @@ func erase(iid: String) -> Dictionary:
 			it.erase("portador_inst")
 			it.regiao = rid
 			it.pos = [0.0, 0.0, 0.0]
+			it.estado = "mundo"
+			it.mao = ""
 	sw.forget_person(iid)
 	sw.s.instances().erase(iid)
 	if sw.s.registry.has(did):

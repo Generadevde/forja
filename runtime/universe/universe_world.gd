@@ -3,8 +3,9 @@ extends RefCounted
 ## Meu Universo: o universo vivo e o planeta são uma coisa só. Você está no planeta controlando uma
 ## INSTÂNCIA do universo (não a definição): o que ela pega, aprende ou perde fica na história. Quem
 ## mora nas regiões aparece de corpo inteiro quando você chega à cidade delas; o resto vive em dados
-## enquanto você anda — o relógio do universo corre na escala da regra `escalas.tempo_mundo`
-## (padrão 20: um dia do universo em 72 minutos de jogo), as viagens andam, as regiões distantes
+## enquanto você anda — o relógio do universo corre na escala escolhida (painel J; padrão da regra
+## `escalas.tempo_mundo`, 60: 1 s = 1 min, um dia em 24 min de jogo) e volta a 1:1 em combate, perto
+## de ação e em conversa (MU-06). As viagens andam, as regiões distantes
 ## treinam, disputam e descobrem um dia por vez, e quem quer partir parte a cada hora. Passar o
 ## tempo, viajar e aprovar técnicas acontecem daqui, dentro do mundo (o painel J só chama isto).
 ##
@@ -29,6 +30,12 @@ var _loose := {}                    # uid de item solto que está no mundo agora
 var _held := {}                     # uid dos itens com você agora (para saber o que você largou)
 var _seen := {}                     # técnicas pendentes já avisadas
 var _rng := RandomNumberGenerator.new()
+const ACAO_RAIO := 60.0             # golpe a até 60 m de você: o tempo volta a 1:1
+const ACAO_PERIGO := 30.0           # alguém hostil e de pé a até 30 m: 1:1
+const ACAO_CALMA := 8.0             # segundos sem ação para voltar a acelerar
+var talking := false                # em conversa: 1:1
+var _calm := 999.0
+var _look_danger := 0.0
 
 
 func _init(s: UniverseSession, w: SimWorld, fr: LocalFrame) -> void:
@@ -38,10 +45,13 @@ func _init(s: UniverseSession, w: SimWorld, fr: LocalFrame) -> void:
 	presence = PlanetPresence.new(s, w, fr)
 	presence.after_unload = sync_player
 	multiscale = Multiscale.new(s)
-	time_scale = maxf(1.0, float(s.universe_def().get("regras", {}).get("escalas", {}).get("tempo_mundo", 20.0)))
+	time_scale = base_scale_of(s)
 	_rng.seed = absi(hash(s.universe_id)) + 7
 	if w.items != null:
 		w.items.changed.connect(_on_item_changed)
+	if w.bus != null:
+		w.bus.struck.connect(_on_struck)
+	w.ask_rule = _ask_rule
 	for p in pending_all():
 		_seen[_pkey(p)] = true          # o que já esperava antes de entrar não vira aviso novo
 
@@ -192,13 +202,58 @@ func _stream_loose(focus: Vector3) -> void:
 
 # ------------------------------------------------------------------ o tempo corre
 
+## Escala de fora de ação: a do universo (painel) > a regra `escalas.tempo_mundo` > 60 (1 s = 1 min).
+static func base_scale_of(s: UniverseSession) -> float:
+	if s.state.data.has("escala_mundo"):
+		return maxf(1.0, float(s.state.data.escala_mundo))
+	return maxf(1.0, float(s.universe_def().get("regras", {}).get("escalas", {}).get("tempo_mundo", 60.0)))
+
+
+func set_base_scale(x: float) -> void:
+	session.state.data.escala_mundo = maxf(1.0, x)
+	time_scale = maxf(1.0, x)
+
+
+## Em ação (combate perto, alguém hostil de pé perto, conversa) o tempo corre 1:1.
+func in_action() -> bool:
+	return talking or _calm < ACAO_CALMA
+
+
+func scale_now() -> float:
+	return 1.0 if in_action() else time_scale
+
+
+func _on_struck(a: EntityState, t: EntityState, _force: float) -> void:
+	if player == null or not player in world.entities:
+		return
+	if a == player or t == player or (a != null and a.position.distance_to(player.position) < ACAO_RAIO) or (t != null and t.position.distance_to(player.position) < ACAO_RAIO):
+		_calm = 0.0
+
+
+func _danger_near() -> bool:
+	if player == null:
+		return false
+	for e in world.entities:
+		if e != player and e.is_active() and world.hostile(e.team, player.team) and not "objeto" in e.tags \
+				and e.position.distance_to(player.position) < ACAO_PERIGO:
+			return true
+	return false
+
+
 ## Um passo do jogo. Devolve os acontecimentos para a interface.
 func tick(dt: float, focus: Vector3) -> Array:
 	world.world_time = session.now()
-	var out := presence.tick(dt, focus, time_scale)
+	_calm += dt
+	_look_danger += dt
+	if _look_danger >= 0.5:
+		_look_danger = 0.0
+		if _danger_near():
+			_calm = 0.0
+	var sc := scale_now()
+	var out := presence.tick(dt, focus, sc)
 	out.append_array(multiscale.tick(dt, dir_of(focus), presence.bodies, presence.live))
 	# A cada hora do universo, quem tem motivo decide partir (P-126/P-153).
-	_hour += dt * time_scale
+	_hour += dt * sc
 	if _hour >= HORA:
 		var hrs := floorf(_hour / HORA)
 		_hour -= hrs * HORA
@@ -248,6 +303,42 @@ func populate(rid: String, n: int) -> Dictionary:
 	sync_player()
 	presence.unload_all()
 	return SocialWeb.populate(session, rid, n, absi(hash("%s|%s|%d" % [session.universe_id, rid, session.instances().size()])))
+
+
+## Descansar (dormir sob um teto, acampar fora): passa o tempo como o painel, se não há perigo
+## por perto. Devolve o relatório (com `tipo`: dormiu|acampou) ou {ok: false, erro}.
+func rest(hours: float, indoors: bool = false) -> Dictionary:
+	if player == null:
+		return {"ok": false, "erro": "ninguém para descansar"}
+	if _danger_near() or _calm < ACAO_CALMA:
+		return {"ok": false, "erro": "não dá para descansar com perigo por perto"}
+	var rep := advance_hours(hours)
+	rep.ok = true
+	rep.tipo = "dormiu" if indoors else "acampou"
+	var txt := "%s %s %s" % [player.nome, "dormiu" if indoors else "acampou e descansou", UniverseSession.duration_text(hours)]
+	session.state.add_chronicle({"dia": session.day(), "tipo": "descanso", "texto": txt, "quem": player_iid})
+	return rep
+
+
+## Pedir um item a alguém (E perto de quem carrega): pela vida social — quem confia em você e não
+## guarda mágoa dá; um item notável (artefato, com poder) só quem gosta muito.
+func _ask_rule(giver: EntityState, asker: EntityState, it: ItemInstance) -> bool:
+	var gi := str(giver.memory.get("inst_id", ""))
+	var ai := str(asker.memory.get("inst_id", ""))
+	var notable: bool = "artefato" in it.def.get("categorias", []) or not (it.def.get("poderes", []) as Array).is_empty()
+	if gi.is_empty() or ai.is_empty():
+		return not notable
+	var sw := session.social()
+	var co := sw.value(gi, ai, "confianca")
+	var af := sw.value(gi, ai, "afeto")
+	var re := sw.value(gi, ai, "ressentimento")
+	var ok := re < 40.0 and co >= 20.0 and (not notable or af >= 50.0)
+	sw.begin_now()
+	sw.remember(gi, ai, "deu" if ok else "recusou", it.def_id)
+	if ok:
+		sw.change(gi, ai, {"afeto": 2.0})
+	sw.end_now()
+	return ok
 
 
 ## Grava tudo: regiões e viajantes de corpo inteiro, você, o que está solto, e o universo.
@@ -356,9 +447,12 @@ func arrival_dir(rid: String) -> PackedFloat64Array:
 
 ## Quanto tempo levaria você até a região, pelos seus meios (planejado de verdade).
 func trip(rid: String, focus: Vector3) -> Dictionary:
-	var dest := arrival_dir(rid)
+	return trip_to(arrival_dir(rid), focus)
+
+
+func trip_to(dest: PackedFloat64Array, focus: Vector3) -> Dictionary:
 	if dest.is_empty() or player_iid.is_empty():
-		return {"ok": false, "motivo": "região sem lugar no planeta"}
+		return {"ok": false, "motivo": "lugar sem ponto no planeta"}
 	sync_player()
 	var plan := session.plan_planet_trip(session.instances()[player_iid], dir_of(focus), dest)
 	if not plan.has("horas"):
@@ -372,15 +466,22 @@ func go_to(rid: String, focus: Vector3, store: WorldStore, who: String, travel: 
 	var dest := arrival_dir(rid)
 	if dest.is_empty():
 		return {"ok": false, "motivo": "região sem lugar no planeta"}
+	return go_to_dir(dest, str(session.region(rid).get("nome", rid)), focus, store, who, travel)
+
+
+## Vai até qualquer ponto do planeta (um lugar do mapa, uma região): mesma regra de `go_to`.
+func go_to_dir(dest: PackedFloat64Array, nome: String, focus: Vector3, store: WorldStore, who: String, travel: bool) -> Dictionary:
+	if dest.is_empty():
+		return {"ok": false, "motivo": "lugar sem ponto no planeta"}
 	var info := {"ok": true, "horas": 0.0}
 	if travel:
-		var t := trip(rid, focus)
+		var t := trip_to(dest, focus)
 		if not bool(t.ok):
 			return t
 		info = t
 		advance_hours(float(t.horas))
 		session.state.add_chronicle({"dia": session.day(), "tipo": "viagem", "texto": "%s chegou a %s (%s, %s)" % [player.nome if player != null else "?",
-			session.region(rid).get("nome", rid), t.meio, UniverseSession.duration_text(float(t.horas))], "quem": player_iid})
+			nome, t.meio, UniverseSession.duration_text(float(t.horas))], "quem": player_iid})
 	if player_iid.is_empty():
 		return {"ok": false, "motivo": "ninguém controlado"}
 	var err := save_all()

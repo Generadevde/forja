@@ -303,6 +303,16 @@ func strength(iid: String) -> float:
 	return out
 
 
+## Item que passou a ser carregado nos dados: arma na mão direita, o resto na bolsa.
+static func carry_state(it: Dictionary) -> void:
+	if "arma" in it.get("def", {}).get("categorias", []):
+		it.estado = "mao"
+		it.mao = "mao_d"
+	else:
+		it.estado = "inventario"
+		it.mao = ""
+
+
 static func notable_item(it: Dictionary) -> bool:
 	var idf: Dictionary = it.get("def", {})
 	return "artefato" in idf.get("categorias", []) or not (idf.get("poderes", []) as Array).is_empty()
@@ -1264,9 +1274,13 @@ func _legacy(v: String, rid: String) -> void:
 			it.erase("portador_inst")
 			it.regiao = rid
 			it.pos = [rng.randf_range(-3.0, 3.0), 0.0, rng.randf_range(-3.0, 3.0)]
+			it.estado = "mundo"
+			it.mao = ""
 		else:
 			it.portador_inst = h
 			it.regiao = str(_region_of.get(h, ""))
+			it.erase("dentro")
+			SocialWeb.carry_state(it)
 			if not _held.has(h):
 				_held[h] = []
 			(_held[h] as Array).append(uid)
@@ -1399,6 +1413,7 @@ func _take_item(a: String, b: String, uid: String) -> void:
 	it.portador_inst = a
 	it.regiao = str(_region_of.get(a, ""))
 	it.erase("dentro")
+	SocialWeb.carry_state(it)
 	(_held.get(b, []) as Array).erase(uid)
 	if not _held.has(a):
 		_held[a] = []

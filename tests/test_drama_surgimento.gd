@@ -152,7 +152,8 @@ func test_morte_e_legado() -> void:
 	var k := s.add_instance("base:entidade.cacador_rubro", rid, Vector3(-3, 0, 0))
 	var uid := s.place_item("base:item.martelo_trovao", rid, Vector3.ZERO)
 	s.items()[uid].portador_inst = v
-	s.items()[uid].erase("regiao")
+	s.items()[uid].estado = "mao"
+	s.items()[uid].mao = "mao_d"
 	var sw := s.social()
 	sw.begin_now()
 	sw._set_bond(v, spouse, "casal")
@@ -172,11 +173,12 @@ func test_morte_e_legado() -> void:
 	wipe(ROOT)
 
 
-## Critério de aceite (J): "largo uma arma com poder numa vila, passo alguns meses e a crônica
+## Critério de aceite (J / Etapa 5): "largo uma arma com poder numa vila, passo 1 ano e a crônica
 ## mostra quem achou, quem disputou, como o portador mudou e quem veio de longe por causa dela."
 ## A crônica nunca mostra a mão do criador; o filtro "minhas intervenções" liga tudo.
 func test_aceite_arma_largada_na_vila() -> void:
 	wipe(ROOT)
+	ForjaUUID.set_test_seed(41)               # seed fixa (pedido de direção, revisão final)
 	var reg := make_registry("surge_mao")
 	var s := _vila(reg, "Mão", 2)
 	var vila := str(s.regions()[0].id)
@@ -190,7 +192,7 @@ func test_aceite_arma_largada_na_vila() -> void:
 	var uid := str(r.uid)
 	var mid := str(r.id)
 	check(not (s.state.data.cronologia as Array).any(func(c: Dictionary) -> bool: return str(c.get("texto", "")).contains("Cajado")), "largar não entra na crônica")
-	for m in 5:
+	for m in 12:
 		s.advance(24.0 * 30, 90 + m)
 	var mine := (s.state.data.cronologia as Array).filter(func(c: Dictionary) -> bool: return str(c.get("causa", "")) == mid)
 	var by := func(t: String) -> Array: return mine.filter(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == t)
@@ -251,11 +253,15 @@ func test_mao_rumor_segredo_encontro_e_dom() -> void:
 ## origem explicada, que dá para encontrar andando no planeta (aparece de corpo inteiro na cidade).
 func test_aceite_surgido_encontrado_no_planeta() -> void:
 	wipe(ROOT)
+	ForjaUUID.set_test_seed(51)               # seed fixa (pedido de direção, revisão final)
 	var reg := make_registry("surge_planeta")
 	check(bool(UniverseWorld.ensure_planet(U, ROOT).ok), "planeta")
 	var s := UniverseSession.open(reg, U, ROOT)
 	check(bool(SocialWeb.populate(s, "varn", 20, 11).ok), "Varn com gente comum")
+	s.add_instance("base:entidade.jhon_black", "varn", Vector3(4, 0, 4))
 	s.loaded_region = ""
+	s.advance(24.0, 1)
+	check(bool(s.social().hand.place_item("base:item.cajado_chamas", "varn").ok), "uma arma com poder largada em Varn")
 	var t0 := Time.get_ticks_msec()
 	for m in 12:
 		s.advance(24.0 * 30, 500 + m)

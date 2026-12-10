@@ -252,3 +252,149 @@ func test_mandar_viajar_e_trocar_de_personagem() -> void:
 	eq(str(s.instances()[me].regiao), "varn", "quem você era ficou em Varn (região mais perto)")
 	w.dispose()
 	wipe(ROOT)
+
+
+## Etapa 1 do pedido de direção (MU — critério de aceite): entro no Meu Universo, vou PELO MAPA até
+## a cidade de outra região (viajando: o tempo passa), encontro um morador, PEGO UM ITEM DELE (E perto
+## de quem carrega: ele me dá), passo 1 dia, vejo na crônica o que os outros fizeram, salvo, reabro
+## e está tudo igual — sem nenhuma tela separada.
+func test_aceite_etapa1_pelo_mapa_e_item_de_um_morador() -> void:
+	var reg := make_registry()
+	var s := _session(reg)
+	var me := s.add_instance("base:entidade.aprendiz", "varn", Vector3(2, 0, 2))
+	var resident := s.add_instance("base:entidade.habitante", "bosque_antigo", Vector3(3, 0, 1))
+	var far_one := s.add_instance("base:entidade.aprendiz", "ruinas_kael")
+	var sword := s.place_item("base:item.espada_simples", "bosque_antigo", Vector3.ZERO)
+	s.items()[sword].portador_inst = resident
+	s.items()[sword].mao = "mao_d"
+	s.items()[sword].estado = "mao"
+	eq(s.save(), OK, "universo salvo")
+	var m := _world(s, reg, "varn")
+	var w: SimWorld = m.w
+	var uw := UniverseWorld.new(s, w, m.fr)
+	var p := _spawn_player(w, s, me, Vector3(0, (m.g as PlanetGround).surface_at(0.0, 0.0) + 0.2, 0))
+	uw.attach_player(p, me)
+	_run(uw, w, p, 1.0)
+	# Pelo mapa: o mapa chama o mesmo caminho (PlanetMode.go_region → UniverseWorld.go_to), viajando.
+	var t0 := s.now()
+	var trip := uw.trip("bosque_antigo", p.position)
+	check(bool(trip.ok) and float(trip.horas) > 0.0, "o mapa calcula a viagem (%s)" % trip)
+	var r := uw.go_to("bosque_antigo", p.position, s.planet, "teste", true)
+	check(bool(r.ok), "foi pelo mapa, viajando (%s)" % r)
+	check(s.now() - t0 >= float(trip.horas) * 3600.0 - 1.0, "o tempo da viagem passou para todo mundo")
+	check((s.planet.meta.posicoes as Dictionary).has("teste"), "a chegada ficou gravada")
+	var arrive := PlanetMath.of(s.instances()[me].mundo.dir)
+	check(PlanetMath.angle(arrive, PlanetMath.of(s.region_planet("bosque_antigo").dir)) * s.planet.planet.spec.radius() < 200.0, "você está na cidade do Bosque Antigo")
+	w.dispose()
+	# O mundo recarrega lá (como a arena faz depois do mapa).
+	var spec := s.planet.planet.spec
+	var fr := LocalFrame.at_global(spec, PlanetMath.scale(arrive, spec.radius()))
+	var g := PlanetGround.new(s.planet.planet, fr)
+	var w2 := SimWorld.new(reg, U)
+	w2.arena_radius = 1.0e9
+	w2.set_terrain(g, Vector2.ZERO)
+	var uw2 := UniverseWorld.new(s, w2, fr)
+	var p2 := _spawn_player(w2, s, me, Vector3(0, g.surface_at(0.0, 0.0) + 0.2, 0))
+	uw2.attach_player(p2, me)
+	_run(uw2, w2, p2, 1.5)
+	var res := w2.entities.filter(func(e: EntityState) -> bool: return str(e.memory.get("inst_id", "")) == resident)
+	eq(res.size(), 1, "encontrou o morador")
+	if res.is_empty():
+		w2.dispose()
+		return
+	var nb: EntityState = res[0]
+	check(w2.items.items.has(sword) and w2.items.items[sword].portador == nb, "com a espada na mão")
+	# Pegar dele: E perto de quem carrega pede; quem confia em você dá.
+	p2.position = nb.position + Vector3(1.0, 0.1, 0.0)
+	p2.intent.pick_pressed = true
+	w2.step(w2.clock.step(1.0 / 30.0))
+	check(str(p2.memory.get("item_msg", "")).contains("te deu"), "pediu e ganhou: %s" % p2.memory.get("item_msg", ""))
+	check(w2.items.items[sword].portador == p2, "a espada é sua agora")
+	# 1 dia pelo painel: os outros vivem, a crônica conta.
+	var rep := uw2.advance_hours(24.0, 21)
+	var others := (rep.novos as Array).filter(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "rotina")
+	check(not others.is_empty(), "a crônica conta o que os outros fizeram (%s)" % str((rep.novos as Array).map(func(c: Dictionary) -> String: return str(c.texto))))
+	check(float(s.instances()[far_one].get("sim_ate", 0.0)) >= s.now() - 1.0, "quem estava longe viveu o dia")
+	eq(uw2.save_all(), OK, "salvou")
+	var day := s.day()
+	var s2 := UniverseSession.open(make_registry("lib_e1"), U, ROOT)
+	eq(s2.day(), day, "reabriu no mesmo dia")
+	eq(s2.player_iid(), me, "você continua sendo você")
+	eq(str(s2.items()[sword].get("portador_inst", "")), me, "com a espada do morador")
+	check(s2.instances_in("bosque_antigo").has(resident), "o morador continua em casa")
+	check(PlanetMath.angle(PlanetMath.of(s2.instances()[me].mundo.dir), arrive) * spec.radius() < 300.0, "e você onde estava")
+	w2.dispose()
+	wipe(ROOT)
+
+
+## MU-06: fora de ação o tempo corre na escala do universo (padrão 1 s = 1 min); combate ou alguém
+## hostil perto volta a 1:1; descansar passa o tempo (não com perigo por perto); a escala é do universo.
+func test_escala_de_tempo_e_descanso() -> void:
+	var reg := make_registry()
+	var s := _session(reg)
+	var me := s.add_instance("base:entidade.aprendiz", "varn", Vector3(2, 0, 2))
+	var m := _world(s, reg, "varn")
+	var w: SimWorld = m.w
+	var uw := UniverseWorld.new(s, w, m.fr)
+	var y: float = (m.g as PlanetGround).surface_at(0.0, 0.0)
+	var p := _spawn_player(w, s, me, Vector3(0, y + 0.2, 0))
+	uw.attach_player(p, me)
+	near(uw.time_scale, 60.0, 0.001, "padrão do pedido: 1 s = 1 min")
+	_run(uw, w, p, 0.5)
+	var t0 := s.now()
+	_run(uw, w, p, 1.0)
+	near(s.now() - t0, 60.0, 3.0, "um segundo de jogo = um minuto do universo")
+	var foe := w.spawn(reg.get_def("base:entidade.guerreiro_sombrio"), Vector3(8, y + 0.5, 0), 1, "nenhum")
+	_run(uw, w, p, 0.6)
+	check(uw.in_action() and is_equal_approx(uw.scale_now(), 1.0), "alguém hostil perto: 1:1")
+	var t1 := s.now()
+	_run(uw, w, p, 1.0)
+	near(s.now() - t1, 1.0, 0.2, "em ação o relógio anda junto com você")
+	var refused := uw.rest(8.0)
+	check(not bool(refused.ok), "não descansa com perigo por perto (%s)" % refused.get("erro", ""))
+	w.remove_entity(foe)
+	_run(uw, w, p, 9.0)
+	check(not uw.in_action(), "sem ação há 8 s: acelera de novo")
+	var day0 := s.now()
+	var r := uw.rest(8.0)
+	check(bool(r.ok) and str(r.tipo) == "acampou", "acampou (%s)" % r)
+	near(s.now() - day0, 8.0 * 3600.0, 2.0, "oito horas passaram")
+	check((s.state.data.cronologia as Array).any(func(c: Dictionary) -> bool: return str(c.get("tipo", "")) == "descanso"), "descanso na crônica")
+	uw.set_base_scale(120.0)
+	eq(uw.save_all(), OK, "salvou")
+	var s2 := UniverseSession.open(make_registry("lib_esc"), U, ROOT)
+	near(UniverseWorld.base_scale_of(s2), 120.0, 0.001, "a escala escolhida fica no universo")
+	w.dispose()
+	wipe(ROOT)
+
+
+## Pedir a quem não gosta tanto de você um artefato: não dá (e lembra que você pediu).
+func test_pedir_artefato_sem_intimidade_recusa() -> void:
+	var reg := make_registry()
+	var s := _session(reg)
+	var me := s.add_instance("base:entidade.aprendiz", "varn", Vector3(2, 0, 2))
+	var owner := s.add_instance("base:entidade.habitante", "varn", Vector3(-3, 0, 1))
+	var staff := s.place_item("base:item.cajado_chamas", "varn", Vector3.ZERO)
+	s.items()[staff].portador_inst = owner
+	s.items()[staff].mao = "mao_d"
+	s.items()[staff].estado = "mao"
+	var m := _world(s, reg, "varn")
+	var w: SimWorld = m.w
+	var uw := UniverseWorld.new(s, w, m.fr)
+	var p := _spawn_player(w, s, me, Vector3(0, (m.g as PlanetGround).surface_at(0.0, 0.0) + 0.2, 0))
+	uw.attach_player(p, me)
+	_run(uw, w, p, 1.5)
+	var ow := w.entities.filter(func(e: EntityState) -> bool: return str(e.memory.get("inst_id", "")) == owner)
+	check(not ow.is_empty(), "o dono está lá")
+	if ow.is_empty():
+		w.dispose()
+		return
+	p.position = (ow[0] as EntityState).position + Vector3(1.0, 0.1, 0.0)
+	p.intent.pick_pressed = true
+	w.step(w.clock.step(1.0 / 30.0))
+	check(str(p.memory.get("item_msg", "")).contains("não quis"), "recusou: %s" % p.memory.get("item_msg", ""))
+	check(w.items.items[staff].portador != p, "o cajado continua com ele")
+	check(s.social().memories(owner).any(func(x: Array) -> bool: return str(x[2]) == "recusou"), "e lembra que você pediu")
+	w.dispose()
+	wipe(ROOT)
+

@@ -104,6 +104,7 @@ func test_familia_e_vinculos_da_ficha() -> void:
 ## (feitos) se preencheu sozinha; os textos vêm das frases-modelo.
 func test_um_ano_de_drama() -> void:
 	wipe(ROOT)
+	ForjaUUID.set_test_seed(31)               # seed fixa (pedido de direção, revisão final)
 	var reg := make_registry("social_ano")
 	var s := _vila(reg)
 	var rid := str(s.regions()[0].id)

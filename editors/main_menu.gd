@@ -275,6 +275,29 @@ func _show_section(s: String) -> void:
 		"aprender": _build_learn()
 		"config": _build_config()
 		"atualizar": _build_updates()
+	_fit_right(right_box)
+
+
+## Toda tela cabe em 1366×768: no painel da direita, listas e botões não alargam o painel (o texto
+## longo é cortado com reticências; o item inteiro aparece ao abrir a lista ou na dica).
+func _fit_right(n: Node) -> void:
+	for c in n.get_children():
+		if c is OptionButton:
+			(c as OptionButton).fit_to_longest_item = false
+			(c as OptionButton).clip_text = true
+			(c as OptionButton).custom_minimum_size.x = maxf((c as OptionButton).custom_minimum_size.x, 120.0)
+		elif c is Button:
+			(c as Button).clip_text = true
+			(c as Button).custom_minimum_size.x = maxf((c as Button).custom_minimum_size.x, minf(160.0, 24.0 + 8.0 * (c as Button).text.length()))
+			if (c as Button).tooltip_text.is_empty():
+				(c as Button).tooltip_text = (c as Button).text
+		elif c is LineEdit:
+			(c as LineEdit).custom_minimum_size.x = minf((c as LineEdit).custom_minimum_size.x, 200.0)
+		elif c is Label and (c as Label).autowrap_mode == TextServer.AUTOWRAP_OFF and (c as Label).text.length() > 28:
+			(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			(c as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			(c as Label).custom_minimum_size.x = minf((c as Label).custom_minimum_size.x, 120.0)
+		_fit_right(c)
 
 
 # ------------------------------------------------------------------ ATUALIZAR
@@ -480,7 +503,7 @@ const MODES := [
 	["sobrevivencia", "Sobrevivência", "Ondas crescentes geradas por seed. Quanto você aguenta?", ""],
 	["laboratorio", "Laboratório", "Arena de teste e demonstração, sem objetivo: seus personagens e todos os exemplos da FORJA. Nada aqui entra no seu universo.", ""],
 	["acontecimentos", "Acontecimentos", "Eventos da biblioteca ou gerados: viva, assista ou troque de personagem. As consequências ficam na cronologia.", ""],
-	["meu", "Meu Universo", "Um universo só: o planeta, as cidades das regiões, quem vive nelas e o tempo que corre enquanto você anda. Você entra como um personagem do universo — o que ele pega, aprende ou perde fica na história. No mundo: J painel do universo (tempo, regiões, viagens, técnicas), M globo, K crônica.", ""],
+	["meu", "Meu Universo", "Um universo só: o planeta, as cidades das regiões, quem vive nelas e o tempo que corre enquanto você anda. Você entra como um personagem do universo — o que ele pega, aprende ou perde fica na história. No mundo: J painel do universo (tempo, regiões, viagens, pôr e criar, drama, técnicas), M mapa (clique e vá), K crônica daqui, B descansar, E pegar ou pedir a quem está perto. Salva sozinho.", ""],
 	["campanha", "Campanha procedural", "Conflitos e capítulos encadeados.", "Fase 6"],
 	["universo", "Universo aleatório", "Leis, povos e história gerados do zero.", "Fase 6"],
 ]
@@ -683,7 +706,7 @@ func _build_my_universe() -> void:
 			return
 		s3.save()
 		enter.call(iid), 34))
-	var keys := Style.label("No mundo: J painel do universo (passar o tempo, regiões, viagens, técnicas) • M globo • K crônica • F5 salvar • Esc pausa. A arena de uma região continua no Laboratório.", 12, Style.TEXT_DIM)
+	var keys := Style.label("F5 salva na hora; o universo também salva sozinho a cada 5 minutos e ao fechar o jogo. Esc pausa. A arena de uma região ficou no Laboratório (nada lá muda o universo).", 12, Style.TEXT_DIM)
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_box.add_child(keys)
 	right_box.add_child(Style.button("Gerenciar o universo (lugares, pôr personagens, estilo, realidades)", func(): Forja.goto("res://scenes/universo.tscn", {}), 32))

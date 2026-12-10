@@ -82,6 +82,7 @@ func test_criterio_final_secao_49() -> void:
 	check(reg.save_def(sword).ok, "espada salva")
 	# 4. Colocar a espada numa região; personagens no universo.
 	var s := UniverseSession.open(reg, "base:universo.exemplos", ROOT)
+	s.social().set_rule("mortes", false)          # o roteiro da seção 49 precisa dos dois vivos no fim
 	var nara := s.add_instance(str(hero.id), "bosque_antigo", Vector3(0, 0, 0))
 	var jhon := s.add_instance("base:entidade.jhon_black", "bosque_antigo", Vector3(-6, 0, 0))
 	var blade := s.place_item(str(sword.id), "bosque_antigo", Vector3(5, 0, 2))
@@ -125,6 +126,14 @@ func test_criterio_final_secao_49() -> void:
 	# 11. Avançar anos (os dois longe da região carregada).
 	s.loaded_region = "varn"
 	s.advance(24.0 * 365 * 3, 99)
+	# Em três anos a vida (viagens, rumores, perseguições) pode ter levado o Jhon para outro lugar;
+	# o reencontro do passo 13 é no bosque, então ele volta para lá (nos dados) se saiu.
+	for who in [jhon, nara]:
+		if str(s.instances()[who].get("regiao", "")) != "bosque_antigo" and str(s.instances()[who].get("estado", "")) != "morto":
+			print("    %s estava em %s; volta ao bosque para o reencontro" % [s.instances()[who].def.nome, s.instances()[who].get("regiao", "viagem")])
+			s.instances()[who].erase("viagem")
+			s.instances()[who].regiao = "bosque_antigo"
+			s.instances()[who].pos = [0.0, 0.0, 0.0]
 	# 12. Reencontrar: histórico, capacidades e equipamento atualizados.
 	var w2 := make_world(reg)
 	s.load_region(w2, "bosque_antigo")

@@ -739,7 +739,12 @@ func _item_intents(e: EntityState, it: ControlIntent) -> void:
 	var msg := ""
 	if it.pick_pressed:
 		var target := items.nearest_reachable(e)
-		msg = items.pick_up(e, target) if target != null else "nada ao alcance para pegar"
+		if target != null:
+			msg = items.pick_up(e, target)
+		else:
+			msg = _ask_for_item(e)
+			if msg.is_empty():
+				msg = "nada ao alcance para pegar"
 	var held := items.in_hand(e, "mao_d")
 	if held == null:
 		held = items.in_hand(e, "mao_e")
@@ -751,6 +756,49 @@ func _item_intents(e: EntityState, it: ControlIntent) -> void:
 		msg = items.use(e, held) if held != null else "mãos vazias"
 	if it.pick_pressed or it.drop_pressed or it.throw_item_pressed or it.use_item_pressed:
 		e.memory["item_msg"] = msg
+
+
+## Sem item no chão ao alcance: pede a quem está perto (não hostil, de pé, com algo na mão ou na
+## bolsa). Quem decide é `ask_rule` (o Meu Universo pergunta à vida social); sem regra, dá o que
+## não é artefato nem item com poder. Devolve a mensagem ("" se não há ninguém a quem pedir).
+var ask_rule: Callable = Callable()
+
+
+func _ask_for_item(e: EntityState) -> String:
+	var best: EntityState = null
+	var bd := 2.8
+	for o in entities:
+		if o == e or not o.is_active() or hostile(e.team, o.team) or "objeto" in o.tags or o.memory.has("item_uid"):
+			continue
+		var d := o.position.distance_to(e.position)
+		if d < bd and not _items_of(o).is_empty():
+			bd = d
+			best = o
+	if best == null:
+		return ""
+	var it: ItemInstance = _items_of(best)[0]
+	var willing: bool = not ("artefato" in it.def.get("categorias", []) or not (it.def.get("poderes", []) as Array).is_empty())
+	if ask_rule.is_valid():
+		willing = bool(ask_rule.call(best, e, it))
+	if not willing:
+		bus.record("item", best.nome, "%s não quis dar %s a %s" % [best.nome, it.nome(), e.nome], {"item": it.uid})
+		return "%s não quis dar %s" % [best.nome, it.nome()]
+	var err := items.give(best, it, e)
+	return ("%s te deu %s" % [best.nome, it.nome()]) if err.is_empty() else err
+
+
+## O que alguém carrega (mão direita, esquerda, depois a bolsa), sem o que está vestido.
+func _items_of(o: EntityState) -> Array:
+	var out := []
+	for h in ["mao_d", "mao_e"]:
+		var x := items.in_hand(o, h)
+		if x != null:
+			out.append(x)
+	for uid in items.items:
+		var x2: ItemInstance = items.items[uid]
+		if x2.portador == o and x2.estado == "inventario" and not x2 in out:
+			out.append(x2)
+	return out
 
 
 # ------------------------------------------------------------------ massas

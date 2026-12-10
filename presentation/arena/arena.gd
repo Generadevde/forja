@@ -241,7 +241,7 @@ func _universe_encounter(u: Dictionary) -> Dictionary:
 	var arena := ArenaGenerator.new().generate(ProcRng.from_text("regiao-" + rid), {"bioma": str(r.get("bioma", "ruinas"))})
 	arena.nome = str(r.get("nome", rid))
 	return {"forja_encontro": 1, "seed": 0, "modo": "universo", "titulo": str(r.get("nome", rid)),
-		"premissa": "%s — dia %d. Nada muda no universo até você salvar." % [r.get("nome", rid), s.day()],
+		"premissa": "%s — dia %d. Laboratório: nada aqui muda o universo (a vida dele é no Meu Universo)." % [r.get("nome", rid), s.day()],
 		"arena": arena, "lei": {}, "aliados": [], "inimigos": [], "objetos": [], "itens": [], "objetivo": {"tipo": "livre", "texto": "Universo vivo • Esc: salvar e voltar"},
 		"escala": "super", "opcoes": {}}
 
@@ -440,6 +440,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		world_mode.toggle_debug()
 	elif planet_mode != null and event.is_action_pressed("mapa"):
 		planet_mode.toggle_map(controlled)
+		if planet_mode.map_open():
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif not capture_mode:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif planet_mode != null and planet_mode.uw != null and event.is_action_pressed("descansar"):
+		_open_rest()
 	elif planet_mode != null and event.is_action_pressed("depuracao_mundo"):
 		planet_mode.toggle_debug()
 	elif planet_mode != null and planet_mode.uw != null and event.is_action_pressed("painel_universo"):
@@ -525,6 +531,8 @@ func _gather_input() -> void:
 	world.clock.menu_slow = 0.25 if radial and bool(Forja.settings.get("camera_lenta_radial", true)) else 1.0
 	if radial:
 		return
+	if planet_mode != null and planet_mode.map_open():
+		return                           # com o mapa aberto, o clique é do mapa (não golpe nem poder)
 	if Input.is_action_just_pressed("acao_primaria"):
 		it.primary_pressed = true
 	var rmb := Input.is_action_pressed("canal_poder")
@@ -737,6 +745,73 @@ func _open_universe_panel() -> void:
 		paused = false
 		if not capture_mode:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
+	up.shortcut.connect(_on_panel_shortcut)
+
+
+## Atalhos do painel do universo: mapa (M), crônica (K), descansar (B).
+func _on_panel_shortcut(kind: String) -> void:
+	if kind == "mapa":
+		if not planet_mode.map_open():
+			planet_mode.toggle_map(controlled)
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif kind == "cronica":
+		_open_chronicle()
+	elif kind == "descansar":
+		_open_rest()
+
+
+## Descansar (B, MU-06): o mundo para enquanto você escolhe quanto tempo; sob um teto é dormir,
+## fora é acampar. Com perigo por perto não dá.
+func _open_rest() -> void:
+	if _inv_panel != null or planet_mode == null or planet_mode.uw == null:
+		return
+	paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = Style.theme()
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.5)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var p := Style.panel(18)
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.custom_minimum_size = Vector2(420, 0)
+	p.position = Vector2(-210, -120)
+	root.add_child(p)
+	var v := VBoxContainer.new()
+	p.add_child(v)
+	var inside := planet_mode.indoors()
+	v.add_child(Style.title("Dormir" if inside else "Acampar", 20))
+	var info := Style.label("O tempo passa para todo mundo; você acorda inteiro depois de 8 h ou mais.", 12, Style.TEXT_DIM)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(info)
+	var close := func() -> void:
+		root.queue_free()
+		paused = false
+		if not capture_mode:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var secs := float(world.weather.get("hora", fmod(planet_mode.session.now(), 86400.0) / 3600.0))   # hora do lugar
+	var dawn := fmod(30.0 - secs, 24.0)
+	if dawn < 1.0:
+		dawn += 24.0
+	for opt in [["Descansar 1 h", 1.0], ["%s 8 h" % ("Dormir" if inside else "Acampar"), 8.0], ["Até amanhecer (%s)" % UniverseSession.duration_text(dawn), dawn]]:
+		var hours: float = opt[1]
+		v.add_child(Style.button(str(opt[0]), func() -> void:
+			var r := planet_mode.rest(hours)
+			close.call()
+			if bool(r.get("ok", false)):
+				hud.toast("%s. Agora é dia %d — %d acontecimento(s) na crônica (J para ver)." % ["Dormiu" if str(r.tipo) == "dormiu" else "Acampou", planet_mode.session.day(), (r.get("novos", []) as Array).size()], Style.GOLD, 4.0)
+			else:
+				hud.toast(str(r.get("erro", "não deu")), Style.WARN, 2.5), 34))
+	v.add_child(Style.button("Cancelar", close, 30))
+	_ui_layer.add_child(root)
+
+
+## Fechar o jogo no Meu Universo salva sozinho (MU-09).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and planet_mode != null and planet_mode.uw != null and planet_mode.uw.player != null:
+		planet_mode.save_position(planet_mode.uw.player)
 
 
 ## Crônica (K): o mundo para; só leitura.
@@ -843,10 +918,11 @@ func _make_pause() -> Control:
 		v.add_child(tr)
 		v.add_child(res)
 	if session != null:
-		v.add_child(Style.accent_button("Salvar e voltar ao Universo", func():
-			if _save_universe():
-				Forja.goto(UNIVERSE_SCENE, {})))
-		v.add_child(Style.button("Salvar o universo agora", func(): _save_universe()))
+		# MU-04: a arena da região é laboratório — a vida do universo é no Meu Universo (planeta).
+		var lab := Style.label("Laboratório da região: nada aqui muda o universo.", 12, Style.TEXT_DIM)
+		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(lab)
+		v.add_child(Style.accent_button("Voltar ao Universo", func(): Forja.goto(UNIVERSE_SCENE, {})))
 		var evs := OptionButton.new()
 		var ev_ids := []
 		for d in Forja.registry.list("evento"):
@@ -866,7 +942,6 @@ func _make_pause() -> Control:
 				_toggle_pause(), 32))
 			v.add_child(Style.label("Acontecimento com quem está aqui (as instâncias vivas participam):", 12, Style.TEXT_DIM))
 			v.add_child(he)
-		v.add_child(Style.button("Sair sem salvar", func(): Forja.goto(UNIVERSE_SCENE, {})))
 		return root
 	var back: Dictionary = enc.get("opcoes", {}).get("voltar", {}) if typeof(enc.get("opcoes", {})) == TYPE_DICTIONARY else {}
 	if not back.is_empty():

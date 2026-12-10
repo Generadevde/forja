@@ -1,25 +1,25 @@
 # Rastreabilidade — Pedido de direção v1 (docs/PEDIDO_DIRECAO_v1.md)
 
 Uma linha por código. **Status:** feito (com teste ou captura que prova), parcial (o que falta está dito), não feito.
-Atualizado na 0.9.1 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
+Atualizado na 0.9.2 (10/12/2026). As etapas seguem a ordem do pedido: a etapa N só começa quando a N−1 passou no critério de aceite, nos testes e na revisão independente.
 
 > As versões 0.9.0 e 0.9.1 foram feitas antes de o pedido chegar, sob o pedido anterior (partes 1–3), e adiantaram partes das Etapas 4, 5 e 6. Nada delas é declarado "feito" antes da vez da etapa e da revisão independente; aqui aparecem como **parcial** com o que existe (DECISIONS 221).
 
-## Etapa 1 — Meu Universo (em andamento)
+## Etapa 1 — Meu Universo (fechada na 0.9.2; aguardando revisão independente)
 
 | Código | Status | Arquivos | Prova | O que falta |
 |---|---|---|---|---|
-| MU-01 | feito (0.8.7) | editors/main_menu.gd (`_build_my_universe`, MODES "meu") | test_meu_universo (aceite); captura a refazer em 1366×768 | — |
-| MU-02 | parcial | presentation/ui/universe_panel.gd, core/key_bindings.gd (J, pausa) | test_meu_universo | pôr personagens e itens, variante, realidade alternativa e estilo visual ainda vão para a tela "Gerenciar universo"; atalhos para o mapa (M) e a crônica (K) no painel |
-| MU-03 | parcial | runtime/universe/universe_world.gd (`go_to`), universe_panel.gd | test_meu_universo (ir até a região) | ir pelo **mapa** (M) clicando na região/lugar |
-| MU-04 | parcial | editors/universe_screen.gd ("Arena da região (laboratório)") | — | opção "lutar numa arena" para duelos; conferir que nenhuma entrada normal abre a arena por região |
+| MU-01 | feito | editors/main_menu.gd (`_build_my_universe`, MODES "meu"), content/ajuda (textos) | test_meu_universo (aceites); captura e1_menu (1366×768) | — |
+| MU-02 | feito | presentation/ui/universe_panel.gd (abas Agora, Regiões, Personagens, Pôr e criar, Drama, Mão invisível, Avisos, Crônica; atalhos Mapa e Crônica daqui), core/key_bindings.gd (J configurável, pausa) | test_meu_universo; capturas e1_agora, e1_criar, e1_mao | organizações e lugares novos continuam na tela "Gerenciar universo" (atalho no painel) |
+| MU-03 | feito | universe_world.gd (`go_to`, `go_to_dir`, `trip_to`), presentation/planet/planet_mode.gd (mapa: `map_destinations`, `_on_map_input`, `go_region`, `go_dir`), universe_panel.gd | test_meu_universo::test_aceite_etapa1_pelo_mapa_e_item_de_um_morador; captura e1_mapa | — |
+| MU-04 | feito | presentation/arena/arena.gd (arena da região sem salvar), universe_panel.gd (`_duel`) | revisão de código (sem caminho que salve o universo pela arena) | — |
 | MU-05 | feito (0.8.7) | universe_world.gd (`tick`), runtime/universe/multiscale.gd, distant_sim.gd | test_meu_universo::test_a_vida_corre_enquanto_voce_anda | — |
-| MU-06 | parcial | universe_world.gd (`time_scale`, regra `escalas.tempo_mundo`) | — | hoje a escala é fixa (×20); falta 1 s = 1 min fora de ação, 1:1 em combate e conversa, e passar o tempo ao descansar |
+| MU-06 | feito | universe_world.gd (`scale_now`, `in_action`, `rest`, `base_scale_of`), planet_mode.gd (rótulo, `rest`), arena.gd (`_open_rest`, tecla B) | test_meu_universo::test_escala_de_tempo_e_descanso; captura e1_descanso | 1:1 durante acontecimentos sem luta (P-195); conversa entra na Etapa 4 |
 | MU-07 | feito (0.8.7) | universe_world.gd (`attach_player`, `sync_player`), encounter_runner.gd (`registro`) | test_meu_universo (aceite) | — |
 | MU-08 | feito (0.8.7) | universe_world.gd (`pending_all`, avisos), planet_mode.gd (toasts) | test_meu_universo::test_tecnicas_aprovadas_dentro_do_mundo | — |
-| MU-09 | parcial | arena.gd (F5, "Salvar e voltar ao menu") | test_meu_universo (salvar e reabrir) | salvar sozinho ao sair do jogo |
+| MU-09 | feito | arena.gd (`_notification` ao fechar), planet_mode.gd (a cada 5 min) | test_meu_universo (salvar e reabrir) | o salvar ao fechar a janela não tem teste automático (precisa da janela) |
 | MU-10 | feito (0.8.7) | universe_world.gd (`ensure_planet`) | test_meu_universo::test_mundo_plano_antigo_abre_no_planeta_sem_perder_nada | — |
-| Aceite E1 | parcial | — | test_meu_universo::test_aceite_… | ir **pelo mapa**, pegar o item **de um morador**, capturas em 1366×768 |
+| Aceite E1 | feito | runtime/world/sim_world.gd (`_ask_for_item`), universe_world.gd (`_ask_rule`) | test_meu_universo::test_aceite_etapa1_pelo_mapa_e_item_de_um_morador; capturas e1_menu, e1_mapa, e1_agora, e1_criar, e1_descanso, e1_mao (1366×768) | — |
 
 ## Etapa 2 — Gameplay: encarnar, fios e manchetes (não começada)
 

@@ -192,6 +192,47 @@ func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
 	_flight.add_theme_constant_override("shadow_offset_y", 1)
 	_flight.visible = false
 	ui_layer.add_child(_flight)
+	# Escala do tempo do universo (MU-06): acelerado fora de ação, 1:1 em combate e conversa.
+	_scale_lbl = Style.label("", 13, Style.TEXT_DIM)
+	_scale_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_scale_lbl.position = Vector2(-360, 236)
+	_scale_lbl.custom_minimum_size = Vector2(340, 0)
+	_scale_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_scale_lbl.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_scale_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_scale_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	_scale_lbl.visible = false
+	ui_layer.add_child(_scale_lbl)
+
+
+var _scale_lbl: Label
+var _autosave_t := 0.0
+const AUTOSAVE_S := 300.0             # save contínuo (MU-09): a cada 5 min de jogo, além do F5 e da saída
+
+
+func scale_text() -> String:
+	if uw == null:
+		return ""
+	if uw.in_action():
+		return "tempo 1:1 — %s" % ("conversa" if uw.talking else "ação por perto")
+	var x := uw.time_scale
+	return "tempo ×%d (1 s = %s) • B descansa" % [int(x), UniverseSession.duration_text(x / 3600.0) if x >= 60.0 else "%d s" % int(x)]
+
+
+## Dentro de um prédio (algum interior aberto em volta de você): dormir; fora: acampar.
+func indoors() -> bool:
+	for pid in _cities:
+		var cv: CityView = _cities[pid].view
+		if not cv.interior_info().is_empty():
+			return true
+	return false
+
+
+## Descansar (tecla B): passa o tempo se não há perigo; sob um teto é dormir, fora é acampar.
+func rest(hours: float) -> Dictionary:
+	if uw == null:
+		return {"ok": false, "erro": "sem universo"}
+	return uw.rest(hours, indoors())
 
 
 func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
@@ -229,6 +270,15 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 		for ev in uw.tick(dt, e.position):
 			_on_universe_event(ev)
 		_update_labels()
+		if _scale_lbl != null:
+			_scale_lbl.visible = true
+			_scale_lbl.text = scale_text()
+			_scale_lbl.add_theme_color_override("font_color", Style.GOLD if uw.in_action() else Style.TEXT_DIM)
+		_autosave_t += dt
+		if _autosave_t >= AUTOSAVE_S and uw.player != null:
+			_autosave_t = 0.0
+			if save_position(uw.player) == OK and hud != null:
+				hud.toast("Universo salvo sozinho (dia %d)" % session.day(), Style.TEXT_DIM, 1.5)
 		_far_t += dt
 		if _far_t >= 0.5:
 			_far_t = 0.0
@@ -622,17 +672,19 @@ func toggle_map(e: EntityState) -> void:
 		_map = PanelContainer.new()
 		_map.add_theme_stylebox_override("panel", Style.box(Color(0.03, 0.025, 0.05, 0.94), Style.LINE, 1, 8, 6))
 		_map.set_anchors_preset(Control.PRESET_CENTER)
-		_map.custom_minimum_size = Vector2(560, 560)
-		_map.position = Vector2(-280, -280)
-		_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_map.custom_minimum_size = Vector2(900, 600)
+		_map.position = Vector2(-450, -300)
+		var hb := HBoxContainer.new()
+		_map.add_child(hb)
 		var vb := VBoxContainer.new()
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_map.add_child(vb)
-		vb.add_child(Style.label("Você (vermelho) • regiões (dourado) • viajantes e rotas (azul) • M fecha", 14, Style.TEXT))
+		vb.custom_minimum_size = Vector2(540, 0)
+		hb.add_child(vb)
+		vb.add_child(Style.label("Você (vermelho) • regiões (dourado) • lugares (branco) • viajantes (azul) • M fecha", 13, Style.TEXT))
 		var svc := SubViewportContainer.new()
 		svc.stretch = true
+		svc.custom_minimum_size = Vector2(540, 400)
 		svc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		svc.gui_input.connect(_on_map_input)
 		vb.add_child(svc)
 		_map_vp = SubViewport.new()
 		_map_vp.own_world_3d = true
@@ -668,11 +720,155 @@ func toggle_map(e: EntityState) -> void:
 		_map_vp.add_child(_map_marks)
 		_map_list = Style.label("", 12, Style.TEXT)
 		_map_list.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_map_list.custom_minimum_size = Vector2(540, 0)
 		vb.add_child(_map_list)
+		# À direita: o que está escolhido e os lugares para ir (clicar no globo ou na lista).
+		var right := VBoxContainer.new()
+		right.custom_minimum_size = Vector2(330, 0)
+		hb.add_child(right)
+		right.add_child(Style.label("Ir até (clique no globo ou na lista)", 14, Style.GOLD))
+		_map_sel = Style.label("Nada escolhido.", 13, Style.TEXT)
+		_map_sel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		right.add_child(_map_sel)
+		var go := HBoxContainer.new()
+		_map_go_direct = Style.button("Ir direto (criador)", func() -> void: _map_go(false), 30)
+		_map_go_travel = Style.accent_button("Viajar até lá", func() -> void: _map_go(true), 30)
+		_map_go_direct.disabled = true
+		_map_go_travel.disabled = true
+		go.add_child(_map_go_direct)
+		go.add_child(_map_go_travel)
+		right.add_child(go)
+		var sc := ScrollContainer.new()
+		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		right.add_child(sc)
+		_map_rows = VBoxContainer.new()
+		_map_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(_map_rows)
 		_ui_layer.add_child(_map)
 		_update_map(e)
+		_fill_map_rows(e)
 		return
 	_map.visible = not _map.visible
+	if _map.visible:
+		_fill_map_rows(e)
+
+
+var _map_sel: Label
+var _map_go_direct: Button
+var _map_go_travel: Button
+var _map_rows: VBoxContainer
+var _map_targets: Array = []          # {pos (globo), nome, tipo: regiao|lugar, rid, dir}
+var _map_pick: Dictionary = {}
+
+
+func map_open() -> bool:
+	return _map != null and _map.visible
+
+
+## Regiões do universo e lugares do planeta perto de você (os mais perto primeiro).
+func map_destinations(e: EntityState, max_places: int = 10) -> Array:
+	var out := []
+	var here := PlanetMath.normalized(frame.to_global(e.position))
+	var R := terrain.spec.radius()
+	if session != null:
+		for r in session.regions():
+			var pl := session.region_planet(str(r.id))
+			if pl.is_empty():
+				continue
+			var d := PlanetMath.of(pl.dir)
+			out.append({"tipo": "regiao", "rid": str(r.id), "nome": str(r.get("nome", r.id)), "dir": d, "km": PlanetMath.angle(here, d) * R / 1000.0,
+				"rotulo": str(pl.get("tipo", ""))})
+	var places := session.planet_places() if session != null else null
+	if places != null:
+		var taken := {}
+		for o in out:
+			taken[str(o.nome)] = true
+		var anchors := out.map(func(o: Dictionary) -> PackedFloat64Array: return o.dir)
+		var ps: Array = places.near(here, 600000.0, 600)
+		ps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return PlanetMath.angle(here, PlanetMath.of(a.dir)) < PlanetMath.angle(here, PlanetMath.of(b.dir)))
+		for pl2 in ps:
+			if out.size() >= max_places + session.regions().size() or taken.has(str(pl2.get("nome", ""))):
+				continue
+			var d2 := PlanetMath.of(pl2.dir)
+			if anchors.any(func(a: PackedFloat64Array) -> bool: return PlanetMath.angle(a, d2) * R < 1500.0):
+				continue                 # o lugar onde uma região do universo mora aparece como a região
+			out.append({"tipo": "lugar", "rid": "", "nome": str(pl2.get("nome", "?")), "dir": d2, "km": PlanetMath.angle(here, d2) * R / 1000.0,
+				"rotulo": str(PlanetPlaces.TIPOS.get(str(pl2.get("tipo", "")), {}).get("rotulo", pl2.get("tipo", "")))})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.km) < float(b.km))
+	return out
+
+
+func _fill_map_rows(e: EntityState) -> void:
+	if _map_rows == null or e == null:
+		return
+	for c in _map_rows.get_children():
+		c.queue_free()
+	_map_targets.clear()
+	for t in map_destinations(e):
+		var tt: Dictionary = t
+		_map_targets.append(tt)
+		var b := Style.button("%s%s — %s, %.0f km" % ["◆ " if str(tt.tipo) == "regiao" else "", tt.nome, tt.rotulo, float(tt.km)], func() -> void: _map_select(tt), 28)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_map_rows.add_child(b)
+
+
+func _map_select(t: Dictionary) -> void:
+	_map_pick = t
+	var where := "região do universo" if str(t.tipo) == "regiao" else "lugar do planeta"
+	var extra := ""
+	if uw != null and uw.player != null:
+		var tr := uw.trip_to(t.dir, uw.player.position)
+		extra = ("\nViajando: %s (%s, %.0f km)." % [UniverseSession.duration_text(float(tr.horas)), tr.meio, float(tr.km)]) if bool(tr.get("ok", false)) else "\nViajando: %s." % str(tr.get("motivo", "sem caminho"))
+	_map_sel.text = "%s — %s, %s, a %.0f km.%s" % [t.nome, t.rotulo, where, float(t.km), extra]
+	_map_go_direct.disabled = uw == null
+	_map_go_travel.disabled = uw == null
+
+
+## Clique no globo: o marcador mais perto do clique (até 22 px) é escolhido.
+func _on_map_input(ev: InputEvent) -> void:
+	if not (ev is InputEventMouseButton) or not (ev as InputEventMouseButton).pressed or (ev as InputEventMouseButton).button_index != MOUSE_BUTTON_LEFT:
+		return
+	var p := (ev as InputEventMouseButton).position
+	var best := {}
+	var bd := 22.0
+	for t in _map_targets:
+		var gp := _globe_point(t.dir, 1.002)
+		if _map_cam.is_position_behind(gp):
+			continue
+		var sp := _map_cam.unproject_position(gp)
+		if sp.distance_to(p) < bd:
+			bd = sp.distance_to(p)
+			best = t
+	if not best.is_empty():
+		_map_select(best)
+
+
+func _map_go(travel: bool) -> void:
+	if _map_pick.is_empty() or uw == null:
+		return
+	var r := go_region(str(_map_pick.rid), travel) if str(_map_pick.tipo) == "regiao" else go_dir(_map_pick.dir, str(_map_pick.nome), travel)
+	if not bool(r.get("ok", false)):
+		_map_sel.text += "\nNão deu: %s" % str(r.get("motivo", r.get("erro", "")))
+
+
+## Ir até uma região / um ponto do planeta (painel e mapa): grava, e o mundo recarrega lá.
+func go_region(rid: String, travel: bool) -> Dictionary:
+	if uw == null or uw.player == null:
+		return {"ok": false, "motivo": "sem universo"}
+	var r := uw.go_to(rid, uw.player.position, store, who, travel)
+	if bool(r.get("ok", false)):
+		Forja.goto("res://scenes/arena.tscn", {"mundo": nav})
+	return r
+
+
+func go_dir(d: PackedFloat64Array, nome: String, travel: bool) -> Dictionary:
+	if uw == null or uw.player == null:
+		return {"ok": false, "motivo": "sem universo"}
+	var r := uw.go_to_dir(d, nome, uw.player.position, store, who, travel)
+	if bool(r.get("ok", false)):
+		Forja.goto("res://scenes/arena.tscn", {"mundo": nav})
+	return r
 
 
 func _update_map(e: EntityState) -> void:
@@ -712,6 +908,16 @@ func _draw_universe_on_map() -> void:
 		mk.position = _globe_point(PlanetMath.of(pl.dir), 1.002)
 		mk.scale = Vector3.ONE * 6.0
 		_map_marks.add_child(mk)
+	var white := Style.glow_mat(Color(0.9, 0.9, 0.95), 1.2)
+	for t in _map_targets:
+		if str(t.tipo) != "lugar":
+			continue
+		var mp := MeshInstance3D.new()
+		mp.mesh = sm
+		mp.material_override = white
+		mp.position = _globe_point(t.dir, 1.002)
+		mp.scale = Vector3.ONE * 3.5
+		_map_marks.add_child(mp)
 	var lines := []
 	for iid in session.travelers():
 		var rec: Dictionary = session.instances()[iid]
@@ -737,7 +943,7 @@ func _draw_universe_on_map() -> void:
 		var left_h := (L - float(v.progresso)) / maxf(float(v.velocidade), 0.1) / 3600.0
 		lines.append("%s: %s → %s, %s, %.0f%% (faltam ~%s)" % [rec.def.get("nome", "?"), session.region(str(v.de)).get("nome", "?") if not str(v.de).is_empty() else "estrada",
 			session.region(str(v.para)).get("nome", v.para), v.get("meio_nome", ""), 100.0 * float(v.progresso) / maxf(L, 1.0), UniverseSession.duration_text(left_h)])
-	_map_list.text = ("Viajando:\n" + "\n".join(lines.slice(0, 6))) if not lines.is_empty() else "Ninguém viajando agora (dá para mandar alguém viajar na tela do Universo)."
+	_map_list.text = ("Viajando:\n" + "\n".join(lines.slice(0, 6))) if not lines.is_empty() else "Ninguém viajando agora (dá para mandar alguém viajar no painel J, aba Personagens)."
 	if session.civs != null and is_instance_valid(get_parent()) and get_parent().get("controlled") != null:
 		var ce: EntityState = get_parent().get("controlled")
 		var pid := session.civs.id_at(PlanetMath.normalized(frame.to_global(ce.position)))

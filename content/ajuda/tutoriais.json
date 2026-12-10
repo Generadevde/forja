@@ -181,7 +181,7 @@
 			"titulo": "Simular dez anos",
 			"passos": [
 				{
-					"texto": "Oficina de Evolução → Bancada: escolha \"10 anos\" e Simular — ou, no Universo vivo, passe 10 anos.",
+					"texto": "Oficina de Evolução → Bancada: escolha \"10 anos\" e Simular — ou, no Meu Universo (painel J), passe o tempo.",
 					"abrir": "res://scenes/oficina_evolucao.tscn",
 					"verifica": {
 						"tipo": "marca",
@@ -208,7 +208,7 @@
 			"titulo": "Universo só seu (sem exemplos)",
 			"passos": [
 				{
-					"texto": "Jogar → Universo vivo → \"+ Novo universo vazio\". Dê um nome e o primeiro lugar. Ele começa sem ninguém: nenhum herói de exemplo entra sozinho.",
+					"texto": "Meu Universo → \"Novo universo\". Dê um nome e o primeiro lugar. Ele começa sem ninguém: nenhum herói de exemplo entra sozinho.",
 					"abrir": "res://scenes/universo.tscn",
 					"verifica": {
 						"tipo": "universo_seu"

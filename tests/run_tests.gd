@@ -35,6 +35,7 @@ func _initialize() -> void:
 			inst.tree = self
 			var t1 := Time.get_ticks_msec()
 			inst.call(name)
+			ForjaUUID.clear_test_seed()      # a seed fixa de um teste não vaza para o próximo
 			total += 1
 			checks += inst.checks
 			var ms := Time.get_ticks_msec() - t1
