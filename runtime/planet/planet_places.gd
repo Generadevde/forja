@@ -7,7 +7,12 @@ extends RefCounted
 ## (`PlanetRegions`).
 
 const SITE_M := 3000.0
-const TIPOS := SettlementGenerator.TIPOS
+## Os do mundo plano e, só no planeta, a metrópole (anexo II §47, Júpiter §200): uma cidade
+## grande em lugar bom vira metrópole por um sorteio próprio (os outros lugares não mudam).
+const TIPOS := {
+	"aldeia": SettlementGenerator.TIPOS.aldeia, "vila": SettlementGenerator.TIPOS.vila, "cidade": SettlementGenerator.TIPOS.cidade,
+	"metropole": {"rotulo": "metrópole", "casas": [0, 0], "raio": 3000.0, "pop": [250000, 3200000]},
+}
 const SEM_LUGAR := ["neve", "vulcanico", "montanha", "pantano", "oceano"]   # ninguém mora aí
 
 var terrain: PlanetTerrain
@@ -53,6 +58,8 @@ func in_cell(nd: Dictionary) -> Dictionary:
 				kind = "cidade"
 			elif roll > 0.62:
 				kind = "vila"
+			if kind == "cidade" and rng.sub("metropole").chance(0.06 + (0.06 if best_score > 1.2 else 0.0)):
+				kind = "metropole"
 			var tp: Dictionary = TIPOS[kind]
 			var cultures: Array = lib.section("culturas").keys()
 			cultures.sort()

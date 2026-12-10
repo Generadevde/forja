@@ -1,13 +1,11 @@
 {
-	"versao": "0.8.0",
+	"versao": "0.8.1",
 	"data": "2026-12-10",
 	"notas": [
-		"FORJA Cinema — gravação e replay: numa arena, aperte F7 para gravar a partida e F7 de novo para parar (sair da arena também guarda). Aparece \"● REC\" enquanto grava.",
-		"No Cinema, em \"Replays gravados\", escolha a gravação e clique em \"+ Cena com este replay\": o acontecimento aparece como foi — nada é simulado de novo. Troque a câmera, ponha cortes ou use \"Dirigir esta cena\" para ver a mesma luta por outros ângulos e em outros estilos.",
-		"A gravação guarda estados (posições, golpes, quedas, energia, feixes, campos e efeitos), não comandos: continua mostrando o que aconteceu mesmo depois que as regras mudarem — e avisa quando o personagem mudou ou sumiu da biblioteca.",
-		"Opcional (Configurações → Replays): guardar sozinho os momentos importantes (derrotas, grandes impactos, transformações, confrontos), com 6 s antes e 4 s depois. Vem desligado.",
-		"Configurações → Replays: qualidade (econômica a cinematográfica), espaço máximo (as mais antigas não protegidas saem primeiro) e duração máxima. No Cinema você protege ou exclui cada gravação.",
-		"Por enquanto: só nas arenas (no mundo aberto e no planeta ainda não); itens nas mãos e sons ainda não aparecem no replay.",
-		"Diretor automático: torres invocadas, capangas e objetos não roubam mais a câmera dos protagonistas."
+		"Cidades de verdade no planeta: aldeias, vilas, cidades e METRÓPOLES de milhões de habitantes, com arranha-céus no centro, centro histórico, bairros nobres e periferias, zona industrial, porto quando há água, praças e parques.",
+		"Cada cidade é gerada em camadas (território, distritos, ruas e avenidas, quadras, lotes, prédios e andares) e só a parte perto de você é montada prédio por prédio; de longe aparece a silhueta.",
+		"Prédios com janelas em cada andar (que acendem à noite), lojas com marquise no térreo, telhados de duas águas, cúpulas, arcos; hospitais, escolas, delegacias, estações, universidade, estádio e sede do governo conforme o tamanho da cidade.",
+		"Dá para andar pelas ruas e calçadas e voar entre os prédios — eles têm colisão. O mato do terreno não nasce mais dentro das cidades.",
+		"Ainda não: entrar nos prédios, gente e trânsito nas ruas, destruição e crescimento das cidades (próximas etapas)."
 	]
 }

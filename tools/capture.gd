@@ -284,6 +284,32 @@ func _process(delta: float) -> bool:
 		ce2.position.y = wd2.ground_at(ce2.position.x, ce2.position.z) + 1.0
 		if ce2.body != null:
 			(ce2.body as Node3D).global_position = ce2.position
+	# Cidades (anexo II §47–48): FORJA_CIDADE=<altura em m> leva o jogador (voando) para o centro da
+	# metrópole mais perto (ou da maior cidade), a essa altura sobre o chão.
+	if _scene.begins_with("mundoplaneta") and not OS.get_environment("FORJA_CIDADE").is_empty() and _t > 1.0 and current_scene != null and not current_scene.has_meta("pcid"):
+		current_scene.set_meta("pcid", true)
+		var pmc: Node = current_scene.get("planet_mode")
+		var ter: PlanetTerrain = pmc.get("terrain")
+		var frc: LocalFrame = pmc.get("frame")
+		var ce3: EntityState = current_scene.get("controlled")
+		var here := PlanetMath.normalized(frc.to_global(ce3.position))
+		var pp := PlanetPlaces.new(ter)
+		var best := {}
+		for pl in pp.near(here, 90000.0, 6000):
+			if best.is_empty() or (str(pl.tipo) == "metropole" and str(best.tipo) != "metropole") or (str(best.tipo) not in ["metropole", "cidade"] and str(pl.tipo) == "cidade"):
+				best = pl
+			if str(best.tipo) == "metropole":
+				break
+		print("cidade alvo: ", best.get("nome", "?"), " ", best.get("tipo", "?"), " pop ", best.get("populacao", 0))
+		if not best.is_empty():
+			var alt := float(OS.get_environment("FORJA_CIDADE"))
+			var gp := PlanetMath.scale(PlanetMath.of(best.dir), ter.spec.radius() + float(best.altura) + alt)
+			ce3.position = frc.to_local(gp) + Vector3(18.0, 0.0, 60.0)
+			ce3.velocity = Vector3.ZERO
+			ce3.flying = alt > 3.0
+			ce3.controller = "nenhum"
+			if ce3.body != null:
+				(ce3.body as Node3D).global_position = ce3.position
 	# Clima imposto para a captura: FORJA_CLIMA=chuva|tempestade|neve|cinzas|limpo.
 	if not OS.get_environment("FORJA_CLIMA").is_empty() and _t > 0.5 and current_scene != null and current_scene.get("world") != null and not current_scene.has_meta("pclima"):
 		current_scene.set_meta("pclima", true)

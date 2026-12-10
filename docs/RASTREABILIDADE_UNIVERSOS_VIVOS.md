@@ -66,7 +66,7 @@ Fatos da auditoria que valem para tudo abaixo:
 
 | § | Requisito | Hoje | Estado | Depende de | Etapa |
 |---|---|---|---|---|---|
-| 47–48 | Metrópoles e geração urbana hierárquica (distritos → lotes → prédios → pavimentos → interiores) | bioma cidade com prédios decorativos | A | terreno, streaming, construções | 2 |
+| 47–48 | Metrópoles e geração urbana hierárquica (distritos → lotes → prédios → pavimentos → interiores) | 0.8.1: `CityPlan` — território irregular, distritos (centro, histórico, nobre, residencial, periferia, industrial, parque, porto) com riqueza/densidade/altura, malha com avenidas, radiais e anéis, quadras, lotes, edifícios (14 tipos + 10 marcos por cota de população), pavimentos, moradores; por ladrilho sob demanda; ids estáveis. `CityView` — fachadas com janelas por pavimento (acesas à noite), telhados, marquises, ruas e calçadas no chão, praças e parques, silhueta de longe, colisão. No planeta: aldeia, vila, cidade e metrópole (milhões de habitantes) | P (interiores, destruição, crescimento ao longo dos anos, cidade desenhada à mão, trânsito e habitantes na rua: próximas fatias) | terreno, streaming, construções | 2 |
 | 49–50 | Destruição universal e escalável, em níveis, persistente | — (P-024) | A | construções, persistência por chunk | 2/5 |
 | 51 | Consequências da destruição (agregadas mas observáveis) | variáveis e locais destruídos no estado do universo (eventos) | C | população, economia | 5 |
 | 52–53 | Governos e decisões com consequências reais | — | A | civilizações, organizações | 4 |

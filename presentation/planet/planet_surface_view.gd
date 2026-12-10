@@ -24,6 +24,8 @@ var _last_plan := Vector3(INF, 0, INF)
 var _mat: ShaderMaterial
 var _water: StandardMaterial3D
 var _trees := {}
+## Lugares sem árvore do mato (cidades): [[direção, cosseno do raio angular]].
+var no_trees: Array = []
 ## Transição de escala (§203–204): voando alto ou rápido, sem anel físico (min_ring) e, bem
 ## alto, sem chunks nenhum (o horizonte cobre). Quem decide é o PlanetMode.
 var min_ring := 0
@@ -308,15 +310,26 @@ func _apply(job: Dictionary) -> void:
 		body.add_child(cs)
 		node.add_child(body)
 		ground.add_grid(key, o.hs)
+	chunks[key] = {"node": node, "anel": int(job.anel), "res": int(job.res), "f": int(job.f), "i": int(job.i), "j": int(job.j), "trees": o.trees}
 	if not (o.trees as Array).is_empty():
-		_plant(node, o.trees)
-	chunks[key] = {"node": node, "anel": int(job.anel), "res": int(job.res), "f": int(job.f), "i": int(job.i), "j": int(job.j)}
+		_plant(node, o.trees, int(job.f), int(job.i), int(job.j))
 	_place(key)
 	stats.montados = int(stats.montados) + 1
 	_count()
 
 
-func _plant(node: Node3D, trees: Array) -> void:
+func _plant(node: Node3D, trees: Array, f: int, i: int, j: int) -> void:
+	if not no_trees.is_empty():
+		var fr := PlanetCoord.chunk_frame(terrain.spec, f, i, j)
+		var R := terrain.spec.radius()
+		trees = trees.filter(func(t: Dictionary) -> bool:
+			var p: Vector3 = t.p
+			var g := PlanetMath.mad(PlanetMath.mad(PlanetMath.mad(PlanetMath.scale(fr.c, R), fr.ex, p.x), fr.c, p.y), fr.ez, p.z)
+			var d := PlanetMath.normalized(g)
+			for z in no_trees:
+				if PlanetMath.dot(d, z[0]) > float(z[1]):
+					return false
+			return true)
 	for kind in ["pinheiro", "copa"]:
 		var list := trees.filter(func(t: Dictionary) -> bool: return str(t.tipo) == kind)
 		if list.is_empty():
@@ -329,9 +342,22 @@ func _plant(node: Node3D, trees: Array) -> void:
 			var t: Dictionary = list[q]
 			mm.set_instance_transform(q, Transform3D(Basis(Vector3.UP, float(t.r)).scaled(Vector3.ONE * float(t.s)), t.p))
 		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Arvores_" + kind
 		mmi.multimesh = mm
 		mmi.material_override = _mat
 		node.add_child(mmi)
+
+
+## As zonas sem mato mudaram (uma cidade entrou ou saiu): replanta os chunks já montados.
+func set_tree_exclusions(zones: Array) -> void:
+	no_trees = zones
+	for key in chunks:
+		var ch: Dictionary = chunks[key]
+		for c in (ch.node as Node).get_children():
+			if str(c.name).begins_with("Arvores_"):
+				c.queue_free()
+		if not (ch.get("trees", []) as Array).is_empty():
+			_plant(ch.node, ch.trees, int(ch.f), int(ch.i), int(ch.j))
 
 
 ## Transformação do chunk no referencial atual (centro no raio médio, eixos do chunk).

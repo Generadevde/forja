@@ -46,6 +46,12 @@ var _labels := {}                      # região de corpo inteiro -> Label3D com
 var _map_marks: Node3D
 var _map_list: Label
 var _map_t := 99.0
+## Cidades de verdade em volta (anexo II §47–48, Júpiter §200): lugar -> {view, frame}.
+var _cities := {}
+var _city_t := 99.0
+var _known_zones := {}
+var _places: PlanetPlaces = null
+const CIDADE_VER_M := 2500.0          # além do raio da cidade, a partir de onde ela aparece
 
 
 ## Encontro do mundo planetário: onde parou (coordenada salva) ou um começo em terra firme.
@@ -167,6 +173,9 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 		view.rebase(nf)
 		if horizon != null:
 			horizon.rebase(nf)
+		for pid in _cities:
+			var cr: Dictionary = _cities[pid]
+			(cr.view as CityView).set_frame_transform((cr.frame as LocalFrame).rebase_transform(nf))
 		if presence != null:
 			presence.rebase(t, nf)
 			_far_t = 99.0                 # marcadores de longe: recalcula já no referencial novo
@@ -184,6 +193,7 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 		if _far_t >= 0.5:
 			_far_t = 0.0
 			_update_far(e)
+	_update_cities(e, dt)
 	if _debug != null and _debug.visible:
 		_debug.text = debug_text(e)
 	if _flight != null:
@@ -192,6 +202,77 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 			_flight.text = speed_text(e) + ("" if e.flying else " • V para voar")
 	if _map != null and _map.visible:
 		_update_map(e)
+
+
+## Cidades: as de perto aparecem (silhueta de longe, prédio por prédio perto, colisão na rua);
+## as que ficaram longe saem. Cada uma tem o seu referencial tangente, fixo no planeta.
+func _update_cities(e: EntityState, dt: float) -> void:
+	_city_t += dt
+	if _city_t >= 1.0:
+		_city_t = 0.0
+		if _places == null:
+			_places = session.planet_places() if session != null and session.planet_places() != null else PlanetPlaces.new(terrain)
+		var fd := PlanetMath.normalized(frame.to_global(e.position))
+		var R := terrain.spec.radius()
+		var keep := {}
+		for pl in _places.near(fd, 9000.0, 400):
+			var d := PlanetMath.angle(PlanetMath.of(pl.dir), fd) * R
+			var plan_r := float(CityPlan.PERFIS.get(str(pl.tipo), CityPlan.PERFIS.cidade).raio) * 1.7
+			if d > plan_r + CIDADE_VER_M:
+				continue
+			keep[str(pl.id)] = true
+			if not _cities.has(str(pl.id)):
+				_open_city(pl)
+		var changed := false
+		for pid in _cities.keys():
+			if not keep.has(pid):
+				var cr: Dictionary = _cities[pid]
+				(cr.view as CityView).clear_statics()
+				(cr.view as Node).queue_free()
+				_cities.erase(pid)
+				changed = true
+		for pid in keep:
+			if not _known_zones.has(pid):
+				changed = true
+		if changed:
+			# Dentro da cidade não nasce mato do terreno (as árvores de lá são das praças e parques).
+			_known_zones = keep
+			var zones := []
+			for pid in _cities:
+				var cp: CityPlan = _cities[pid].plano
+				zones.append([PlanetMath.of(_cities[pid].dir), cos(cp.raio * 1.04 / R)])
+			view.set_tree_exclusions(zones)
+	var night := 0.0
+	if not world.weather.is_empty():
+		var enu := WeatherSystem.sun_enu(float(world.weather.get("hora", 12.0)), float(world.weather.get("lat", 35.0)))
+		night = clampf((0.06 - enu.z) / 0.16, 0.0, 1.0)
+	for pid in _cities:
+		var v: CityView = _cities[pid].view
+		v.update(v.transform.affine_inverse() * e.position)
+		v.set_night(night)
+
+
+func _open_city(pl: Dictionary) -> void:
+	var cf := LocalFrame.at_global(terrain.spec, PlanetMath.of(pl.dir), float(pl.get("altura", 0.0)))
+	var pg := PlanetGround.new(terrain, cf)
+	var tr := terrain
+	var ground := func(x: float, z: float) -> float: return pg.surface_at(x, z)
+	var water := func(x: float, z: float) -> bool: return tr.height_dir(PlanetMath.normalized(cf.to_global(Vector3(x, 0.0, z)))) < 1.0
+	var plan := CityPlan.new(pl, ground, water)
+	var v := CityView.new()
+	get_parent().add_child(v)
+	v.setup(plan, world)
+	v.set_frame_transform(cf.rebase_transform(frame))
+	_cities[str(pl.id)] = {"view": v, "frame": cf, "plano": plan, "dir": pl.dir}
+
+
+func cities_debug() -> String:
+	var out := []
+	for pid in _cities:
+		var cp: CityPlan = _cities[pid].plano
+		var cv: CityView = _cities[pid].view
+		out.append("%s (%s, %.1f km, %d ladrilhos, último %.0f ms)" % [cp.nome, cp.tipo, cp.raio / 1000.0, cv.built_tiles, cv.last_tile_ms])
+	return ", ".join(out)
 
 
 ## Alcance da câmera e neblina pela altitude: no chão, quilômetros; em órbita, o planeta
@@ -254,7 +335,7 @@ func debug_text(e: EntityState) -> String:
 		int(st.fisico), int(st.visual), int(st.intermediario), int(st.fila), view._tasks.size(),
 		float(st.ms_ultimo), float(st.plano_ms), _gen_ms, ground.grid_count(), ground.queries,
 		int(horizon.stats.nos), int(horizon.stats.nivel_max), int(horizon.stats.descartados_horizonte), int(horizon.stats.pendentes), speed_text(e),
-		world.entities.size(), OS.get_static_memory_usage() / 1048576.0, Engine.get_frames_per_second(), 1000.0 / maxf(Engine.get_frames_per_second(), 1.0)] + "\n" + universe_debug()
+		world.entities.size(), OS.get_static_memory_usage() / 1048576.0, Engine.get_frames_per_second(), 1000.0 / maxf(Engine.get_frames_per_second(), 1.0)] + "\n" + universe_debug() + ("\nCidades: " + cities_debug() if not _cities.is_empty() else "")
 
 
 func toggle_debug() -> void:

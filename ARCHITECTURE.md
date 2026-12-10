@@ -165,3 +165,9 @@ Reações vêm da IA: `ai_state.comportamento` = civil | fugir | abrigar | pedir
 - `runtime/world/sim_world.gd: rebase(t)` e `world_effects.gd: rebase(t)` — origem flutuante na simulação.
 - `presentation/planet/planet_surface_view.gd` — anéis de chunks em threads no referencial atual; `presentation/planet/planet_mode.gd` — o Mundo Principal no planeta (entrar, trocar origem, salvar posição, F4, globo no M).
 - Matriz e plano de migração: `docs/RASTREABILIDADE_JUPITER.md`.
+
+## Cidades (0.8.1)
+- `runtime/city/city_plan.gd` — plano hierárquico: território, distritos (Voronoi), malha + avenidas + radiais + anéis, marcos com quadra reservada, `tile(t)` (quadras, lotes, edifícios, abertos) sob demanda, `roads_in_tile`, `skyline()`, chão em grade de 8 m e água em grade de 16 m (cache).
+- `presentation/city/city_view.gd` — ladrilhos detalhados (um mesh por ladrilho, shader de fachada), silhueta por supertile refeita só em volta da área detalhada, colisão (StaticBody com caixas exatas + caixas da simulação), noite.
+- `PlanetMode._update_cities` — abre/fecha cidades perto (referencial tangente fixo por lugar), mato fora delas (`PlanetSurfaceView.set_tree_exclusions`); `PlanetPlaces` ganhou a metrópole.
+- `tools/cidade_amostra.gd` — imagens de uma cidade sem o planeta (aérea, do alto, rua; dia/noite).
