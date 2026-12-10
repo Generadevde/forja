@@ -29,6 +29,22 @@ var _startle_seen := -1.0
 var _was_air := false
 var _fall_v := 0.0
 var _land := 0.0
+var _hip_drop := 0.0
+
+## Poses e gestos de direção (Cinema, §147): alvos das juntas (rotação x; "_z" = abrir para o lado),
+## "quadril" = quanto o quadril desce, "coluna" = inclinação do tronco. Só apresentação.
+const POSES_CORPO := {
+	"sentar": {"coxa_d": 1.5, "coxa_e": 1.45, "joelho_d": -1.5, "joelho_e": -1.45, "quadril": 0.55, "coluna": -0.05, "ombro_d": 0.25, "ombro_e": 0.25, "cotovelo_d": -0.6, "cotovelo_e": -0.6},
+	"ajoelhar": {"coxa_d": -0.1, "joelho_d": -1.55, "coxa_e": 1.35, "joelho_e": -1.4, "quadril": 0.42, "coluna": 0.1},
+	"bracos_cruzados": {"ombro_d": 0.65, "ombro_e": 0.65, "ombro_d_z": -0.35, "ombro_e_z": 0.35, "cotovelo_d": -2.0, "cotovelo_e": -2.0, "coluna": -0.05},
+	"apontar": {"ombro_d": 1.55, "ombro_d_z": 0.05, "cotovelo_d": -0.05},
+	"acenar": {"ombro_d": 0.2, "ombro_d_z": 2.5, "cotovelo_d": -0.7, "aceno": 1.0},
+	"punho_erguido": {"ombro_d": 2.95, "ombro_d_z": 0.1, "cotovelo_d": -0.15, "coluna": -0.1},
+	"maos_na_cabeca": {"ombro_d": 2.3, "ombro_e": 2.3, "ombro_d_z": 0.55, "ombro_e_z": -0.55, "cotovelo_d": -2.3, "cotovelo_e": -2.3, "coluna": 0.2},
+	"heroica": {"ombro_d_z": 0.55, "ombro_e_z": -0.55, "ombro_d": -0.1, "ombro_e": -0.1, "cotovelo_d": -1.5, "cotovelo_e": -1.5, "coluna": -0.15, "coxa_d": 0.12, "coxa_e": -0.12},
+	"reverencia": {"coluna": 0.95, "ombro_d": 0.3, "ombro_e": 0.3, "cotovelo_d": -0.2, "cotovelo_e": -0.2},
+	"guarda": {"ombro_d": 1.25, "ombro_e": 1.1, "ombro_d_z": 0.1, "ombro_e_z": -0.1, "cotovelo_d": -1.85, "cotovelo_e": -1.9, "coxa_d": 0.3, "coxa_e": -0.15, "joelho_d": -0.35, "joelho_e": -0.3, "quadril": 0.06, "coluna": 0.08},
+}
 
 ## Expressões (§90): sobrancelhas (giro do lado de dentro, altura) e boca (largura, abertura) e postura.
 const EXPRESSOES := {
@@ -568,6 +584,25 @@ func _animate_humanoid(delta: float) -> void:
 		if fast < 0.2:
 			_body_root.position.y += sin(_t * 2.2) * 0.04
 	_body_root.rotation.x = lerpf(_body_root.rotation.x, lie * 1.45 + fly_pitch, clampf(delta * 5.0, 0.0, 1.0)) if not down else lie * 1.45
+	# Pose ou gesto de direção (Cinema): vence o procedural nas juntas que ela define.
+	var hip_drop := 0.0
+	var pz: Dictionary = POSES_CORPO.get(str(e.memory.get("cinema_pose", "")), {}) if not down else {}
+	if not pz.is_empty():
+		thigh = float(pz.get("coxa_d", thigh))
+		thigh_l = float(pz.get("coxa_e", thigh_l))
+		knee_r = float(pz.get("joelho_d", knee_r))
+		knee_l = float(pz.get("joelho_e", knee_l))
+		arm_r = float(pz.get("ombro_d", arm_r))
+		arm_l = float(pz.get("ombro_e", arm_l))
+		arm_r_z = float(pz.get("ombro_d_z", arm_r_z))
+		arm_l_z = float(pz.get("ombro_e_z", arm_l_z))
+		el_r = float(pz.get("cotovelo_d", el_r))
+		el_l = float(pz.get("cotovelo_e", el_l))
+		lean = float(pz.get("coluna", lean))
+		hip_drop = float(pz.get("quadril", 0.0))
+		if pz.has("aceno"):
+			el_r += sin(_t * 9.0) * 0.45
+	_hip_drop = lerpf(_hip_drop, hip_drop, clampf(delta * 8.0, 0.0, 1.0))
 	_rx("coxa_d", thigh, k, delta)
 	_rx("coxa_e", thigh_l, k, delta)
 	_rx("joelho_d", knee_r, k, delta)
@@ -583,7 +618,7 @@ func _animate_humanoid(delta: float) -> void:
 	if j.has("peito"):
 		j.peito.scale = Vector3(1.0, 1.0 + breathe, 1.0 + breathe)
 	if j.has("quadril"):
-		j.quadril.position.y = 0.98 * float(corpo.get("pernas", 1.0)) - absf(sin(phase)) * 0.03 * minf(spd, 1.4) - _land * 0.5
+		j.quadril.position.y = 0.98 * float(corpo.get("pernas", 1.0)) - absf(sin(phase)) * 0.03 * minf(spd, 1.4) - _land * 0.5 - _hip_drop
 	# Capa: balança com a velocidade e o vento.
 	for i in _cape.size():
 		var a := 0.12 + minf(spd, 1.6) * (0.45 + i * 0.12) + sin(_t * 3.0 + i) * 0.05 + (0.6 if air else 0.0)

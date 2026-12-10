@@ -30,15 +30,15 @@ Atualizado na versão 0.5.0. Estados: **F** feito e testado • **P** parcial �
 | 142 | Interface: viewport, painéis, timeline, barra; 1366×768; painéis redimensionáveis | estúdio com splits | P (prévia em tela cheia e manipuladores 3D: CI 2) | 1 | captura `cinema` 1366×768 |
 | 143 | Timeline: trilhas, clipes, mover, redimensionar, dividir, duplicar, travar, silenciar, isolar, encaixar, marcadores, zoom, desfazer/refazer | `CinemaModel` + `CinemaTimelineView` | P (agrupar, copiar/colar entre cenas, multisseleção: CI 2) | 1 | test_edicao_de_clipes |
 | 144 | Reprodução, busca, câmera lenta; avaliável × dependente de estado; nada roda duas vezes | `CinemaTimeline` (avaliável) + `CinemaPlayback` (passo fixo, remontar, amostras) | F | 1 | test_busca_temporal_nao_repete_logica, test_palco |
-| 145 | Comandos de alto nível pelo ControlIntent | posicionar, caminhar, correr, virar, saltar, golpear, usar poder, aguardar, desaparecer, IA de combate; resultado e motivo no registro | P (sentar, ajoelhar, abraçar, pegar/equipar objeto, transformar…: CI 2) | 1–2 | test_direcao_caminhar_e_virar |
+| 145 | Comandos de alto nível pelo ControlIntent | 0.7.7: + pegar objeto, soltar, entregar (ItemSystem, os mesmos atos do jogador, com falha registrada), voar até (voo de verdade, só quem tem a capacidade); posicionar, caminhar, correr, virar, saltar, aguardar, poder, golpear, IA de combate | P (sentar em objeto, abraçar, transformar: depende de cenário/poder) | 1–2 | test_cinema, test_cinema_direcao |
 | 146 | Troca de controlador preservando estado; canais | canais movimento/poder/controle | P | 1–2 | test_poder_e_troca_de_controle |
-| 147–149 | Poses, expressões, quadros-chave de ossos, gravação de atuação | — | D (EG 2) | 2, 4 | — |
+| 147–149 | Poses, expressões, quadros-chave de ossos, gravação de atuação | 0.7.7: clipes de expressão (11 emoções) e de pose/gesto (sentar, ajoelhar, braços cruzados, apontar, acenar, punho erguido, mãos na cabeça, heroica, reverência, guarda), avaliáveis em qualquer instante (`visual_at`), sobre o corpo com esqueleto do EG 2; sem quadros-chave de ossos nem gravação de atuação | P | 2, 4 | test_cinema_direcao |
 | 150 | Várias câmeras, trajetória, FOV | trilhas de câmera com chaves e alvo-ator | P (DOF, vibração, colisão de câmera: CI 3) | 1 | test_interpolacao_e_camera |
 | 151 | Enquadramentos pelo tamanho real (sem presumir cabeça humana) | `CinemaModel.frame_key` (10 presets) | F | 1 | test_enquadramento_le_o_tamanho |
 | 152–154 | Diretor automático, estilos, batalhas dirigidas | — | A | 3 | — |
 | 155 | Poder real dentro da cena | clipe "usar poder" (PowerVM, energia real) | P (manifestação só visual: CI 2) | 1 | test_desaparecer_e_poder_que_nao_existe |
 | 156–158 | Coreografia, transformações, destruição dirigida | — | A | 2, 7 | — |
-| 159 | Diálogos | trilha de diálogo (quem fala, para quem, olhar) | P (gestos, emoção: CI 2) | 1–2 | test_textos_falas_e_legendas |
+| 159 | Diálogos | falas com quem fala/para quem, olhar; 0.7.7: emoção e gesto durante a fala | P (vozes: CI 5) | 1–2 | test_cinema_direcao |
 | 160–161 | Vozes, sincronização labial | — | D (EG 3 áudio) | 5 | — |
 | 162–164 | Roteiro, storyboard, assistente local | — | A | 6 | — |
 | 165–167 | Gravação e replay | — | A (precisa PJ: origem flutuante) | 4 | — |

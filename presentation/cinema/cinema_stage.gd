@@ -263,6 +263,21 @@ func _entity(uid: int) -> EntityState:
 ## Câmera, luz e textos no instante t (trilhas avaliáveis).
 func _present(t: float, actor_pos: Callable) -> void:
 	var sc := playback.scene
+	# Rosto e pose de direção (só apresentação; vale igual reproduzindo ou arrastando o cursor).
+	var vis := CinemaModel.visual_at(sc, t)
+	for aid in playback.actors:
+		var e: EntityState = playback.actors[aid]
+		if e == null:
+			continue
+		var v: Dictionary = vis.get(aid, {})
+		if v.has("emocao"):
+			e.memory.emocao = v.emocao
+		else:
+			e.memory.erase("emocao")
+		if v.has("pose"):
+			e.memory.cinema_pose = v.pose
+		else:
+			e.memory.erase("cinema_pose")
 	var pose := CinemaTimeline.camera_at(sc, t, actor_pos)
 	if not pose.is_empty():
 		var p: Vector3 = pose.pos

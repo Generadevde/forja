@@ -40,7 +40,23 @@ const ACOES := {
 	"aguardar": {"rotulo": "Aguardar", "params": [], "logica": true},
 	"ia_combate": {"rotulo": "IA de combate (luta de verdade)", "params": [], "logica": true},
 	"desaparecer": {"rotulo": "Desaparecer", "params": [], "logica": false},
+	# Etapa 2 — direção de personagens (§145–149, §159): rosto, corpo e objetos.
+	"expressao": {"rotulo": "Expressão", "params": ["emocao"], "logica": false},
+	"pose": {"rotulo": "Pose / gesto", "params": ["pose"], "logica": false},
+	"pegar_item": {"rotulo": "Pegar objeto (o mais perto)", "params": [], "logica": true},
+	"soltar_item": {"rotulo": "Soltar objeto", "params": [], "logica": true},
+	"entregar_item": {"rotulo": "Entregar objeto", "params": ["alvo_ator"], "logica": true},
+	"voar_ate": {"rotulo": "Voar até", "params": ["destino", "alvo_ator", "altura"], "logica": true},
 }
+
+## Emoções do rosto (as mesmas expressões do corpo, Anexo IV §90).
+const EMOCOES := ["neutra", "alegria", "raiva", "medo", "pavor", "determinacao", "dor", "surpresa", "confianca", "tristeza", "concentracao"]
+const EMOCAO_ROTULO := {"neutra": "neutra", "alegria": "alegria", "raiva": "raiva", "medo": "medo", "pavor": "pavor", "determinacao": "determinação",
+	"dor": "dor", "surpresa": "surpresa", "confianca": "confiança", "tristeza": "tristeza", "concentracao": "concentração"}
+## Poses e gestos (corpo inteiro ou só braços). Só apresentação: não mexem na simulação.
+const POSES := {"sentar": "Sentado", "ajoelhar": "Ajoelhado", "bracos_cruzados": "Braços cruzados", "apontar": "Apontando",
+	"acenar": "Acenando", "punho_erguido": "Punho erguido", "maos_na_cabeca": "Mãos na cabeça", "heroica": "Pose heroica",
+	"reverencia": "Reverência", "guarda": "Guarda (defesa)"}
 
 
 # ------------------------------------------------------------------ criação
@@ -384,8 +400,19 @@ static func validate(p: Dictionary, registry: ContentRegistry = null) -> PackedS
 						e.append("%s: ação desconhecida (%s)" % [cw, ac])
 					if c.has("alvo_ator") and not str(c.alvo_ator).is_empty() and not actor_ids.has(str(c.alvo_ator)):
 						e.append("%s: alvo ausente da cena" % cw)
-					if ac in ["caminhar_ate", "correr_ate"] and not c.has("destino") and str(c.get("alvo_ator", "")).is_empty():
+					if ac in ["caminhar_ate", "correr_ate", "voar_ate"] and not c.has("destino") and str(c.get("alvo_ator", "")).is_empty():
 						e.append("%s: para onde? (destino ou alvo)" % cw)
+					if ac == "expressao" and not str(c.get("emocao", "")) in EMOCOES:
+						e.append("%s: emoção desconhecida (%s)" % [cw, c.get("emocao", "")])
+					if ac == "pose" and not POSES.has(str(c.get("pose", ""))):
+						e.append("%s: pose desconhecida (%s)" % [cw, c.get("pose", "")])
+					if ac == "entregar_item" and str(c.get("alvo_ator", "")).is_empty():
+						e.append("%s: entregar para quem?" % cw)
+				if tt == "dialogo":
+					if not str(c.get("emocao", "")).is_empty() and not str(c.emocao) in EMOCOES:
+						e.append("%s: emoção desconhecida na fala (%s)" % [cw, c.emocao])
+					if not str(c.get("gesto", "")).is_empty() and not POSES.has(str(c.gesto)):
+						e.append("%s: gesto desconhecido na fala (%s)" % [cw, c.gesto])
 				if tt == "corte" and not cams.has(str(c.get("camera", ""))):
 					e.append("%s: corte para uma câmera que não existe" % cw)
 				if tt == "texto" and not str(c.get("estilo", "legenda")) in ESTILOS_TEXTO:
@@ -429,6 +456,7 @@ static func cast_def(p: Dictionary, registry: ContentRegistry, did: String) -> D
 const ASSISTENTES := {
 	"apresentacao": "Apresentação de personagem",
 	"conversa": "Conversa entre dois personagens",
+	"narrativa": "Cena narrativa (chegada, medo, ajuda)",
 	"poder": "Demonstração de poder",
 	"batalha": "Batalha (IA de verdade)",
 	"vazia": "Cena vazia",
@@ -480,6 +508,38 @@ static func template_scene(kind: String, p: Dictionary, defs: Array, bioma: Stri
 			var dl := add_track(sc, "dialogo")
 			add_clip(dl, {"inicio": 3.2, "duracao": 2.6, "ator": a.id, "para": b.id, "texto": "", "provisorio": true})
 			add_clip(dl, {"inicio": 6.2, "duracao": 2.6, "ator": b.id, "para": a.id, "texto": "", "provisorio": true})
+		"narrativa":
+			# Contada pelo corpo e pelo rosto (as falas ficam para você escrever): alguém com medo,
+			# outro chega, acena, aponta o caminho; o medo vira alívio.
+			sc = new_scene("Cena narrativa", 16.0, bioma)
+			var b_use := b_def if not b_def.is_empty() else a_def
+			var hero := add_actor(p, sc, a_def, Vector3(0, 0, 9), 0, 0.0)
+			var other := add_actor(p, sc, b_use, Vector3(0, 0, 0), 0, 180.0)
+			var ha := _height(a_def)
+			var hb := _height(b_use)
+			var c1 := add_track(sc, "camera", "Geral")
+			add_key(c1, frame_key("geral", Vector3(0, 0, 4.5), maxf(ha, hb), 90.0, 0.0))
+			var c2 := add_track(sc, "camera", "Rosto de %s" % other.nome)
+			add_key(c2, frame_key("close", Vector3.ZERO, hb, 180.0, 0.0))
+			var c3 := add_track(sc, "camera", "Dois")
+			add_key(c3, frame_key("dois", Vector3(0, 0, 1.6), ha, 90.0, 0.0, Vector3.ZERO, hb))
+			var cut := add_track(sc, "corte")
+			add_clip(cut, {"inicio": 0.0, "duracao": 3.0, "camera": c2.id})
+			add_clip(cut, {"inicio": 3.0, "duracao": 5.0, "camera": c1.id})
+			add_clip(cut, {"inicio": 8.0, "duracao": 8.0, "camera": c3.id})
+			var tb := add_track(sc, "ator", "Ações de %s" % other.nome)
+			add_clip(tb, {"inicio": 0.0, "duracao": 7.5, "ator": other.id, "acao": "pose", "pose": "maos_na_cabeca"})
+			add_clip(tb, {"inicio": 0.0, "duracao": 8.5, "ator": other.id, "acao": "expressao", "emocao": "medo"})
+			add_clip(tb, {"inicio": 8.5, "duracao": 7.5, "ator": other.id, "acao": "expressao", "emocao": "alegria"})
+			var ta := add_track(sc, "ator", "Ações de %s" % hero.nome)
+			add_clip(ta, {"inicio": 2.5, "duracao": 5.0, "ator": hero.id, "acao": "caminhar_ate", "alvo_ator": other.id, "parar_a": 1.6})
+			add_clip(ta, {"inicio": 2.5, "duracao": 5.0, "ator": hero.id, "acao": "expressao", "emocao": "determinacao"})
+			add_clip(ta, {"inicio": 7.6, "duracao": 1.6, "ator": hero.id, "acao": "pose", "pose": "acenar"})
+			add_clip(ta, {"inicio": 9.4, "duracao": 3.0, "ator": hero.id, "acao": "expressao", "emocao": "confianca"})
+			add_clip(ta, {"inicio": 12.6, "duracao": 2.4, "ator": hero.id, "acao": "pose", "pose": "apontar"})
+			var dl := add_track(sc, "dialogo")
+			add_clip(dl, {"inicio": 9.4, "duracao": 2.8, "ator": hero.id, "para": other.id, "texto": "", "provisorio": true, "emocao": "confianca", "gesto": "bracos_cruzados"})
+			add_clip(dl, {"inicio": 12.4, "duracao": 2.8, "ator": other.id, "para": hero.id, "texto": "", "provisorio": true, "emocao": "alegria"})
 		"poder":
 			sc = new_scene("Poder — %s" % nome_a, 9.0, bioma)
 			var a := add_actor(p, sc, a_def, Vector3.ZERO, 0, 0.0)
@@ -489,11 +549,21 @@ static func template_scene(kind: String, p: Dictionary, defs: Array, bioma: Stri
 			var k2 := frame_key("geral", Vector3.ZERO, h, 0.0, 3.0)
 			k2.interp = "entrada_saida"
 			add_key(cam, k2)
-			var k3 := frame_key("geral", Vector3(0, 0, -6), h, 0.0, 9.0)
+			var k3 := frame_key("geral", Vector3(0, 0, -6), h, 0.0, 5.5)
+			k3.interp = "entrada_saida"
 			add_key(cam, k3)
+			var k4 := frame_key("geral", Vector3.ZERO, h, 0.0, 7.2)
+			k4.interp = "entrada_saida"
+			k4.erase("alvo")
+			k4.alvo_ator = a.id          # segue o ator (o poder pode tê-lo levado para longe)
+			k4.altura_alvo = 0.6
+			add_key(cam, k4)
 			var at := add_track(sc, "ator", "Ações de %s" % nome_a)
+			add_clip(at, {"inicio": 0.0, "duracao": 1.0, "ator": a.id, "acao": "pose", "pose": "heroica"})
+			add_clip(at, {"inicio": 0.0, "duracao": 9.0, "ator": a.id, "acao": "expressao", "emocao": "determinacao"})
 			add_clip(at, {"inicio": 1.0, "duracao": 2.2, "ator": a.id, "acao": "usar_poder", "aplicacao": 0, "segurar": 1.6, "destino": [0.0, 1.2, -12.0]})
 			add_clip(at, {"inicio": 4.0, "duracao": 2.0, "ator": a.id, "acao": "usar_poder", "aplicacao": 1, "segurar": 0.6, "destino": [0.0, 1.2, -12.0]})
+			add_clip(at, {"inicio": 6.6, "duracao": 2.4, "ator": a.id, "acao": "pose", "pose": "punho_erguido"})
 			var tx := add_track(sc, "texto")
 			add_clip(tx, {"inicio": 0.3, "duracao": 2.5, "texto": nome_a, "estilo": "local"})
 		"batalha":
@@ -532,3 +602,43 @@ static func _over_shoulder(from: Vector3, to: Vector3, h_from: float, h_to: floa
 	var cam := from - d * 1.1 + side * 0.55 + Vector3.UP * h_from * 0.92
 	var tgt := to + Vector3.UP * h_to * 0.82
 	return {"t": t, "pos": [cam.x, cam.y, cam.z], "alvo": [tgt.x, tgt.y, tgt.z], "fov": 42.0, "interp": "constante", "enquadramento": "ombro"}
+
+
+## Rosto e pose de cada ator no instante t (só apresentação; avaliável em qualquer t, sem simular):
+## clipes de "expressao"/"pose" da trilha de ator e, durante a fala, a emoção e o gesto do diálogo.
+static func visual_at(sc: Dictionary, t: float) -> Dictionary:
+	var out := {}
+	var start := {}
+	for tr in audible_tracks(sc):
+		var kind := str(tr.tipo)
+		if kind != "ator" and kind != "dialogo":
+			continue
+		for c in tr.get("clipes", []):
+			if t < float(c.inicio) or t >= clip_end(c):
+				continue
+			var aid := str(c.get("ator", ""))
+			if aid.is_empty():
+				continue
+			if not out.has(aid):
+				out[aid] = {}
+				start[aid] = {}
+			var acao := str(c.get("acao", "")) if kind == "ator" else "fala"
+			var pairs := []
+			if acao == "expressao":
+				pairs.append(["emocao", str(c.get("emocao", "neutra")), 2])
+			elif acao == "pose":
+				pairs.append(["pose", str(c.get("pose", "")), 2])
+			elif acao == "fala":
+				if not str(c.get("emocao", "")).is_empty():
+					pairs.append(["emocao", str(c.emocao), 1])
+				if not str(c.get("gesto", "")).is_empty():
+					pairs.append(["pose", str(c.gesto), 1])
+			for pr in pairs:
+				# Clipe explícito (2) vence a fala (1); entre iguais, o que começou por último.
+				var key: String = pr[0]
+				var rank := float(pr[2]) * 1.0e6 + float(c.inicio)
+				if not start[aid].has(key) or rank >= float(start[aid][key]):
+					start[aid][key] = rank
+					out[aid][key] = pr[1]
+	return out
+

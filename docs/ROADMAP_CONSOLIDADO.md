@@ -51,7 +51,7 @@ Documentos (em `docs/especificacoes/`):
 6. **EG 2 — personagens e materiais.** Esqueleto/anatomia por identificadores, expressões,
    materiais compartilhados (resolve também as draw calls dos corpos por peças, P-062/P-075).
 7. **EG 3 — infraestrutura de VFX e áudio base.** Camadas de efeito, curvas, barramentos de áudio.
-8. **CI 2 — direção de personagens.** Poses e expressões (precisa do EG 2), animações com
+8. **CI 2 — direção de personagens** (feito na 0.7.7: expressões, poses, objetos, voo, fala com emoção). Poses e expressões (precisa do EG 2), animações com
    quadros-chave, diálogo completo, objetos, troca de controladores por canal.
 9. **CI 3 — diretor automático.** Avaliação de planos, estilos (anime, épico, drama,
    documentário, trailer, técnico), direção de batalhas sem mudar o resultado.

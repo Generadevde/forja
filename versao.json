@@ -1,10 +1,11 @@
 {
-	"versao": "0.7.6",
-	"data": "2026-12-09",
+	"versao": "0.7.7",
+	"data": "2026-12-10",
 	"notas": [
-		"Corpos mais leves: cada personagem agora é uma malha só com esqueleto (os ossos são as juntas: quadril, coluna, peito, cabeça, ombros…), em vez de dezenas de peças soltas. A criação por peças continua igual; no Laboratório caíram ~27% das chamadas de desenho.",
-		"Rostos com expressão: sobrancelhas e boca reagem ao que está acontecendo — medo e pavor quando foge, dor quando apanha, surpresa quando ouve algo forte, raiva golpeando, determinação canalizando, confiança no herói tranquilo. A postura acompanha.",
-		"Voo e pouso na pose: voando rápido o corpo deita na direção do voo com os braços à frente; parado no ar fica de pé, balançando; numa queda forte os joelhos dobram ao pousar.",
-		"Cores mais fiéis em qualquer renderizador (no OpenGL o chão do planeta estava escuro demais)."
+		"FORJA Cinema — direção de personagens: clipes de expressão (alegria, raiva, medo, pavor, determinação, dor, surpresa, confiança, tristeza, concentração) e de pose ou gesto (sentar, ajoelhar, braços cruzados, apontar, acenar, punho erguido, mãos na cabeça, pose heroica, reverência, guarda).",
+		"Falas com emoção e gesto: quem fala mostra a emoção e o gesto que você escolher enquanto fala.",
+		"Objetos e voo de verdade na cena: pegar o objeto mais perto, entregar para outro ator, soltar; voar até um ponto (só quem tem voo). Se não der, o registro diz por quê.",
+		"Novo assistente: Cena narrativa (alguém com medo, outro chega, acena, aponta; o medo vira alívio). A demonstração de poder agora abre com pose heroica e fecha com o punho erguido.",
+		"Tudo isso aparece igual reproduzindo ou arrastando o cursor da linha do tempo."
 	]
 }

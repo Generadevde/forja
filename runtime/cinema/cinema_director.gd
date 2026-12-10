@@ -10,7 +10,9 @@ extends RefCounted
 
 const WALK_MS := 1.5
 const CANAL := {"posicionar": "movimento", "caminhar_ate": "movimento", "correr_ate": "movimento", "virar_para": "movimento",
-	"saltar": "movimento", "aguardar": "movimento", "usar_poder": "poder", "golpear": "poder", "ia_combate": "controle", "desaparecer": "visual"}
+	"saltar": "movimento", "aguardar": "movimento", "voar_ate": "movimento", "usar_poder": "poder", "golpear": "poder",
+	"ia_combate": "controle", "desaparecer": "visual", "expressao": "rosto", "pose": "pose",
+	"pegar_item": "objeto", "soltar_item": "objeto", "entregar_item": "objeto"}
 
 var pb: CinemaPlayback
 var log: Array = []          # {t, ator, acao, evento: inicio|fim, resultado, detalhe}
@@ -73,6 +75,8 @@ func before_step(t0: float, t1: float) -> void:
 		var face_to := Vector3.INF
 		if chans.has("movimento"):
 			face_to = _movement(chans.movimento, e, t0)
+		if chans.has("objeto"):
+			_object(chans.objeto, e, t0)
 		if chans.has("poder"):
 			var ft := _power(chans.poder, e, t0, t1)
 			if ft != Vector3.INF:
@@ -134,6 +138,15 @@ func _finish(c: Dictionary, t: float) -> void:
 			why = "manifestou (%.0f de energia)" % spent if ok else _power_failure(e, c)
 		"posicionar":
 			why = "posicionado"
+		"pegar_item", "soltar_item", "entregar_item":
+			var r := str(s.get("resultado", ""))
+			ok = r.is_empty()
+			why = "feito" if ok else r
+		"voar_ate":
+			var tgt2 := _goal(c, e) + Vector3.UP * float(c.get("altura", 3.0))
+			var d2 := e.position.distance_to(tgt2) if e != null else INF
+			ok = d2 <= _stop_dist(c) + 1.5
+			why = "chegou voando" if ok else ("não voa" if e != null and not e.props.has(str(pb.world.rules.get("propriedade_voo", "voo"))) else "não chegou (faltaram %.1f m)" % d2)
 		_:
 			why = "feito"
 	log.append({"t": t, "ator": aid, "acao": str(c.get("acao", "")), "evento": "fim", "resultado": "sucesso" if ok else "falha", "detalhe": why, "clipe": str(c.get("id", ""))})
@@ -204,7 +217,46 @@ func _movement(c: Dictionary, e: EntityState, t: float) -> Vector3:
 				it.jump_pressed = true
 			it.jump_held = t - float(c.inicio) < 0.35
 			return Vector3.INF
+		"voar_ate":
+			# Voo de verdade (a mesma capacidade do jogo): liga o voo, olha para o destino no ar e vai.
+			if not e.props.has(str(pb.world.rules.get("propriedade_voo", "voo"))):
+				return Vector3.INF
+			if started and not e.flying:
+				it.fly_toggle = true
+			var g2 := _goal(c, e) + Vector3.UP * float(c.get("altura", 3.0))
+			var d2 := g2 - e.position
+			if d2.length() > _stop_dist(c):
+				it.look_dir = d2.normalized()
+				it.aim_dir = it.look_dir
+				it.move = Vector2(0.0, clampf(d2.length() / 6.0, 0.25, 1.0))
+				it.sprint = d2.length() > 60.0
+			return Vector3.INF
 	return Vector3.INF
+
+
+## Objetos (§145): os mesmos atos do jogador, pelo ItemSystem — pegar o mais perto, soltar, entregar.
+func _object(c: Dictionary, e: EntityState, t: float) -> void:
+	if not _begin(c, e, t):
+		return
+	var s := _state(c)
+	var items := pb.world.items
+	match str(c.get("acao", "")):
+		"pegar_item":
+			var near_it := items.nearest_reachable(e)
+			s.resultado = items.pick_up(e, near_it) if near_it != null else "nenhum objeto ao alcance"
+		"soltar_item":
+			var held := items.in_hand(e)
+			s.resultado = items.drop(e, held) if held != null else "mãos vazias"
+		"entregar_item":
+			var held2 := items.in_hand(e)
+			var aid := str(c.get("alvo_ator", ""))
+			var to: EntityState = pb.actors.get(aid)
+			if held2 == null:
+				s.resultado = "mãos vazias"
+			elif to == null:
+				s.resultado = "ninguém para receber"
+			else:
+				s.resultado = items.give(e, held2, to)
 
 
 func _power(c: Dictionary, e: EntityState, t0: float, t1: float) -> Vector3:

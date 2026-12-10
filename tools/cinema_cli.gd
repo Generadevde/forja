@@ -23,6 +23,15 @@ func _init() -> void:
 		CinemaModel.template_scene("apresentacao", p, [jhon], "cidade")
 		CinemaModel.template_scene("poder", p, [jhon], "ruinas")
 		CinemaModel.template_scene("batalha", p, [jhon, vilg], "cidade")
+	elif src == "demo2":
+		# Etapa 2: cena narrativa contada pelo corpo e pelo rosto + demonstração de poder com pose
+		# (personagens de exemplo da FORJA, sem falas: as falas são do criador).
+		p = CinemaModel.new_project(nome)
+		var aprendiz := reg.get_def("base:entidade.aprendiz")
+		var civil := reg.get_def("base:entidade.habitante")
+		var rajada := reg.get_def("base:entidade.rajada")
+		CinemaModel.template_scene("narrativa", p, [aprendiz, civil], "cidade")
+		CinemaModel.template_scene("poder", p, [rajada], "ruinas")
 	elif src.ends_with(".json"):
 		var r := AtomicFile.read_json(src)
 		p = r.data if r.ok else {}

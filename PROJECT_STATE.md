@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 09/12/2026 • versão 0.7.6 • Godot 4.7.2
+Atualizado em 10/12/2026 • versão 0.7.7 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,8 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 282 testes, 4567 verificações, 0 falhas)
+### Funciona (com teste automatizado — 287 testes, 4621 verificações, 0 falhas)
+- **Cinema: direção de personagens (0.7.7)**: expressões e poses como clipes, emoção e gesto na fala, objetos e voo de verdade, assistente de cena narrativa.
 - **Corpos com esqueleto (0.7.6)**: malha única por personagem com ossos nomeados, expressões pelo estado, voo/pouso na pose, cor certa em cada renderizador.
 - **Simulação em escalas (0.7.5)**: níveis 0/1/2 por relevância (corpo inteiro, visto de longe, distante andando em blocos de dias enquanto se joga), população agregada por lugar com cerco e violência, indicadores do mundo.
 - **Clima e dia/noite (0.7.3)**: tempo determinístico por lugar e instante (chuva, neve, tempestade, neblina, vento), sol pela hora solar, lua, fundo sonoro, mascaramento para os NPCs, ação "clima" real.

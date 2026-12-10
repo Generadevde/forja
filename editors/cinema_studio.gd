@@ -854,6 +854,12 @@ func _inspect_clip(tr: Dictionary, c: Dictionary) -> void:
 			if "aplicacao" in params:
 				_num("Aplicação (1–5)", float(int(c.get("aplicacao", 0)) + 1), 1.0, 5.0, 1.0, func(v: float) -> void: c.aplicacao = int(v) - 1)
 				_num("Segurar (s)", float(c.get("segurar", 0.4)), 0.0, 30.0, 0.05, func(v: float) -> void: c.segurar = v)
+			if "emocao" in params:
+				_choice("Emoção", _emotion_items(false), str(c.get("emocao", "neutra")), func(v: String) -> void: c.emocao = v)
+			if "pose" in params:
+				_choice("Pose / gesto", _pose_items(false), str(c.get("pose", "heroica")), func(v: String) -> void: c.pose = v)
+			if "altura" in params:
+				_num("Altura do voo (m)", float(c.get("altura", 3.0)), 0.0, 500.0, 0.5, func(v: float) -> void: c.altura = v)
 			var note := Style.label(_action_note(str(c.get("acao", ""))), 12, Style.TEXT_DIM)
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_right.add_child(note)
@@ -864,6 +870,16 @@ func _inspect_clip(tr: Dictionary, c: Dictionary) -> void:
 			_text("Fala (escrita por você)", str(c.get("texto", "")), func(s: String) -> void:
 				c.texto = s
 				c.erase("provisorio"), true)
+			_choice("Emoção ao falar", _emotion_items(true), str(c.get("emocao", "")), func(v: String) -> void:
+				if v.is_empty():
+					c.erase("emocao")
+				else:
+					c.emocao = v)
+			_choice("Gesto ao falar", _pose_items(true), str(c.get("gesto", "")), func(v: String) -> void:
+				if v.is_empty():
+					c.erase("gesto")
+				else:
+					c.gesto = v)
 		"texto":
 			_text("Texto", str(c.get("texto", "")), func(s: String) -> void: c.texto = s, true)
 			_choice("Estilo", [["titulo", "Título"], ["legenda", "Legenda"], ["local", "Local / data"], ["creditos", "Créditos"]], str(c.get("estilo", "legenda")), func(v: String) -> void: c.estilo = v)
@@ -879,8 +895,30 @@ func _inspect_clip(tr: Dictionary, c: Dictionary) -> void:
 	_right.add_child(row)
 
 
+func _emotion_items(include_none: bool) -> Array:
+	var out := [["", "(do estado do personagem)"]] if include_none else []
+	for k in CinemaModel.EMOCOES:
+		out.append([k, str(CinemaModel.EMOCAO_ROTULO.get(k, k))])
+	return out
+
+
+func _pose_items(include_none: bool) -> Array:
+	var out := [["", "(nenhum)"]] if include_none else []
+	for k in CinemaModel.POSES:
+		out.append([k, str(CinemaModel.POSES[k])])
+	return out
+
+
 func _action_note(ac: String) -> String:
 	match ac:
+		"expressao":
+			return "Só o rosto (e a postura que a emoção traz): não muda a simulação. Sem clipe, o rosto segue o estado real (medo fugindo, dor ferido…)."
+		"pose":
+			return "Pose ou gesto do corpo enquanto o clipe durar (sentar, ajoelhar, apontar, acenar…). Só apresentação."
+		"pegar_item", "soltar_item", "entregar_item":
+			return "Objetos de verdade (ItemSystem): o mesmo que o jogador faz. Pegar = o mais perto ao alcance. Se não der, o registro diz por quê."
+		"voar_ate":
+			return "Voo de verdade: só quem tem a capacidade 'voo'. Liga o voo e vai até o destino na altura pedida."
 		"usar_poder":
 			return "Poder de verdade (PowerVM): gasta energia, respeita estados e resistências. Se faltar energia ou poder, o registro diz que falhou."
 		"ia_combate":
