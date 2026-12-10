@@ -357,7 +357,12 @@ func _on_installed(r: Dictionary) -> void:
 	if not r.ok:
 		_upd_label.text = "Não instalou: %s" % r.erro
 		return
-	_upd_label.text = "Instalada a versão %s: %d arquivo(s), %d novo(s). Cópia de segurança guardada. Reinicie para usar a versão nova (a FORJA reimporta os arquivos e abre de novo — pode levar um minuto)." % [r.versao, r.escritos, r.novos]
+	var extra := ""
+	if int(r.get("apagados", 0)) > 0:
+		extra += " %d arquivo(s) que saíram da FORJA foram apagados (estão na cópia de segurança)." % int(r.apagados)
+	if not (r.get("mantidos", []) as Array).is_empty():
+		extra += " %d arquivo(s) antigos foram mantidos porque estavam diferentes do que a FORJA instalou." % (r.mantidos as Array).size()
+	_upd_label.text = "Instalada a versão %s: %d arquivo(s), %d novo(s).%s Cópia de segurança guardada. Reinicie para usar a versão nova (a FORJA reimporta os arquivos e abre de novo — pode levar um minuto)." % [r.versao, r.escritos, r.novos, extra]
 	_restart_button()
 
 

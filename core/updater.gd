@@ -13,6 +13,11 @@ const VERSION_URL := "https://raw.githubusercontent.com/%s/%s/versao.json"
 const ZIP_URL := "https://codeload.github.com/%s/zip/refs/heads/%s"
 const DIR := "user://forja/atualizacoes"
 const SKIP_PREFIXES := [".git/", ".godot/", "tools/_saida/", "build/"]
+## Nunca apagados pelo atualizador, nem que um dia tenham vindo no pacote (resposta 9.4: saves, lore,
+## configurações e mods ficam como estão). O que é do jogador mora em user:// — isto é proteção a mais.
+const PROTECTED_PREFIXES := [".git/", ".godot/", "tools/_saida/", "build/", "docs/privado/", "mods/", "saves/", "lore/",
+	"user/", "biblioteca/", "configuracoes/"]
+const PROTECTED_FILES := ["project.godot", "export_presets.cfg", "override.cfg", "versao.json", "manifesto.json"]
 
 signal progress(text: String, frac: float)
 signal checked(info: Dictionary)      # {ok, local, remota, nova, notas, erro}
@@ -152,8 +157,49 @@ static func safe_rel_path(entry: String) -> String:
 	return rel
 
 
-## Instala o zip em target_dir. Antes, guarda em backup_zip os arquivos que serão trocados e
-## a lista dos que não existiam (para desfazer). Recusa zip que não seja a FORJA.
+## SHA-256 (hex) de bytes.
+static func sha256_hex(data: PackedByteArray) -> String:
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(data)
+	return ctx.finish().hex_encode()
+
+
+static func protected(rel: String) -> bool:
+	if rel in PROTECTED_FILES:
+		return true
+	for p in PROTECTED_PREFIXES:
+		if rel.begins_with(p):
+			return true
+	return false
+
+
+## O que apagar: arquivos que já saíram do repositório (manifesto "removidos"), só se a cópia local
+## for exatamente uma versão que a FORJA instalou (mesmo SHA-256) — se você mudou o arquivo, ele fica.
+static func deletion_plan(manifest: Dictionary, target_dir: String, new_files: Dictionary) -> Dictionary:
+	var del: Array[String] = []
+	var kept: Array[String] = []
+	var gone: Dictionary = manifest.get("removidos", {})
+	for rel in gone:
+		var safe := safe_rel_path("x/" + str(rel))
+		if safe.is_empty() or protected(safe) or new_files.has(safe):
+			continue
+		var dst := target_dir.path_join(safe)
+		if not FileAccess.file_exists(dst):
+			continue
+		if FileAccess.get_sha256(dst) in (gone[rel] as Array):
+			del.append(safe)
+		else:
+			kept.append(safe)
+	return {"apagar": del, "mantidos": kept}
+
+
+## Instala o zip em target_dir, em quatro passos (resposta 9.4):
+## 1. confere o pacote (é a FORJA? cada arquivo bate com o SHA-256 do manifesto?);
+## 2. prepara tudo numa pasta de preparo (nada do projeto é tocado até aqui);
+## 3. guarda a cópia de segurança do que vai ser trocado ou apagado;
+## 4. troca os arquivos e apaga os que saíram do repositório (só os que a FORJA instalou e ninguém
+##    mudou). Se algo falhar no meio, desfaz sozinho pela cópia de segurança.
 static func apply_zip(zip_path: String, target_dir: String, backup_zip: String) -> Dictionary:
 	var reader := ZIPReader.new()
 	if reader.open(zip_path) != OK:
@@ -162,6 +208,7 @@ static func apply_zip(zip_path: String, target_dir: String, backup_zip: String) 
 	var plan: Array[Array] = []
 	var has_project := false
 	var version := ""
+	var manifest := {}
 	for entry in entries:
 		var rel := safe_rel_path(entry)
 		if rel.is_empty():
@@ -172,43 +219,97 @@ static func apply_zip(zip_path: String, target_dir: String, backup_zip: String) 
 		elif rel == "versao.json":
 			var v: Variant = JSON.parse_string(reader.read_file(entry).get_string_from_utf8())
 			version = str(v.get("versao", "")) if typeof(v) == TYPE_DICTIONARY else ""
+		elif rel == "manifesto.json":
+			var m: Variant = JSON.parse_string(reader.read_file(entry).get_string_from_utf8())
+			manifest = m if typeof(m) == TYPE_DICTIONARY else {}
 	if not has_project or version.is_empty():
 		reader.close()
 		return {"ok": false, "erro": "o pacote baixado não é a FORJA (faltam project.godot ou versao.json)"}
+	if not manifest.is_empty() and str(manifest.get("versao", "")) != version:
+		reader.close()
+		return {"ok": false, "erro": "o manifesto do pacote é de outra versão (%s, pacote %s)" % [manifest.get("versao", "?"), version]}
+	# 2. Preparo: extrai e confere tudo antes de mexer no projeto.
+	var hashes: Dictionary = manifest.get("arquivos", {})
+	var staging := backup_zip.get_basename() + "_preparo"
+	_wipe_dir(staging)
+	DirAccess.make_dir_recursive_absolute(staging)
+	var new_files := {}
+	for pr in plan:
+		var data := reader.read_file(pr[0])
+		if hashes.has(pr[1]) and sha256_hex(data) != str(hashes[pr[1]]):
+			reader.close()
+			_wipe_dir(staging)
+			return {"ok": false, "erro": "arquivo do pacote não confere com o manifesto: %s (download corrompido?)" % pr[1]}
+		var st := staging.path_join(pr[1])
+		DirAccess.make_dir_recursive_absolute(st.get_base_dir())
+		var f := FileAccess.open(st, FileAccess.WRITE)
+		if f == null:
+			reader.close()
+			_wipe_dir(staging)
+			return {"ok": false, "erro": "não consegui preparar %s (%s)" % [pr[1], error_string(FileAccess.get_open_error())]}
+		f.store_buffer(data)
+		f.close()
+		new_files[pr[1]] = true
+	reader.close()
+	var dp := deletion_plan(manifest, target_dir, new_files)
+	# 3. Cópia de segurança do que vai ser trocado ou apagado (e a lista do que é novo).
 	DirAccess.make_dir_recursive_absolute(backup_zip.get_base_dir())
 	var packer := ZIPPacker.new()
 	if packer.open(backup_zip) != OK:
-		reader.close()
+		_wipe_dir(staging)
 		return {"ok": false, "erro": "não consegui criar a cópia de segurança"}
 	var news: Array[String] = []
-	for pr in plan:
-		var dst := target_dir.path_join(pr[1])
+	for rel in new_files:
+		var dst := target_dir.path_join(rel)
 		if FileAccess.file_exists(dst):
-			packer.start_file(pr[1])
+			packer.start_file(rel)
 			packer.write_file(FileAccess.get_file_as_bytes(dst))
 			packer.close_file()
 		else:
-			news.append(pr[1])
+			news.append(rel)
+	for rel in dp.apagar:
+		packer.start_file(rel)
+		packer.write_file(FileAccess.get_file_as_bytes(target_dir.path_join(rel)))
+		packer.close_file()
 	packer.start_file("manifesto_atualizacao.json")
-	packer.write_file(JSON.stringify({"novos": news, "versao_instalada": version}).to_utf8_buffer())
+	packer.write_file(JSON.stringify({"novos": news, "apagados": dp.apagar, "versao_instalada": version}).to_utf8_buffer())
 	packer.close_file()
 	packer.close()
+	# 4. Troca e apaga; qualquer falha desfaz tudo.
 	var written := 0
-	for pr in plan:
-		var dst2 := target_dir.path_join(pr[1])
+	for rel in new_files:
+		var dst2 := target_dir.path_join(rel)
 		DirAccess.make_dir_recursive_absolute(dst2.get_base_dir())
 		var tmp := dst2 + ".novo"
-		var f := FileAccess.open(tmp, FileAccess.WRITE)
-		if f == null:
-			continue
-		f.store_buffer(reader.read_file(pr[0]))
-		f.close()
-		if FileAccess.file_exists(dst2):
-			DirAccess.remove_absolute(dst2)
-		DirAccess.rename_absolute(tmp, dst2)
+		var ok := DirAccess.copy_absolute(staging.path_join(rel), tmp) == OK
+		if ok and FileAccess.file_exists(dst2):
+			ok = DirAccess.remove_absolute(dst2) == OK
+		if ok:
+			ok = DirAccess.rename_absolute(tmp, dst2) == OK
+		if not ok:
+			var back := restore_backup(backup_zip, target_dir)
+			_wipe_dir(staging)
+			return {"ok": false, "erro": "falhou ao instalar %s; tudo voltou como estava (%s)" % [rel, "desfeito" if back.ok else "ATENÇÃO: desfazer falhou: " + str(back.get("erro", ""))]}
 		written += 1
-	reader.close()
-	return {"ok": true, "escritos": written, "novos": news.size(), "backup": backup_zip, "versao": version}
+	var removed := 0
+	for rel in dp.apagar:
+		if DirAccess.remove_absolute(target_dir.path_join(rel)) == OK:
+			removed += 1
+	_wipe_dir(staging)
+	return {"ok": true, "escritos": written, "novos": news.size(), "apagados": removed, "mantidos": dp.mantidos, "backup": backup_zip, "versao": version}
+
+
+static func _wipe_dir(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	var d := DirAccess.open(path)
+	if d == null:
+		return
+	for sub in d.get_directories():
+		_wipe_dir(path.path_join(sub))
+	for f in d.get_files():
+		DirAccess.remove_absolute(path.path_join(f))
+	DirAccess.remove_absolute(path)
 
 
 ## Devolve os arquivos da cópia de segurança e apaga os que a atualização criou.

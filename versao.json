@@ -1,12 +1,9 @@
 {
-	"versao": "0.7.3",
+	"versao": "0.7.4",
 	"data": "2026-12-09",
 	"notas": [
-		"Clima: cada lugar tem seu tempo, que muda devagar com frentes, pancadas e rajadas — céu limpo, nublado, garoa, chuva, tempestade com trovões e relâmpagos, neve no frio, neblina de manhã cedo, ventania. Lugares úmidos chovem mais; desertos quase nunca.",
-		"Dia e noite no Mundo Principal: o sol nasce no leste e se põe no oeste pela hora do lugar (no planeta, a hora depende da longitude); à noite, luz de lua azulada.",
-		"Som de ambiente: vento (mais forte voando rápido ou alto), chuva, trovões e pássaros em dias calmos.",
-		"Chuva e vento escondem sons baixos: na tempestade, os NPCs não ouvem um golpe no ar que ouviriam num dia calmo. Trovões não atraem ninguém.",
-		"Acontecimentos com a ação 'clima' agora mudam o tempo de verdade (chuva, neve, tempestade, cinzas), não só a cor da tela.",
-		"HUD: tempo, temperatura, vento e hora no canto direito. Nas arenas o céu continua o do cenário."
+		"Atualizador mais seguro: cada versão vem com um manifesto (lista de arquivos com impressão digital). O ⟳ confere o pacote inteiro antes de mexer em qualquer coisa, prepara tudo à parte, guarda a cópia de segurança e só então instala; se algo falhar no meio, desfaz sozinho.",
+		"Arquivos que saíram da FORJA agora são apagados na atualização — mas só se estiverem exatamente como a FORJA os instalou. O que você mudou, mods, saves e configurações nunca são apagados, e tudo o que for apagado fica na cópia de segurança (o Desfazer devolve).",
+		"Nesta atualização saem scripts velhos de depuração e arquivos de importação antigos que tinham sobrado."
 	]
 }

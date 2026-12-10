@@ -17,7 +17,10 @@ por dependência está em `docs/ROADMAP_CONSOLIDADO.md`.
 - Vídeo pela linha de comando: `xvfb-run -a <godot> --headless --path . --script res://tools/cinema_cli.gd -- demo "Nome" 854x480 24 avi final`
   (`FORJA_RENDER=gl_compatibility` sem GPU).
 - Versão: `core/forja.gd` (VERSION) = `versao.json` = `project.godot` (config/version).
-  Cada versão vai para `main` (o ⟳ do jogo baixa dali).
+  Cada versão vai para `main` (o ⟳ do jogo baixa dali). **Antes do commit da versão:**
+  `git add -A && python3 tools/gerar_manifesto.py && git add manifesto.json` (o atualizador usa o
+  manifesto para conferir o pacote e apagar com segurança o que saiu; `test_manifesto_do_repositorio`
+  falha se ele ficar velho).
 
 ## Etapa atual
 **Respostas do criador (09/12/2026)** — `docs/especificacoes/RESPOSTAS_DO_CRIADOR_E_ANEXO_VII_232_286.txt`
@@ -106,9 +109,10 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.7.1 | Júpiter 4 parte 2: viagens autônomas no planeta | runtime/planet/planet_places.gd, planet_regions.gd, planet_route.gd, planet_presence.gd, runtime/universe/universe_session.gd, presentation/planet/planet_mode.gd |
 | 0.7.2 | FORJA Audio A0–A2 (fundação) | runtime/audio/*, presentation/audio/audio_runtime.gd, runtime/ai/combat_ai.gd (_investigate), tools/audio_amostras.gd |
 | 0.7.3 | Clima básico e dia/noite, fundo sonoro | runtime/world/weather_system.gd, presentation/world/weather_view.gd, runtime/audio/* |
+| 0.7.4 | Atualizador com manifesto (P-051) | core/updater.gd, tools/gerar_manifesto.py, manifesto.json |
 
 ## Decisões recentes
-DECISIONS.md 101–156 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
+DECISIONS.md 101–157 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
 (posições planetárias em precisão dupla fora do Vector3), 116 (referencial local por face),
 117 (detalhe do terreno não pode vir do ruído de 32 bits em coordenadas globais).
 
