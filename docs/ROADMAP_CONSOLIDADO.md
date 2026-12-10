@@ -15,6 +15,8 @@ Documentos (em `docs/especificacoes/`):
 | EG | Expansão Gráfica | §81–135, Etapas 0–7 |
 | CI | Anexo V — FORJA Cinema | §136–191, Etapas 0–8 |
 | PJ | Anexo VI — Projeto Júpiter (planeta do tamanho de Júpiter) | §192–216, Etapas 1–8 |
+| P7 | Anexo VII — Forja de Poderes | §217–286 (§232–286 consolidadas pelo criador em 09/12) |
+| AU | Anexo VIII — FORJA Audio + diretriz global de controle de qualidade | §287–350, fases A0–A9 |
 
 ## Já feito
 
@@ -43,6 +45,7 @@ Documentos (em `docs/especificacoes/`):
 4. **PJ 4 + UV 2 (escala) — viagens planetárias.** Rotas geodésicas e grafo regional por cima do
    A* local que já existe, voo e altitudes, velocidades extremas sem carregar todo o caminho,
    viajantes intercontinentais acompanháveis no mapa.
+4b. **Áudio A0–A2 (respostas 7.4 e 10.1)** — auditoria, eventos sonoros (que existem sem tocar e que os NPCs ouvem), mixer com buses, áudio espacial com origem flutuante, materiais e passos; clima básico junto (resposta 5.8). Pequenos sons de feedback podem entrar antes.
 5. **UV 3 — simulação hierárquica.** Níveis 0–5 do §201 (física local → região → continente →
    planeta → universo) com uma fonte de verdade por entidade; população agregada.
 6. **EG 2 — personagens e materiais.** Esqueleto/anatomia por identificadores, expressões,

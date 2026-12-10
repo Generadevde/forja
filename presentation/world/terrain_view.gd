@@ -299,10 +299,12 @@ func _mesh(c: Vector2i, res: int, hs: PackedFloat32Array, want_faces: bool) -> D
 
 func _tri(v: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
 	var nrm := (b - a).cross(c - a).normalized()
+	# Godot: face da frente no sentido horário, virada para cima qualquer que seja a ordem.
 	if nrm.y < 0.0:
 		nrm = -nrm
-	# Godot: face da frente no sentido horário.
-	v.append_array([a, c, b])
+		v.append_array([a, b, c])
+	else:
+		v.append_array([a, c, b])
 	nn.append_array([nrm, nrm, nrm])
 	cc.append_array([col, col, col])
 

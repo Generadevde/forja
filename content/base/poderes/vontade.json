@@ -4,7 +4,7 @@
 	"schema_version": 1,
 	"revision": 1,
 	"nome": "Domínio da vontade",
-	"descricao": "Toma a vontade de quem está na mira: o alvo luta do seu lado por alguns segundos. Quem tem defesa mental (imune) resiste.",
+	"descricao": "Toma a vontade de quem está na mira: o alvo luta do seu lado por alguns segundos. Quem tem defesa mental (imune) resiste. Neste exemplo, quem acaba de se libertar resiste por 1,5× a duração (opcional, parâmetro do nó).",
 	"tags": [
 		"exemplo",
 		"incomum"
@@ -146,7 +146,8 @@
 							}
 						},
 						"params": {
-							"natureza": "mental"
+							"natureza": "mental",
+							"resistencia_apos": 1.5
 						}
 					}
 				]

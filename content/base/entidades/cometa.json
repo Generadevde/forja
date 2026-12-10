@@ -1,0 +1,64 @@
+{
+	"id": "base:entidade.cometa",
+	"tipo": "entidade",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Cometa",
+	"titulo": "voo hipersônico",
+	"descricao": "Exemplo de velocidade extrema (Anexo VI §204): voa a 400 m/s e, no turbo, a 24 km/s (Mach 70) — cruza continentes do planeta do tamanho de Júpiter. V liga o voo; espaço sobe, esquivar desce, correr = turbo.",
+	"tags": [
+		"exemplo",
+		"heroi"
+	],
+	"universo": "base:universo.exemplos",
+	"canon": "exemplo",
+	"identidade": {
+		"biografia": "Personagem de teste da FORJA para voo e grandes distâncias. Edite ou duplique à vontade."
+	},
+	"corpo": {
+		"altura": 1.74,
+		"largura": 0.9,
+		"musculatura": 0.45,
+		"cabelo": "espetado",
+		"capa": true,
+		"ombreiras": false,
+		"cores": {
+			"pele": "#c99a74",
+			"roupa": "#1c2440",
+			"roupa2": "#10142a",
+			"detalhe": "#ffd36b",
+			"cabelo": "#ffb347",
+			"emissao": "#ffd36b"
+		}
+	},
+	"poderes": [
+		"base:poder.emissor"
+	],
+	"propriedades": {
+		"voo": {
+			"base": 1,
+			"rotulo": "Voa"
+		},
+		"velocidade_voo": {
+			"base": 400,
+			"rotulo": "Velocidade de voo (m/s)"
+		},
+		"voo_turbo": {
+			"base": 60,
+			"rotulo": "Turbo do voo (×)"
+		},
+		"velocidade": {
+			"base": 7
+		}
+	},
+	"personalidade": {
+		"agressividade": 0.5,
+		"cautela": 0.5,
+		"paciencia": 0.5
+	},
+	"derrota": {
+		"politica": "incapacitar",
+		"segundos": 6,
+		"restaurar": 0.5
+	}
+}

@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 09/12/2026 • versão 0.6.2 • Godot 4.7.2
+Atualizado em 09/12/2026 • versão 0.7.0 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,7 +8,8 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 245 testes, 4127 verificações, 0 falhas)
+### Funciona (com teste automatizado — 253 testes, 4173 verificações, 0 falhas)
+- **Voo e escala planetária (0.7.0)**: voo como capacidade (`voo`), velocidade sem teto, varredura contra o chão em qualquer velocidade, origem que sobe com a altitude, chunks que saem com a altura, horizonte em escala real (`HorizonView`), material comum do chão; fogo amigo e resistência pós-controle como regras opcionais.
 - Tudo da Fase 1 (biblioteca, escrita atômica, propriedades, linguagem de fenômenos, combate, snapshot, procedural de confrontos, critérios de aceitação 1–4).
 - **24 operações novas** no catálogo (72 tipos de nó): estados do universo, campos (atrair, repelir, direcional, tempo, estado), portais com transformação de coordenadas, telecinese (agarrar/arremessar ao ponto mirado), investida com varredura contínua, teleporte, invocações vinculadas, sacrifício, transformação com preservação de frações, cópia de poder sem recursão, troca de poder, voltar no tempo (escopo restrito), cura, dreno, passivos por intervalo, reações a dano e derrota, memória local do poder.
 - **Dez arquétipos do cap. 11 só em dados**, cada um com ≥3 aplicações e efeito real testado; lacunas em `docs/LACUNAS.md`.

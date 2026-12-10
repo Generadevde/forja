@@ -1,10 +1,12 @@
 {
-	"versao": "0.6.2",
+	"versao": "0.7.0",
 	"data": "2026-12-09",
 	"notas": [
-		"Poderes fora do comum (nomes genéricos), todos montados só com os nós do editor e reunidos na nova personagem de exemplo Anomalia: Fase (intangível: golpes, tiros, feixes e paredes atravessam), Escala (vira gigante ou minúsculo), Sifão (rouba o poder do alvo por um tempo), Multiplicar-se (cria cópias), Domínio da vontade (o alvo luta do seu lado e depois volta), Sorte torta (metade dos golpes erra), Espelho de força (devolve 80% do dano), Anulação (silencia e desfaz poderes em volta) e Densidade (fica pesado como pedra).",
-		"A IA agora usa todos os poderes de um personagem, trocando o poder ativo quando vale a pena.",
-		"Quem acaba de se libertar de um controle mental resiste por um tempo (ninguém fica preso para sempre).",
-		"Novos nós: Converter lado, Manifestações em esfera; Invocar aceita '@conjurador' (cópias de si); defesas ganham 'atravessar' e 'chance'."
+		"Voo no planeta: quem tem a capacidade 'voo' liga e desliga com V; voa para onde olha, sobe no pulo, desce no esquivar, corre com turbo. Velocidade sem teto (hipersônico, orbital).",
+		"Em qualquer velocidade ninguém atravessa morros: o movimento rápido acompanha o relevo em vários passos.",
+		"Voando alto a origem física sobe junto, o chão em volta sai aos poucos e entra o horizonte em escala real do planeta inteiro (montanhas e mares até a curvatura).",
+		"Corrigido o chão escuro do planeta (as faces estavam invertidas); chão, árvores e horizonte usam o mesmo material.",
+		"Novo personagem de exemplo: Cometa (voo muito rápido). O Emissor também voa.",
+		"Regras novas: fogo amigo (explosões ferem aliados, pode desligar no universo ou no poder) e a resistência depois do controle mental passou a ser opcional; quando sua vontade é tomada, aparece o aviso de quem tomou e por quanto tempo."
 	]
 }

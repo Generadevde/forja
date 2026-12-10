@@ -1,0 +1,2871 @@
+# FORJA | ANEXO VIII
+# FORJA AUDIO — O SOM DE UM UNIVERSO VIVO
+
+## ORDEM COMPLEMENTAR DE DESENVOLVIMENTO
+
+Claude, incorporar este documento à Ordem Mestre de Execução Autônoma e aos sete anexos anteriores, dando continuidade às 286 seções já estabelecidas.
+
+Não abandonar tarefas anteriores.
+
+Não interromper funcionalidades em desenvolvimento apenas para iniciar este anexo.
+
+Integrar os requisitos à matriz de rastreabilidade e selecionar a ordem de execução conforme as dependências reais do projeto.
+
+O FORJA precisa possuir identidade sonora própria.
+
+Quero ouvir a diferença entre descansar em um rancho, explorar uma floresta, caminhar por uma metrópole, testemunhar uma guerra ou observar duas entidades cósmicas confrontando seus poderes.
+
+Quero criar sons, músicas, instrumentos, atmosferas e vozes dentro do próprio FORJA.
+
+Quero que personagens, poderes, civilizações, organizações, regiões e acontecimentos possuam identidades sonoras personalizáveis.
+
+Não quero apenas um reprodutor de arquivos MP3.
+
+Quero um ecossistema de áudio integrado ao universo.
+
+---
+
+# 287. AUDITORIA DO ÁUDIO EXISTENTE
+
+Antes de implementar qualquer sistema novo, investigar profundamente o código atual.
+
+Pesquisar:
+
+- AudioServer.
+- AudioStreamPlayer.
+- AudioStreamPlayer2D.
+- AudioStreamPlayer3D.
+- AudioStreamGenerator.
+- AudioStreamWAV.
+- AudioStreamSynchronized.
+- AudioStreamInteractive.
+- AudioStreamPolyphonic.
+- AudioEffect.
+- AudioListener3D.
+- Audio buses.
+- EventDirector.
+- PowerVM.
+- VisualRegistry.
+- CombatResolver.
+- UniverseSession.
+- Sistema cinematográfico.
+- Sistema de diálogos.
+- Sistema climático.
+- Sistema de personagens.
+- Configurações de áudio.
+- Assets sonoros existentes.
+- Geradores procedurais.
+- Testes.
+- Documentação.
+
+Verificar também arquivos de configuração, cenas, resources e autoloads.
+
+Identificar:
+
+- O que já existe.
+- O que funciona.
+- O que está incompleto.
+- O que está duplicado.
+- O que está desconectado.
+- O que apresenta problemas de desempenho.
+- O que pode ser reutilizado.
+
+Não criar um AudioManager concorrente caso já exista um sistema equivalente.
+
+Confirmar a versão real do Godot utilizada e a disponibilidade das APIs antes de adotá-las.
+
+Registrar os resultados da auditoria.
+
+---
+
+# 288. ARQUITETURA GERAL DO FORJA AUDIO
+
+Organizar o ecossistema sonoro através de seis módulos conceituais.
+
+## Sound Forge
+
+Criação, edição e síntese de efeitos sonoros.
+
+## Music Forge
+
+Composição, instrumentos, melodias, harmonias e trilhas musicais.
+
+## Audio World
+
+Propagação sonora, acústica, ambientes, clima e fontes espaciais.
+
+## Audio Director
+
+Direção musical adaptativa conforme acontecimentos, personagens e contexto.
+
+## Voice Forge
+
+Vozes, diálogos, narração, interpretação e síntese vocal opcional.
+
+## Audio Mixer
+
+Mixagem, roteamento, processamento, prioridades e controle de volumes.
+
+Esses nomes representam responsabilidades, não obrigatoriamente seis novos autoloads ou seis sistemas independentes.
+
+Reutilizar a infraestrutura atual.
+
+Criar uma única fonte de verdade para eventos e configurações de áudio.
+
+Separar:
+
+- Definição sonora.
+- Instância em reprodução.
+- Evento causador.
+- Fonte espacial.
+- Processamento acústico.
+- Reprodução.
+- Percepção por NPCs.
+- Persistência.
+- Gravação cinematográfica.
+
+Não permitir que diferentes sistemas reproduzam o mesmo som involuntariamente.
+
+---
+
+# 289. EVENTOS SONOROS UNIVERSAIS
+
+Criar ou expandir um contrato compartilhado para eventos sonoros.
+
+Cada evento poderá possuir:
+
+- Identificador.
+- Identificador causal.
+- Autor.
+- Fonte.
+- Localização planetária.
+- Posição local.
+- Dimensão.
+- Instante de emissão.
+- Natureza.
+- Intensidade.
+- Frequência dominante.
+- Duração.
+- Perfil acústico.
+- Prioridade.
+- Referência sonora.
+- Alcance.
+- Direcionalidade.
+- Meio de propagação.
+- Regras especiais.
+- Informação necessária para replay.
+
+Eventos poderão ser emitidos por:
+
+- Personagens.
+- Poderes.
+- Objetos.
+- Criaturas.
+- Construções.
+- Máquinas.
+- Veículos.
+- Ambiente.
+- Clima.
+- Organizações.
+- Cinematográficas.
+
+O evento sonoro deverá existir independentemente da existência de um AudioStreamPlayer ativo.
+
+Isso permitirá que NPCs percebam acontecimentos fora da região renderizada sem exigir reprodução real de áudio.
+
+Diferenciar som físico do universo de música não diegética e efeitos exclusivos da interface.
+
+---
+
+# 290. SOUND FORGE — EDITOR DE EFEITOS SONOROS
+
+Criar uma oficina visual para desenvolver efeitos sonoros originais.
+
+Oferecer três modos.
+
+## Modo simples
+
+Presets editáveis:
+
+- Explosão.
+- Impacto.
+- Energia.
+- Fogo.
+- Gelo.
+- Eletricidade.
+- Gravidade.
+- Vibração.
+- Portal.
+- Transformação.
+- Passos.
+- Metal.
+- Madeira.
+- Vento.
+- Água.
+- Máquinas.
+- Interface.
+
+## Modo avançado
+
+Editor visual de grafos sonoros.
+
+## Modo experimental
+
+Síntese, modulação, processamento e combinação de fontes personalizadas.
+
+Os modos deverão compartilhar a mesma representação sonora fundamental.
+
+Um som criado no modo simples deverá poder ser editado no modo avançado.
+
+Permitir:
+
+- Ouvir prévia.
+- Reiniciar reprodução.
+- Repetir.
+- Comparar versões.
+- Ajustar volume.
+- Visualizar forma de onda.
+- Visualizar espectro.
+- Exportar.
+- Salvar como preset.
+- Vincular a um poder.
+- Vincular a um personagem.
+- Vincular a um material.
+- Vincular a acontecimentos.
+
+---
+
+# 291. GRAFOS DE SÍNTESE SONORA
+
+Criar uma linguagem visual especializada em áudio.
+
+Reutilizar componentes de edição de grafos existentes quando apropriado.
+
+Não obrigar a PowerVM a calcular individualmente cada amostra sonora.
+
+A síntese sonora exige uma arquitetura adequada ao processamento de sinais.
+
+## Nós geradores
+
+- Oscilador senoidal.
+- Oscilador triangular.
+- Onda quadrada.
+- Onda dente de serra.
+- Pulso.
+- Ruído branco.
+- Ruído rosa.
+- Ruído marrom.
+- Gerador granular.
+- Reprodução de amostra.
+- Gerador de impulsos.
+- Gerador de ressonância.
+
+## Nós de processamento
+
+- Volume.
+- Panorâmica.
+- Filtro passa-baixa.
+- Filtro passa-alta.
+- Filtro passa-faixa.
+- Equalização.
+- Distorção.
+- Saturação.
+- Compressor.
+- Limitador.
+- Delay.
+- Eco.
+- Reverberação.
+- Chorus.
+- Flanger.
+- Phaser.
+- Modulação de amplitude.
+- Modulação de frequência.
+
+## Nós de controle
+
+- Envelope ADSR.
+- Curva.
+- Temporizador.
+- LFO.
+- Randomização determinística.
+- Sequência.
+- Condição.
+- Interpolação.
+- Automação.
+- Mistura de camadas.
+- Entrada de magnitude.
+- Entrada de velocidade.
+- Entrada de distância.
+
+## Nós de saída
+
+- Reprodução.
+- Loop.
+- Exportação.
+- Roteamento para bus.
+- Saída espacial.
+
+Diferenciar sinais de áudio de sinais de controle.
+
+Validar conexões, frequências, amplitudes, ciclos e parâmetros.
+
+Não permitir realimentação descontrolada.
+
+Implementar mecanismos para prevenir clipping, valores inválidos e geração sonora excessivamente intensa.
+
+---
+
+# 292. GERAÇÃO PROCEDURAL DE ÁUDIO
+
+Permitir que o FORJA produza efeitos sonoros sem depender exclusivamente de assets externos.
+
+Avaliar:
+
+- Síntese aditiva.
+- Síntese subtrativa.
+- Síntese FM.
+- Síntese por ruído.
+- Síntese granular.
+- Síntese de ressonâncias.
+- Combinação de amostras.
+- Modulação procedural.
+
+Utilizar AudioStreamGenerator quando adequado.
+
+Entretanto, não realizar síntese complexa em GDScript durante todos os frames sem medir seu custo.
+
+Priorizar geração antecipada, renderização offline, buffers e cache para efeitos reutilizáveis.
+
+Usar processamento em lote quando possível.
+
+Avaliar GDExtension somente quando existir um gargalo medido e uma justificativa de manutenção.
+
+Não introduzir dependências externas obrigatórias desnecessariamente.
+
+Gerar arquivos WAV ou recursos equivalentes para sons que possam ser reutilizados.
+
+Permitir exportar versões comprimidas quando houver suporte real.
+
+Cada som procedural deverá possuir seed e parâmetros reproduzíveis quando necessário.
+
+---
+
+# 293. CAMADAS SONORAS COMPLEXAS
+
+Um efeito sonoro deverá poder ser composto por múltiplas camadas.
+
+Exemplo de explosão:
+
+- Impacto inicial.
+- Componente grave.
+- Ruído de pressão.
+- Fragmentação.
+- Reverberação.
+- Dissipação.
+- Ondas secundárias.
+- Resposta ambiental.
+
+Exemplo de portal:
+
+- Ruído crescente.
+- Oscilador grave.
+- Frequências moduladas.
+- Distorção.
+- Abertura.
+- Sustentação.
+- Encerramento.
+
+Cada camada poderá possuir:
+
+- Volume.
+- Frequência.
+- Duração.
+- Atraso.
+- Envelope.
+- Condições.
+- Aleatoriedade.
+- Dependência da magnitude.
+- Dependência da distância.
+
+Permitir reutilizar camadas como componentes de outros sons.
+
+Não criar uma dependência rígida entre determinado efeito sonoro e determinado poder.
+
+---
+
+# 294. IDENTIDADE SONORA DOS PODERES
+
+Integrar diretamente o Sound Forge à Forja de Poderes.
+
+Cada poder fundamental poderá possuir uma assinatura acústica própria.
+
+Cada técnica poderá utilizar:
+
+- Som de preparação.
+- Som de ativação.
+- Som de manifestação.
+- Som contínuo.
+- Som de movimento.
+- Som de contato.
+- Som de impacto.
+- Som de interrupção.
+- Som de transformação.
+- Som de dissipação.
+
+Permitir modulação conforme:
+
+- Potência.
+- Magnitude.
+- Energia consumida.
+- Velocidade.
+- Temperatura.
+- Estabilidade.
+- Controle.
+- Distância.
+- Maestria.
+- Estado do personagem.
+- Ambiente.
+
+Exemplo:
+
+Um personagem possui Energia Vermelha.
+
+Suas técnicas devem compartilhar características acústicas reconhecíveis, mesmo quando possuem formas diferentes.
+
+O som de uma espada de Energia Vermelha poderá lembrar o som de uma barreira da mesma energia.
+
+Criar identidade, não apenas variedade aleatória.
+
+Não reproduzir sons de ativação continuamente por erro de atualização da PowerVM.
+
+---
+
+# 295. SOM DE PODERES EM DIFERENTES MAGNITUDES
+
+O Main World possui dimensões equivalentes às de Júpiter.
+
+O áudio precisa representar fenômenos de escalas completamente diferentes.
+
+Escalas:
+
+- Corporal.
+- Objeto.
+- Edifício.
+- Bairro.
+- Cidade.
+- Região.
+- Continente.
+- Planeta.
+- Cósmica.
+
+Não representar uma explosão planetária simplesmente aumentando o volume de uma explosão pequena.
+
+Modificar:
+
+- Duração.
+- Composição espectral.
+- Distribuição de frequências.
+- Camadas.
+- Atrasos.
+- Reverberação.
+- Resposta ambiental.
+- Propagação.
+- Ondas sonoras secundárias.
+
+A magnitude deverá ser transmitida pela composição sonora, não por volumes perigosamente elevados.
+
+Manter limites seguros no mixer.
+
+Permitir interpretações cinematográficas opcionais de fenômenos que não produziriam som convencional.
+
+Diferenciar essas interpretações de sons físicos do universo.
+
+---
+
+# 296. AUDIO WORLD — PROPAGAÇÃO SONORA
+
+Criar um sistema acústico compatível com o planeta procedural.
+
+Permitir que eventos sonoros possuam posição global e propagação calculada conforme as regras do universo.
+
+Considerar:
+
+- Distância.
+- Velocidade do som.
+- Meio de propagação.
+- Temperatura.
+- Atmosfera.
+- Obstáculos.
+- Direção.
+- Intensidade.
+- Propriedades especiais.
+
+Exemplo:
+
+Um personagem observa uma explosão distante.
+
+A luz chega antes do som.
+
+O impacto sonoro ocorre posteriormente, conforme a distância e a velocidade de propagação configurada.
+
+Não simular milhões de ondas físicas individualmente.
+
+Utilizar eventos agendados, modelos simplificados, índices espaciais e cálculos analíticos.
+
+Para grandes distâncias, considerar curvatura planetária e limitações do meio de propagação.
+
+Não assumir que um som pode atravessar qualquer distância ou obstáculo.
+
+Permitir universos com propriedades acústicas sobrenaturais.
+
+---
+
+# 297. ÁUDIO ESPACIAL 3D
+
+Integrar fontes sonoras posicionais.
+
+Permitir perceber:
+
+- Direção.
+- Distância.
+- Movimento.
+- Aproximação.
+- Afastamento.
+- Altitude.
+- Ocultação.
+
+Utilizar AudioStreamPlayer3D e recursos existentes do Godot quando apropriado.
+
+Configurar:
+
+- Atenuação.
+- Alcance.
+- Direcionalidade.
+- Efeito Doppler.
+- Volume.
+- Prioridade.
+- Roteamento.
+
+Suportar fontes vinculadas a:
+
+- Personagens.
+- Ossos.
+- Objetos.
+- Veículos.
+- Projéteis.
+- Construções.
+- Campos de energia.
+- Criaturas.
+- Pontos geográficos.
+
+Integrar com Floating Origin.
+
+A mudança de origem física não deverá gerar cortes sonoros, deslocamentos falsos ou efeitos Doppler incorretos.
+
+Durante teletransporte, atualizar corretamente o estado acústico.
+
+Permitir ouvintes diferentes para jogador, observador e câmera cinematográfica.
+
+---
+
+# 298. OCLUSÃO, REVERBERAÇÃO E AMBIENTES
+
+Criar perfis acústicos para diferentes espaços.
+
+Exemplos:
+
+- Campo aberto.
+- Floresta.
+- Montanha.
+- Caverna.
+- Túnel.
+- Casa.
+- Galpão.
+- Metrópole.
+- Castelo.
+- Instalação industrial.
+- Interior de veículo.
+- Submersão.
+- Espaço.
+- Dimensão especial.
+
+Configurar:
+
+- Reverberação.
+- Absorção.
+- Reflexão.
+- Atenuação.
+- Filtro.
+- Densidade acústica.
+- Propriedades de materiais.
+
+Utilizar zonas acústicas, consultas espaciais limitadas e aproximações.
+
+Não exigir ray tracing acústico completo.
+
+Não executar centenas de raycasts por fonte sonora a cada frame.
+
+Priorizar fontes próximas e importantes.
+
+Exemplo:
+
+Ao entrar em casa durante uma tempestade:
+
+- A chuva externa fica abafada.
+- O som do telhado ganha destaque.
+- Os passos passam a responder ao piso.
+- A reverberação muda.
+- A atmosfera sonora externa é reduzida.
+
+Realizar transições suaves entre ambientes.
+
+---
+
+# 299. MATERIAIS SONOROS
+
+Integrar materiais físicos e propriedades acústicas.
+
+Cada material poderá possuir perfis para:
+
+- Passos.
+- Impacto.
+- Deslizamento.
+- Fricção.
+- Quebra.
+- Corte.
+- Perfuração.
+- Vibração.
+- Deformação.
+- Contato com outros materiais.
+
+Exemplos:
+
+- Madeira.
+- Metal.
+- Pedra.
+- Vidro.
+- Terra.
+- Areia.
+- Grama.
+- Água.
+- Gelo.
+- Cristal.
+- Materiais energéticos.
+- Substâncias personalizadas.
+
+Permitir combinações entre materiais.
+
+Uma espada metálica atingindo pedra deverá produzir um resultado diferente de uma espada metálica atingindo madeira.
+
+Utilizar energia de impacto, velocidade e massa como parâmetros de seleção sonora.
+
+Adicionar variações para evitar repetição artificial.
+
+Reutilizar o registro de materiais da Forja de Poderes, evitando cadastros incompatíveis.
+
+---
+
+# 300. SONORIZAÇÃO DE PERSONAGENS
+
+Cada personagem deverá possuir um perfil acústico configurável.
+
+Incluir:
+
+- Passos.
+- Respiração.
+- Movimento de roupas.
+- Armadura.
+- Equipamentos.
+- Esforço.
+- Saltos.
+- Pousos.
+- Corrida.
+- Voo.
+- Transformações.
+- Voz.
+- Poderes.
+- Interações.
+
+O peso, tamanho e natureza do personagem poderão influenciar sua sonorização.
+
+Um gigante deverá soar diferente de uma criança ou de uma entidade energética.
+
+Integrar sons de passos aos eventos de animação e contato real com o terreno.
+
+Não reproduzir passos enquanto o personagem estiver parado ou voando.
+
+Permitir personagens silenciosos por natureza ou devido a poderes específicos.
+
+---
+
+# 301. CRIATURAS E VIDA SELVAGEM
+
+Permitir perfis sonoros por espécie.
+
+Incluir:
+
+- Chamados.
+- Comunicação.
+- Alerta.
+- Agressividade.
+- Descanso.
+- Alimentação.
+- Movimentação.
+- Interação social.
+
+A atividade sonora poderá depender de:
+
+- Horário.
+- Estação.
+- Temperatura.
+- Clima.
+- Presença de predadores.
+- Quantidade populacional.
+- Comportamento da espécie.
+- Habitat.
+
+Uma floresta deverá possuir sons diferentes durante o dia e a noite.
+
+Quando houver uma ameaça importante, determinados animais poderão se calar, fugir ou emitir alertas.
+
+Não gerar um emissor de áudio individual para cada animal de uma floresta inteira.
+
+Representar populações distantes através de ambientes sonoros agregados.
+
+---
+
+# 302. SONORIZAÇÃO CLIMÁTICA
+
+Integrar áudio ao sistema climático.
+
+Permitir:
+
+- Chuva leve.
+- Chuva intensa.
+- Tempestades.
+- Trovões.
+- Vento.
+- Granizo.
+- Neve.
+- Ondas.
+- Correntes de água.
+- Fenômenos vulcânicos.
+- Tempestades energéticas.
+- Fenômenos dimensionais.
+
+A intensidade deverá variar gradualmente.
+
+Utilizar condições locais.
+
+Exemplo:
+
+O personagem atravessa uma floresta durante uma tempestade.
+
+O som deverá combinar:
+
+- Chuva sobre vegetação.
+- Vento nas árvores.
+- Gotas sobre o solo.
+- Trovões distantes.
+- Água acumulada.
+- Passos em terreno molhado.
+
+O clima deverá possuir continuidade entre chunks.
+
+Não reiniciar todos os loops ao atravessar uma fronteira espacial.
+
+---
+
+# 303. SONORIZAÇÃO DE CIVILIZAÇÕES
+
+Cada civilização poderá possuir identidade acústica própria.
+
+Incluir:
+
+- Conversas.
+- Multidões.
+- Mercados.
+- Veículos.
+- Máquinas.
+- Indústrias.
+- Construções.
+- Alarmes.
+- Sirenes.
+- Sinos.
+- Instrumentos culturais.
+- Celebrações.
+- Atividades religiosas fictícias.
+- Eventos públicos.
+
+O som de uma cidade deverá refletir:
+
+- Tecnologia.
+- População.
+- Densidade urbana.
+- Horário.
+- Economia.
+- Situação política.
+- Atividade industrial.
+- Estado de segurança.
+- Clima.
+
+Exemplo:
+
+Uma cidade em horário comercial possui sons de comércio e trânsito.
+
+Uma cidade em estado de emergência possui alarmes, movimentação acelerada e atividade de serviços de emergência.
+
+Uma cidade abandonada deverá produzir ambiente diferente.
+
+Não reproduzir milhares de conversas simultaneamente.
+
+Utilizar camadas agregadas de multidão, sons locais prioritários e variações contextuais.
+
+---
+
+# 304. SONORIZAÇÃO DA VIDA COTIDIANA
+
+O FORJA não deverá ser sonoramente épico o tempo inteiro.
+
+Criar atenção especial aos momentos tranquilos.
+
+Permitir ambientes contendo:
+
+- Vento suave.
+- Pássaros.
+- Insetos.
+- Rios.
+- Fogueiras.
+- Chuva no telhado.
+- Portas.
+- Objetos domésticos.
+- Passos.
+- Preparação de alimentos.
+- Atividades rurais.
+- Animais.
+- Máquinas.
+- Conversas.
+- Sons distantes.
+
+Exemplo de aceitação:
+
+Após uma batalha, o jogador retorna ao seu rancho.
+
+Ao se aproximar, os sons de combate desaparecem gradualmente.
+
+Ele escuta animais, vento e água corrente.
+
+Entra em casa, fecha a porta e passa a ouvir o ambiente interno.
+
+Pode sentar-se, descansar e permanecer sem música por determinado período.
+
+O silêncio também deverá ser considerado uma ferramenta artística.
+
+---
+
+# 305. MUSIC FORGE — ESTÚDIO DE COMPOSIÇÃO
+
+Criar uma oficina de composição musical integrada.
+
+Não tentar reproduzir integralmente uma estação profissional de áudio digital logo na primeira versão.
+
+Priorizar uma ferramenta simples, funcional e extensível.
+
+Permitir:
+
+- Criar composição.
+- Definir BPM.
+- Definir compasso.
+- Definir tonalidade.
+- Selecionar escala.
+- Criar melodias.
+- Criar harmonias.
+- Criar acordes.
+- Criar ritmos.
+- Adicionar instrumentos.
+- Organizar seções.
+- Reproduzir.
+- Editar.
+- Salvar.
+- Exportar.
+
+Criar visualização por:
+
+- Timeline.
+- Pistas.
+- Piano roll.
+- Sequenciador de passos.
+- Editor de acordes.
+- Editor de automação.
+
+Permitir utilização sem conhecimento avançado de teoria musical.
+
+Disponibilizar controles simplificados e avançados.
+
+---
+
+# 306. SISTEMA DE INSTRUMENTOS VIRTUAIS
+
+Criar uma biblioteca inicial de instrumentos sintéticos e instrumentos baseados em amostras autorizadas.
+
+Famílias desejadas:
+
+- Piano.
+- Teclados.
+- Cordas.
+- Violinos.
+- Violas.
+- Violoncelos.
+- Contrabaixos.
+- Violões.
+- Harpas.
+- Flautas.
+- Metais.
+- Tambores.
+- Percussão orquestral.
+- Percussão tribal.
+- Sintetizadores.
+- Pads atmosféricos.
+- Instrumentos eletrônicos.
+- Corais sintéticos.
+- Instrumentos fictícios.
+
+Cada instrumento poderá possuir:
+
+- Timbre.
+- Envelope.
+- Faixa de notas.
+- Intensidade.
+- Articulação.
+- Modulação.
+- Sustentação.
+- Vibrato.
+- Processamento.
+- Polifonia.
+
+Não apresentar um oscilador senoidal simples como uma reprodução realista de violino ou piano.
+
+Identificar claramente instrumentos sintetizados e instrumentos baseados em amostras.
+
+Permitir criação de instrumentos imaginários próprios de civilizações fictícias.
+
+Não obrigar download de bibliotecas enormes.
+
+---
+
+# 307. PIANO ROLL E SEQUENCIADOR
+
+Criar um editor de notas visual.
+
+Permitir:
+
+- Adicionar nota.
+- Remover nota.
+- Arrastar nota.
+- Alterar altura.
+- Alterar duração.
+- Alterar intensidade.
+- Duplicar.
+- Selecionar múltiplas notas.
+- Quantizar.
+- Transpor.
+- Humanizar.
+- Copiar e colar.
+- Desfazer.
+- Refazer.
+
+Adicionar grade temporal.
+
+Suportar:
+
+- Compassos.
+- Batidas.
+- Subdivisões.
+- Mudanças de BPM.
+- Mudanças de compasso.
+- Marcadores.
+- Regiões repetidas.
+
+O agendamento musical deverá utilizar uma referência temporal adequada ao áudio.
+
+Não depender exclusivamente do frame rate para determinar a duração das notas.
+
+Evitar que uma queda de FPS altere o andamento da música.
+
+---
+
+# 308. TEORIA MUSICAL E ASSISTÊNCIA À COMPOSIÇÃO
+
+Criar ferramentas para auxiliar usuários sem formação musical.
+
+Permitir:
+
+- Escolher escala.
+- Destacar notas compatíveis.
+- Sugerir acordes.
+- Criar progressões.
+- Criar melodias.
+- Criar acompanhamentos.
+- Criar linhas de baixo.
+- Gerar ritmos.
+- Harmonizar melodias.
+- Variar motivos.
+- Transpor composições.
+
+Disponibilizar escalas e modos convencionais, além de escalas autorais.
+
+Não impedir dissonância ou escolhas experimentais.
+
+O assistente deverá sugerir, não controlar toda a composição.
+
+Permitir bloquear pistas ou compassos para evitar que sejam modificados durante novas gerações.
+
+---
+
+# 309. COMPOSIÇÃO MUSICAL PROCEDURAL
+
+Criar um gerador musical baseado em regras, sem dependência obrigatória de IA generativa externa.
+
+Entradas possíveis:
+
+- Emoção.
+- Estilo.
+- Intensidade.
+- BPM.
+- Tonalidade.
+- Instrumentos.
+- Duração.
+- Complexidade.
+- Densidade.
+- Estrutura.
+- Seed.
+- Tema principal.
+
+O gerador deverá construir:
+
+1. Motivo principal.
+2. Progressão harmônica.
+3. Melodia.
+4. Acompanhamento.
+5. Ritmo.
+6. Linha de baixo.
+7. Variações.
+8. Desenvolvimento.
+9. Clímax.
+10. Encerramento.
+
+Não gerar apenas notas aleatórias.
+
+Preservar coerência melódica, rítmica e harmônica.
+
+Permitir que o usuário regenere somente determinada parte.
+
+O resultado deverá permanecer editável.
+
+Não gerar apenas um arquivo de áudio final impossível de modificar.
+
+Salvar a composição estruturada e suas configurações.
+
+---
+
+# 310. GERAÇÃO MUSICAL POR DESCRIÇÃO
+
+Criar uma interface opcional para descrever a música desejada.
+
+Exemplo:
+
+“Quero uma música orquestral sombria, com piano melancólico no início, cordas crescentes, metais e coral no clímax, transmitindo poder e solidão.”
+
+O sistema deverá converter a descrição em parâmetros musicais estruturados.
+
+A geração poderá utilizar:
+
+- Regras locais.
+- Modelos procedurais.
+- IA local opcional.
+- Integrações externas autorizadas.
+
+Não exigir serviços pagos.
+
+Não iniciar downloads de modelos grandes sem autorização.
+
+Permitir geração básica integralmente offline.
+
+Caso um modelo de IA produza apenas áudio final, tratá-lo como uma faixa importada.
+
+Não afirmar que existem notas ou instrumentos editáveis quando esses dados não estiverem disponíveis.
+
+Não copiar músicas comerciais ou melodias reconhecíveis.
+
+Priorizar composições originais.
+
+---
+
+# 311. ESTRUTURA MUSICAL E DESENVOLVIMENTO
+
+Permitir que uma composição possua seções.
+
+Exemplos:
+
+- Introdução.
+- Exposição.
+- Desenvolvimento.
+- Transição.
+- Suspense.
+- Clímax.
+- Resolução.
+- Encerramento.
+- Loop.
+
+Permitir diferentes caminhos.
+
+Uma trilha pode iniciar calmamente, entrar em tensão, alcançar um clímax e retornar à calma.
+
+O sistema deverá preservar motivos recorrentes.
+
+Não utilizar geração completamente independente para cada seção, produzindo uma sequência desconexa.
+
+Permitir variações de:
+
+- Instrumentação.
+- Harmonia.
+- Ritmo.
+- Andamento.
+- Intensidade.
+- Tonalidade.
+- Registro.
+- Dinâmica.
+
+---
+
+# 312. MÚSICA ADAPTATIVA POR CAMADAS
+
+Criar um sistema de trilhas compostas por camadas sincronizadas.
+
+Exemplo:
+
+Camada 1: ambiente.
+
+Camada 2: piano.
+
+Camada 3: cordas.
+
+Camada 4: baixo.
+
+Camada 5: percussão.
+
+Camada 6: metais orquestrais.
+
+Camada 7: coral.
+
+Camada 8: elementos especiais.
+
+Durante exploração tranquila, apenas algumas camadas estarão ativas.
+
+Quando uma ameaça surgir, novas camadas entram progressivamente.
+
+Durante uma batalha colossal, a composição alcança sua intensidade máxima.
+
+Quando o perigo terminar, reduzir gradualmente a intensidade.
+
+As camadas deverão compartilhar:
+
+- BPM.
+- Estrutura.
+- Referência temporal.
+- Pontos de sincronização.
+- Duração compatível.
+- Tonalidade compatível.
+
+Utilizar transições em batidas ou compassos quando apropriado.
+
+Evitar cortes abruptos, dessincronização e sobreposição de composições incompatíveis.
+
+Avaliar AudioStreamSynchronized e AudioStreamInteractive conforme a versão do motor.
+
+---
+
+# 313. AUDIO DIRECTOR — DIRETOR MUSICAL INTELIGENTE
+
+Criar um diretor musical integrado ao estado do universo.
+
+O diretor deverá avaliar:
+
+- Modo atual.
+- Localização.
+- Ambiente.
+- Ameaças.
+- Combate.
+- Personagens presentes.
+- Relações.
+- Reputação.
+- Estado emocional simulado.
+- Magnitude dos poderes.
+- Acontecimentos.
+- Importância histórica.
+- Estado da civilização.
+- Intensidade cinematográfica.
+
+Estados possíveis:
+
+- Silêncio.
+- Descanso.
+- Exploração.
+- Curiosidade.
+- Mistério.
+- Tensão.
+- Perigo.
+- Combate.
+- Combate épico.
+- Evento colossal.
+- Vitória.
+- Derrota.
+- Luto.
+- Celebração.
+- Revelação.
+
+O diretor não deverá alterar a trilha a cada pequena mudança.
+
+Implementar:
+
+- Histerese.
+- Tempo mínimo de permanência.
+- Prioridades.
+- Transições.
+- Continuidade.
+- Cooldown de acontecimentos musicais.
+- Memória das músicas recentes.
+
+Separar estado musical do estado de combate.
+
+Nem todo combate exige música épica.
+
+---
+
+# 314. TEMAS MUSICAIS DOS PERSONAGENS
+
+Permitir que personagens importantes possuam motivos musicais próprios.
+
+Cada tema poderá possuir:
+
+- Melodia fundamental.
+- Instrumentos característicos.
+- Harmonia.
+- Ritmo.
+- Timbre.
+- Variações.
+- Condições de utilização.
+
+Criar variações:
+
+- Normal.
+- Combate.
+- Descanso.
+- Tristeza.
+- Transformação.
+- Vitória.
+- Derrota.
+- Revelação.
+
+Exemplos ilustrativos, sem definir oficialmente o cânone:
+
+## Tema de personagem autoral
+[Trecho sobre personagem autoral guardado fora do repositório público (resposta 2.1 do criador: o repositório é público e não deve receber material autoral novo). Cópia completa só na máquina do criador / em docs/privado/, fora do git.]
+
+## Tema de personagem autoral
+[Trecho sobre personagem autoral guardado fora do repositório público (resposta 2.1 do criador: o repositório é público e não deve receber material autoral novo). Cópia completa só na máquina do criador / em docs/privado/, fora do git.]
+
+## Tema de personagem autoral
+[Trecho sobre personagem autoral guardado fora do repositório público (resposta 2.1 do criador: o repositório é público e não deve receber material autoral novo). Cópia completa só na máquina do criador / em docs/privado/, fora do git.]
+
+## Tema de personagem autoral
+[Trecho sobre personagem autoral guardado fora do repositório público (resposta 2.1 do criador: o repositório é público e não deve receber material autoral novo). Cópia completa só na máquina do criador / em docs/privado/, fora do git.]
+
+# 315. CONFRONTO DE TEMAS MUSICAIS
+
+Permitir que temas de personagens interajam durante acontecimentos.
+
+Exemplo:
+
+Dois heróis entram em combate.
+
+O diretor identifica os motivos musicais de ambos.
+
+A trilha poderá alternar os temas, combinar motivos compatíveis ou destacar aquele que possui relevância narrativa naquele momento.
+
+Não reproduzir duas músicas completas simultaneamente sem preparação.
+
+Criar mecanismos de:
+
+- Compatibilidade tonal.
+- Compatibilidade rítmica.
+- Transposição.
+- Reorquestração.
+- Alternância.
+- Contraponto simplificado.
+- Transição.
+
+Permitir que a música acompanhe mudanças de vantagem durante batalhas.
+
+Não transformar o tema dominante em uma decisão sobre quem vencerá.
+
+A música representa o acontecimento; não determina o resultado.
+
+---
+
+# 316. IDENTIDADE MUSICAL DE CIVILIZAÇÕES
+
+Cada cultura poderá possuir perfil musical próprio.
+
+Configurar:
+
+- Instrumentos.
+- Escalas.
+- Ritmos.
+- Andamentos.
+- Motivos.
+- Características harmônicas.
+- Formas de composição.
+- Contextos culturais.
+
+Permitir música associada a:
+
+- Celebrações.
+- Cerimônias.
+- Comércio.
+- Arte.
+- Guerra.
+- Luto.
+- Festividades.
+- Organizações.
+- Governos.
+- Ligas de heróis.
+
+Civilizações poderão desenvolver variações musicais ao longo do tempo utilizando regras procedurais.
+
+A cultura sonora deverá acompanhar a identidade geográfica e histórica.
+
+Evitar reduzir culturas reais a estereótipos musicais.
+
+Priorizar a criação de culturas fictícias originais.
+
+---
+
+# 317. MÚSICA DIEGÉTICA
+
+Diferenciar música de fundo de música existente fisicamente dentro do universo.
+
+Exemplos:
+
+- Rádio.
+- Instrumento tocado por personagem.
+- Apresentação musical.
+- Banda.
+- Concerto.
+- Festa.
+- Música em estabelecimento.
+- Sistema sonoro de veículo.
+
+Uma fonte musical diegética deverá possuir localização e propriedades acústicas.
+
+NPCs poderão perceber sua existência.
+
+Permitir:
+
+- Aproximar-se de uma apresentação.
+- Afastar-se.
+- Ouvir música através de paredes.
+- Desligar equipamentos.
+- Interromper apresentações.
+- Criar instrumentos.
+- Organizar eventos musicais.
+
+Exemplo:
+
+O jogador pode colocar uma música que compôs para tocar dentro de sua própria casa.
+
+A música não deverá continuar seguindo o personagem quando ele deixar o alcance da fonte, salvo quando configurada como trilha pessoal.
+
+---
+
+# 318. VOICE FORGE — SISTEMA DE VOZES
+
+Criar uma arquitetura extensível para vozes.
+
+Cada personagem poderá possuir um perfil vocal.
+
+Configurar:
+
+- Idioma.
+- Timbre.
+- Altura.
+- Velocidade.
+- Intensidade.
+- Articulação.
+- Pausas.
+- Estilo.
+- Características emocionais.
+- Efeitos especiais.
+
+Permitir:
+
+- Importação de gravações próprias.
+- Biblioteca de falas.
+- Síntese de voz local opcional.
+- Diálogos com texto.
+- Vozes sintéticas.
+- Vozes de criaturas.
+- Vozes energéticas.
+- Vozes espirituais.
+- Vozes artificiais.
+
+Não tornar modelos pesados obrigatórios.
+
+Quando não houver mecanismo vocal disponível, manter diálogos textuais funcionais.
+
+Não clonar vozes de terceiros sem autorização.
+
+Não utilizar gravações privadas ou serviços externos sem consentimento.
+
+---
+
+# 319. INTERPRETAÇÃO EMOCIONAL E DIÁLOGOS
+
+Integrar áudio ao sistema de diálogos e estados emocionais dos NPCs.
+
+Permitir diferentes formas de interpretação.
+
+Exemplos:
+
+- Calma.
+- Alegria.
+- Raiva.
+- Tristeza.
+- Medo.
+- Surpresa.
+- Cansaço.
+- Determinação.
+- Sussurro.
+- Grito.
+
+As características emocionais poderão modificar parâmetros vocais conforme a capacidade do mecanismo disponível.
+
+Não afirmar interpretação emocional real quando existir apenas uma modificação de velocidade ou pitch.
+
+Permitir pausas, respiração e sincronização aproximada com animações.
+
+Integrar:
+
+- Legendas.
+- Identificação do falante.
+- Posição espacial.
+- Interrupções.
+- Conversas em grupo.
+- Distância.
+- Oclusão.
+- Sincronização labial.
+
+A sincronização labial poderá utilizar fonemas, dados temporais ou envelopes de amplitude conforme disponibilidade.
+
+Documentar a qualidade e as limitações de cada método.
+
+---
+
+# 320. NARRAÇÃO E DOCUMENTÁRIOS
+
+Integrar Voice Forge ao Forja Cinema.
+
+Permitir:
+
+- Narrador.
+- Documentário histórico.
+- Biografia.
+- Notícias.
+- Entrevistas.
+- Relatos.
+- Histórias narradas.
+- Apresentação de personagens.
+- Narração de acontecimentos.
+
+Permitir selecionar acontecimentos reais registrados no universo e construir uma narração baseada neles.
+
+Não inventar acontecimentos como se fossem fatos ocorridos na simulação.
+
+Diferenciar narrativa autoral, história simulada e dramatização.
+
+Permitir edição manual do texto.
+
+Sincronizar narração, legendas, música e cenas.
+
+Salvar o áudio gerado para reutilização.
+
+---
+
+# 321. AUDIÇÃO DOS NPCS
+
+O áudio não deverá existir apenas para o jogador.
+
+Criar um sistema de percepção acústica integrada à inteligência artificial.
+
+NPCs poderão perceber:
+
+- Passos.
+- Vozes.
+- Gritos.
+- Impactos.
+- Explosões.
+- Animais.
+- Alarmes.
+- Veículos.
+- Máquinas.
+- Manifestações energéticas.
+
+A percepção deverá depender de:
+
+- Capacidade auditiva.
+- Distância.
+- Intensidade.
+- Meio de propagação.
+- Obstáculos.
+- Ruído ambiente.
+- Atenção.
+- Estado mental.
+- Poderes especiais.
+
+NPCs poderão reagir:
+
+- Investigar.
+- Alertar.
+- Fugir.
+- Buscar ajuda.
+- Reconhecer uma assinatura sonora.
+- Procurar a origem.
+- Alterar objetivos.
+
+Não utilizar o volume configurado pelo jogador como intensidade física percebida pelo NPC.
+
+Um jogador que desativa os efeitos sonoros não deverá tornar os personagens surdos.
+
+Música de fundo não deverá ser percebida pelos NPCs.
+
+---
+
+# 322. SOM COMO PODER FUNDAMENTAL
+
+Integrar os sistemas sonoros à expansão da PowerVM.
+
+Permitir poderes fictícios capazes de:
+
+- Manipular som.
+- Criar vibrações.
+- Alterar frequências.
+- Suprimir ruídos.
+- Criar zonas de silêncio.
+- Amplificar sons.
+- Refletir ondas.
+- Absorver vibrações.
+- Detectar fenômenos acústicos.
+- Comunicar-se a grandes distâncias.
+- Manifestar campos de ressonância.
+- Alterar percepção auditiva.
+- Produzir ilusões sonoras.
+
+Diferenciar três componentes:
+
+1. Fenômeno físico simulado.
+2. Efeito sobre a percepção dos personagens.
+3. Representação sonora reproduzida ao jogador.
+
+Não calcular dano diretamente com base na amplitude de um arquivo WAV.
+
+Utilizar parâmetros fictícios de magnitude e propriedades da PowerVM.
+
+O áudio reproduzido deverá permanecer dentro de limites seguros independentemente da força narrativa do poder.
+
+---
+
+# 323. INTEGRAÇÃO TEMPORAL E DIMENSIONAL
+
+O FORJA possui poderes temporais e dimensionais.
+
+Integrar áudio a esses fenômenos.
+
+Permitir:
+
+- Desacelerar som.
+- Acelerar som.
+- Suspender sons.
+- Preservar sons de entidades imunes ao tempo.
+- Alterar propagação.
+- Isolar ambientes acústicos.
+- Transportar som através de portais.
+- Criar dimensões silenciosas.
+- Criar regras acústicas personalizadas.
+
+Diferenciar:
+
+- Tempo global.
+- Tempo local.
+- Tempo de emissão.
+- Tempo de propagação.
+- Tempo percebido.
+- Relógio musical.
+- Tempo cinematográfico.
+
+Quando um poder paralisa um inimigo no tempo, o sistema deverá consultar as regras temporais para determinar se a vítima continua percebendo sons.
+
+Quando um portal se abre, permitir passagem acústica se essa propriedade estiver configurada.
+
+Não aplicar redução global de pitch indiscriminadamente a toda a aplicação.
+
+---
+
+# 324. AUDIO MIXER — CANAIS DE MIXAGEM
+
+Criar ou ampliar uma organização de buses.
+
+Estrutura conceitual:
+
+- Master.
+- Music.
+- Music Ambient.
+- Music Combat.
+- Music Character.
+- Sound Effects.
+- Powers.
+- Combat.
+- Destruction.
+- Footsteps.
+- Creatures.
+- Environment.
+- Weather.
+- Machinery.
+- Voices.
+- Narration.
+- Interface.
+- Cinematic.
+
+Adaptar a quantidade de buses às necessidades e ao custo real.
+
+Não criar canais redundantes sem finalidade.
+
+Permitir:
+
+- Controle de volume.
+- Mute.
+- Solo no editor.
+- Equalização.
+- Compressão.
+- Limitação.
+- Reverb.
+- Efeitos.
+- Roteamento.
+- Presets.
+- Automação.
+
+Utilizar a infraestrutura do AudioServer.
+
+Preservar configurações entre sessões.
+
+---
+
+# 325. MIXAGEM INTELIGENTE E DUCKING
+
+Criar regras que preservem clareza sonora.
+
+Exemplos:
+
+- Quando um personagem fala, reduzir temporariamente a música.
+- Durante uma narração, diminuir determinados efeitos ambientais.
+- Quando um alarme importante ocorre, destacar sua reprodução.
+- Durante confrontos, evitar excesso de graves sobrepostos.
+- Em ambientes tranquilos, preservar detalhes sutis.
+
+Permitir prioridades.
+
+Utilizar automações suaves.
+
+Evitar mudanças abruptas de volume.
+
+Não comprimir toda a dinâmica do áudio indiscriminadamente.
+
+Criar presets:
+
+- Cinematográfico.
+- Equilibrado.
+- Noturno.
+- Diálogos destacados.
+- Fones de ouvido.
+- Alto-falantes.
+
+Garantir controle de volume independente para música, vozes, ambiente e efeitos.
+
+Implementar prevenção de clipping no sinal final.
+
+---
+
+# 326. ACESSIBILIDADE E CONFORTO SONORO
+
+Adicionar opções para diferentes necessidades.
+
+Permitir:
+
+- Reduzir sons intensos.
+- Reduzir graves.
+- Reduzir frequências agudas.
+- Desativar determinados efeitos.
+- Reduzir variação dinâmica.
+- Ativar legendas.
+- Exibir indicadores de sons importantes.
+- Identificar direção de acontecimentos sonoros.
+- Ajustar volumes individualmente.
+- Desativar música.
+- Desativar vibrações sonoras estilizadas.
+
+Não utilizar frequências extremas ou níveis excessivos como mecanismo obrigatório de imersão.
+
+Permitir experimentar poderes colossais sem desconforto auditivo.
+
+O silêncio e a ausência de som poderão ser recursos narrativos.
+
+---
+
+# 327. IMPORTAÇÃO E BIBLIOTECA DE ÁUDIO
+
+Criar uma biblioteca centralizada de recursos sonoros.
+
+Permitir importar formatos suportados pelo motor e pelas ferramentas existentes.
+
+Inicialmente priorizar:
+
+- WAV.
+- OGG.
+- MP3.
+
+Adicionar outros formatos somente quando houver suporte real.
+
+Cada asset deverá possuir:
+
+- Identificador.
+- Nome.
+- Categoria.
+- Duração.
+- Formato.
+- Taxa de amostragem.
+- Canais.
+- Tags.
+- Autor.
+- Origem.
+- Licença.
+- Referências de utilização.
+
+Permitir:
+
+- Busca.
+- Favoritos.
+- Pastas.
+- Coleções.
+- Prévia.
+- Renomeação.
+- Substituição.
+- Detecção de duplicatas.
+- Identificação de referências quebradas.
+
+Não apagar assets ainda utilizados sem aviso.
+
+Não copiar bibliotecas proprietárias de jogos comerciais.
+
+Utilizar recursos originais, licenciados ou legalmente disponibilizados.
+
+---
+
+# 328. EXPORTAÇÃO DE ÁUDIO E COMPOSIÇÕES
+
+Permitir exportar:
+
+- Efeitos sonoros.
+- Composições.
+- Temas.
+- Ambientes.
+- Mixagens.
+- Pistas individuais.
+- Grupos de instrumentos.
+- Narrações.
+- Áudio cinematográfico.
+
+Priorizar WAV para renderização de alta qualidade.
+
+Oferecer formatos comprimidos quando houver suporte.
+
+Permitir exportar composições estruturadas em formato próprio do FORJA.
+
+Avaliar exportação MIDI para sequências de notas.
+
+Diferenciar MIDI de áudio renderizado.
+
+O arquivo MIDI não deverá ser apresentado como contendo o som original dos instrumentos.
+
+Permitir escolher:
+
+- Duração.
+- Qualidade.
+- Taxa de amostragem.
+- Canais.
+- Normalização.
+- Fade.
+- Exportação de loop.
+- Exportação de pistas separadas.
+
+Não sobrescrever arquivos do usuário silenciosamente.
+
+---
+
+# 329. INTEGRAÇÃO COM FORJA CINEMA
+
+Expandir a timeline cinematográfica para comportar pistas sonoras.
+
+Tipos:
+
+- Música.
+- Voz.
+- Narração.
+- Efeitos.
+- Ambiente.
+- Poderes.
+- Destruição.
+- Automação.
+
+Permitir:
+
+- Arrastar clipes.
+- Cortar.
+- Dividir.
+- Duplicar.
+- Ajustar início.
+- Ajustar duração.
+- Alterar volume.
+- Criar fades.
+- Aplicar efeitos.
+- Sincronizar com quadros.
+- Criar marcadores.
+- Substituir áudio.
+- Silenciar pistas.
+- Isolar pistas.
+- Pré-visualizar.
+
+Permitir trilhas adicionais sem modificar o acontecimento histórico original.
+
+Uma cinematográfica poderá utilizar áudio real do acontecimento e uma composição musical criada posteriormente.
+
+Integrar a exportação de filmes com os recursos Movie Maker disponíveis na versão do Godot.
+
+Utilizar processos separados e ferramentas externas opcionais somente quando justificadas.
+
+Validar sincronização entre vídeo e áudio.
+
+---
+
+# 330. DIREÇÃO CINEMATOGRÁFICA AUTOMÁTICA
+
+O diretor cinematográfico poderá controlar elementos sonoros de acordo com cenas.
+
+Exemplos:
+
+- Revelação de personagem.
+- Aproximação de ameaça.
+- Transformação.
+- Ataque decisivo.
+- Confronto energético.
+- Vitória.
+- Derrota.
+- Destruição regional.
+- Silêncio dramático.
+- Mudança de cenário.
+
+Permitir marcas musicais específicas.
+
+Sincronizar impactos visuais com eventos sonoros.
+
+Permitir atrasos físicos intencionais, como explosões distantes.
+
+Não utilizar efeitos sonoros a cada movimento de câmera.
+
+Permitir intervenção manual completa.
+
+O usuário deverá poder substituir as decisões automáticas do diretor.
+
+---
+
+# 331. PERSISTÊNCIA DO ÁUDIO
+
+Salvar:
+
+- Grafos sonoros.
+- Presets.
+- Instrumentos.
+- Composições.
+- Pistas.
+- Temas.
+- Perfis acústicos.
+- Perfis culturais.
+- Perfis vocais.
+- Configurações.
+- Referências.
+- Eventos importantes.
+- Seeds.
+- Versões.
+- Automações.
+- Assinaturas sonoras.
+- Estados necessários à continuidade.
+
+Diferenciar recursos permanentes de instâncias descartáveis.
+
+Não salvar milhões de pequenas instâncias sonoras irrelevantes.
+
+Para manifestações persistentes, salvar informações suficientes para restaurar sua sonorização coerentemente.
+
+Versionar esquemas e formatos.
+
+Preservar compatibilidade com saves antigos.
+
+Não depender exclusivamente de caminhos absolutos do computador original.
+
+---
+
+# 332. ÁUDIO E STREAMING PLANETÁRIO
+
+Integrar áudio ao sistema de chunks.
+
+O Main World possui aproximadamente 937 bilhões de chunks equivalentes em área.
+
+Não criar um emissor de áudio para cada chunk potencial.
+
+Utilizar:
+
+- Índices espaciais.
+- Regiões acústicas.
+- Fontes locais.
+- Ambientes agregados.
+- Streaming.
+- Cache.
+- Priorização.
+- Virtualização.
+- LOD acústico.
+
+Dividir o processamento:
+
+## Local
+
+Fontes físicas importantes, passos, poderes, diálogos e interações.
+
+## Próximo
+
+Fontes simplificadas, ambientes, multidões e acontecimentos relevantes.
+
+## Distante
+
+Eventos acústicos significativos e agregações ambientais.
+
+## Planetário
+
+Registros de grandes acontecimentos e propagação conforme necessidade.
+
+Não reproduzir todo som produzido no planeta.
+
+Não confundir capacidade de simular acontecimentos com capacidade de ouvi-los.
+
+Preservar continuidade dos sons quando entidades atravessarem chunks.
+
+---
+
+# 333. VIRTUALIZAÇÃO E PRIORIDADE SONORA
+
+O número de fontes audíveis não deverá crescer indefinidamente.
+
+Criar um sistema de prioridades.
+
+Considerar:
+
+- Distância.
+- Audibilidade.
+- Importância.
+- Contexto.
+- Magnitude.
+- Relevância narrativa.
+- Relação com o jogador.
+- Categoria.
+- Estado de reprodução.
+
+Fontes menos relevantes poderão ser virtualizadas.
+
+Uma fonte virtualizada poderá manter estado lógico e posição temporal sem consumir um canal de reprodução completo.
+
+Quando retornar ao alcance, reconstruir sua reprodução quando necessário.
+
+Utilizar pooling de AudioStreamPlayers.
+
+Estabelecer limites configuráveis por categoria.
+
+Testar inicialmente diferentes orçamentos, como 32, 64 e 128 vozes simultâneas, sem assumir que todos serão adequados ao hardware principal.
+
+Não cortar diálogos importantes para reproduzir efeitos irrelevantes.
+
+---
+
+# 334. DESEMPENHO E HARDWARE
+
+Considerar o hardware principal:
+
+- Ryzen 7 7735HS.
+- Radeon 680M integrada.
+- 24 GB de RAM.
+- Linux Mint.
+
+O áudio não deverá comprometer significativamente a simulação planetária.
+
+Medir:
+
+- CPU.
+- RAM.
+- Tempo de geração.
+- Fontes ativas.
+- Fontes virtualizadas.
+- Buffer underruns.
+- Latência.
+- Custo dos efeitos.
+- Cache.
+- Tempo de carregamento.
+- Tamanho dos assets.
+- Crescimento de memória.
+
+Evitar:
+
+- Síntese complexa desnecessária em tempo real.
+- Alocações frequentes no caminho de áudio.
+- Consultas espaciais globais.
+- Criação excessiva de players.
+- Carregamento simultâneo de bibliotecas enormes.
+- Processamento de fontes inaudíveis.
+- Bloqueio da thread principal.
+- Dessincronização de música.
+- Estalos durante transições.
+
+Utilizar renderização antecipada e reutilização quando possível.
+
+Não confundir desempenho headless com desempenho real de áudio.
+
+Realizar benchmarks e registrar limitações do ambiente.
+
+---
+
+# 335. LABORATÓRIO DE ÁUDIO
+
+Criar uma oficina de testes sonoros.
+
+Permitir:
+
+- Testar efeito isolado.
+- Testar instrumento.
+- Testar composição.
+- Testar camadas.
+- Testar múltiplas fontes.
+- Testar espacialização.
+- Testar ambientes.
+- Testar poderes.
+- Testar propagação.
+- Testar acústica.
+- Testar vozes.
+- Testar mixagem.
+
+Adicionar visualização:
+
+- Forma de onda.
+- Espectro.
+- Medidores de nível.
+- Intensidade por canal.
+- Frequências.
+- Fontes ativas.
+- Distância.
+- Tempo de propagação.
+- Custo computacional.
+
+Permitir cenários físicos:
+
+- Sala.
+- Casa.
+- Campo.
+- Floresta.
+- Caverna.
+- Metrópole.
+- Arena.
+- Espaço.
+- Dimensão.
+
+Permitir alterar materiais, distância e condições ambientais.
+
+Não modificar o Main World durante testes experimentais.
+
+---
+
+# 336. INTERFACE DO FORJA AUDIO
+
+Preservar a identidade visual low poly cinematográfica e o estilo geral do FORJA.
+
+Criar áreas de trabalho:
+
+- Biblioteca.
+- Sound Forge.
+- Music Forge.
+- Instrumentos.
+- Voice Forge.
+- Audio World.
+- Audio Director.
+- Mixer.
+- Laboratório.
+
+Não sobrecarregar a tela inicial com todas as opções simultaneamente.
+
+Permitir navegação clara.
+
+Interface desejada:
+
+- Biblioteca lateral.
+- Área central de edição.
+- Inspetor contextual.
+- Controles de reprodução.
+- Timeline quando apropriado.
+- Painel de propriedades.
+- Medidores de áudio.
+
+Adaptar a interface a telas menores.
+
+Permitir redimensionar painéis.
+
+Oferecer atalhos e menus contextuais.
+
+Adicionar tutoriais curtos integrados.
+
+Não obrigar o usuário a compreender programação de sinais para criar um som simples.
+
+---
+
+# 337. PRESETS SONOROS DE REFERÊNCIA
+
+Construir uma biblioteca inicial utilizando as ferramentas genéricas.
+
+Meta inicial: 60 efeitos sonoros originais, divididos em:
+
+- 10 efeitos de energia.
+- 10 efeitos de combate.
+- 10 efeitos físicos e materiais.
+- 10 efeitos elementais.
+- 10 efeitos ambientais.
+- 5 efeitos dimensionais e temporais.
+- 5 efeitos de interface.
+
+Exemplos:
+
+- Raio energético.
+- Explosão.
+- Campo gravitacional.
+- Portal.
+- Teletransporte.
+- Transformação.
+- Espada energética.
+- Escudo.
+- Impacto metálico.
+- Quebra de pedra.
+- Passos sobre grama.
+- Passos sobre madeira.
+- Chuva.
+- Trovão.
+- Vento.
+- Fogueira.
+
+Não gerar dezenas de arquivos praticamente idênticos apenas para atingir a quantidade.
+
+Priorizar diversidade e qualidade.
+
+Cada preset deverá ser editável.
+
+Permitir rastrear sua configuração original.
+
+---
+
+# 338. TRILHAS MUSICAIS DE REFERÊNCIA
+
+Criar uma biblioteca inicial de composições originais.
+
+Meta inicial: 24 composições ou temas distintos.
+
+Categorias:
+
+## Exploração e descanso
+
+- Rancho ao amanhecer.
+- Floresta distante.
+- Viagem continental.
+- Oceano.
+- Montanhas.
+- Região desconhecida.
+
+## Civilizações
+
+- Aldeia.
+- Metrópole.
+- Civilização ancestral.
+- Cidade flutuante.
+- Instalação industrial.
+- Civilização cósmica.
+
+## Combate
+
+- Confronto.
+- Perseguição.
+- Batalha entre heróis.
+- Ameaça dimensional.
+- Guerra.
+- Confronto colossal.
+
+## Narrativa
+
+- Mistério.
+- Tristeza.
+- Esperança.
+- Revelação.
+- Vitória.
+- Transformação.
+
+Permitir diferentes níveis de intensidade.
+
+Priorizar composições estruturadas com melodias reconhecíveis e identidade própria.
+
+Não confundir música procedural com ruído ambiental aleatório.
+
+Não copiar trilhas de jogos, filmes ou séries existentes.
+
+---
+
+# 339. TESTE DE REFERÊNCIA — demonstração de personagem autoral (isolada, sem mudar ficha)
+[Trecho sobre personagem autoral guardado fora do repositório público (resposta 2.1 do criador: o repositório é público e não deve receber material autoral novo). Cópia completa só na máquina do criador / em docs/privado/, fora do git.]
+
+# 340. TESTE DE REFERÊNCIA — demonstração de personagem autoral (isolada, sem mudar ficha)
+[Trecho sobre personagem autoral guardado fora do repositório público (resposta 2.1 do criador: o repositório é público e não deve receber material autoral novo). Cópia completa só na máquina do criador / em docs/privado/, fora do git.]
+
+# 341. TESTE INTEGRADO — DA BATALHA AO RANCHO
+
+Criar um cenário completo.
+
+1. Dois personagens entram em confronto.
+2. A trilha evolui conforme a intensidade.
+3. Poderes possuem identidades sonoras.
+4. Manifestações colidem.
+5. Estruturas são afetadas.
+6. NPCs percebem acontecimentos.
+7. Alarmes são ativados.
+8. O combate termina.
+9. A trilha entra em resolução.
+10. O jogador abandona a região.
+11. Viaja até seu rancho.
+12. Sons da batalha desaparecem conforme distância e contexto.
+13. O ambiente rural é introduzido.
+14. O jogador entra em casa.
+15. A acústica é modificada.
+16. Uma chuva começa.
+17. O jogador escolhe uma composição própria.
+18. A música pode tocar dentro da casa.
+19. O restante do universo continua sua simulação.
+20. O acontecimento pode ser gravado pelo Cinema.
+
+Esse cenário deverá demonstrar que o FORJA consegue transmitir tanto magnitude épica quanto tranquilidade cotidiana.
+
+Não considerar o áudio completo se apenas a batalha funcionar.
+
+---
+
+# 342. TESTES AUTOMATIZADOS
+
+Criar testes para:
+
+- Validação de grafos sonoros.
+- Parâmetros inválidos.
+- Ciclos.
+- Síntese.
+- Buffers.
+- Geração determinística.
+- Duração.
+- Reprodução.
+- Encerramento.
+- Persistência.
+- Importação.
+- Exportação.
+- Agendamento musical.
+- Sincronização.
+- Transições.
+- Prioridades.
+- Virtualização.
+- Propagação.
+- Oclusão.
+- Mudança de origem.
+- Teletransporte.
+- Alteração temporal.
+- Troca de dimensão.
+- Descarregamento de chunks.
+- Integração com PowerVM.
+- Integração com Cinema.
+
+Validar arquivos gerados:
+
+- Formato correto.
+- Duração esperada.
+- Ausência de valores inválidos.
+- Ausência de clipping digital não intencional.
+- Ausência de silêncio inesperado.
+- Continuidade de loops.
+- Sincronização entre pistas.
+
+Testes estruturais e análise de forma de onda não comprovam qualidade musical subjetiva.
+
+Caso o ambiente não permita ouvir áudio, registrar a necessidade de validação auditiva humana.
+
+Não fingir ter ouvido resultados.
+
+---
+
+# 343. TESTES DE CARGA SONORA
+
+Criar cenários progressivos.
+
+## Cenário A
+
+Personagem explorando uma floresta.
+
+## Cenário B
+
+Dez personagens em combate.
+
+## Cenário C
+
+Cinquenta personagens com múltiplos poderes.
+
+## Cenário D
+
+Metrópole com fontes sonoras agregadas.
+
+## Cenário E
+
+Batalha de magnitude regional.
+
+## Cenário F
+
+Trilha adaptativa com várias camadas.
+
+## Cenário G
+
+Cinematográfica com música, diálogos e destruição.
+
+## Cenário H
+
+Sessão prolongada com viagens, mudanças de região e alterações de origem.
+
+Medir custo real.
+
+Verificar crescimento de memória.
+
+Verificar fontes que não são liberadas.
+
+Verificar estalos, cortes e dessincronização.
+
+Verificar se fontes inaudíveis estão consumindo recursos desnecessariamente.
+
+Registrar resultados e ajustar orçamentos.
+
+---
+
+# 344. ORDEM CORRETA DE IMPLEMENTAÇÃO
+
+Integrar esta sequência à Ordem Mestre global.
+
+## Fase A0 — Auditoria
+
+- Código.
+- Assets.
+- Dependências.
+- Sistemas existentes.
+- Testes.
+- Matriz de rastreabilidade.
+
+## Fase A1 — Fundação
+
+- Eventos sonoros.
+- Reprodução.
+- Mixer.
+- Prioridades.
+- Persistência.
+- Configurações.
+
+## Fase A2 — Áudio espacial
+
+- Fontes 3D.
+- Materiais.
+- Personagens.
+- Ambientes.
+- Streaming.
+- Floating Origin.
+
+## Fase A3 — Sound Forge
+
+- Síntese.
+- Presets.
+- Grafos.
+- Processamento.
+- Cache.
+- Exportação.
+
+## Fase A4 — Integração dos poderes
+
+- Ativação.
+- Impactos.
+- Campos.
+- Magnitude.
+- Interações.
+- Tempo.
+- Dimensões.
+
+## Fase A5 — Music Forge
+
+- Instrumentos.
+- Sequenciador.
+- Piano roll.
+- Composição.
+- Geração procedural.
+- Exportação.
+
+## Fase A6 — Audio Director
+
+- Música adaptativa.
+- Transições.
+- Temas.
+- Civilizações.
+- Acontecimentos.
+
+## Fase A7 — Voice Forge
+
+- Vozes.
+- Diálogos.
+- Narração.
+- Síntese opcional.
+
+## Fase A8 — Cinema
+
+- Timeline.
+- Pistas.
+- Mixagem.
+- Exportação.
+- Sincronização.
+
+## Fase A9 — Revisão
+
+- Testes.
+- Profiling.
+- Usabilidade.
+- Otimização.
+- Documentação.
+- Integração geral.
+
+Não executar todas essas fases de maneira isolada dos anexos anteriores.
+
+Respeitar dependências compartilhadas.
+
+Quando determinado recurso depender de um sistema ainda ausente, concluir primeiro a fundação necessária ou registrar o bloqueio e prosseguir com outra tarefa.
+
+---
+
+# 345. EXECUÇÃO AUTÔNOMA CONTÍNUA
+
+Este documento não substitui a Ordem Mestre anterior.
+
+Todos os requisitos deverão entrar na fila global.
+
+Continue trabalhando enquanto houver tarefas autorizadas, viáveis e capacidade legítima de execução.
+
+Não interrompa o desenvolvimento apenas para descrever planos.
+
+Utilize o ciclo:
+
+1. Identificar prioridade.
+2. Verificar dependências.
+3. Auditar código relacionado.
+4. Implementar.
+5. Integrar.
+6. Testar.
+7. Corrigir.
+8. Otimizar.
+9. Revisar.
+10. Documentar.
+11. Criar checkpoint.
+12. Avançar.
+
+Quando terminar uma tarefa de áudio, consultar a próxima prioridade global.
+
+Ela poderá pertencer ao áudio, aos poderes, ao Main World, ao Cinema ou a outro sistema.
+
+Não considerar este anexo uma autorização para abandonar tarefas anteriores.
+
+Não aguardar aprovação para pequenas decisões reversíveis já autorizadas.
+
+Não instalar dependências pesadas, realizar despesas, publicar alterações ou executar operações irreversíveis sem autorização.
+
+Não contornar limites de utilização ou permissões.
+
+---
+
+# 346. CONTINUIDADE DURANTE SESSÕES PROLONGADAS
+
+Utilizar o documento de continuidade existente.
+
+Atualizar:
+
+- Tarefas concluídas.
+- Tarefas em execução.
+- Próximas prioridades.
+- Testes.
+- Resultados.
+- Arquivos modificados.
+- Decisões técnicas.
+- Bloqueios.
+- Dependências.
+- Comandos de retomada.
+
+Criar checkpoints regulares.
+
+Caso o contexto seja compactado, consultar novamente os documentos mestres.
+
+Caso o ambiente permita retomada autorizada, continuar a partir do checkpoint.
+
+Caso seja necessário encerramento de sessão, deixar o projeto em condição segura.
+
+Não iniciar processos artificiais para manter o agente ativo.
+
+Não repetir testes indefinidamente sem produzir progresso.
+
+O objetivo é desenvolvimento útil e verificável, não simplesmente permanecer executando por 24 horas.
+
+---
+
+# 347. REVISÃO FUNCIONAL
+
+Após implementar cada módulo, verificar:
+
+- Existe reprodução real?
+- O som corresponde ao evento?
+- A interface funciona?
+- Os parâmetros funcionam?
+- O recurso pode ser salvo?
+- Pode ser reutilizado?
+- Está integrado aos poderes?
+- Está integrado ao Main World?
+- Está integrado ao Cinema?
+- Possui tratamento de erros?
+- Possui testes?
+- Introduziu regressões?
+
+Não considerar um sistema de som concluído apenas porque existem botões, medidores ou representações visuais.
+
+Não considerar uma composição concluída apenas porque existe uma sequência de números representando notas.
+
+A música deverá poder ser reproduzida ou renderizada.
+
+---
+
+# 348. REVISÃO ARQUITETURAL E OTIMIZAÇÃO
+
+Investigar:
+
+- AudioManagers duplicados.
+- Buses redundantes.
+- Eventos sonoros repetidos.
+- Fontes não liberadas.
+- Dependências circulares.
+- Relógios concorrentes.
+- Geração desnecessária.
+- Consultas espaciais excessivas.
+- Buffers inadequados.
+- Assets duplicados.
+- Cache ilimitado.
+- Problemas de persistência.
+- Processamento inaudível.
+- Dessincronização.
+- Clipping.
+- Loops incorretos.
+
+Corrigir a causa estrutural dos problemas.
+
+Não mascarar vazamentos apenas reduzindo volume ou desligando sons.
+
+Preservar a qualidade e identidade do projeto.
+
+---
+
+# 349. PROIBIÇÕES FUNDAMENTAIS
+
+Não fazer:
+
+- Duplicar sistemas existentes.
+- Criar uma arquitetura incompatível com os anexos anteriores.
+- Obrigar IA externa.
+- Obrigar serviços pagos.
+- Obrigar bibliotecas enormes.
+- Copiar músicas comerciais.
+- Utilizar assets sem licença apropriada.
+- Clonar vozes sem autorização.
+- Gerar áudio perigosamente intenso.
+- Processar todas as fontes do planeta.
+- Vincular ritmo musical ao frame rate.
+- Executar síntese complexa sem avaliar desempenho.
+- Confundir áudio físico com trilha sonora.
+- Permitir que NPCs percebam música não diegética.
+- Alterar o cânone dos personagens.
+- Inventar testes.
+- Fingir validação auditiva.
+- Inventar benchmarks.
+- Apresentar placeholders como sistemas concluídos.
+- Abandonar as prioridades globais.
+- Ignorar requisitos anteriores.
+
+---
+
+# 350. REVISÃO GERAL DOS 350 REQUISITOS
+
+Após concluir as tarefas viáveis, retornar à documentação mestre.
+
+Revisar os oito anexos e a Ordem Mestre de Execução Autônoma.
+
+Conferir todas as 350 seções.
+
+Atualizar a matriz de rastreabilidade.
+
+Classificar requisitos:
+
+- Implementado e testado.
+- Implementado, aguardando validação.
+- Parcial.
+- Ausente.
+- Bloqueado.
+- Dependente.
+
+Registrar limitações reais.
+
+Apresentar:
+
+- Sistemas desenvolvidos.
+- Sistemas reutilizados.
+- Sistemas ampliados.
+- Efeitos criados.
+- Instrumentos criados.
+- Composições criadas.
+- Testes realizados.
+- Resultados.
+- Desempenho medido.
+- Pendências.
+- Próximas prioridades.
+
+Não declarar o FORJA completo enquanto requisitos fundamentais permanecerem ausentes.
+
+Preservar continuidade para as próximas sessões.
+
+---
+
+# DIRETRIZ FINAL
+
+Claude, o FORJA não deverá ser apenas um universo visualmente extraordinário.
+
+Ele deverá possuir voz, música, atmosfera e identidade.
+
+Quero reconhecer um personagem pelo som de seu poder.
+
+Quero que uma civilização possua uma cultura musical própria.
+
+Quero ouvir uma tempestade chegando ao longe.
+
+Quero que uma batalha entre entidades colossais possua uma composição sonora que transmita sua verdadeira magnitude.
+
+Quero criar meus próprios instrumentos, efeitos e trilhas.
+
+Quero que a música acompanhe histórias que ainda não foram escritas.
+
+Quero que o silêncio tenha significado.
+
+Quero poder abandonar uma guerra, voltar para minha casa, ouvir a chuva no telhado e colocar uma música que eu mesmo compus.
+
+Enquanto isso, o universo deverá continuar vivo.
+
+Preserve a arquitetura existente.
+
+Respeite as ordens anteriores.
+
+Não reinvente sistemas funcionais.
+
+Implemente.
+
+Integre.
+
+Teste.
+
+Corrija.
+
+Otimize.
+
+Revise.
+
+Documente.
+
+Continue.
+
+**FORJA AUDIO**
+
+**TODO UNIVERSO POSSUI UMA HISTÓRIA. AGORA ELE TAMBÉM POSSUI UMA VOZ.**
+
+Incorporar imediatamente à fila global de desenvolvimento e prosseguir na ordem correta.
+
+
+======================================================================
+
+# FORJA — DIRETRIZ GLOBAL DE CONTROLE DE QUALIDADE
+
+Incorporar esta diretriz a todas as 350 seções anteriores.
+
+A existência técnica de uma funcionalidade não representa sua conclusão qualitativa.
+
+Não considerar um sistema finalizado apenas porque funciona matematicamente ou possui uma representação básica.
+
+## 1. Níveis de maturidade
+
+Classificar cada funcionalidade:
+
+- Nível 0: inexistente.
+- Nível 1: protótipo.
+- Nível 2: funcional.
+- Nível 3: integrado.
+- Nível 4: refinado visualmente e funcionalmente.
+- Nível 5: validado, otimizado e pronto para utilização.
+
+Não apresentar protótipos como funcionalidades finalizadas.
+
+## 2. Qualidade arquitetônica procedural
+
+Cidades não deverão ser compostas exclusivamente por blocos retangulares.
+
+Desenvolver uma biblioteca modular de componentes arquitetônicos:
+
+- Fachadas.
+- Janelas.
+- Portas.
+- Telhados.
+- Varandas.
+- Colunas.
+- Escadas.
+- Elevadores.
+- Interiores.
+- Ornamentações.
+- Iluminação.
+- Materiais.
+- Elementos estruturais.
+
+Criar diferentes estilos arquitetônicos, respeitando cultura, tecnologia, riqueza, finalidade e localização.
+
+Gerar prédios residenciais, comerciais, industriais, governamentais, militares, científicos e outros.
+
+Criar silhuetas variadas, proporções convincentes e distribuição urbana coerente.
+
+Utilizar geometria simplificada somente para LOD distante, prototipagem ou situações justificadas.
+
+## 3. Qualidade aplicada a todos os sistemas
+
+Aplicar o mesmo princípio a:
+
+- Personagens.
+- Criaturas.
+- Animações.
+- Poderes.
+- Combate.
+- Terreno.
+- Vegetação.
+- Construções.
+- Civilizações.
+- Veículos.
+- Interfaces.
+- Sons.
+- Músicas.
+- Cinematográficas.
+
+Uma animação não está concluída simplesmente porque o personagem se movimenta.
+
+Uma música não está concluída simplesmente porque reproduz notas.
+
+Uma cidade não está concluída simplesmente porque possui edifícios.
+
+Um poder não está concluído simplesmente porque causa dano.
+
+## 4. Evidências obrigatórias
+
+Para funcionalidades visuais relevantes, produzir evidências reais da implementação:
+
+- Capturas de tela.
+- Diferentes ângulos.
+- Visão próxima.
+- Visão distante.
+- Perspectiva do jogador.
+- Demonstrações de utilização.
+- Diferentes seeds procedurais.
+- Indicadores de desempenho.
+
+Quando possível, produzir pequenos vídeos demonstrativos.
+
+Armazenar as evidências no repositório ou em diretório local apropriado, sem publicação externa automática.
+
+Não utilizar imagens conceituais como evidência de implementação.
+
+## 5. Validação visual
+
+Quando houver ferramentas disponíveis para inspecionar capturas de tela, analisar criticamente os resultados.
+
+Investigar:
+
+- Repetição excessiva.
+- Geometria simplista.
+- Proporções inadequadas.
+- Materiais pouco convincentes.
+- Animações artificiais.
+- Problemas de iluminação.
+- Interseções.
+- Inconsistências.
+- Falta de identidade visual.
+
+Quando não houver capacidade de inspeção visual, registrar que a validação artística humana permanece pendente.
+
+Testes automatizados não substituem avaliação artística.
+
+## 6. Revisão iterativa
+
+Implementar, observar, identificar problemas, corrigir e observar novamente.
+
+Não avançar indefinidamente criando sistemas superficiais.
+
+Concluir fatias funcionais com qualidade suficiente para utilização.
+
+Preservar o estilo low poly cinematográfico e o orçamento computacional do hardware principal.
+
+Não confundir qualidade com quantidade de polígonos.
+
+## 7. Continuidade
+
+Incorporar esses critérios à matriz de rastreabilidade, à fila de execução e aos relatórios existentes.
+
+Respeitar a Ordem Mestre e todos os anexos anteriores.
+
+Continuar o desenvolvimento enquanto existirem tarefas viáveis e capacidade legítima de execução.
+
+Não declarar qualidade comprovada quando ela ainda não foi validada.
+
+**O FORJA não deverá impressionar apenas pela quantidade de sistemas que possui, mas pela qualidade com que eles funcionam juntos.**

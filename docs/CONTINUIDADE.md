@@ -20,6 +20,28 @@ por dependência está em `docs/ROADMAP_CONSOLIDADO.md`.
   Cada versão vai para `main` (o ⟳ do jogo baixa dali).
 
 ## Etapa atual
+**Respostas do criador (09/12/2026)** — `docs/especificacoes/RESPOSTAS_DO_CRIADOR_E_ANEXO_VII_232_286.txt`
+responde as 52 dúvidas e traz as §232–286 do Anexo VII. Vale daqui em diante:
+- Fila depois do voo: (1) viagens autônomas planetárias, com os contratos mínimos de simulação
+  distante, posição persistente, tempo, eventos e streaming antes ou junto; (2) fundação de áudio
+  (Anexo VIII A0–A2) + clima básico; (3) simulação multiescala; (4) esqueleto e materiais;
+  (5) Cinema 2–4; (6) civilizações e cidades. As §232–286 entram onde forem dependência.
+- Lacunas de poder, nesta ordem: contratos comuns → tempo individual e campos → teleportar
+  outros → invisibilidade/filtros de sentido → transformar em objeto/outra forma → elasticidade
+  e vínculo de dor → regras locais em luta → parada global do tempo.
+- Repositório público por enquanto: não mudar visibilidade nem histórico, não publicar material
+  autoral novo; separar aos poucos motor, exemplos, saves e conteúdo autoral.
+- Revisão curta por fatia, ampla a cada ~3 versões, as cinco completas nos marcos.
+- Níveis de maturidade 0–5 nas matrizes; nível 5 só com validação humana/hardware-alvo.
+
+**Júpiter etapa 4 — parte 1 feita na 0.7.0**: voo (propriedade `voo`, sem teto de velocidade),
+varredura contra o chão em qualquer velocidade, origem que sobe com a altitude, anéis de chunks
+pela altura/velocidade, horizonte em escala real (`HorizonView`), material comum do chão
+(`PlanetShading`) e a correção do chão escuro (faces invertidas). Falta da etapa 4: viagens
+autônomas (NPC com rota geodésica visto no mapa e no caminho, acompanhar/controlar), lugares e
+regiões ancorados no planeta.
+
+### Histórico da etapa anterior
 **Forja de Poderes (Anexo VII, §217–231)** — "integração dos personagens e poderes" da ordem
 mestre. Parte 1 feita na 0.6.0: auditoria (`docs/RASTREABILIDADE_PODERES.md`), `PowerInteraction`
 (choque projétil × projétil/muralha por regra explícita → reação do universo → pressão, com
@@ -69,9 +91,11 @@ Etapa 3 (feita na 0.5.3) — como ficou:
 | 0.5.1 | Júpiter 1: matemática planetária | runtime/planet/planet_math.gd, planet_spec.gd, planet_coord.gd, planet_quadtree.gd, local_frame.gd |
 | 0.5.2 | Júpiter 2: geografia macro, globo, mapa planetário | runtime/planet/planet_generator.gd, presentation/planet/globe_view.gd, editors/planet_map_screen.gd |
 | 0.5.3 | Júpiter 3: andar no planeta | runtime/planet/precise_noise.gd, planet_terrain.gd, planet_ground.gd, runtime/world/ground_source.gd, sim_world.gd (rebase), presentation/planet/planet_surface_view.gd, planet_mode.gd, presentation/arena/arena.gd, editors/main_menu.gd |
+| 0.6.0–0.6.2 | Forja de Poderes: interações, defesas, feixes, projéteis, poderes incomuns | runtime/powers/power_interaction.gd, beam_system.gd, runtime/combat/defense_rules.gd |
+| 0.7.0 | Júpiter 4 parte 1: voo, altitude, horizonte; fogo amigo e resistência ao controle como regras | runtime/entities/motion_controller.gd, runtime/planet/local_frame.gd, presentation/planet/horizon_view.gd, planet_shading.gd, planet_mode.gd |
 
 ## Decisões recentes
-DECISIONS.md 101–123 (viagens, Cinema, planeta). As que mais pesam daqui para a frente: 113
+DECISIONS.md 101–143 (viagens, Cinema, planeta, poderes, voo, respostas do criador). As que mais pesam daqui para a frente: 113
 (posições planetárias em precisão dupla fora do Vector3), 116 (referencial local por face),
 117 (detalhe do terreno não pode vir do ruído de 32 bits em coordenadas globais).
 
@@ -82,7 +106,7 @@ chunk físico ~53 ms, visual ~14 ms, intermediário ~3 ms (`tools/bench_planeta.
 conferidos (`docs/RASTREABILIDADE_CINEMA.md`).
 
 ## Problemas conhecidos mais importantes
-P-135 (no planeta ainda faltam lugares, regiões, viajantes e horizonte — etapa atual), P-139
+P-135 (no planeta ainda faltam lugares, regiões e viajantes — etapa atual), P-147 (no OpenGL a vista vai a ~10 km), P-139
 (custo de montar chunks em GDScript), P-138 (ruído de 32 bits só na macro),
 P-130/P-131 (busca e determinismo no Cinema), P-126 (no mundo só as viagens andam com o
 relógio). Lista completa: `PROBLEMAS.md`.

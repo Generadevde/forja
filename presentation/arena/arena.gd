@@ -128,6 +128,8 @@ func _ready() -> void:
 		world_mode.hud = hud
 	if planet_mode != null:
 		planet_mode.setup_ui(_ui_layer, hud)
+		planet_mode.cam = rig.cam
+		planet_mode.env = _env
 		planet_mode.rebased.connect(_on_rebased)
 	presenter = EventPresenter.new()
 	add_child(presenter)
@@ -435,7 +437,10 @@ func _gather_input() -> void:
 	if Input.is_action_just_pressed("saltar"):
 		it.jump_pressed = true
 	it.jump_held = Input.is_action_pressed("saltar")
-	if Input.is_action_just_pressed("esquivar"):
+	if Input.is_action_just_pressed("voar"):
+		it.fly_toggle = true
+	it.descend_held = Input.is_action_pressed("esquivar") and e.flying
+	if Input.is_action_just_pressed("esquivar") and not e.flying:
 		it.dash_pressed = true
 	if Input.is_action_just_pressed("cancelar_poder"):
 		it.cancel = true
@@ -453,6 +458,7 @@ func _gather_input() -> void:
 		hud.toast("Poder ativo: %s" % nxt.def.get("nome", "?"), nxt.color(), 1.5)
 	# Mira: raio do centro da tela contra o mundo simulado.
 	var ray := rig.center_ray()
+	it.look_dir = ray[1]
 	var hit := world.raycast(ray[0], ray[1], 120.0, e)
 	var aim_pt: Vector3 = hit.pos
 	if rig.lock_target != null:
@@ -514,6 +520,29 @@ func _physics_process(delta: float) -> void:
 		_show_result()
 	hud.lock_target = rig.lock_target
 	_update_item_line()
+	_mind_control_notice()
+
+
+## Controle da vontade sobre o personagem do jogador (resposta 6.2): aviso claro com quem tomou
+## e por quanto tempo; a IA joga até acabar e o controle volta sozinho.
+var _mind_shown := false
+
+
+func _mind_control_notice() -> void:
+	var e := controlled
+	if e == null:
+		return
+	var cm: Dictionary = e.memory.get("controle_mental", {})
+	if cm.is_empty():
+		if _mind_shown:
+			_mind_shown = false
+			hud.toast("Você recobrou a própria vontade.", Style.TEXT, 2.5)
+		return
+	if not _mind_shown:
+		_mind_shown = true
+		var by := world.find(int(cm.get("fonte", 0)))
+		hud.toast("Sua vontade foi tomada%s — a IA controla %s por %.0f s." % [
+			(" por " + by.nome) if by != null else "", e.nome, float(cm.get("restante", 0.0))], Color(0.83, 0.42, 1.0), 4.0)
 
 
 ## Linha de itens da HUD: o que está nas mãos, o item ao alcance e a última resposta.

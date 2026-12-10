@@ -52,6 +52,7 @@ var form: String = ""
 var evo: Dictionary = {}              # estado da evolução (progresso, maestria, regras, histórico) — EvolutionSystem
 var life: Dictionary = {}             # vida própria (conhecimento, atividade, mestre, crônica, versões) — NpcLife
 var form_timer: float = -1.0
+var flying: bool = false             # em voo (quem tem a propriedade de voo liga e desliga)
 var history: Array = []
 
 var intent: ControlIntent = ControlIntent.new()

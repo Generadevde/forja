@@ -5,7 +5,7 @@
 	"revision": 1,
 	"nome": "Emissor",
 	"titulo": "arquétipo de feixes",
-	"descricao": "Feixes contínuos, orbes em órbita e disparos que quicam (Anexo VII).",
+	"descricao": "Feixes contínuos, orbes em órbita e disparos que quicam (Anexo VII). Voa (V): 45 m/s, turbo ×14.",
 	"tags": [
 		"exemplo",
 		"arquetipo",
@@ -41,6 +41,18 @@
 		},
 		"forca": {
 			"base": 24
+		},
+		"voo": {
+			"base": 1,
+			"rotulo": "Voa"
+		},
+		"velocidade_voo": {
+			"base": 45,
+			"rotulo": "Velocidade de voo (m/s)"
+		},
+		"voo_turbo": {
+			"base": 14,
+			"rotulo": "Turbo do voo (×)"
 		}
 	},
 	"personalidade": {

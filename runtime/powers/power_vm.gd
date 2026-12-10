@@ -320,7 +320,7 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 			var nat := str(_p(ins, "natureza", ctx))
 			var why := ""
 			for t in _entities(_a(ins, "alvos", ctx)):
-				var r := w.convert_side(t, me, _num(_a(ins, "duracao", ctx), 6.0), nat, ctx.power.def)
+				var r := w.convert_side(t, me, _num(_a(ins, "duracao", ctx), 6.0), nat, ctx.power.def, _num(_p(ins, "resistencia_apos", ctx), 0.0))
 				if bool(r.ok):
 					n += 1
 				else:

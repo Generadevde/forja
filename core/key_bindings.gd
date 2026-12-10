@@ -13,6 +13,7 @@ const LABELS := {
 	"reiniciar": "Reiniciar", "modo_espectador": "Espectador", "proximo_poder": "Próximo poder", "evento_surpresa": "Acontecimento surpresa",
 	"pegar": "Pegar item", "soltar": "Soltar item", "arremessar_item": "Arremessar item", "usar_item": "Usar/consumir item",
 	"inventario": "Inventário", "cronica": "Crônica dos personagens", "mapa": "Mapa do mundo", "depuracao_mundo": "Painel de chunks (mundo)",
+	"voar": "Voar (liga/desliga; saltar sobe, esquivar desce, correr = turbo)",
 }
 
 

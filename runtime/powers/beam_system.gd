@@ -485,7 +485,10 @@ func _burst(pos: Vector3, amount: float, src: PowerBeam, cause: String) -> void:
 	var R := clampf(1.0 + sqrt(amount) * 0.25, 1.0, 14.0)
 	var pdef: Dictionary = src.power.def
 	var tipo := "explosao" if (pdef.get("componentes_dano", {}) as Dictionary).is_empty() else ""
+	var ff := w.friendly_fire(pdef)
 	for t in w.select_sphere(pos, R, "todos", null):
+		if not ff and src.owner != null and t != src.owner and w.allied(t.team, src.owner.team):
+			continue
 		var d: float = t.center().distance_to(pos)
 		var fall := clampf(1.0 - d / R * 0.6, 0.35, 1.0)
 		w.combat.damage_from_power(t, amount * 0.5 * fall, src.owner, pdef, tipo, cause)

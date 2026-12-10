@@ -1,0 +1,372 @@
+FORJA | RESPOSTAS À AUDITORIA DE DÚVIDAS E AMBIGUIDADES
+9 de dezembro de 2026 — referência de código informada: v0.6.2 / v0.7.0 em andamento
+
+DESTINATÁRIO: Claude, responsável pela implementação do FORJA.
+
+Este documento reúne respostas para todas as perguntas apresentadas, mais as 55 seções faltantes do Anexo VII (§232–286). Incorpore-o à documentação mestre, à matriz de rastreabilidade e à fila global. A numeração das seções dos anexos permanece intacta.
+
+IMPORTANTE: AS 7 ESFERAS É APENAS UM DOS UNIVERSOS DO FORJA. O FORJA é a plataforma geral de criação, simulação, exploração, jogos e cinema. Não é uma adaptação exclusiva de As 7 Esferas. Não faça as regras de um universo autoral se tornarem regras obrigatórias do motor.
+
+As respostas técnicas abaixo são diretrizes recomendadas para dar continuidade ao trabalho. As escolhas de cânone, licença, publicação e outras permissões sensíveis que ainda não foram expressamente confirmadas pelo criador permanecem pendentes. Não interprete este texto como autorização para publicar, apagar, comprar, instalar dependências pesadas ou alterar personagens autorais. Não paralise tarefas independentes por causa dessas pendências.
+
+================================================================
+PARTE I — RESPOSTAS NUMERADAS
+================================================================
+
+1. DOCUMENTOS E NUMERAÇÃO
+
+1.1 — Anexo VII incompleto
+As seções §232–286 encontram-se na Parte II deste arquivo. São uma consolidação reorganizada do anexo original, mantendo a numeração e o conteúdo técnico essencial, não uma transcrição literal. Incorporá-las à fila e à matriz sem duplicar sistemas ou remover requisitos existentes. Conferir §§217–231 já recebidas, o texto original quando disponível e o código atual antes de executar.
+
+1.2 — Anexos I a IV
+Usar a tabela já levantada: I = A Era dos Universos Vivos (§00–46); II = Civilizações (§47–68); III = Organizações e Geografia (§69–80); IV = Expansão Gráfica (§81–135); V = Cinema (§136–191); VI = Escala Planetária (§192–216); VII = Poderes (§217–286); VIII = Áudio (§287–350). O Anexo 04.1, a expansão mestre, a Ordem Mestre e a diretriz de qualidade são documentos complementares válidos quando compatíveis. Não renumerar requisitos antigos. Registrar identificadores independentes para complementos sem numeração.
+
+1.3 — Conflitos entre documentos
+O mais novo prevalece quando altera explicitamente uma decisão anterior. Caso contrário, tentar conciliar os requisitos e registrar o conflito. Em incompatibilidades técnicas reversíveis, escolher a solução que melhor preserve estabilidade, compatibilidade e liberdade criativa. Em conflito de cânone, autorização, privacidade ou identidade do projeto, não presumir que o texto mais novo revoga uma decisão do criador. Manter a funcionalidade anterior até resolução, quando viável.
+
+1.4 — Documento mestre v1.0–v1.4
+A v1.4 é a base vigente. Manter as versões antigas como histórico. Se um requisito antigo desapareceu sem revogação explícita, registrar a diferença e verificar se ele foi absorvido por outro documento; não apagar funcionalidades úteis automaticamente.
+
+2. PUBLICAÇÃO E PRIVACIDADE
+
+2.1 — Lore pública
+DECISÃO CONFIRMADA: o repositório permanecerá público temporariamente porque facilita a atualização pelo botão ⟳. Futuramente o criador pretende torná-lo privado. Não alterar sua visibilidade agora, nem reescrever histórico ou apagar arquivos. Manter o fluxo de atualização de código já autorizado, sem interpretar isso como autorização irrestrita para publicar novas fichas, histórias ou material privado. Separar progressivamente motor, exemplos genéricos, saves e conteúdo autoral; preparar uma solução futura de atualização privada, sem expor tokens ou chaves no cliente. A transição de visibilidade e eventual remoção de histórico exigirão autorização específica. Conteúdo anteriormente público pode permanecer em forks, caches ou cópias. As 7 Esferas é só um dos universos, não precisa ser distribuído com o motor.
+
+2.2 — Licença
+Manter sem licença por enquanto, até o criador decidir expressamente. Não adotar MIT, GPL ou outra licença em nome dele. Um repositório público sem licença não concede uma licença geral de reutilização do código, embora existam permissões da própria plataforma. Registrar licenças de dependências e assets de terceiros separadamente. Não misturar licenças da plataforma com direitos sobre universos, histórias e personagens.
+
+2.3 — Personagens nos testes
+Utilizar preferencialmente personagens genéricos ou cópias de demonstração isoladas, com IDs próprios. Não alterar fichas canônicas nem usar a lore como requisito do motor. Testes de regressão que dependam de fichas antigas devem migrar gradualmente para fixtures equivalentes, sem perder cobertura.
+
+3. MÁQUINA, RENDERIZADOR E DESEMPENHO
+
+3.1 — Máquina principal
+Manter como referência o Ryzen 7 7735HS, Radeon 680M integrada, 24 GB de RAM e Linux Mint, conforme os dados anteriores. Confirmar novamente somente se houver mudança de hardware. Não confundir o ambiente de desenvolvimento do Claude com a máquina-alvo.
+
+3.2 — Vulkan
+Manter Mobile/Vulkan como opção principal e Compatibility/OpenGL como fallback. A execução real de Vulkan no computador do criador ainda não foi validada nesta conversa. Preparar diagnóstico simples de GPU, driver e renderizador, incluindo o teste F4 indicado. O limite de horizonte no fallback deve ser informado; não reduzir as distâncias reais do universo nem corromper coordenadas por causa da qualidade visual.
+
+3.3 — FPS e resolução
+Meta técnica inicial: 60 FPS em 1080p quando viável; perfil equilibrado e perfil econômico visando 30 FPS estáveis, inclusive em 900p/720p se necessário. Permitir resolução interna dinâmica ou escalonamento configurável, sombras, partículas, LOD e distância de renderização ajustáveis. Medir frame time, percentis, travamentos durante streaming e RAM, não apenas FPS médio. Não tratar essas metas como desempenho comprovado.
+
+3.4 — Medições reais
+Preparar um botão ou comando simples para executar benchmarks do planeta, streaming, combate, cidade, poderes e Cinema e salvar relatório local legível. Incluir configuração, renderizador, resolução, CPU/GPU, RAM, duração do cenário, métricas e versão. O criador poderá rodar quando tiver disponibilidade. Não transmitir dados automaticamente. Até receber o relatório, manter o estado como não validado no hardware-alvo.
+
+3.5 — Plataformas
+Linux desktop é a prioridade imediata. Manter portabilidade para Windows quando isso não comprometer a arquitetura, usando APIs multiplataforma e adaptadores. Não assumir suporte a celular ou consoles nesta fase. O renderizador Mobile do Godot não significa que o FORJA precise ser um jogo de celular. Evitar dependências exclusivas do Linux sem fallback quando possível.
+
+4. CÂNONE E PERSONAGENS AUTORAIS
+
+4.1 — personagem autoral
+[Trecho sobre personagem autoral guardado fora do repositório público (resposta 2.1 do criador: o repositório é público e não deve receber material autoral novo). Cópia completa só na máquina do criador / em docs/privado/, fora do git.] Regra para o motor: a ficha não muda sem ordem; capacidades vêm de nós genéricos e demonstrações isoladas com nomes genéricos.
+
+4.2 — personagem autoral
+[Trecho sobre personagem autoral guardado fora do repositório público (resposta 2.1 do criador: o repositório é público e não deve receber material autoral novo). Cópia completa só na máquina do criador / em docs/privado/, fora do git.] Regra para o motor: a ficha não muda sem ordem; capacidades vêm de nós genéricos e demonstrações isoladas com nomes genéricos.
+
+4.3 — personagem autoral
+[Trecho sobre personagem autoral guardado fora do repositório público (resposta 2.1 do criador: o repositório é público e não deve receber material autoral novo). Cópia completa só na máquina do criador / em docs/privado/, fora do git.] Regra para o motor: a ficha não muda sem ordem; capacidades vêm de nós genéricos e demonstrações isoladas com nomes genéricos.
+
+4.4 — As 7 Esferas
+AS 7 ESFERAS É APENAS UM UNIVERSO DENTRO DO FORJA. Não é o universo-base obrigatório, não define as leis do motor e não é necessário conhecer toda a sua história para concluir o FORJA. As informações sobre as esferas, sua origem e seus acontecimentos ainda precisam ser fornecidas pelo autor. Os cenários §41, §131 e §186 devem validar os sistemas com conteúdo genérico equivalente desde já; marcar apenas a validação fiel ao universo autoral como pendente. Nunca inventar a lore para fechar um teste.
+
+4.5 — Temas musicais
+Sim, criar predefinições originais e editáveis de demonstração, sem ligação obrigatória às fichas autorais. Os exemplos do §314 são direções artísticas provisórias, não trilhas oficiais. O usuário pode decidir posteriormente se incorpora alguma composição à obra.
+
+4.6 — Organização dos universos
+Separar claramente motor, biblioteca de exemplos, laboratórios, universos autorais e saves. As 7 Esferas pode ter seu próprio universo/projeto, com leis, personagens, artefatos e história independentes. O criador deve poder criar inúmeros outros universos sem dependência de As 7 Esferas, importar ou copiar personagens voluntariamente, e construir jogos ou filmes a partir deles. Não mover fichas canônicas existentes sem confirmar sua origem; criar a estrutura de separação e uma migração reversível. O namespace de exemplos não deve ser a fonte de verdade do cânone. O motor e seus testes não podem depender de nenhum universo autoral específico.
+
+5. MUNDO PRINCIPAL
+
+5.1 — Física planetária
+Sim, a referência é um planeta sólido fictício com raio médio de 69.911 km, gravidade aproximadamente terrestre de 9,8 m/s², atmosfera respirável e temperatura média inicial configurável de 15 °C. Tamanho de Júpiter é referência dimensional, não composição, massa ou gravidade obrigatória. Não chamar todos os planetas de Júpiter; permitir nome próprio. Todos esses parâmetros podem variar por planeta e universo. Não aplicar à força física real a planetas fictícios com leis autorais distintas.
+
+5.2 — Tempo do universo
+Manter 1 segundo simulado = 1 segundo real no modo normal, com pausa, aceleração configurável e avanço histórico quando apropriado. O mundo distante deve avançar no mesmo calendário lógico, com passos maiores e simulação agregada, sem ficar parado ou acelerar arbitrariamente em relação ao jogador. Ao fechar o FORJA, por padrão a simulação para. Uma opção futura de avanço offline pode ser desenvolvida, desligada por padrão, com limite configurável e sem alterar silenciosamente o cânone. Cinema e laboratórios devem ter relógios isolados.
+
+5.3 — Viagens
+Manter caminhada, corrida e voo conforme capacidades reais, e expandir para montarias, veículos terrestres, navios, veículos aéreos, transportes coletivos, portais e teletransporte. Cada universo/civilização determina quais meios existem. NPCs escolhem por conhecimento, disponibilidade, custo, risco e objetivo. Viagens distantes devem ter progresso e localização coerentes, mesmo quando agregadas. Não dar teletransporte gratuito a quem não o possui.
+
+5.4 — Quem voa
+Voo é capacidade configurável por personagem, técnica, equipamento ou condição, não habilidade universal. Preservar fichas de Jhon Black e Vilg Bronze até confirmação explícita. Usar personagens genéricos que voam para testes. A tecla V pode ativar voo quando a entidade tiver capacidade correspondente.
+
+5.5 — Espaço
+Preparar agora os contratos de coordenadas, gravidade, altitude, transição de referenciais e identificação de mundos, para não bloquear o futuro. Priorizar exploração planetária, viagens, civilizações e cidades antes de implementar órbitas completas, navegação espacial e múltiplos planetas. Não impedir expansões posteriores. Sair da atmosfera deve ter comportamento coerente e configurável, sem prometer órbita real já implementada.
+
+5.6 — Mundos antigos
+Preservar saves planos e seus formatos. Não converter automaticamente. Novos mundos podem usar planeta esférico como padrão do Main World, mas mundos planos continuam válidos como arenas, dimensões ou formatos autorais. Oferecer migração opcional e com backup futuramente, se útil.
+
+5.7 — Rancho e moradia
+O rancho é um exemplo de liberdade de jogar e viver no universo, não local fixo de uma história. Cada jogador deve poder escolher um terreno, construir sua própria casa, comprar/adquirir uma construção quando a economia existir ou utilizar modelos gerados. Uma casa de teste pode ser gerada inicialmente. Permitir personalização, armazenamento de itens e artefatos, descanso, atividades cotidianas e persistência. A moradia não deve congelar a simulação do restante do universo.
+
+5.8 — Clima
+Introduzir uma fundação climática básica cedo, junto ao áudio ambiental e ao sistema planetário: temperatura, chuva, vento, nebulosidade, ciclos, continuidade regional e eventos. Refinar clima multiescala posteriormente. Não bloquear áudio ou Cinema por falta de simulação meteorológica completa; usar cenários de teste identificados enquanto a integração não existir.
+
+5.9 — Destruição planetária
+Manter desligada por padrão, com regra autoral explícita para habilitação. Quando permitida, destruir um planeta não deve apagar automaticamente o universo ou os saves. Registrar alteração persistente e consequências: sobreviventes conforme suas capacidades, destroços ou outro estado definido pelo universo, relações políticas e eventos históricos. Não impor um resultado físico único a todos os universos. Operações administrativas irreversíveis precisam de proteção, confirmação e backup; um evento fictício autorizado pela regra do mundo é diferente de apagar dados do usuário.
+
+6. PODERES
+
+6.1 — Absoluto contra absoluto
+Manter resultado indeterminado quando duas regras absolutas contraditórias não possuem precedência definida. Oferecer resolução configurável por domínio, autoridade, hierarquia, condição ou exceção explícita. Não decidir automaticamente por ataque, defesa, força bruta ou ordem de execução. Registrar diagnóstico explicável. Askar pode ser uma classificação autoral em As 7 Esferas, mas não é uma lei universal do FORJA. Um universo pode adotar outro sistema de autoridade.
+
+6.2 — Controle mental do jogador
+Permitir como mecânica configurável, inclusive perda temporária do controle e atuação da IA quando as regras do poder permitirem. Exibir indicação clara, duração quando conhecida e opções de acessibilidade ou configuração de universo. Não tornar o jogador imune por padrão, nem impor uma janela de resistência a todos os poderes; ela é uma regra opcional. Manter limites técnicos que impeçam travamentos ou perda definitiva de controle por bug.
+
+6.3 — Atravessar paredes
+Manter o comportamento atual como preset inicial: atravessar obstáculos laterais, preservar contato com o chão. A fase deve ser configurável por material, direção, entidade e superfície, permitindo atravessar o solo ou não, se o poder assim determinar. Validar saída da fase para evitar prender personagens em colisões.
+
+6.4 — Fogo amigo
+Transformar em regra configurável por universo, organização, técnica e contexto. Ativo por padrão para explosões físicas indiscriminadas quando coerente. Permitir poderes seletivos, imunidade do emissor ou dano ao próprio emissor, conforme configuração; não impor imunidade automática universal. Não confundir fogo amigo com hostilidade social.
+
+6.5 — Equilíbrio
+FORJA é sandbox e plataforma de criação, não precisa balancear todo personagem. Permitir poderes sem teto narrativo e personagens assimétricos. Os limites computacionais continuam existindo e devem ser tratados separadamente. Confrontos gerados podem oferecer modos equilibrado, livre, narrativo ou por regras autorais; não limitar criações para forçar justiça competitiva.
+
+6.6 — Prioridade das lacunas
+Primeiro contratos comuns de efeito, seleção, persistência e resolução de interações. Em seguida, conforme dependências e utilidade geral: tempo individual e campos temporais; teletransporte de terceiros; invisibilidade e filtragem sensorial; transformações em objetos e outras formas; elasticidade e vínculos de dor; regras locais durante combate; paralisação global após autoridade temporal e histórico adequados. Mark não é prioridade nem bloqueio: utilizar fixtures genéricas. Ajustar pela auditoria e entregar fatias completas, sem interromper Main World, áudio e demais sistemas.
+
+7. ÁUDIO
+
+7.1 — Validação auditiva
+Preparar prévias e arquivos de áudio reproduzíveis para o criador avaliar quando puder. Medir duração, picos, clipping, loops, sincronia e buffers automaticamente. Marcar qualidade artística como aguardando escuta humana até validação real. Não inventar avaliações auditivas no ambiente sem reprodução/escuta disponível.
+
+7.2 — Amostras de instrumentos
+Não há biblioteca pessoal confirmada. Começar com síntese procedural, instrumentos identificados honestamente e assets existentes com licença verificável. Preparar uma lista de pacotes CC0 ou outras licenças compatíveis, com tamanho, origem e condições. Download ou instalação adicional somente conforme autorização real do criador, especialmente se pesado. Não usar material comercial não autorizado.
+
+7.3 — Vozes
+Manter diálogo textual como fallback obrigatório. Oferecer voz local do sistema como opção desligada inicialmente, se disponível, através de adaptador. Não depender de speech-dispatcher para todas as plataformas. Gravações próprias e modelos locais poderão ser importados posteriormente; não há gravações fornecidas agora. Não clonar terceiros nem enviar falas/lore a serviços externos sem consentimento.
+
+7.4 — Lugar do áudio na fila
+Aceitar a proposta: fundação de eventos, percepção auditiva, mixer e áudio espacial logo após viagens ou em paralelo seguro com seus contratos; oficinas após fundações de cidades e ambiente; diretor musical, vozes e pistas de Cinema junto às fases correspondentes do Cinema. Pequenos sons funcionais podem entrar cedo para dar feedback real à exploração e ao combate, sem exigir terminar o estúdio completo.
+
+7.5 — MIDI
+Sim, como exportação adicional quando viável. Explicar que MIDI contém notas e controles, não os timbres renderizados. Manter exportação WAV e formato de composição editável do FORJA.
+
+7.6 — Formatos comprimidos
+WAV como base. Permitir OGG/MP3 através de FFmpeg já instalado, quando houver suporte e autorização de uso do executável. Detectar disponibilidade e mostrar erro claro quando ausente. Não instalar automaticamente. Executar com argumentos validados, sem interpolar comandos arbitrários de arquivos autorais.
+
+8. QUALIDADE, EVIDÊNCIAS E ESTILO VISUAL
+
+8.1 — Capturas da máquina real
+Preparar modo de captura e cenário de benchmark reproduzível. O criador enviará imagens quando estiver disponível. Capturas por software são evidência do protótipo/implementação, não validação final do visual em Vulkan. Registrar versão, renderizador e configurações. Não publicar capturas automaticamente.
+
+8.2 — Estilo
+DIREÇÃO CONFIRMADA COMO REFERÊNCIA FLEXÍVEL: Genshin Impact (nome entendido a partir da referência do criador), com visual estilizado/anime, cores e silhuetas expressivas, porém sem exagerar na complexidade, ornamentação, efeitos ou custo gráfico. Manter low poly cinematográfico, identidade própria e aparência legível. O jogador deve conseguir distinguir visualmente personagens e suas identidades de herói ou vilão quando essa for a intenção autoral, por silhueta, figurino, postura, paleta e efeitos; não impor estereótipos nem revelar papéis secretos pela aparência. Não copiar personagens, modelos, texturas, interfaces ou outros assets de Genshin. Priorizar proporções convincentes, materiais, iluminação, arquitetura variada e VFX legíveis. Criar amostras reais no motor, comparando qualidade e desempenho no hardware-alvo; detalhes distantes podem usar LOD. Referência não é obrigação de reproduzir a fidelidade gráfica do jogo citado.
+
+8.3 — Nível 5
+Exigir evidências objetivas para maturidade técnica e aprovação humana para qualidade artística e experiência de jogo. Quando uma funcionalidade depende de desempenho no hardware-alvo ou inspeção visual/auditiva indisponível, não marcar nível 5 antes dessa validação. Testes puramente técnicos podem ser validados automaticamente se satisfizerem critérios mensuráveis, registrando separadamente o que ainda aguarda avaliação humana. Não travar a fila por falta de avaliação estética de um módulo independente.
+
+8.4 — Vídeos
+Produzir vídeos curtos nas mudanças visuais importantes e quando necessários para demonstrar animações, voo, combate, destruição, áudio ou Cinema. Capturas estáticas e logs podem bastar em mudanças menores. Guardar evidências localmente ou entregá-las pela conversa, sem publicar automaticamente no GitHub.
+
+8.5 — Arquitetura urbana
+Gerar estilos originais, editáveis e coerentes com cultura, tecnologia, clima, riqueza e função. Não assumir estilos canônicos de As 7 Esferas. Exigir biblioteca modular, fachadas, portas, janelas, telhados, varandas, marquises, materiais, interiores visitáveis conforme orçamento e silhuetas variadas. Prédios simples podem existir como protótipo ou LOD distante, não como resultado visual final de toda metrópole. Testar múltiplas seeds, perspectiva de rua, vista aérea, interiores e desempenho. Uma cidade precisa ter funções reais, circulação, habitantes e persistência, além de aparência.
+
+9. INTERFACE, CONTROLES E VERSÕES
+
+9.1 — Mouse
+Manter controles atuais como padrão e oferecer esquemas remapeáveis. Botão esquerdo: ataque ou ação primária; direito: verbo ativo ou ação secundária conforme equipamento/poder. Evitar conflitos entre voo, combate, edição, Cinema e modos de observação. Não quebrar hábitos existentes sem necessidade.
+
+9.2 — Controle
+Teclado e mouse primeiro. Preparar ações no InputMap sem dependência rígida de teclas físicas, permitindo suporte futuro a controles. Não priorizar implementação completa de gamepad enquanto não houver necessidade confirmada.
+
+9.3 — Idioma
+Português do Brasil como idioma principal. Preparar internacionalização desde cedo, com strings separadas do código e fallback, para permitir inglês e outros idiomas futuramente. Não exigir tradução integral agora. Cinema deve suportar legendas em diferentes línguas e texto autoral Unicode. Não traduzir automaticamente nomes próprios ou termos canônicos.
+
+9.4 — Atualizador
+Corrigir P-051 quando possível sem comprometer desenvolvimento. A exclusão automática deve se limitar a arquivos gerenciados de distribuição explicitamente identificados no manifesto anterior e removidos no novo. Nunca apagar saves, lore, configurações, mods, assets pessoais ou arquivos desconhecidos. Usar staging, verificação de integridade, backup, atualização transacional e rollback. Planejar manifesto assinado e verificação com chave pública confiável, sem armazenar segredos no cliente. Validar caminhos e impedir saída da pasta permitida. Testar falha de download, interrupção, rollback e atualização entre versões. Não publicar sem autorização efetiva.
+
+9.5 — Versão 1.0
+Continuar em 0.x até decisão do criador. Não definir 1.0 como simples porcentagem de 350 seções. Propor marco quando houver ciclo integrado utilizável: criação de universo/personagens/poderes, exploração planetária, NPCs e cidades, combate, persistência, Cinema e áudio em nível funcional suficiente, com estabilidade e validação reais. A plataforma pode evoluir após 1.0; não precisa encerrar toda expansão concebível. O criador aprova o lançamento.
+
+10. FORMA DE TRABALHO
+
+10.1 — Ordem da fila
+Manter a sequência proposta depois do voo: viagens autônomas; fundação de áudio; simulação multiescala; personagens com esqueleto/materiais; Cinema 2–4; civilizações e cidades planetárias. Ajuste técnico importante: os contratos mínimos de simulação distante, posição persistente, tempo, eventos e streaming necessários às viagens devem ser concluídos antes ou junto delas. Intercalar fatias de poderes e qualidade visual quando forem dependências reais. Não deixar cidades permanentemente como blocos nem o Cinema como interface vazia. Inserir §232–286 na fila global com dependências; não abrir todas as frentes simultaneamente. Universo autoral não é bloqueio para os sistemas genéricos.
+
+10.2 — Revisões
+Fazer revisão curta em cada fatia funcional, revisão mais ampla a cada aproximadamente três versões e as cinco revisões completas nos marcos importantes e antes de uma versão estável. Testes, persistência, integração e segurança devem ser contínuos, não adiados para o fim. Atualizar matriz, checkpoints e evidências. Se houver falha bloqueante, corrigir ou registrar e avançar tarefa independente.
+
+10.3 — Mensagens
+Manter uma mensagem em português por versão ou marco significativo, com resumo do que mudou, testes reais, problemas, evidências e próximo passo. Não interromper execução autorizada apenas para esperar resposta a um relatório. Se uma tarefa exigir decisão criativa ou autorização sensível, registrar a pergunta de maneira objetiva e continuar tarefas independentes. Não prometer execução ilimitada; respeitar limites reais de sessão e deixar checkpoint retomável.
+
+RESUMO DE DECISÕES E PENDÊNCIAS
+- Confirmado: repositório público por enquanto para facilitar atualizações; privado futuramente, apenas mediante ordem específica.
+- Confirmado: As 7 Esferas é apenas um universo entre vários.
+- Referência artística flexível: Genshin Impact, estilizado sem exageros, com identidade visual legível de heróis/vilões.
+- Pendente sem bloquear: licença, detalhes autorais ainda não definidos, Vulkan/F4 e benchmarks no notebook, escuta de áudio, eventual autorização para downloads adicionais.
+
+As decisões técnicas são recomendações reversíveis; as escolhas criativas não confirmadas não se tornam cânone. Continue a Ordem Mestre, respeitando permissões e limites de execução.
+
+================================================================
+PARTE II — ANEXO VII | COMPLEMENTO §232–286
+================================================================
+Consolidação reorganizada das 55 seções que não chegaram ao Claude. Preservar o conteúdo dos §§217–231 e os requisitos anteriores. As decisões posteriores da Parte I prevalecem em questões específicas de cânone e prioridade (especialmente Mark e Black). Não reconstruir sistemas funcionais nem declarar implementado o que só está documentado.
+
+# 232. PODERES CORPORAIS E BIOLÓGICOS
+Permitir manipulação de força, velocidade, reflexos, resistência, regeneração, adaptação, metamorfose, tamanho, densidade, composição, dureza, elasticidade, sentidos, órgãos, membros, evolução biológica, necessidades e expectativa de vida. Formas alternativas devem possuir aparência, esqueleto, animações, massa, atributos, colisões, resistências, poderes, custos e restrições próprios. Exemplo: formas humana, energética e espiritual. Transformar capacidades reais, não apenas trocar a malha. Preservar identidade, inventário, memórias e vínculos segundo as regras da transformação.
+
+# 233. PODERES MENTAIS E PSÍQUICOS
+Integrar telepatia, comunicação e projeção mental, leitura de pensamentos, ilusão, hipnose e controle mental fictícios, emoções, medo, percepção, memória, bloqueios, pensamentos, conhecimento compartilhado, detecção de mentiras conforme regras, influência de decisões, consciência coletiva e resistência psíquica. Separar realidade física, percepção, crença, memória, desejo e conhecimento. Uma ilusão pode afetar apenas a vítima; NPCs agem com base no que percebem, não na verdade onisciente. Integrar efeitos a objetivos e relações. Não alterar permanentemente personalidade sem regra explícita.
+
+# 234. PODERES SENSORIAIS E CONHECIMENTO
+Suportar visão/audição ampliadas, sentidos térmicos, energéticos, espirituais, gravitacionais e dimensionais, detecção de presenças, hostilidade, poderes, assinaturas, artefatos, eventos distantes, precognição, retrocognição, probabilidades e anomalias temporais. Configurar alcance, precisão, resolução, frequência de atualização, interferência, limitações, alvos e falsos sinais. Detectar energia não concede automaticamente nome e ficha completa. Precognição deve usar modelos de previsão, futuros condicionais ou informação autoral explícita, sem fingir conhecimento de eventos emergentes ainda indefinidos.
+
+# 235. ALMA, ESSÊNCIA E EXISTÊNCIA
+Representar camadas opcionais: corpo físico, energético, consciência, alma, essência, identidade, existência dimensional e vínculo conceitual. Cada universo define quais existem e o que significa morrer. Permitir projeção espiritual, separação corpo/consciência, possessão fictícia, transferência, corpos alternativos, reencarnação, ressurreição, ancoragem existencial, reconstrução, destruição e proteção espiritual, selamento, fragmentação, fusão e divisão de consciência. Uma identidade pode sobreviver sem corpo. Usar IDs persistentes e relações explícitas para evitar duplicação involuntária em retornos ou transferências.
+
+# 236. IMORTALIDADE PERSONALIZÁVEL
+Suportar imortalidade biológica, temporal, espiritual, condicional, vinculada a artefato, território, memória coletiva ou entidade, regeneração ilimitada, retorno automático ou após intervalo, corpo alternativo, existência independente do corpo/conceitual e imunidade a formas de morte. Exemplo: retorno enquanto uma armadura existir dentro de distância definida. Configurar condição, local, tempo, corpo, memórias, recursos, consequências, impedimentos e reação à destruição da âncora. Implementar com operações reutilizáveis, sem exceção exclusiva para personagem autoral.
+
+# 237. MANIPULAÇÃO TEMPORAL
+Permitir aceleração, desaceleração, pausa, campos temporais, isolamento, envelhecimento/reversão, restauração, repetição, âncoras, suspensão de efeitos, duração alterada, imunidade e agendamento. Distinguir tempo global, local, biológico, percebido, de manifestações, dimensões e Cinema. Uma autoridade temporal central e domínios associados devem evitar relógios concorrentes. Definir comportamento de personagens, física, projéteis, poderes, campos, animações, áudio, partículas, fluidos simplificados, objetivos e efeitos persistentes durante pausa. Permitir exceções e regras explícitas de interação entre entidades ativas e congeladas. Testar pausa individual, regional e global separadamente.
+
+# 238. RETORNO TEMPORAL E CAUSALIDADE
+Oferecer modalidades distintas: restauração individual de atributos/corpo/posição; seletiva de propriedades; regional de entidades e ambiente; reversão causal de consequências; ramificação de linha temporal; retorno global a snapshot disponível. Usar snapshots, eventos, deltas, identificadores causais, histórico e retenção configurável. Não prometer voltar a instantes sem dados. Resolver dependências entre efeitos revertidos e não revertidos, evitar duplicar entidades/artefatos/recursos e permitir paradoxos ou ramos apenas como regras autorais explícitas. Expor custo, disponibilidade e limitações de cada modalidade.
+
+# 239. ESPAÇO, DIMENSÕES E PORTAIS
+Permitir teletransporte, troca de posição, distorção, compressão/expansão espacial, portais vinculados, unidirecionais, seletivos, móveis, interplanetários e interdimensionais, bolsões, armazenamento, prisões e isolamento dimensional, interrupção de deslocamento. Transportar personagens, objetos, projéteis, energia, criaturas, veículos, manifestações e estruturas conforme configuração. Preservar posição relativa, orientação e velocidade quando apropriado. Integrar coordenadas globais e streaming, validar entrada e destino, pré-carregar sem gerar geografia intermediária, lidar com destino indisponível. NPCs devem usar portais estrategicamente. Implementar bloqueadores e condições de transporte.
+
+# 240. MANIPULAÇÃO DA REALIDADE
+Criar regras locais/globais que alterem fenômenos: fogo sem dano em região, gravidade para o centro de campo, bloqueio de poderes em dimensão, imunidade a operação, conversão energética, material com propriedades diferentes. Cada regra define domínio, autor, prioridade, autoridade, escopo, duração, condições, exceções, operações afetadas, consequências e encerramento. Resolver conflitos explicitamente. Separar alteração de realidade fictícia de acesso administrativo; nenhum grafo deve modificar livremente VM, armazenamento ou motor.
+
+# 241. PODERES CONCEITUAIS E CAUSAIS
+Representar conceitos autorais como propriedades, eventos e predicados operacionais: movimento, distância, identidade, morte, medo, memória, existência, espaço, tempo, sorte, vínculo, nome, promessa, conhecimento, destino, propriedade e consequência. Permitir impedir eventos, modificar pré-condições, vincular consequências, alterar probabilidades, transferir propriedades, selar manifestações, criar exceções e restrições. Exemplo: imortalidade enquanto alguém se lembrar da entidade, consultando vínculos reais de memória. Não fingir interpretação de qualquer conceito livre em linguagem natural. Editor deve permitir definir regras; IA opcional propõe grafo inspecionável e validado.
+
+# 242. MANIPULAÇÃO DE PROBABILIDADE
+Modificar probabilidades de eventos explicitamente modelados: crítico, descoberta de recurso, falha de técnica, eventos aleatórios e resultados garantidos quando autorizados. Usar RNG determinístico quando necessário para saves/replay. Registrar probabilidade original, modificadores, resultado, origem e ID do evento. Não confundir alteração de chances com criação de possibilidades inexistentes; para isso usar regra causal adicional.
+
+# 243. CÓPIA, ROUBO E ABSORÇÃO DE PODERES
+Permitir cópia completa/parcial, temporária/permanente, de técnica, propriedade, fonte, resistência e manifestação, roubo, transferência, absorção, apropriação, réplica imperfeita e reconstrução por observação. Separar conhecimento, capacidade de execução, fonte energética, afinidade, maestria e pré-requisitos biológicos/existenciais. Cópia pode ser incompleta por incompatibilidade. Permitir proteção anticópia e resolução de conflitos. Registrar origem e versão; definir se cópia acompanha evolução do original ou permanece congelada.
+
+# 244. ANULAÇÃO, SELAMENTO E RESTRIÇÕES
+Permitir anulação geral/seletiva, interrupção, bloqueio de fonte, técnica ou atributo, supressão, selamento temporário/permanente/condicional, silêncio, dissipação e restrições de movimento, espaço, tempo, alma e dimensão. Diferenciar impedir nova ativação de interromper manifestação já existente. Definir condições de recuperação (saída de campo, artefato, condição). Preservar grafo original; não apagar definição de poder por efeito de selamento.
+
+# 245. CONSTRUTOS E CRIAÇÃO DE ENTIDADES
+Criar espadas, escudos, armaduras, correntes, plataformas, prisões, golems, clones, criaturas, avatares, fragmentos conscientes, extensões corporais, sentinelas, construções e cidades sustentadas por energia. Configurar durabilidade, massa, colisões, fonte, duração, comportamento, inteligência, propriedades, vínculo, autonomia, destruição e reconstrução. Permitir existência temporária/permanente ou independente. Construtos conscientes integram NPCs, com regras de compartilhamento de memória, objetivos e percepção. Não tratar entidade consciente apenas como projétil com malha diferente.
+
+# 246. INVOCAÇÕES E VÍNCULOS
+Invocar entidade existente, criar temporária ou permanente, convocar de outro mundo, manifestar avatar/fragmento e estabelecer vínculos contratuais, energéticos, espirituais ou via artefato. Ordens: atacar, defender, seguir, proteger, patrulhar, explorar, buscar, recolher, investigar, transportar, retornar, aguardar e objetivo personalizado. Configurar autonomia, possibilidade de desobediência, duração, condições, custo e consequências. Preservar identidade; não duplicar entidade convocada.
+
+# 247. TRANSFERÊNCIA E CONVERSÃO DE PROPRIEDADES
+Operações genéricas de transferência de energia, vida, dano, velocidade, força, massa, temperatura, memórias, conhecimento, resistências, atributos, afinidades, estados, condições, poderes, vínculos, recursos e propriedades espirituais. Conversões: dano em energia, energia em velocidade, medo em força, calor em regeneração, conhecimento em manifestação, destruição em energia, dano para artefato, gravidade armazenada em objeto. Configurar razão, perdas, ganhos e conservação. Detectar ciclos; fontes narrativamente ilimitadas não podem gerar loops de execução infinita. Representar infinitude sem NaN ou overflow.
+
+# 248. CONDIÇÕES, JURAMENTOS E SACRIFÍCIOS
+Poderes podem depender de horário, localização, temperatura, emoção, corpo, mente, alma, proximidade de objeto/personagem, energia, número de inimigos, alinhamento planetário, situação social, reputação, conhecimento, promessa, juramento, história e ambiente. Permitir restrições voluntárias, uso noturno, força ao proteger alguém, fortalecimento por limites e manifestação dependente de juramento. Consequências fictícias configuráveis: exaustão, perda de energia/atributos/memória, selamento, alteração de capacidade ou estado. Nada obrigatório; registrar condições de ativação e causas de falha.
+
+# 249. PODERES CONECTADOS À SOCIEDADE
+Integrar medo, respeito, prestígio, admiração, devoção, confiança, ódio, conhecimento coletivo, seguidores, influência, território, reputação, organizações, população e história. Exemplo: personagem se fortalece com medo coletivo. Identificar população, consultar percepção/conhecimento, agregar intensidade, calcular energia, aplicar modificadores e registrar consequências. Não consultar bilhões de indivíduos; usar agregação regional e NPCs relevantes. Distinguir medo, reputação e propaganda. Permitir esperança/confiança fortalecendo aliados e reserva de energia compartilhada por organização, inclusive à distância.
+
+# 250. MAGNITUDE E ESCALA DOS PODERES
+Escopos: microscópico abstrato, corpo, objeto, cômodo, edifício, quarteirão, bairro, cidade, região, país, continente, planeta, sistema planetário, universo, dimensão e multidimensional. São capacidades, não classes obrigatórias. Separar potência, alcance, velocidade, precisão e autoridade. Avaliar notação científica, escalas logarítmicas, valores segmentados/simbólicos e categorias autorais. Absoluto não é simplesmente um número enorme. Integrar Askar se o criador o definir, sem impor essa classificação a todos os universos ou alterar significado autoral. Uma operação conceitual precisa pode superar efeito gigantesco conforme regras.
+
+# 251. PODERES PLANETÁRIOS E SIMULAÇÃO MULTIESCALA
+Integrar com a arquitetura planetária; nunca processar bilhões de chunks individualmente. Operações espaciais hierárquicas devem registrar região, geometria, magnitude, mudanças em terreno/estruturas, ambiente, população, personagens relevantes, economia, política e história. Ao visitar área afetada, materializar seu estado atualizado. Física detalhada nas regiões ativas, agregação coerente nas distantes. Definir redução/expansão de efeitos e composição de alterações. Uma técnica deve manter identidade e regras fundamentais em diferentes escalas. Texto no histórico não substitui alteração persistente de terreno/estrutura.
+
+# 252. INTERAÇÃO AMBIENTAL PROFUNDA
+Integrar terreno, construções, vegetação, animais, minerais, oceanos, rios, clima, atmosfera, máquinas, veículos, energia, indústrias, gravidade e anomalias. Ex.: cortar montanha, congelar água, alterar gravidade urbana, danificar estruturas, modificar temperatura, transformar minerais, proteger edifícios e interromper sustentação de cidade flutuante. Usar registro compartilhado de materiais e propriedades, regras genéricas de resposta e níveis de abstração. Evitar uma implementação exclusiva por par poder/objeto.
+
+# 253. DESTRUIÇÃO, DANO E CONSEQUÊNCIAS
+Suportar dano físico, estrutural, energético, térmico, mental, espiritual, dimensional, temporal, biológico, redução de propriedades, desestabilização, fragmentação, selamento e remoção de manifestação. Nem todo efeito negativo é HP. Permitir dano localizado, resistência por material/estrutura e consequências secundárias (coluna destruída afeta estabilidade). Respeitar magnitude, propriedades e modelo físico. Usar integridade estrutural simplificada quando necessário; persistir consequências.
+
+# 254. EVOLUÇÃO DINÂMICA DOS PODERES
+Evoluir potência, controle, precisão, eficiência, alcance, estabilidade, velocidade, duração, quantidade de alvos, formas, técnicas, resistências, afinidades, natureza, propriedades, condições, domínios e autoridade. Gatilhos: uso, treino, estudo, combate, observação, experiência, descoberta, adaptação, exposição, eventos emocionais simulados, artefatos, mentores e transformações. Permitir aplicações novas de um poder fundamental sem conceder outro poder automaticamente. Árvores, redes e caminhos lineares, ramificados, condicionais ou ilimitados. Evolução opcional; poderes estáticos também válidos.
+
+# 255. ADAPTAÇÃO E APRENDIZAGEM
+Identificar tipo, intensidade, frequência, duração, consequências e similaridade de exposições. Permitir resistências progressivas, temporárias ou permanentes, contra-ataques evolutivos, aprendizado comportamental, novas técnicas, mudanças corporais, energéticas e dimensionais. Limites/custos opcionais, inclusive adaptação narrativamente ilimitada. Usar memória estruturada e regras de aprendizagem; não exigir treinamento de rede neural durante o jogo.
+
+# 256. CRIAÇÃO AUTÔNOMA DE TÉCNICAS POR NPCS
+NPCs conhecem capacidades, limites, recursos, técnicas próprias/observadas, propriedades, experiências, objetivos e ameaças. Criar aplicações combinando operações compatíveis, parâmetros, formas, observação, aprendizado e evolução. Processo: identificar necessidade; gerar candidato; validar grafo e recursos; testar em sandbox/modelo simplificado; avaliar utilidade; registrar descoberta; incorporar conhecimento. Não executar grafos inválidos nem gerar técnicas todo frame. Aplicar orçamentos e relevância. IA generativa local opcional, sem dependência obrigatória de serviço externo.
+
+# 257. INTELIGÊNCIA ARTIFICIAL DE COMBATE AVANÇADA
+Avaliar distância, custo, efeito esperado, resistência, vulnerabilidade, compatibilidade, risco, tempo, ambiente, aliados, objetivo, consequências, conhecimento, personalidade e experiência. Permitir combos, preparação, defesa, contra-ataque, interrupção, fuga, proteção, portais estratégicos, terreno, construtos, cooperação e interação de manifestações. Não dar acesso perfeito aos grafos inimigos; aprender por percepção, experiência e informação. Permitir erros plausíveis e vitórias estratégicas de combatentes menos poderosos.
+
+# 258. UTILIZAÇÃO DE PODERES FORA DO COMBATE
+Aplicar poderes a construção, mineração, transporte, agricultura, medicina fictícia, pesquisa, comunicação, exploração, geração energética, defesa civil, resgate, indústria, arte, ensino, comércio e urbanização. Ex.: manipular terra para estrada, gravidade para cargas, gelo para refrigeração, teletransporte para rede logística, energia coletiva para cidade, telecinese para construir casa. Integrar profissões, objetivos, economia, infraestrutura e especialização. NPCs reconhecem usos não combativos compatíveis.
+
+# 259. ARTEFATOS, EQUIPAMENTOS E PODERES
+Artefatos podem conceder, armazenar, amplificar, alterar ou copiar poderes, conter entidades, criar vínculos, sustentar imortalidade, abrir dimensões, alterar regras, possuir consciência, evoluir, escolher/rejeitar dono, exigir condições, ser destruídos/reconstruídos. Grafos próprios e combinações de artefatos. Perda/destruição altera capacidades vinculadas. Preservar vínculo com fonte, não copiar poder permanentemente sem regra. Aplicável a personagens, cidades, construções, organizações e fenômenos.
+
+# 260. HEREDITARIEDADE E TRANSMISSÃO
+Suportar herança biológica, energética, espiritual, ensino, artefato, vínculo, contrato, morte, ritual fictício e escolha. Configurar probabilidade, compatibilidade, intensidade, variação, combinação, mutação, condições, potencial, despertar e idade de manifestação. Linhagens podem compartilhar natureza fundamental com técnicas distintas; registrar genealogia e origem. Permitir desaparecimento e reaparecimento após gerações. Não obrigar hereditariedade universal.
+
+# 261. DESPERTARES, TRANSFORMAÇÕES E TRANSCENDÊNCIA
+Estágios autorais: despertar, segunda manifestação, forma avançada, ruptura, ascensão, transcendência, evolução espiritual, expansão dimensional, transformação conceitual. Condições: maestria, história, artefato, superação de limitação, experiência simulada, conhecimento, vínculo, evolução natural ou escolha. Temporários/permanentes; podem desbloquear operações e mudar a natureza da interação, não apenas multiplicar atributos.
+
+# 262. EDITOR VISUAL DE PODERES
+Três níveis sobre a mesma representação: simples, com formulários e presets para força, voo, projétil, escudo, regeneração, teleporte, elementos e atributos; avançado, com nós, conexões, variáveis, condições, eventos, interações, matemática, recursos, propriedades e subgrafos; mestre, com conceitos, regras, domínios, existência, tempo, autoridade, evolução e múltiplos poderes. Um poder simples deve abrir no avançado; evitar sistemas incompatíveis. O usuário não precisa programar para criar poderes comuns.
+
+# 263. USABILIDADE DOS GRAFOS
+Busca, categorias, favoritos, histórico, nós recentes, sugestões de conexão, autocompletar, comentários, grupos, frames, subgrafos, macros, duplicação, copiar/colar, undo/redo, organização e alinhamento automáticos, minimapa, zoom, abas, comparação de versões, validação, destaque de erros, ajuda e prévia. Editores para curvas, gradientes, trajetórias, condições, listas, formas, propriedades, recursos, referências, eventos e magnitudes. Reduzir edição de JSON. Biblioteca pessoal de subgrafos reutilizáveis.
+
+# 264. ASSISTENTE DE CRIAÇÃO DE PODERES
+Opcionalmente transformar descrição textual em proposta de grafo. Exemplo: absorver impacto, converter em velocidade e perder memórias acima de certa intensidade. Identificar recursos, gatilhos, condições, conversões e consequências; selecionar nós reais; construir, validar, explicar, editar e testar. Indicar operações ausentes em vez de inventar suporte. Não executar código arbitrário nem comandos externos. Preferir funcionamento local opcional e grafo verificável.
+
+# 265. LABORATÓRIO UNIVERSAL DE PODERES
+Criar cenários com alvos estáticos/móveis, NPCs, aliados, inimigos, criaturas, objetos, materiais, construções, terreno, campos, artefatos, fontes, ambiente e regras. Testar efeito, dano, alcance, velocidade, custo, duração, precisão, resistência, estabilidade, confronto, transformação, destruição, regeneração, imortalidade, tempo, portais, realidade e interações sociais. Controles: pausa, passo de frame, velocidade, reset, replay, snapshot, troca de personagem, edição de propriedades, eventos e inspeção. Isolar do Main World e do cânone; não modificar fichas oficiais sem autorização.
+
+# 266. DEPURADOR DE PODERES
+Mostrar fluxo, nó atual/anterior, valores de entrada/saída, condições, resultado, recursos, alvos, efeitos aceitos/recusados, conflitos, resistência, prioridade, autoridade, eventos, tempo e operações pendentes. Breakpoints, execução passo a passo e inspeção de contexto. Explicar motivo causal da falha (ex.: imunidade temporal concedida por artefato). Logs estruturados e filtros, sem inundar a interface.
+
+# 267. VISUAL DOS PODERES
+Editor para auras, raios, orbes, explosões, campos, ondas, espirais, fendas, portais, escudos, runas, símbolos, partículas, trilhas, distorções, emissão, atmosfera, transformações e construtos. Configurar cor, gradiente, emissão, intensidade, opacidade, forma, escala, textura, material, velocidade, comportamento, duração, dissipação, movimento, turbulência, frequência, densidade, iluminação e camadas. Compartilhar identidade visual entre técnicas de um poder fundamental. Representar magnitude com composições/LOD diferentes, não apenas partículas maiores. Respeitar direção estilizada low poly cinematográfica e legibilidade de heróis/vilões, sem exageros ou cópia de assets.
+
+# 268. ANIMAÇÕES E COREOGRAFIA DOS PODERES
+Permitir ativação instantânea, gestos, poses, concentração, preparação, golpes, combos, voo, transformação, canalização e manifestação sem movimento. Associar animação de início, execução, manutenção, interrupção, encerramento, eventos em frames, pontos de emissão, movimento e IK quando aplicável. Separar duração lógica da apresentação. Prevenir aplicação duplicada de dano por eventos de animação. Integrar locomoção, combate e Cinema.
+
+# 269. ÁUDIO DOS PODERES
+Som de ativação, preparação, manutenção, impacto, dissipação, transformação e ambiente. Configurar frequência, intensidade, pitch, camadas, variação, propagação, atenuação e reverberação. Vincular à magnitude, permitir percepção distante conforme leis acústicas, silêncio temporal, campos de som e vibração. Usar prioridades, virtualização e orçamento de canais. Integrar ao Anexo VIII; não duplicar Sound Forge, mixer ou eventos sonoros. Intensidade fictícia não deve produzir volume real excessivo.
+
+# 270. INTEGRAÇÃO COM FORJA CINEMA
+Gravar ativação, confrontos, transformações, destruição e consequências; reproduzir manifestações, câmeras, ângulos, câmera lenta e efeitos temporais. Registrar dados suficientes para replay consistente, usando snapshots, eventos e estados quando necessário, sem presumir determinismo físico perfeito. Tempo cinematográfico separado do tempo do universo. Edição não altera retrospectivamente acontecimento original. Cenas isoladas e cenas históricas reais do universo.
+
+# 271. PERSISTÊNCIA COMPLETA DOS PODERES
+Salvar definições, grafos, versões, recursos, técnicas, maestria, evolução, resistências, condições, selamentos, vínculos, invocações, construtos, campos, projéteis relevantes, artefatos, transformações, estados temporais, mentais e espirituais, operações regionais, regras locais e eventos. Manifestação persistente não desaparece no reload sem regra. Distinguir instâncias que exigem registro individual das reconstruíveis. IDs estáveis, esquemas versionados, migração, referências de cópias/heranças e compatibilidade de grafos antigos. Converter operações descontinuadas ou emitir diagnóstico claro.
+
+# 272. LIMITES DE EXECUÇÃO E SEGURANÇA DA POWERVM
+Separar infinitude narrativa de execução computacional. Orçamentos por execução/tick, profundidade de subgrafos, recursão, eventos, ciclos, paralelismo, instâncias, filas, prioridades, cancelamento, recuperação, referências, overflow e estados inválidos. Um poder que se replica exponencialmente deve utilizar agregação ou geração progressiva controlada, nunca loop infinito no mesmo frame. Isolar falhas; não corromper universo ou travar jogo. Informar quando limite técnico interrompe execução, sem confundi-lo com limite fictício.
+
+# 273. OTIMIZAÇÃO PARA O HARDWARE PRINCIPAL
+Referência: Ryzen 7 7735HS, Radeon 680M, 24 GB RAM, Linux Mint. Pooling, instanciamento, cache limitado, representação intermediária/compilação se medida, reutilização de estruturas, índices espaciais, eventos, intervalos, LOD visual e de simulação, agregação, filas, orçamento por frame, partículas, draw calls, transparência, redução de alocações e profiling. Evitar consultas globais a cada uso, física/visuais em áreas distantes e shaders caros sem necessidade. Distinguir llvmpipe de GPU acelerada e registrar resultados reais, sem prometer FPS.
+
+# 274. TESTES DE CARGA
+Cenários progressivos: A) dois combatentes básicos; B) dez personagens com manifestações diversas; C) cinquenta com projéteis/campos; D) centenas entre física local e simplificada; E) milhares de relevantes em níveis de simulação; F) efeito continental em região descarregada; G) organizações com poder coletivo; H) sessão prolongada com evolução, viagens, campos e saves. Medir CPU, GPU se disponível, RAM, VRAM, frame time, PowerVM, eventos, instâncias, projéteis, campos, filas, alocações, consultas, crescimento de memória e saves. Identificar gargalos reais. Números são cenários de teste, não capacidade garantida.
+
+# 275. BIBLIOTECA DE PODERES DE REFERÊNCIA
+Construir 50 exemplos usando exclusivamente operações genéricas, não exceções hardcoded. Para cada um: descrição, grafo, requisitos, comportamento, limites, teste automatizado, demonstração de laboratório, persistência e uso NPC quando aplicável. Lista:
+1 Superforça; 2 Supervelocidade; 3 Voo; 4 Regeneração; 5 Campo gravitacional; 6 Telecinese múltipla; 7 Metal; 8 Fogo; 9 Gelo; 10 Vibração; 11 Luz; 12 Som; 13 Armadura energética; 14 Arma energética; 15 Barreira reflexiva; 16 Absorção energética; 17 Impacto em força; 18 Impacto em velocidade; 19 Telepatia; 20 Ilusão individual; 21 Ilusão coletiva; 22 Memórias; 23 Projeção espiritual; 24 Transferência de consciência; 25 Imortalidade por artefato; 26 Ressurreição condicional; 27 Pausa temporal regional; 28 Aceleração temporal individual; 29 Restauração de estado; 30 Portal interplanetário; 31 Armazenamento dimensional; 32 Cópia parcial; 33 Roubo temporário; 34 Selamento condicional; 35 Anulação seletiva; 36 Construtos; 37 Invocação consciente; 38 Adaptação; 39 Evolução por treino; 40 Medo; 41 Reputação; 42 Reserva coletiva; 43 Hereditariedade; 44 Probabilidade; 45 Campo de leis; 46 Imortalidade por memória coletiva; 47 Técnica continental; 48 Sustentação de cidade flutuante; 49 Transformação existencial; 50 Poder multidomínio. Se não for possível construir um exemplo, identificar operação ausente e registrar na fila.
+
+# 276. TESTES DE PERSONAGENS COMPLEXOS
+Fixtures isoladas: A manipulador de energia com técnicas/transformação; B vibração aplicada a materiais, corpos e manifestações, com interação temporal configurável; C imortal vinculado a artefato; D adaptativo que aprende com exposição; E soberano do medo com energia social; F manipulador de realidade que cria regras locais; G entidade temporal com fluxos, âncoras e restauração quando houver histórico. Testar interações emergentes por propriedades e regras, sem código específico de vencedor. Não alterar cânone; Mark não precisa virar fixture autoral prioritária.
+
+# 277. TESTE DEFINITIVO DE EXPRESSIVIDADE
+Cenário: entidade absorve energia cinética e converte em velocidade, força, projéteis, revestimento e ondas de impacto. Acima de limiar, velocidade aumenta e memórias são consumidas por período. Memórias podem ser armazenadas em artefato que um inimigo pode roubar. Inimigo copia parcialmente a conversão, mas não armazenamento de memórias. Durante combate: colisão/absorção de poderes, alteração ambiental, descoberta de aplicações, campo temporal e resistências, interferência de organização, reputação, Cinema, save e reload. Construir visualmente usando operações genéricas; não hardcodar cenário. Demonstrar comportamento, consequências e replay coerentes.
+
+# 278. TESTES AUTOMATIZADOS E INVARIANTES
+Unitários, integração, regressão e combinações geradas com seed reproduzível. Cobrir grafos inválidos, tipos, ciclos, referências, cancelamento, persistência, migração, determinismo aplicável, confrontos, resistências, regras, recursos, transferências, transformação, viagens, portais, tempo, simulação distante, mudanças de origem, chunks, evolução, IA e Cinema. Invariantes: não duplicar entidade, não aplicar efeito duas vezes pelo mesmo evento, não corromper universo por referência inválida, não congelar por grafo, não perder alteração persistente ao descarregar, não criar recurso em conversão conservativa, não substituir identidade silenciosamente, não extrapolar domínio de regra sem autorização. Registrar falhas e seeds.
+
+# 279. ORDEM CORRETA DE IMPLEMENTAÇÃO
+P0 auditoria, documentação e testes. P1 fundação: VM, tipos, contratos, contexto, validação, eventos, orçamento, persistência. P2 editor, grafos, subgrafos, parâmetros, condições, depurador e biblioteca. P3 física/energia: fontes, propriedades, formas, projéteis, campos, gravidade, telecinese, matéria. P4 interações, colisões, confrontos, resistências, absorção, reflexão, anulação e transferência. P5 entidades, transformações, construtos, invocações, artefatos, vínculos, imortalidade. P6 mente, percepção, alma, existência, espaço e portais. P7 tempo, realidade, autoridade, restauração, causalidade, conceitos e conflitos. P8 evolução, adaptação, hereditariedade e descoberta. P9 IA, estratégia, aprendizagem, criação de técnicas e usos não combativos. P10 integração planetária, social, econômica e geográfica. P11 VFX, animações, áudio, interface, laboratório e Cinema. P12 testes, profiling, correções, migração e documentação. Ordem interna, não substitui fila global. Integrar dependências compartilhadas e entregar fatias completas; não suspender Main World para finalizar todos os poderes. Reavaliar a sequência com o código real e a Parte I.
+
+# 280. EXECUÇÃO AUTÔNOMA PROLONGADA
+Utilizar capacidade legítima de execução disponível durante as sessões prolongadas previstas pelo criador. Não parar por simples fim de tarefa nem aguardar aprovação para escolhas reversíveis já autorizadas. Ciclo: consultar matriz, selecionar tarefa viável, conferir dependências, implementar, testar, corrigir, integrar, revisar, medir, documentar, criar checkpoint e avançar. Investigar e reproduzir problemas; se persistirem, registrar evidências e seguir tarefa independente. Não repetir tentativas improdutivas nem criar loops artificiais. Não contornar limites de sessão, uso ou permissões. Se houver mecanismo autorizado de retomada, utilizá-lo; caso contrário, deixar checkpoint seguro. 24 horas é intenção de disponibilidade, não garantia de execução ininterrupta.
+
+# 281. FILA AUTÔNOMA DE DESENVOLVIMENTO
+Fila persistente com ID, documento/requisito, prioridade, dependências, estado, critérios de aceitação, arquivos, testes, resultados, riscos e próxima ação. Estados: pendente, pronta, implementação, teste, revisão, concluída, parcial e bloqueada. Incluir todos os anexos e diretriz de qualidade. Conclusão exige evidência, não apenas código escrito. Resolver dependências; reabrir em regressão. Evitar frentes excessivas.
+
+# 282. CHECKPOINTS E CONTINUIDADE ENTRE SESSÕES
+Reutilizar documento de continuidade. Registrar fase, tarefa, estado do Git, arquivos, decisões, testes/resultados, problemas, próximas prioridades, dependências, comandos de retomada e alterações não consolidadas. Pontos de recuperação antes de mudanças estruturais. Não sobrescrever alterações autorais, apagar dados ou publicar sem autorização aplicável. Preservar sessões após compactação ou encerramento sem depender da conversa. Retomada manual simples se necessária.
+
+# 283. REVISÃO AUTOMÁTICA APÓS CADA FASE
+Revisar funcionalidade (acesso, integração, testes, persistência, NPCs); arquitetura (duplicação, ciclos, fontes de verdade, estados, segurança); expressividade (variedade, operações genéricas, exceções e limites artificiais); desempenho (alocações, consultas, loops, gargalos, VFX); usabilidade (clareza, diagnósticos, parâmetros, necessidade de JSON, facilidade de testar). Corrigir problemas relevantes antes de etapas dependentes. Aplicar também diretriz de maturidade e evidências visuais/auditivas.
+
+# 284. REVISÃO GERAL DO FORJA
+Ao concluir tarefas viáveis desta expansão, voltar à Ordem Mestre. Revisar Main World, planeta, civilizações, cidades, governos, economia, organizações, heróis/vilões, NPCs, objetivos, viagens, artefatos, poderes, combate, evolução, construção, destruição, gráficos, animações, áudio, Cinema, interface, persistência e otimização. Conferir toda documentação, incluindo §§00–216, §§217–286, Anexo VIII §§287–350 e diretriz de qualidade. Poderes devem fortalecer a integração, não virar módulo isolado.
+
+# 285. PROIBIÇÕES FUNDAMENTAIS
+Não reconstruir sistemas funcionais sem evidência; não hardcodar centenas de habilidades, impor elementos/mana/cooldown/classes/níveis, reduzir efeitos a HP, substituir absolutos por números gigantes, confundir infinitude e loops, simular bilhões individualmente, fingir efeitos com VFX, duplicar identidades/eventos/tempo/fontes de verdade, corromper saves, invalidar grafos antigos, alterar cânone sem ordem, inventar testes/benchmarks, apresentar placeholder como final, declarar conclusão prematura, publicar sem autorização aplicável, contornar permissões/limites, abandonar documentos ou parar voluntariamente com tarefas autorizadas, viáveis e capacidade disponível.
+
+# 286. RELATÓRIO DE RESULTADOS
+Ao concluir tarefas viáveis ou atingir limite real, informar funções implementadas/ampliadas, nós/tipos adicionados ou corrigidos, integrações, poderes de referência, testes realizados/aprovados/com falha, regressões, correções, desempenho e ambiente, requisitos concluídos/pendentes/bloqueados, decisões, limites e próximos passos. Calcular percentuais apenas pela matriz com critérios claros. Não declarar expressividade ilimitada comprovada. Identificar operações faltantes. Deixar o projeto executável quando possível, seguro, estável, documentado e retomável.
+
+DIRETRIZ FINAL DO ANEXO VII
+A imaginação define as possibilidades; a arquitetura implementa as regras. Permitir criar, descobrir, ensinar, combinar, confrontar, estudar, evoluir e transformar poderes que atuem na matéria, energia, espaço, tempo, sociedade, consciência e existência. Poder não serve apenas à luta: construir casa, defender cidade, viajar e transformar civilizações também são usos legítimos. Interações emergem de regras e propriedades, não de vencedores escolhidos arbitrariamente. Preservar sistemas existentes, cânone e liberdade criativa. Integrar à Ordem Mestre e prosseguir conforme dependências. Implementar, integrar, testar, corrigir, otimizar, revisar, documentar e continuar dentro dos limites reais do ambiente.

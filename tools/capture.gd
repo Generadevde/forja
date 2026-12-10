@@ -280,6 +280,20 @@ func _process(delta: float) -> bool:
 		ce2.position.y = wd2.ground_at(ce2.position.x, ce2.position.z) + 1.0
 		if ce2.body != null:
 			(ce2.body as Node3D).global_position = ce2.position
+	# Voo: FORJA_VOO=<metros> põe o jogador voando nessa altura sobre o chão (Anexo VI §203).
+	if _scene.begins_with("mundoplaneta") and not OS.get_environment("FORJA_VOO").is_empty() and _t > 1.0 and current_scene != null and not current_scene.has_meta("pvoo"):
+		current_scene.set_meta("pvoo", true)
+		var cv: EntityState = current_scene.get("controlled")
+		var wv: SimWorld = current_scene.get("world")
+		cv.props.define("voo", {"tipo": "float", "base": 1.0})
+		cv.flying = true
+		cv.position.y = wv.ground_at(cv.position.x, cv.position.z) + float(OS.get_environment("FORJA_VOO"))
+		cv.velocity = Vector3.ZERO
+		if cv.body != null:
+			(cv.body as Node3D).global_position = cv.position
+		var rv: CameraRig = current_scene.get("rig")
+		rv.pitch = -0.35
+		rv.distance = 9.0
 	if _scene.begins_with("mundoplaneta") and _t > 2.0 and current_scene != null and current_scene.get("planet_mode") != null and not current_scene.has_meta("pinfo"):
 		current_scene.set_meta("pinfo", true)
 		print("planeta: ", (current_scene.get("planet_mode") as Node).call("debug_text", current_scene.get("controlled")))

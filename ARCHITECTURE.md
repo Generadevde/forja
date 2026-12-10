@@ -72,6 +72,11 @@ Crie um JSON `tipo: "grafo"` com nós do catálogo e referencie no poder (`verbo
 - Poderes incomuns (0.6.2): defesa "atravessar" e condição `chance`; `DefenseRules.shields_from` protege de efeitos que não são dano; `SimWorld.convert_side` (controle da vontade, com volta e janela de resistência); `propriedade_fase` no `MotionController`; `op.invocar` com `@conjurador`; IA escolhe entre todos os poderes (`ControlIntent.select_power`).
 - Reserva compartilhada: `PowerInstance.reserve_props` devolve o poço do mundo (`SimWorld.shared_pool`) quando o poder tem `reserva_compartilhada`; os poços regeneram no passo e vão no snapshot.
 
+### Voo e escala (Júpiter etapa 4, 0.7.0)
+- `MotionController._fly` e `integrate_swept` (varredura contra o chão que segue o relevo); `EntityState.flying`; intenções `fly_toggle`, `descend_held`, `look_dir`.
+- `LocalFrame.maybe_rebase`: origem também sobe com quem voa alto; volta ao nível médio perto do chão.
+- `PlanetMode`: decide `min_ring`/`enabled` da superfície pela altura e velocidade, atualiza o `HorizonView` (horizonte em escala real, cortado onde há chunks), ajusta alcance da câmera e neblina; `PlanetShading` é o material comum.
+
 ## Combate
 
 `CombatResolver` lê as chaves do RuleSet (`propriedade_integridade`, `propriedade_resistencia`, `dano.k_resistencia`, `derrota.limite`, `impulso_max`, `hitstop_mult`, `gravidade`). Derrota por entidade: `morrer`, `incapacitar` (imortal volta), `retorno` com condição genérica (`proximidade_tag`, `propriedade`). Projéteis: varredura segmento×cápsula/caixa/cilindro/chão por tick (sem atravessar a 800 m/s). Choque com muralhas e com explosões.

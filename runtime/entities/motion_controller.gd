@@ -17,6 +17,17 @@ func step(e: EntityState, dt: float, w: SimWorld) -> void:
 		control = 0.0
 	if e.props.has("gravidade_mult"):
 		g *= maxf(0.0, p.num("gravidade_mult", 1.0))
+	# --- voo (Anexo VI §203–204): quem tem a propriedade de voo liga e desliga
+	var fly_key := str(w.rules.get("propriedade_voo", "voo"))
+	var can_fly := p.has(fly_key) and p.num(fly_key) > 0.5
+	if it.fly_toggle and e.is_active() and can_fly:
+		e.flying = not e.flying
+		w.bus.fx.emit("salto" if e.flying else "salto_ar", e.position, 1.2, Color(1, 1, 1), {"dono": e.uid})
+	if e.flying and (not can_fly or not e.is_active() or suspended):
+		e.flying = false
+	if e.flying:
+		_fly(e, dt, w, control)
+		return
 	# --- direção desejada (relativa à câmera/olhar)
 	var yaw := it.move_basis_yaw
 	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
@@ -104,6 +115,10 @@ func step(e: EntityState, dt: float, w: SimWorld) -> void:
 			e.velocity.y = maxf(e.velocity.y, 0.0)
 		if e.body != null and is_instance_valid(e.body):
 			(e.body as Node3D).global_position = e.position
+	elif e.velocity.length() * dt > 1.5:
+		# Rápido demais para o corpo físico (queda de grande altura, arremesso forte): varre o
+		# caminho contra o chão em vez de atravessá-lo.
+		integrate_swept(e, dt, w, 0.0)
 	elif e.body != null and is_instance_valid(e.body) and e.body is CharacterBody3D:
 		var b := e.body as CharacterBody3D
 		b.velocity = e.velocity
@@ -131,6 +146,75 @@ func step(e: EntityState, dt: float, w: SimWorld) -> void:
 		e.position.z = flat.y
 		if e.body != null and is_instance_valid(e.body):
 			(e.body as Node3D).global_position = e.position
+
+
+## Voo: sem gravidade, segue o olhar para frente, saltar sobe, esquivar desce, correr = turbo.
+## Velocidade pela propriedade `velocidade_voo` (m/s; sem teto: supersônico, hipersônico,
+## "cósmico" por poderes) e `voo_turbo` (multiplicador).
+func _fly(e: EntityState, dt: float, w: SimWorld, control: float) -> void:
+	var p := e.props
+	var it := e.intent
+	var base := p.num("velocidade_voo", 24.0) if p.has("velocidade_voo") else 24.0
+	var turbo := p.num("voo_turbo", 8.0) if p.has("voo_turbo") else 8.0
+	var speed := base * (turbo if it.sprint else 1.0)
+	var look := it.look_dir if it.look_dir.length_squared() > 0.01 else it.aim_dir
+	look = look.normalized() if look.length_squared() > 0.01 else e.facing
+	var yaw := it.move_basis_yaw
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var mv := it.move.limit_length(1.0)
+	var wish := look * mv.y + right * mv.x
+	wish += Vector3.UP * ((1.0 if it.jump_held else 0.0) - (1.0 if it.descend_held else 0.0))
+	if wish.length_squared() > 1.0:
+		wish = wish.normalized()
+	var target := wish * speed * control
+	var accel := maxf(speed * 2.5, 30.0)
+	e.velocity = e.velocity.move_toward(target, accel * dt)
+	integrate_swept(e, dt, w, 0.08)
+	var hv := Vector3(e.velocity.x, 0.0, e.velocity.z)
+	var face := hv if hv.length() > 0.5 else Vector3(look.x, 0.0, look.z)
+	if face.length_squared() > 0.0001:
+		e.facing = face.normalized()
+	e.memory["saltos"] = int(p.num("saltos_extras", 0.0))
+
+
+## Integração livre com varredura contra o chão (sem "tunelar" em velocidades altas):
+## só amostra o chão quando ele pode ser alcançado neste passo — um terreno não sobe mais
+## de ~3 m por metro andado, então com folga maior que isso não há contato possível.
+static func integrate_swept(e: EntityState, dt: float, w: SimWorld, clearance: float) -> void:
+	var p0 := e.position
+	var step := e.velocity * dt
+	var p1 := p0 + step
+	var gy0 := w.ground_at(p0.x, p0.z)
+	var horiz := Vector2(step.x, step.z).length()
+	var landed := false
+	if p0.y - gy0 > horiz * 3.0 + maxf(-step.y, 0.0) + 1.0:
+		e.position = p1
+	else:
+		# Amostra o caminho e segue o relevo: onde o caminho entra no chão, ele é levantado até
+		# a superfície (desliza por cima do morro em vez de atravessá-lo ou parar).
+		var n := clampi(int(ceil(step.length() / 4.0)), 1, 128)
+		var lift := 0.0
+		for k in range(1, n + 1):
+			var q := p0.lerp(p1, float(k) / n)
+			q.y += lift
+			var gy := w.ground_at(q.x, q.z)
+			if q.y < gy + clearance:
+				lift += gy + clearance - q.y
+				q.y = gy + clearance
+				landed = true
+			e.position = q
+		if landed:
+			e.velocity.y = maxf(e.velocity.y, 0.0)
+	var gy1 := w.ground_at(e.position.x, e.position.z)
+	if e.position.y < gy1 + clearance:
+		e.position.y = gy1 + clearance
+		e.velocity.y = maxf(e.velocity.y, 0.0)
+		landed = true
+	e.on_ground = landed or e.position.y - gy1 < clearance + 0.05
+	if e.velocity.length() < 40.0 and e.position.y - gy1 < 6.0:
+		w.resolve_static_overlap(e)
+	if e.body != null and is_instance_valid(e.body):
+		(e.body as Node3D).global_position = e.position
 
 
 func _respawn_fall(e: EntityState, _w: SimWorld) -> void:

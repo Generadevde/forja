@@ -226,9 +226,9 @@ static func _ensure() -> void:
 		{"posicao": "posicao", "duracao": "numero", "quantidade": "numero"}, {"invocados": "conjunto"},
 		{"entidade": {"tipo": "texto", "padrao": ""}, "max_ativas": {"tipo": "numero", "padrao": 3.0},
 		 "fracao_integridade": {"tipo": "numero", "padrao": 1.0}}, true, 6.0)
-	_reg("op.converter_lado", "Operações", "Converter lado", "Controle da vontade: os alvos lutam do lado de quem usa por um tempo e depois voltam. Defesas do domínio (natureza) protegem.",
+	_reg("op.converter_lado", "Operações", "Converter lado", "Controle da vontade: os alvos lutam do lado de quem usa por um tempo e depois voltam. Defesas do domínio (natureza) protegem. 'resistencia_apos' (× a duração) dá ao alvo um tempo de resistência depois — opcional.",
 		{"alvos": "conjunto", "duracao": "numero"}, {"convertidos": "numero"},
-		{"natureza": {"tipo": "texto", "padrao": "mental"}}, true, 5.0)
+		{"natureza": {"tipo": "texto", "padrao": "mental"}, "resistencia_apos": {"tipo": "numero", "padrao": 0.0}}, true, 5.0)
 	_reg("op.dispensar", "Operações", "Dispensar invocação", "Desfaz invocações (opcionalmente explodindo).", {"alvos": "conjunto"}, {"dispensados": "numero"},
 		{"explodir": {"tipo": "booleano", "padrao": false}, "potencia": {"tipo": "numero", "padrao": 60.0}}, true, 3.0)
 	_reg("op.transformar", "Operações", "Transformar", "Assume uma forma de 'formas_corpo' do poder, preservando identidade e proporções de recursos.",

@@ -525,9 +525,17 @@ func shared_pool(cfg: Variant, resource: String, caster: EntityState) -> Propert
 	return shared_pools[key]
 
 
+## Fogo amigo (resposta 6.4): explosões ferem aliados? Regra do universo ("fogo_amigo", padrão
+## sim), que o poder pode trocar ("fogo_amigo": true/false na definição).
+func friendly_fire(pdef: Dictionary) -> bool:
+	if pdef.has("fogo_amigo"):
+		return bool(pdef.fogo_amigo)
+	return bool(rules.get("fogo_amigo", true))
+
+
 ## Controle da vontade (op.converter_lado): o alvo luta do lado de quem usa por um tempo.
 ## Defesas imune/atravessar no domínio (natureza, padrão "mental") protegem; objetos e mortos não.
-func convert_side(t: EntityState, by: EntityState, duration: float, natureza: String, pdef: Dictionary) -> Dictionary:
+func convert_side(t: EntityState, by: EntityState, duration: float, natureza: String, pdef: Dictionary, resist_after: float = -1.0) -> Dictionary:
 	if t == null or by == null or t == by or t.state == "morto" or "objeto" in t.tags:
 		return {"ok": false, "motivo": "alvo inválido"}
 	if allied(t.team, by.team) and not t.memory.has("controle_mental"):
@@ -546,6 +554,8 @@ func convert_side(t: EntityState, by: EntityState, duration: float, natureza: St
 		cm = {"lado": t.team, "controle": t.controller}
 	cm.restante = duration
 	cm.duracao = duration
+	# Janela de resistência depois do controle: OPCIONAL (do poder ou da regra do universo).
+	cm.resistencia = resist_after if resist_after >= 0.0 else float(rules.get("controle_mental_resistencia", 0.0))
 	cm.fonte = by.uid
 	t.memory["controle_mental"] = cm
 	t.team = by.team
@@ -568,7 +578,9 @@ func _tick_mind_control(e: EntityState, dt: float) -> void:
 		e.team = int(cm.lado)
 		e.controller = str(cm.controle)
 		e.memory.erase("controle_mental")
-		e.memory["vontade_resiste_ate"] = clock.time + float(cm.get("duracao", 6.0)) * float(rules.get("controle_mental_resistencia", 1.5))
+		var win := float(cm.get("resistencia", 0.0))
+		if win > 0.0:
+			e.memory["vontade_resiste_ate"] = clock.time + float(cm.get("duracao", 6.0)) * win
 		e.last_attacker_uid = 0
 		bus.record("poder", e.nome, "%s recobrou a própria vontade" % e.nome, {})
 		entity_changed.emit(e)
@@ -886,8 +898,11 @@ func detonate_mass(m: EnergyMass, potencia: float, empurrao: float, raio_base: f
 	var R := clampf(raio_base + m.amount * raio_pu, 0.5, 40.0)
 	var hits := 0
 	var pos := m.position
+	var ff := friendly_fire(m.power.def)
 	for t in select_sphere(pos, R, "todos", m.owner):
 		if t == m.owner and not include_owner:
+			continue
+		if not ff and t != m.owner and m.owner != null and allied(t.team, m.owner.team):
 			continue
 		var d: float = t.center().distance_to(pos)
 		var fall := clampf(1.0 - d / R * 0.6, 0.35, 1.0)

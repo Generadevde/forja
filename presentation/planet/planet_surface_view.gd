@@ -21,20 +21,22 @@ var stats := {"fisico": 0, "visual": 0, "intermediario": 0, "fila": 0, "montados
 var _tasks: Dictionary = {}          # chave -> {id, job}
 var _want: Dictionary = {}           # chave -> {anel, res, f, i, j, d}
 var _last_plan := Vector3(INF, 0, INF)
-var _mat: StandardMaterial3D
+var _mat: ShaderMaterial
 var _water: StandardMaterial3D
 var _trees := {}
+## Transição de escala (§203–204): voando alto ou rápido, sem anel físico (min_ring) e, bem
+## alto, sem chunks nenhum (o horizonte cobre). Quem decide é o PlanetMode.
+var min_ring := 0
+var enabled := true
 
 
 func setup(t: PlanetTerrain, g: PlanetGround, fr: LocalFrame) -> void:
 	terrain = t
 	ground = g
 	frame = fr
-	_mat = StandardMaterial3D.new()
-	_mat.vertex_color_use_as_albedo = true
-	_mat.vertex_color_is_srgb = true
-	_mat.roughness = 0.92
-	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Mesmo material do horizonte (PlanetShading): mesma cor na emenda. Dois lados por causa
+	# das árvores e das saias.
+	_mat = PlanetShading.material("disabled", false)
 	_water = StandardMaterial3D.new()
 	_water.albedo_color = Color(0.2, 0.46, 0.6, 0.78)
 	_water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -97,7 +99,16 @@ func prime(focus: Vector3) -> void:
 
 
 func update(focus: Vector3) -> void:
-	if Vector2(focus.x - _last_plan.x, focus.z - _last_plan.z).length() > 40.0:
+	if not enabled:
+		_want.clear()
+		for key in chunks.keys():
+			_free(int(key))
+		_last_plan = Vector3(INF, 0, INF)
+		_collect()
+		_count()
+		return
+	if Vector2(focus.x - _last_plan.x, focus.z - _last_plan.z).length() > 40.0 or int(_last_plan.y) != min_ring:
+		_last_plan.y = min_ring
 		_last_plan = focus
 		var p := plan(focus)
 		_want.clear()
@@ -106,6 +117,7 @@ func update(focus: Vector3) -> void:
 			var cur := int(chunks[key].anel) if chunks.has(key) else -1
 			var r := ring_for(float(it.d), cur)
 			if r >= 0:
+				r = maxi(r, min_ring)
 				it.anel = r
 				_want[key] = it
 		for key in chunks.keys():
@@ -242,11 +254,16 @@ func _build(job: Dictionary) -> void:
 	job.out = {"v": verts, "n": norms, "c": cols, "faces": faces, "trees": trees, "hs": hs, "min_h": min_h}
 
 
+## Triângulo com a normal para cima e a face da frente (sentido horário no Godot) virada para
+## cima, qualquer que seja a ordem de entrada. Antes a ordem saía invertida nas faces do planeta
+## em que o eixo t aponta para −z: via-se o verso, com a luz invertida (chão escuro).
 static func _tri(v: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
 	var nrm := (b - a).cross(c - a).normalized()
 	if nrm.y < 0.0:
 		nrm = -nrm
-	v.append_array([a, c, b])
+		v.append_array([a, b, c])
+	else:
+		v.append_array([a, c, b])
 	nn.append_array([nrm, nrm, nrm])
 	cc.append_array([col, col, col])
 

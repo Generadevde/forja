@@ -264,3 +264,47 @@ func test_ia_joga_a_anomalia() -> void:
 	check(used > 0, "a IA usa os poderes incomuns pelas dicas dos grafos (%d usos)" % used)
 	print("    IA com a Anomalia: %d usos de verbos em 15 s" % used)
 	w.dispose()
+
+
+## Resposta 6.4: fogo amigo é regra (universo) que o poder pode trocar.
+func test_fogo_amigo_por_regra() -> void:
+	var reg := make_registry()
+	var w := make_world(reg)
+	var a := _foe(w, Vector3(0, 0, 0), 0)
+	var ally := _foe(w, Vector3(1.5, 0, 0), 0)
+	var foe := _foe(w, Vector3(-1.5, 0, 0), 1)
+	w.step(w.clock.step(1.0 / 60.0))
+	var p: PowerInstance = a.powers[0]
+	var m := w.create_mass(a, p, Vector3(0, 1, 0), 80.0, "esfera", false)
+	var ha := ally.props.num("integridade")
+	var hf := foe.props.num("integridade")
+	w.detonate_mass(m, 0.5, 0.0, 3.0, 0.0, false)
+	check(ally.props.num("integridade") < ha, "padrão: a explosão fere o aliado")
+	check(foe.props.num("integridade") < hf, "e o inimigo")
+	w.rules["fogo_amigo"] = false
+	ha = ally.props.num("integridade")
+	hf = foe.props.num("integridade")
+	var m2 := w.create_mass(a, p, Vector3(0, 1, 0), 80.0, "esfera", false)
+	w.detonate_mass(m2, 0.5, 0.0, 3.0, 0.0, false)
+	near(ally.props.num("integridade"), ha, 0.01, "sem fogo amigo, o aliado fica intacto")
+	check(foe.props.num("integridade") < hf, "e o inimigo continua sendo atingido")
+	p.def = p.def.duplicate(true)
+	p.def["fogo_amigo"] = true
+	var m3 := w.create_mass(a, p, Vector3(0, 1, 0), 80.0, "esfera", false)
+	w.detonate_mass(m3, 0.5, 0.0, 3.0, 0.0, false)
+	check(ally.props.num("integridade") < ha, "o poder pode ligar de volta (técnica indiscriminada)")
+	w.dispose()
+
+
+## Resposta 6.2: a janela de resistência depois do controle é opcional (parâmetro do nó).
+func test_controle_sem_janela_por_padrao() -> void:
+	var reg := make_registry()
+	var w := make_world(reg)
+	var e := _anomalia(w)
+	var t := _foe(w, Vector3(0, 0, -6), 1, "ia")
+	w.step(w.clock.step(1.0 / 60.0))
+	check(bool(w.convert_side(t, e, 0.5, "mental", {}).ok), "tomou")
+	run_for(w, 0.7)
+	eq(t.team, 1, "voltou")
+	check(bool(w.convert_side(t, e, 0.5, "mental", {}).ok), "sem janela configurada, pode ser tomado de novo na hora")
+	w.dispose()

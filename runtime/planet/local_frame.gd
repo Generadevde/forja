@@ -104,9 +104,17 @@ func rebase_transform(other: LocalFrame) -> Transform3D:
 ## Quando o foco (jogador, câmera) se afasta mais que `limite` metros da origem, devolve o novo
 ## referencial (no chão sob o foco); senão, null.
 func maybe_rebase(focus: Vector3, limite: float = 2048.0) -> LocalFrame:
-	if Vector2(focus.x, focus.z).length() < limite and absf(focus.y) < limite * 4.0:
+	# Voando alto (§203), a origem sobe junto com o foco: longe do chão, a física continua
+	# perto do zero (precisão de 32 bits) e o chão fica lá embaixo, em y negativo. Perto do
+	# chão, a origem volta ao nível médio.
+	var g := to_global(focus)
+	var alt := PlanetMath.length(g) - spec.radius()
+	var want_alt := 0.0 if alt < limite * 2.0 else alt
+	var origin_alt := PlanetMath.length(origin) - spec.radius()
+	var far := Vector2(focus.x, focus.z).length() >= limite or absf(focus.y) >= limite * 4.0
+	if not far and absf(want_alt - origin_alt) <= limite * 2.0:
 		return null
-	return LocalFrame.at_global_aligned(spec, to_global(focus), ex, 0.0)
+	return LocalFrame.at_global_aligned(spec, g, ex, want_alt)
 
 
 func to_dict() -> Dictionary:

@@ -3,3 +3,6 @@
 /build/
 /tests/_tmp/
 /tools/_saida/
+
+# Material autoral que não vai ao repositório público (resposta 2.1 do criador)
+docs/privado/

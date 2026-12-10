@@ -16,12 +16,19 @@ var terrain: PlanetTerrain
 var ground: PlanetGround
 var frame: LocalFrame
 var view: PlanetSurfaceView
+var horizon: HorizonView
+var cam: Camera3D                  # a câmera do jogo (alcance e neblina mudam com a altitude)
+var env: Environment
+var _fog_base := -1.0
+var alt_ground := 0.0              # altura sobre o chão do foco (m)
+var _compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var hud: ForjaHUD
 var who := ""
 var universe_id := ""
 var rebases := 0
 var _ui_layer: CanvasLayer
 var _debug: Label
+var _flight: Label
 var _map: Control
 var _map_vp: SubViewport
 var _map_cam: Camera3D
@@ -74,6 +81,10 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	view.name = "SuperficiePlaneta"
 	get_parent().add_child(view)
 	view.setup(terrain, ground, frame)
+	horizon = HorizonView.new()
+	horizon.name = "HorizontePlaneta"
+	get_parent().add_child(horizon)
+	horizon.setup(terrain, frame)
 	var t0 := Time.get_ticks_usec()
 	view.prime(Vector3.ZERO)
 	_gen_ms = (Time.get_ticks_usec() - t0) / 1000.0
@@ -91,12 +102,31 @@ func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
 	_debug.add_theme_constant_override("shadow_offset_x", 1)
 	_debug.add_theme_constant_override("shadow_offset_y", 1)
 	ui_layer.add_child(_debug)
+	_flight = Style.label("", 15, Style.TEXT)
+	_flight.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_flight.position = Vector2(-260, 96)
+	_flight.custom_minimum_size = Vector2(520, 0)
+	_flight.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flight.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_flight.add_theme_constant_override("shadow_offset_x", 1)
+	_flight.add_theme_constant_override("shadow_offset_y", 1)
+	_flight.visible = false
+	ui_layer.add_child(_flight)
 
 
 func tick(e: EntityState) -> void:
 	if e == null or view == null:
 		return
+	# Transição de escala: alto ou rápido demais, sem anel físico; bem alto, sem chunks.
+	alt_ground = e.position.y - world.ground_at(e.position.x, e.position.z)
+	var spd := e.velocity.length()
+	view.min_ring = 0 if alt_ground < 150.0 and spd < 150.0 else (1 if alt_ground < 450.0 and spd < 400.0 else 2)
+	view.enabled = alt_ground < 2600.0
 	view.update(e.position)
+	if horizon != null:
+		horizon.set_focus(e.position, 1400.0 if view.enabled else 0.0)
+		horizon.update(cam.global_position if cam != null else e.position + Vector3.UP * 2.0)
+	_scale_view(e)
 	# Origem flutuante: longe demais da origem física, tudo vai para um referencial novo.
 	var nf := frame.maybe_rebase(e.position, REBASE_M)
 	if nf != null:
@@ -105,12 +135,59 @@ func tick(e: EntityState) -> void:
 		frame = nf
 		ground.set_frame(nf)
 		view.rebase(nf)
+		if horizon != null:
+			horizon.rebase(nf)
 		rebases += 1
 		rebased.emit(t)
 	if _debug != null and _debug.visible:
 		_debug.text = debug_text(e)
+	if _flight != null:
+		_flight.visible = e.flying or alt_ground > 8.0
+		if _flight.visible:
+			_flight.text = speed_text(e) + ("" if e.flying else " • V para voar")
 	if _map != null and _map.visible:
 		_update_map(e)
+
+
+## Alcance da câmera e neblina pela altitude: no chão, quilômetros; em órbita, o planeta
+## inteiro. O plano de corte próximo cresce junto (precisão de profundidade).
+func _scale_view(e: EntityState) -> void:
+	if cam == null:
+		return
+	var R := terrain.spec.radius()
+	var h := maxf(frame.altitude_at(e.position), 0.0) + 2.0
+	var horizon_m := sqrt(2.0 * R * h + h * h) + sqrt(2.0 * R * 12000.0)
+	var near := clampf(alt_ground / 4000.0, 0.05, 50.0)
+	var far := clampf(horizon_m * 1.15, 6000.0, R * 3.0)
+	# Vulkan (Mobile/Forward+) usa profundidade invertida: aguenta a razão longe/perto do
+	# planeta inteiro. O renderizador de compatibilidade (OpenGL) não: lá a razão fica limitada
+	# (o horizonte vai até onde a precisão de profundidade permite).
+	if _compat:
+		far = minf(far, near * 2.0e5)
+	cam.near = near
+	cam.far = far
+	if env != null:
+		if _fog_base < 0.0:
+			_fog_base = env.fog_density
+		# Mais alto, ar mais rarefeito entre o olho e o chão: menos neblina.
+		env.fog_density = _fog_base / (1.0 + maxf(alt_ground, 0.0) / 400.0) * 0.35
+
+
+func speed_text(e: EntityState) -> String:
+	var v := e.velocity.length()
+	var mach := v / 343.0
+	var kmh := v * 3.6
+	var regime := "caminhada"
+	if e.flying:
+		regime = "voo"
+		if mach >= 25.0:
+			regime = "velocidade orbital"
+		elif mach >= 5.0:
+			regime = "hipersônico"
+		elif mach >= 1.0:
+			regime = "supersônico"
+	return "%s • %s km/h (Mach %.1f) • %s acima do chão" % [regime, PlanetSpec._thousands(roundi(kmh)), mach,
+		("%.1f km" % (alt_ground / 1000.0)) if alt_ground >= 1000.0 else ("%.0f m" % alt_ground)]
 
 
 ## Painel de depuração planetária (§212): o custo real de cada parte.
@@ -123,13 +200,14 @@ func debug_text(e: EntityState) -> String:
 	var n_edit := 0
 	for k in terrain.edits:
 		n_edit += 1
-	return "Planeta: raio %s km • face %s • chunk %s, %s (+%.1f, %.1f m)\n%.6f°, %.6f° • altitude %.1f m (chão %.1f m)\nLocal: %.1f, %.1f, %.1f • distância da origem física %.0f m • trocas de origem %d\nNível da quadtree do chunk: %d • chunks possíveis: %s • alterados: %d\nCarregados: %d físicos, %d visuais, %d intermediários • fila %d • tarefas %d\nGeração: %.0f ms por chunk (thread) • plano dos anéis %.1f ms • primeiro anel %.0f ms\nGrades físicas no chão: %d • consultas ao chão: %d\nEntidades ativas: %d • RAM estática %.0f MB • %d FPS (%.1f ms)" % [
+	return "Planeta: raio %s km • face %s • chunk %s, %s (+%.1f, %.1f m)\n%.6f°, %.6f° • altitude %.1f m (chão %.1f m)\nLocal: %.1f, %.1f, %.1f • distância da origem física %.0f m • trocas de origem %d\nNível da quadtree do chunk: %d • chunks possíveis: %s • alterados: %d\nCarregados: %d físicos, %d visuais, %d intermediários • fila %d • tarefas %d\nGeração: %.0f ms por chunk (thread) • plano dos anéis %.1f ms • primeiro anel %.0f ms\nGrades físicas no chão: %d • consultas ao chão: %d\nHorizonte: %d nós (nível até %d, %d além do horizonte) • fila %d • %s\nEntidades ativas: %d • RAM estática %.0f MB • %d FPS (%.1f ms)" % [
 		PlanetSpec._thousands(roundi(spec.radius() / 1000.0)), PlanetMath.FACE_ROTULO[c.face], PlanetSpec._thousands(c.i), PlanetSpec._thousands(c.j), c.x, c.z,
 		ll[0], ll[1], c.h, ground.altitude_at(e.position.x, e.position.z),
 		e.position.x, e.position.y, e.position.z, e.position.length(), rebases,
 		spec.chunk_level(), PlanetSpec._thousands(spec.chunk_capacity()), n_edit,
 		int(st.fisico), int(st.visual), int(st.intermediario), int(st.fila), view._tasks.size(),
 		float(st.ms_ultimo), float(st.plano_ms), _gen_ms, ground.grid_count(), ground.queries,
+		int(horizon.stats.nos), int(horizon.stats.nivel_max), int(horizon.stats.descartados_horizonte), int(horizon.stats.pendentes), speed_text(e),
 		world.entities.size(), OS.get_static_memory_usage() / 1048576.0, Engine.get_frames_per_second(), 1000.0 / maxf(Engine.get_frames_per_second(), 1.0)]
 
 
