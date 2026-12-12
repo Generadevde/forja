@@ -18,6 +18,7 @@ var obras: Array = []
 var next_id := 1
 var user_plants_path := PLANTAS_USUARIO
 var rev := 0                         # sobe quando dano/conserto/desfazer mexem nas obras (o desenho refaz)
+var regras: Dictionary = {}          # regras de construção deste mundo (CN-10); o que falta vem da tabela
 
 
 static func cfg() -> Dictionary:
@@ -25,7 +26,122 @@ static func cfg() -> Dictionary:
 
 
 static func pieces_def() -> Dictionary:
-	return cfg().get("pecas", {})
+	if _models.is_empty():
+		return cfg().get("pecas", {})
+	var all: Dictionary = (cfg().get("pecas", {}) as Dictionary).duplicate()
+	all.merge(_models, true)
+	return all
+
+
+# ------------------------------------------------------------------ modelos importados (CN-08)
+
+## Peças vindas de arquivos glTF/GLB do jogador: "modelo:<nome>" -> {rotulo, tamanho, modelo (caminho),
+## desloca (põe o meio da base na origem), triangulos}. A colisão é uma caixa do tamanho do modelo.
+static var _models := {}
+static var _scenes := {}               # caminho -> Node3D modelo (a cena gerada, para duplicar)
+
+
+static func models() -> Dictionary:
+	return _models
+
+
+## Lê a pasta de modelos (só .glb/.gltf): cada arquivo válido vira uma peça. Devolve
+## {ok: [ids], recusados: [{arquivo, motivo}]}. Chamado ao entrar no Construir (e pelos testes).
+static func import_models(folder: String = "") -> Dictionary:
+	var mc: Dictionary = cfg().get("modelos", {})
+	if folder.is_empty():
+		folder = str(mc.get("pasta", "user://forja/modelos"))
+	var out := {"ok": [], "recusados": []}
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	var dir := DirAccess.open(folder)
+	if dir == null:
+		return out
+	var files := Array(dir.get_files())
+	files.sort()
+	var exts: Array = mc.get("extensoes", ["glb", "gltf"])
+	for f in files:
+		var ext := str(f).get_extension().to_lower()
+		if not ext in exts:
+			continue
+		var path := folder.path_join(str(f))
+		var r := load_model(path)
+		if r.has("erro"):
+			(out.recusados as Array).append({"arquivo": str(f), "motivo": str(r.erro)})
+			continue
+		var id := "modelo:" + str(f).get_basename().to_lower().replace(" ", "_")
+		var sz: Vector3 = r.tamanho
+		_models[id] = {"rotulo": str(f).get_basename(), "tamanho": [sz.x, sz.y, sz.z], "grade": [1, 1, 1], "modelo": path,
+			"desloca": [r.desloca.x, r.desloca.y, r.desloca.z], "triangulos": int(r.triangulos), "prims": [], "material": ""}
+		(out.ok as Array).append(id)
+	return out
+
+
+## Carrega um glTF/GLB (com cache): {cena, tamanho, desloca, triangulos} ou {erro}.
+static func load_model(path: String) -> Dictionary:
+	var mc: Dictionary = cfg().get("modelos", {})
+	if not str(path.get_extension().to_lower()) in (mc.get("extensoes", ["glb", "gltf"]) as Array):
+		return {"erro": "só arquivos .glb ou .gltf"}
+	var fa := FileAccess.open(path, FileAccess.READ)
+	if fa == null:
+		return {"erro": "não deu para abrir"}
+	var mb := float(fa.get_length()) / 1048576.0
+	fa.close()
+	if mb > float(mc.get("max_mb", 40)):
+		return {"erro": "arquivo grande demais (%.0f MB)" % mb}
+	if _scenes.has(path):
+		return _scenes[path]
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_file(path, state) != OK:
+		return {"erro": "o arquivo não é um glTF válido"}
+	var root := doc.generate_scene(state)
+	if root == null or not root is Node3D:
+		return {"erro": "o arquivo não tem cena 3D"}
+	var aabb := AABB()
+	var first := true
+	var tris := 0
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != root:
+			if n is Node3D:
+				xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var box := xf * m.get_aabb()
+		aabb = box if first else aabb.merge(box)
+		first = false
+		if m is ArrayMesh:
+			for si in m.get_surface_count():
+				var il := (m as ArrayMesh).surface_get_array_index_len(si)
+				tris += (il if il > 0 else (m as ArrayMesh).surface_get_array_len(si)) / 3
+	if first:
+		root.free()
+		return {"erro": "o arquivo não tem malha"}
+	if tris > int(mc.get("max_triangulos", 300000)):
+		root.free()
+		return {"erro": "triângulos demais (%d)" % tris}
+	var res := {"cena": root, "tamanho": aabb.size.max(Vector3.ONE * 0.05),
+		"desloca": Vector3(-(aabb.position.x + aabb.size.x * 0.5), -aabb.position.y, -(aabb.position.z + aabb.size.z * 0.5)), "triangulos": tris}
+	_scenes[path] = res
+	return res
+
+
+## Uma cópia desenhável do modelo da peça (com o meio da base na origem da peça), ou null.
+static func model_instance(tipo: String) -> Node3D:
+	var md: Dictionary = _models.get(tipo, {})
+	if md.is_empty():
+		return null
+	var r := load_model(str(md.modelo))
+	if r.has("erro"):
+		return null
+	var holder := Node3D.new()
+	var inst := (r.cena as Node3D).duplicate() as Node3D
+	inst.transform = Transform3D(Basis.IDENTITY, _v3(md.get("desloca", [0, 0, 0])))
+	holder.add_child(inst)
+	return holder
 
 
 ## Os móveis (CN-05): cama, mesa, banco, bigorna, baú, altar, lareira, barril, estante.
@@ -77,9 +193,9 @@ func get_obra(id: String) -> Dictionary:
 
 
 ## A obra mais perto de `d` (até `raio` metros da âncora), ou vazio.
-func obra_near(d: PackedFloat64Array, raio: float = RAIO_OBRA) -> Dictionary:
+func obra_near(d: PackedFloat64Array, raio: float = -1.0) -> Dictionary:
 	var best := {}
-	var bd := raio
+	var bd := raio if raio >= 0.0 else rule("raio_obra_m")
 	for o in obras:
 		var dist := spec.radius() * PlanetMath.angle(d, PlanetMath.of(o.dir))
 		if dist < bd:
@@ -195,7 +311,7 @@ func damage_at(g: PackedFloat64Array, radius: float, energy: float, hardness: Ca
 	if radius <= 0.0 or energy <= 0.0:
 		return out
 	var dn: Dictionary = cfg().get("dano", {})
-	var per := float(dn.get("energia_por_dureza", 4.0))
+	var per := float(regras.get("energia_por_dureza", dn.get("energia_por_dureza", 4.0)))
 	var dflt := float(dn.get("dureza_padrao", 50.0))
 	var limit := float(dn.get("obra_em_ruinas", 0.5))
 	var gd := PlanetMath.normalized(g)
@@ -387,6 +503,91 @@ func restyle_pieces(sel: Array, material: Variant = null, cor: Variant = null) -
 	return n
 
 
+# ------------------------------------------------------------------ regras e JSON (CN-10)
+
+## Uma regra de construção deste mundo (a do mundo, ou o padrão da tabela).
+func rule(k: String) -> float:
+	var r: Array = cfg().get("regras", {}).get(k, [0.0, 0.0, 0.0, ""])
+	return float(regras.get(k, r[0]))
+
+
+## Confere regras novas: {ok, erros, regras (só as conhecidas, dentro dos limites)}.
+static func check_rules(d: Variant) -> Dictionary:
+	var out := {"ok": true, "erros": [], "regras": {}}
+	if not d is Dictionary:
+		return {"ok": false, "erros": ["As regras precisam ser um objeto JSON { }."], "regras": {}}
+	var tab: Dictionary = cfg().get("regras", {})
+	for k in d:
+		if k == "descricao":
+			continue
+		if not tab.has(k):
+			out.ok = false
+			(out.erros as Array).append("Regra desconhecida: %s (conhecidas: %s)." % [k, ", ".join(tab.keys().filter(func(x: String) -> bool: return x != "descricao"))])
+			continue
+		var v: Variant = d[k]
+		if not (v is float or v is int):
+			out.ok = false
+			(out.erros as Array).append("%s precisa ser um número." % k)
+			continue
+		var lim: Array = tab[k]
+		if float(v) < float(lim[1]) or float(v) > float(lim[2]):
+			out.ok = false
+			(out.erros as Array).append("%s: %s fora de %s a %s." % [k, str(v), str(lim[1]), str(lim[2])])
+			continue
+		out.regras[k] = float(v)
+	return out
+
+
+## Confere uma obra vinda do modo especialista (JSON): tipos de peça, números, modo, função, limites.
+## `orig` é a obra de agora: id, direção e altura não mudam por aqui. Devolve {ok, erros, obra}.
+static func check_obra(d: Variant, orig: Dictionary) -> Dictionary:
+	var errs := []
+	if not d is Dictionary:
+		return {"ok": false, "erros": ["A obra precisa ser um objeto JSON { }."], "obra": {}}
+	var o: Dictionary = (d as Dictionary).duplicate(true)
+	if o.has("id") and str(o.id) != str(orig.get("id")):
+		errs.append("\"id\" não muda pelo JSON.")
+	for k in ["id", "dir", "altura"]:
+		o[k] = orig.get(k)                  # a âncora não muda por aqui (mova a obra com Ctrl+X)
+	if not str(o.get("nome", "")).length() <= 60:
+		errs.append("Nome com mais de 60 letras.")
+	var modos: Array = (cfg().get("modos", {}) as Dictionary).keys()
+	if not str(o.get("modo", "fisica")) in modos:
+		errs.append("modo precisa ser um destes: %s." % ", ".join(modos))
+	var funcs: Array = (cfg().get("funcoes", {}) as Dictionary).keys()
+	if not str(o.get("funcao", "")).is_empty() and not str(o.funcao) in funcs:
+		errs.append("funcao precisa ser vazia ou uma destas: %s." % ", ".join(funcs))
+	var pcs: Variant = o.get("pecas")
+	if not pcs is Array:
+		errs.append("\"pecas\" precisa ser uma lista.")
+	else:
+		if (pcs as Array).size() > 2000:
+			errs.append("Peças demais (%d; até 2000 por obra)." % (pcs as Array).size())
+		var defs := pieces_def()
+		for i in (pcs as Array).size():
+			var p: Variant = pcs[i]
+			if not p is Dictionary:
+				errs.append("Peça %d não é um objeto." % (i + 1))
+				continue
+			if not defs.has(str(p.get("tipo", ""))):
+				errs.append("Peça %d: tipo \"%s\" não existe." % [i + 1, str(p.get("tipo", ""))])
+			for k2 in ["pos", "escala"]:
+				var a: Variant = p.get(k2, [0, 0, 0] if k2 == "pos" else [1, 1, 1])
+				if not (a is Array and (a as Array).size() == 3 and (a as Array).all(func(x: Variant) -> bool: return x is float or x is int)):
+					errs.append("Peça %d: %s precisa ser [x, y, z] com números." % [i + 1, k2])
+				elif k2 == "escala" and (a as Array).any(func(x: Variant) -> bool: return absf(float(x)) < 0.05 or absf(float(x)) > 20.0):
+					errs.append("Peça %d: escala entre 0,05 e 20." % (i + 1))
+				elif k2 == "pos" and (a as Array).any(func(x: Variant) -> bool: return absf(float(x)) > 500.0):
+					errs.append("Peça %d: posição até 500 m da âncora." % (i + 1))
+			if p.has("giro") and not (p.giro is float or p.giro is int):
+				errs.append("Peça %d: giro precisa ser um número (graus)." % (i + 1))
+			if p.has("cor") and not str(p.cor).is_empty() and not str(p.cor).is_valid_html_color():
+				errs.append("Peça %d: cor \"%s\" não é uma cor." % [i + 1, str(p.cor)])
+	if errs.size() > 12:
+		errs = errs.slice(0, 12) + ["…e mais %d." % (errs.size() - 12)]
+	return {"ok": errs.is_empty(), "erros": errs, "obra": o}
+
+
 # ------------------------------------------------------------------ plantas (CN-03)
 
 ## Plantas da FORJA e as suas: {id: {nome, modo, funcao, pecas}}.
@@ -459,6 +660,9 @@ static func piece_boxes(p: Dictionary) -> Array:
 	var def: Dictionary = pieces_def().get(str(p.get("tipo", "")), {})
 	var xf := piece_transform(p)
 	var out := []
+	if def.has("modelo"):
+		var sz := _v3(def.get("tamanho", [1, 1, 1]))
+		return [[xf * Transform3D(Basis.IDENTITY, Vector3(0.0, sz.y * 0.5, 0.0)), sz * 0.5]]
 	var skip: Array = def.get("sem_colisao", [])
 	var prims: Array = def.get("prims", [])
 	for k in prims.size():

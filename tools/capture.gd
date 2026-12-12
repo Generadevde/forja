@@ -505,6 +505,54 @@ func _process(delta: float) -> bool:
 					else:
 						print("cidade: ", cpl)
 					continue
+				# modelo=<distância>:<lado> — exporta um modelo de exemplo (um obelisco de formas simples) para
+				# a pasta de modelos do jogador, importa (como a tecla I) e põe como peça (CN-08).
+				if kv[0].begins_with("modelo="):
+					var mfolder := str(WorldBuilds.cfg().get("modelos", {}).get("pasta", "user://forja/modelos"))
+					DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(mfolder))
+					var mroot := Node3D.new()
+					var mparts := [[CylinderMesh.new(), Vector3(0, 0.4, 0), Color("#6a645a")], [BoxMesh.new(), Vector3(0, 3.2, 0), Color("#a8d0e0")], [SphereMesh.new(), Vector3(0, 6.6, 0), Color("#e5bb69")]]
+					(mparts[0][0] as CylinderMesh).top_radius = 1.6
+					(mparts[0][0] as CylinderMesh).bottom_radius = 1.8
+					(mparts[0][0] as CylinderMesh).height = 0.8
+					(mparts[1][0] as BoxMesh).size = Vector3(1.2, 5.0, 1.2)
+					(mparts[2][0] as SphereMesh).radius = 0.9
+					(mparts[2][0] as SphereMesh).height = 1.8
+					for mp in mparts:
+						var mmi := MeshInstance3D.new()
+						mmi.mesh = mp[0]
+						mmi.position = mp[1]
+						var mmat := StandardMaterial3D.new()
+						mmat.albedo_color = mp[2]
+						mmi.material_override = mmat
+						mroot.add_child(mmi)
+					var mdoc := GLTFDocument.new()
+					var mst := GLTFState.new()
+					mdoc.append_from_scene(mroot, mst)
+					mdoc.write_to_filesystem(mst, mfolder.path_join("obelisco_exemplo.glb"))
+					mroot.free()
+					print("modelos: ", WorldBuilds.import_models())
+					var mlat := Vector3(cfw.z, 0.0, -cfw.x) * (float(kv[1]) if kv.size() > 1 else 0.0)
+					var mdir := PlanetMath.normalized(cfr.to_global(cpe.position + cfw * float(kv[0].split("=")[1]) + mlat))
+					var mter: PlanetTerrain = cpm.get("terrain")
+					ccr.call("set_toolset", "construir")
+					ccr.set("b_page", 2)
+					ccr.set("b_piece", maxi((ccr.call("_page_list") as Array).find("modelo:obelisco_exemplo"), 0))
+					ccr.set("b_planta", "")
+					print("construiu: ", ccr.call("place_from", {"cf": LocalFrame.at_global(mter.spec, mdir, mter.height_dir(mdir)), "pos": Vector3.ZERO, "obra": "", "dir": mdir}, Vector3.ZERO, false), " peças (modelo)")
+					continue
+				# painel=<distância>:<lado> — abre o painel da obra perto desse ponto (CN-10), na aba pedida
+				# por FORJA_PAINEL_ABA (0 simples, 1 avançado, 2 especialista).
+				if kv[0].begins_with("painel="):
+					var plat := Vector3(cfw.z, 0.0, -cfw.x) * (float(kv[1]) if kv.size() > 1 else 0.0)
+					var pdir := PlanetMath.normalized(cfr.to_global(cpe.position + cfw * float(kv[0].split("=")[1]) + plat))
+					var po: Dictionary = (cpm.get("store") as WorldStore).builds().obra_near(pdir)
+					ccr.call("set_toolset", "construir")
+					ccr.set("_b_last", {"obra_mira": str(po.get("id", "")), "obra": str(po.get("id", ""))})
+					var pp: Node = ccr.call("open_panel")
+					if pp != null and OS.get_environment("FORJA_PAINEL_ABA").is_valid_int():
+						(pp.get("_tabs") as TabContainer).current_tab = int(OS.get_environment("FORJA_PAINEL_ABA"))
+					continue
 				# explodir=<energia>:<raio>:<distância>:<lado> — uma explosão de verdade no mundo (o
 				# mesmo aviso que um poder manda), para ver as construções virarem ruína.
 				if kv[0].begins_with("explodir="):

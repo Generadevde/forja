@@ -1039,7 +1039,8 @@ func assign_homes(rid: String) -> Dictionary:
 		for p in o.pecas:
 			if str(p.get("tipo", "")) == "cama" and not bool(p.get("ruina", false)):
 				beds += 1
-		var cap := beds * int(vc.get("moradores_por_cama", 2)) if beds > 0 else int(vc.get("moradores_sem_cama", 2))
+		var per_bed := int(b.rule("moradores_por_cama")) if b != null else int(vc.get("moradores_por_cama", 2))
+		var cap := beds * per_bed if beds > 0 else int(vc.get("moradores_sem_cama", 2))
 		if WorldBuilds.function_of(o) == "quartel":
 			cap = maxi(beds, 1)
 		var f := WorldBuilds.function_of(o)

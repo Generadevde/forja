@@ -166,6 +166,8 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	road_view.name = "Estradas"
 	get_parent().add_child(road_view)
 	road_view.setup(terrain, frame, store.meta.get("regioes_planeta", {}) if store != null else {})
+	if store != null and not store.builds().is_empty():
+		WorldBuilds.import_models()            # CN-08: obra com modelo importado desenha desde o começo
 	build_view = BuildView.new()
 	build_view.name = "Construcoes"
 	get_parent().add_child(build_view)

@@ -845,3 +845,151 @@ func test_construcao_cidade_pelo_contorno() -> void:
 	v.free()
 	check(s2.remove_city(str(pl.id)), "apagar a cidade")
 	check(not s2.planet.custom_places.has(int(str(pl.celula))), "o planeta esquece")
+
+
+## CN-08: modelos glTF/GLB da pasta viram peças com colisor; arquivo ruim é recusado; cena do Godot
+## não é lida (pode ter código).
+func test_construcao_modelos_importados() -> void:
+	wipe(ROOT)
+	var folder := ROOT + "/modelos"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	# Um modelo de verdade: uma caixa 2 × 3 × 1 fora do centro, exportada em GLB.
+	var root := Node3D.new()
+	root.name = "Caixa"
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(2, 3, 1)
+	mi.mesh = bm
+	mi.position = Vector3(5, 1.5, 0)
+	root.add_child(mi)
+	var doc := GLTFDocument.new()
+	var gs := GLTFState.new()
+	eq(doc.append_from_scene(root, gs), OK, "exporta a caixa")
+	eq(doc.write_to_filesystem(gs, folder + "/caixa.glb"), OK, "grava caixa.glb")
+	root.free()
+	var bad := FileAccess.open(folder + "/quebrado.glb", FileAccess.WRITE)
+	bad.store_string("isto não é um glb")
+	bad.close()
+	var sc := FileAccess.open(folder + "/cena.tscn", FileAccess.WRITE)
+	sc.store_string("[gd_scene format=3]\n")
+	sc.close()
+	var r := WorldBuilds.import_models(folder)
+	check("modelo:caixa" in r.ok, "a caixa virou peça (%s)" % str(r))
+	check((r.recusados as Array).any(func(x: Dictionary) -> bool: return str(x.arquivo) == "quebrado.glb"), "o arquivo quebrado é recusado, com o motivo")
+	check(not (r.recusados as Array).any(func(x: Dictionary) -> bool: return str(x.arquivo) == "cena.tscn") and not WorldBuilds.pieces_def().has("modelo:cena"), "cena do Godot nem é olhada")
+	check(WorldBuilds.load_model(folder + "/cena.tscn").has("erro"), "e carregar à força é recusado")
+	var def: Dictionary = WorldBuilds.pieces_def().get("modelo:caixa", {})
+	var sz := WorldBuilds._v3(def.get("tamanho", [0, 0, 0]))
+	check(sz.distance_to(Vector3(2, 3, 1)) < 0.05, "tamanho do modelo (%s)" % str(sz))
+	check(WorldBuilds._v3(def.get("desloca", [0, 0, 0])).distance_to(Vector3(-5, 0, 0)) < 0.05, "o meio da base vai para a origem da peça")
+	# Colisor: uma caixa do tamanho do modelo, em cima do chão da peça.
+	var p := WorldBuilds.make_piece("modelo:caixa", Vector3(10, 0, 0), 90.0)
+	var boxes := WorldBuilds.piece_boxes(p)
+	eq(boxes.size(), 1, "uma caixa de colisão")
+	check(((boxes[0][1]) as Vector3).distance_to(Vector3(1, 1.5, 0.5)) < 0.05, "do tamanho do modelo")
+	check(absf(((boxes[0][0]) as Transform3D).origin.y - 1.5) < 0.05, "assentada no chão")
+	# Numa obra: desenhado pela cena do modelo, com corpo; a mira acha.
+	var s := _store("teste:cn_modelo")
+	var t := s.planet
+	var c := _land(t)
+	var b := s.builds()
+	var o := b.new_obra(c, t.height_dir(c), "Com modelo")
+	eq(b.add_piece(o, p), 0, "a peça de modelo entra na obra")
+	var fr := LocalFrame.at_global(t.spec, c, t.height_dir(c))
+	var bv := BuildView.new()
+	bv.setup(t, fr, b)
+	bv.flush(Vector3.ZERO)
+	eq(bv.body_count(), 1, "com colisão")
+	var meshes := bv.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.mesh == bm or (m.mesh != null and m.mesh.get_aabb().size.distance_to(Vector3(2, 3, 1)) < 0.05))
+	check(not meshes.is_empty(), "o modelo é desenhado com a malha dele")
+	check(not WorldBuilds.pick(o, Vector3(10, 1.5, -6), Vector3(0, 0, 1)).is_empty(), "a mira do criador acha o modelo")
+	bv.free()
+	# Guarda como planta e põe de novo.
+	b.user_plants_path = PLANTAS
+	var pid := b.save_blueprint(o, "Com modelo")
+	var o2 := b.place_blueprint(b.blueprints()[pid], PlanetMath.normalized(fr.to_global(Vector3(80, 0, 0))), t.height_dir(c))
+	eq(str(o2.pecas[0].tipo), "modelo:caixa", "a planta leva o modelo")
+	# Sem o arquivo, a peça não quebra o mundo: só não desenha.
+	WorldBuilds._models.erase("modelo:caixa")
+	check(WorldBuilds.piece_boxes(p).is_empty(), "modelo que sumiu: sem caixa")
+	check(WorldBuilds.model_instance("modelo:caixa") == null, "e sem desenho")
+	for k in WorldBuilds._scenes:
+		(WorldBuilds._scenes[k].cena as Node).free()
+	WorldBuilds._scenes.clear()
+	WorldBuilds._models.clear()
+
+
+## CN-10: simples, avançado e especialista mexem nos mesmos dados (a obra gravada e as regras do mundo).
+func test_construcao_tres_modos() -> void:
+	wipe(ROOT)
+	var s := _store("teste:cn_modos")
+	var t := s.planet
+	var c := _land(t)
+	var k := _fake_pm(s, c)
+	var cm: CreatorMode = k.cm
+	var b := s.builds()
+	var o := b.place_blueprint(b.blueprints()["casa_de_pedra"], c, t.height_dir(c))
+	s.save_builds()
+	var oid := str(o.id)
+	cm._b_last = {"obra_mira": oid, "obra": oid}
+	var panel := cm.open_panel()
+	check(panel != null and panel.get_parent() != null, "O abre o painel da obra")
+	eq(panel.obra(), o, "o painel mostra a mesma obra")
+	# Simples: H muda o modo; o painel mostra a mudança nos três modos.
+	cm._cycle_obra(true)
+	panel.refresh()
+	var modo_agora := str(o.modo)
+	check(panel._summary.text.contains("Modo: " + modo_agora), "o resumo (simples) mostra o modo novo")
+	check(panel._json.text.contains("\"modo\": \"%s\"" % modo_agora), "o JSON (especialista) também")
+	# Avançado: nome e função pelos campos.
+	panel._name.text = "Casa do teste"
+	var funcs: Array = (WorldBuilds.cfg().funcoes as Dictionary).keys()
+	panel._func.select(funcs.find("ferraria") + 1)
+	panel.apply_advanced()
+	eq(str(o.nome), "Casa do teste", "o avançado muda o nome")
+	eq(str(o.funcao), "ferraria", "e a função")
+	check(panel._json.text.contains("Casa do teste"), "e o JSON já mostra")
+	eq(cm.history.undo(), "Obra (avançado)", "desfazer")
+	eq(str(b.get_obra(oid).funcao), "casa", "volta a função")
+	cm.history.redo()
+	o = b.get_obra(oid)
+	panel.refresh()
+	# Especialista: JSON errado não muda nada; certo muda; id não muda.
+	var d: Dictionary = JSON.parse_string(panel._json.text)
+	d.pecas[0].tipo = "inexistente"
+	d.nome = "Pelo JSON"
+	var r := panel.apply_json(JSON.stringify(d))
+	check(not bool(r.ok) and str(r.erros).contains("inexistente"), "tipo de peça que não existe: recusa (%s)" % str(r.erros))
+	eq(str(b.get_obra(oid).nome), "Casa do teste", "e nada mudou")
+	check(not bool(panel.apply_json("{ isto não é json").ok), "JSON quebrado: recusa")
+	d.pecas[0].tipo = "piso"
+	d.pecas[0].escala = [2, 1, 2]
+	r = panel.apply_json(JSON.stringify(d))
+	check(bool(r.ok), "JSON certo vale (%s)" % str(r.erros))
+	o = b.get_obra(oid)
+	eq(str(o.nome), "Pelo JSON", "o nome veio do JSON")
+	eq(WorldBuilds._v3(o.pecas[0].escala), Vector3(2, 1, 2), "e a escala da peça")
+	d.id = "obra_999"
+	check(not bool(panel.apply_json(JSON.stringify(d)).ok), "o id não muda pelo JSON")
+	d.id = oid
+	d.pecas[0].escala = [0, 1, 1]
+	check(not bool(panel.apply_json(JSON.stringify(d)).ok), "escala zero é recusada")
+	# Regras do mundo: avançado (campos) e especialista (JSON), com desfazer; valem e gravam.
+	(panel._rule_spins["raio_obra_m"] as SpinBox).value = 10.0
+	panel.apply_rules_advanced()
+	near(b.rule("raio_obra_m"), 10.0, 0.001, "raio da obra mudou pelo avançado")
+	var far := PlanetMath.normalized(LocalFrame.at_global(t.spec, c).to_global(Vector3(25, 0, 0)))
+	check(b.obra_near(far).is_empty(), "e vale: 25 m da casa já é outra obra")
+	var rr := panel.apply_rules_json("{\"grade_m\": 99}")
+	check(not bool(rr.ok), "regra fora do limite: recusa (%s)" % str(rr.erros))
+	check(not bool(panel.apply_rules_json("{\"voar\": 1}").ok), "regra desconhecida: recusa")
+	check(bool(panel.apply_rules_json("{\"raio_obra_m\": 10, \"grade_m\": 0.5}").ok), "regras pelo JSON")
+	near(b.rule("grade_m"), 0.5, 0.001, "grade de meio metro")
+	var s2 := WorldStore.open("teste:cn_modos", ROOT)
+	near(s2.builds().rule("grade_m"), 0.5, 0.001, "regras gravadas no mundo")
+	eq(str(s2.builds().get_obra(oid).nome), "Pelo JSON", "e a obra também")
+	eq(cm.history.undo(), "Regras de construção", "desfazer as regras")
+	near(b.rule("grade_m"), 1.0, 0.001, "a grade volta")
+	panel.close()
+	check(cm.panel == null, "fechar o painel")
+	_free_pm(k)

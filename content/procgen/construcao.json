@@ -1251,6 +1251,43 @@
 					"material": "base:material.cristal"
 				}
 			}
+		},
+		"modelos": {
+			"descricao": "CN-08: modelos glTF/GLB da pasta do jogador viram peças (com colisor de caixa). Só .glb e .gltf (nunca cenas ou recursos do Godot, que podem trazer código).",
+			"pasta": "user://forja/modelos",
+			"extensoes": [
+				"glb",
+				"gltf"
+			],
+			"max_mb": 40,
+			"max_triangulos": 300000
+		},
+		"regras": {
+			"descricao": "CN-10: regras de construção do mundo, que o modo avançado e o especialista mudam por mundo (mundo.json, regras_construcao). Valor = [padrão, mínimo, máximo, rótulo].",
+			"grade_m": [
+				1.0,
+				0.25,
+				4.0,
+				"Encaixe da grade (m)"
+			],
+			"raio_obra_m": [
+				40.0,
+				5.0,
+				200.0,
+				"Peças a até isto formam uma obra (m)"
+			],
+			"moradores_por_cama": [
+				2,
+				1,
+				6,
+				"Moradores por cama"
+			],
+			"energia_por_dureza": [
+				4.0,
+				0.5,
+				50.0,
+				"Resistência das obras (energia por ponto de dureza)"
+			]
 		}
 	}
 }

@@ -433,7 +433,20 @@ func mark_intentional(tipo: String, d: PackedFloat64Array, raio: float) -> void:
 func builds() -> WorldBuilds:
 	if _builds == null:
 		_builds = WorldBuilds.open(dir, planet.spec if planet != null else PlanetSpec.jupiter())
+		var rg: Variant = meta.get("regras_construcao", {})
+		_builds.regras = WorldBuilds.check_rules(rg).regras if rg is Dictionary else {}
 	return _builds
+
+
+## Regras de construção deste mundo (CN-10): confere, grava no mundo.json e passa a valer.
+func set_build_rules(d: Dictionary) -> Dictionary:
+	var r := WorldBuilds.check_rules(d)
+	if not bool(r.ok):
+		return r
+	meta.regras_construcao = (r.regras as Dictionary).duplicate()
+	builds().regras = (r.regras as Dictionary).duplicate()
+	save_meta()
+	return r
 
 
 ## Grava as obras e anota no mundo.json quantas há (mundo com obra conta como mexido).

@@ -1,12 +1,10 @@
 {
-	"versao": "0.9.29",
+	"versao": "0.9.30",
 	"data": "2026-12-12",
 	"notas": [
-		"Mundos, fatia 5d: cidade desenhada pelo contorno (Etapa 9, CN-06).",
-		"No Construir do modo criador (F10, Tab), a tecla C liga o modo cidade: segure o botão e arraste o contorno da cidade no chão; ao soltar, o gerador de cidades de sempre preenche ruas, quadras, praças e prédios só dentro do contorno (também em formas como um L).",
-		"Antes de desenhar: R escolhe o tamanho (aldeia, vila, cidade, metrópole — quadras, andares e avenidas), N o estilo (do lugar, pedra, madeira, cal branca, pedra escura, cristal) e K a cultura (os nomes).",
-		"Depois, ajuste à mão: o botão direito num prédio da cidade apaga só ele; com uma planta escolhida (P), clicar num prédio troca o prédio pela planta. Tudo desfaz com Ctrl+Z e fica gravado.",
-		"A cidade nova entra na rede de estradas do mundo como qualquer outro lugar.",
-		"Mundo com cidade desenhada não troca mais de geografia."
+		"Mundos, fatia 5e: modelos importados e o painel da obra com os três modos (Etapa 9, CN-08 e CN-10). Com isso a parte de construção da Etapa 9 está completa.",
+		"Modelos: ponha arquivos .glb ou .gltf na pasta modelos da Forja (no Linux, ~/.local/share/godot/app_userdata/FORJA/forja/modelos). No Construir, a tecla I lê a pasta e passa de um modelo para o outro; o modelo vira peça como as outras (prévia, girar, escalar, linha, copiar, plantas), com colisão de caixa do tamanho dele. Arquivo quebrado, grande demais (mais de 40 MB ou 300 mil triângulos) ou que não seja glTF é recusado com o motivo; cenas e recursos do Godot nunca são lidos (podem trazer código).",
+		"Painel da obra: mire numa obra no Construir e aperte O. O mundo para enquanto o painel está aberto. Aba Simples: o resumo da obra e o que cada tecla faz. Aba Avançado: nome, modo e função da obra, e as regras de construção do mundo (encaixe da grade, distância para as peças formarem uma obra, moradores por cama, resistência das obras). Aba Especialista: o JSON da obra e das regras — conferido antes de valer (tipo de peça que não existe, escala zero, regra fora do limite: nada muda e o painel diz por quê).",
+		"Os três modos mexem nos mesmos dados: o que você muda com as teclas aparece no painel, e o que muda no painel aparece no mundo. Tudo desfaz com Ctrl+Z."
 	]
 }

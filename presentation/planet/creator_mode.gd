@@ -554,7 +554,7 @@ func _refresh_bar() -> void:
 		return
 	if building():
 		var bparts := []
-		var lst: Array = WorldBuilds.furniture_ids() if b_page == 1 else PECAS_ORDEM
+		var lst: Array = _page_list()
 		for q in lst.size():
 			var pd: Dictionary = WorldBuilds.pieces_def().get(lst[q], {})
 			var lbl := str(pd.get("curto", pd.get("rotulo", lst[q])))
@@ -564,11 +564,13 @@ func _refresh_bar() -> void:
 			pl = str((pm.store as WorldStore).builds().blueprints().get(b_planta, {}).get("nome", b_planta))
 		var mat := "padrão" if str(MATERIAIS[b_mat]).is_empty() else str(MATERIAIS[b_mat]).get_slice(".", 1)
 		var tinta := _cor()
-		var head := ("PRANCHETA — %d peças %s: cada clique cola (1–0 ou P larga)" % [clip.size(), "levadas" if clip_move else "copiadas"]) if not clip.is_empty() else ("MÓVEIS — " if b_page == 1 else "CONSTRUIR — ") + " ".join(bparts)
-		var cmds := ("%d escolhidas: Ctrl+C copia • Ctrl+X move • Del apaga • Ctrl+G agrupa • Ctrl+L alinha" % sel.size()) if not sel.is_empty() else "Q escolhe (Shift: obra) • H/U modo e função • Ctrl+S guarda planta • Ctrl+R conserta • C cidade • %s sai" % Forja.key_of("modo_criador")
+		var head: String = ("PRANCHETA — %d peças %s: cada clique cola (1–0 ou P larga)" % [clip.size(), "levadas" if clip_move else "copiadas"]) if not clip.is_empty() else (["CONSTRUIR — ", "MÓVEIS — ", "MODELOS (I: próximo) — "][b_page]) + " ".join(bparts)
+		if b_page == 2 and not bparts.is_empty() and clip.is_empty():
+			head = "MODELO (I: próximo) — %s (%d de %d)" % [str(WorldBuilds.pieces_def().get(b_tipo(), {}).get("rotulo", b_tipo())), b_piece + 1, bparts.size()]
+		var cmds := ("%d escolhidas: Ctrl+C copia • Ctrl+X move • Del apaga • Ctrl+G agrupa • Ctrl+L alinha" % sel.size()) if not sel.is_empty() else "Q escolhe (Shift: obra) • O painel (avançado, JSON) • Ctrl+S guarda planta • Ctrl+R conserta • C cidade • %s sai" % Forja.key_of("modo_criador")
 		_bar_lbl.text = "%s\nPlanta (P): %s • giro %d° (R) • escala %s (roda) • espelho %s (X) • grade %s (G)\nMaterial (N): %s • tinta (K): %s • %s • Ctrl+Z desfaz (%d)\n%s" % [
 			head, pl, int(b_giro), String.num(b_escala.x, 2) + ("" if is_equal_approx(b_escala.y, b_escala.x) else "/" + String.num(b_escala.y, 2)), "sim" if b_espelho else "não", "sim" if b_grade else "livre",
-			mat, "nenhuma" if tinta.is_empty() else "#" + tinta, "1–0: estrutura" if b_page == 1 else "Shift+1–9: móveis", history.labels().size(), cmds]
+			mat, "nenhuma" if tinta.is_empty() else "#" + tinta, "1–0: estrutura" if b_page != 0 else "Shift+1–9: móveis • I: modelos", history.labels().size(), cmds]
 		return
 	var parts := []
 	for i in TOOLS.size():
@@ -635,8 +637,16 @@ func set_toolset(t: String) -> void:
 	_refresh_bar()
 
 
+func _page_list() -> Array:
+	if b_page == 2:
+		var ks: Array = WorldBuilds.models().keys()
+		ks.sort()
+		return ks
+	return WorldBuilds.furniture_ids() if b_page == 1 else PECAS_ORDEM
+
+
 func b_tipo() -> String:
-	var lst: Array = WorldBuilds.furniture_ids() if b_page == 1 else PECAS_ORDEM
+	var lst: Array = _page_list()
 	return str(lst[clampi(b_piece, 0, lst.size() - 1)]) if not lst.is_empty() else "parede"
 
 
@@ -693,6 +703,21 @@ func _build_keys(event: InputEvent) -> bool:
 			align_selection()
 		elif k == KEY_R and ke.ctrl_pressed:
 			repair_here()
+		elif k == KEY_O:
+			open_panel()
+		elif k == KEY_I:
+			# Modelos importados (CN-08): relê a pasta e passa para o próximo.
+			var res := WorldBuilds.import_models()
+			var ms: Array = WorldBuilds.models().keys()
+			if ms.is_empty():
+				_toast("Nenhum modelo: ponha arquivos .glb ou .gltf em %s" % ProjectSettings.globalize_path(str(WorldBuilds.cfg().get("modelos", {}).get("pasta", "user://forja/modelos"))))
+				return true
+			for rr in res.recusados:
+				_toast("%s recusado: %s" % [str(rr.arquivo), str(rr.motivo)])
+			b_piece = (b_piece + 1) % ms.size() if b_page == 2 else 0
+			b_page = 2
+			b_planta = ""
+			clip = []
 		elif k == KEY_K:
 			var cores: Array = WorldBuilds.cfg().get("cores", [""])
 			b_cor = (b_cor + (cores.size() - 1 if ke.shift_pressed else 1)) % cores.size()
@@ -789,7 +814,7 @@ func _gather_build(origin: Vector3, dir: Vector3, lmb: bool) -> void:
 	var o: Dictionary = b.get_obra(str(hit.obra)) if not str(hit.obra).is_empty() else b.obra_near(gd)
 	var cf: LocalFrame = b.frame_of(o) if not o.is_empty() else LocalFrame.at_global((pm.terrain as PlanetTerrain).spec, gd, (pm.terrain as PlanetTerrain).height_dir(gd))
 	var lp: Vector3 = cf.to_local(pm.frame.to_global(hit.pos))
-	var step := 0.25 if (b_page == 1 and b_planta.is_empty() and clip.is_empty()) else 1.0
+	var step := minf(0.25, _builds().rule("grade_m")) if (b_page == 1 and b_planta.is_empty() and clip.is_empty()) else _builds().rule("grade_m")
 	if b_grade:
 		lp = Vector3(snappedf(lp.x, step), snappedf(lp.y, 0.1), snappedf(lp.z, step))
 	_b_last = {"cf": cf, "pos": lp, "obra": str(o.get("id", "")), "dir": gd, "peca": int(hit.peca), "obra_mira": str(hit.obra), "cidade": str(hit.get("cidade", "")), "edificio": str(hit.get("edificio", ""))}
@@ -1254,4 +1279,65 @@ func swap_city_building(pid: String, bid: String) -> Dictionary:
 	strokes += 1
 	_refresh_bar()
 	return o
+
+
+# ------------------------------------------------------------------ painel da obra (CN-10)
+
+var panel: BuildPanel = null
+
+
+## O: abre o painel da obra sob a mira (ou só as regras do mundo). O mundo para enquanto está aberto.
+func open_panel() -> BuildPanel:
+	if panel != null:
+		return panel
+	var oid := ""
+	if not _b_last.is_empty():
+		oid = str(_b_last.get("obra_mira", ""))
+		if oid.is_empty():
+			oid = str(_b_last.get("obra", ""))
+	panel = BuildPanel.new()
+	panel.setup(self, oid)
+	_bar.visible = false
+	_ring.visible = false
+	if _bar != null and _bar.get_parent() != null:
+		_bar.get_parent().add_child(panel)
+	var arena: Node = pm.get_parent() if pm != null else null
+	if arena != null and "paused" in arena:
+		arena.set("paused", true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	panel.closed.connect(func() -> void:
+		panel = null
+		_bar.visible = active
+		if arena != null and "paused" in arena:
+			arena.set("paused", false)
+		if arena == null or not bool(arena.get("capture_mode")):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
+	return panel
+
+
+## O painel muda a obra por aqui: uma entrada no desfazer, grava e redesenha (os três modos mexem
+## nos mesmos dados — a obra de `construcoes.json`).
+func panel_change(lbl: String, obra_id: String, mutate: Callable) -> void:
+	var b := _builds()
+	var before := b.snapshot()
+	mutate.call()
+	_build_history(lbl, before)
+	if pm.build_view != null:
+		pm.build_view.changed(obra_id)
+
+
+## Regras do mundo pelo painel (avançado ou JSON): entram no desfazer.
+func panel_rules(d: Dictionary) -> Dictionary:
+	var st: WorldStore = pm.store
+	var before: Dictionary = (st.meta.get("regras_construcao", {}) as Dictionary).duplicate()
+	var r := st.set_build_rules(d)
+	if not bool(r.ok):
+		return r
+	var after: Dictionary = (r.regras as Dictionary).duplicate()
+	history.push("Regras de construção", func() -> void:
+		st.set_build_rules(before), func() -> void:
+		st.set_build_rules(after))
+	strokes += 1
+	_refresh_bar()
+	return r
 

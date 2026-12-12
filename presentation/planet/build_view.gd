@@ -105,6 +105,13 @@ func _build(o: Dictionary) -> void:
 		mi.mesh = mesh
 		mi.material_override = _mat
 		holder.add_child(mi)
+	# Modelos importados (CN-08): uma cópia da cena de cada um, no lugar da peça.
+	for p in o.get("pecas", []):
+		if str(p.get("tipo", "")).begins_with("modelo:"):
+			var mi := WorldBuilds.model_instance(str(p.tipo))
+			if mi != null:
+				mi.transform = WorldBuilds.piece_transform(p)
+				holder.add_child(mi)
 	if str(o.get("modo", "fisica")) != "decorativa":
 		holder.add_child(obra_body(o))
 	holder.transform = cf.rebase_transform(frame)
@@ -178,7 +185,7 @@ func set_selection(sel: Array) -> void:
 		p.erase("material")
 		var sc := WorldBuilds._v3(p.get("escala", [1, 1, 1])) * 1.04      # um pouco maior, por cima
 		p.escala = [sc.x, sc.y, sc.z]
-		append_piece(st, p)
+		append_piece(st, p, true)
 	sel_mesh.mesh = st.commit()
 	sel_mesh.transform = cf.rebase_transform(frame)
 
@@ -201,9 +208,15 @@ static func piece_color(p: Dictionary, base_hex: String) -> Color:
 
 
 ## Soma as primitivas de uma peça (no referencial da obra) a uma malha em construção.
-static func append_piece(st: SurfaceTool, p: Dictionary) -> void:
+static func append_piece(st: SurfaceTool, p: Dictionary, model_box: bool = false) -> void:
 	var def: Dictionary = WorldBuilds.pieces_def().get(str(p.get("tipo", "")), {})
 	var xf := WorldBuilds.piece_transform(p)
+	if def.has("modelo"):
+		# O modelo importado é desenhado pela cena dele; aqui só a caixa (prévia e destaque).
+		if model_box:
+			var sz := WorldBuilds._v3(def.get("tamanho", [1, 1, 1]))
+			PieceMeshes._box(st, xf * Transform3D(Basis.IDENTITY, Vector3(0.0, sz.y * 0.5, 0.0)), sz * 0.5, Color(0.85, 0.85, 0.9))
+		return
 	# Ruína: escura; peça machucada: um pouco escura (dano 0..1).
 	var dark := float(WorldBuilds.cfg().get("dano", {}).get("escurece", 0.55)) if bool(p.get("ruina", false)) else 1.0 - 0.25 * float(p.get("dano", 0.0))
 	for pr in def.get("prims", []):
@@ -267,7 +280,7 @@ func set_ghost(visible_now: bool, cf: LocalFrame = null, pieces: Array = [], key
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for p in pieces:
-			append_piece(st, p)
+			append_piece(st, p, true)
 		st.generate_normals()
 		ghost.mesh = st.commit()
 	ghost.transform = cf.rebase_transform(frame) * Transform3D(Basis.IDENTITY, offset)
