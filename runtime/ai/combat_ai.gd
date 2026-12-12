@@ -96,6 +96,8 @@ func update(e: EntityState, w: SimWorld, dt: float) -> void:
 	var lead := target.velocity * clampf(dist / maxf(spd, 1.0), 0.0, 0.8) * float(st.get("precisao", 0.7))
 	var noise := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.3, 0.3), rng.randf_range(-1, 1)) * (1.0 - float(st.get("precisao", 0.7))) * 0.9
 	var aim_pt := target.center() + lead + noise
+	if target.def.has("tita"):
+		aim_pt = _titan_aim(e, target) + noise          # mira numa parte (de preferência um ponto fraco inteiro)
 	it.aim_point = aim_pt
 	it.aim_dir = (aim_pt - e.socket("mao_d")).normalized()
 	it.move_basis_yaw = 0.0
@@ -233,7 +235,9 @@ func _pick_target(e: EntityState, w: SimWorld, perception: float, beh: String = 
 		if o == e or not w.hostile(e.team, o.team) or not o.is_active() or "objeto" in o.tags or "crianca" in o.tags:
 			continue                     # criança nunca é alvo de combate (FG-03)
 		var d := o.position.distance_to(e.position)
-		if d > perception:
+		# Corpo grande enxerga (e é visto) a partir da superfície: um titã de 120 m tem 34 m de raio
+		# e, medindo centro a centro, não via ninguém (revisão da Etapa 7, P-339).
+		if maxf(0.0, d - (e.radius if e.is_big() else 0.0) - (o.radius if o.is_big() else 0.0)) > perception:
 			continue
 		var score := d
 		if beh == "explorar" and o.props.has("integridade"):
@@ -443,6 +447,23 @@ func _decide(e: EntityState, w: SimWorld, target: EntityState, dist: float, aggr
 
 
 ## Até que distância (entre superfícies, como a IA mede) o golpe natural mais curto alcança. 0 = corpo de gente.
+## Em que parte do titã mirar: o ponto fraco inteiro mais próximo; sem ponto fraco, a parte inteira
+## mais próxima; tudo quebrado, o peito.
+func _titan_aim(e: EntityState, t: EntityState) -> Vector3:
+	var state: Dictionary = t.memory.get("tita_partes", {})
+	var best := t.center()
+	var bs := INF
+	for p in t.def.get("tita", {}).get("partes", []):
+		if float(state.get(str(p.id), 0.0)) <= 0.0:
+			continue
+		var wp := CombatResolver.titan_part_position(t, p)
+		var sc := wp.distance_to(e.center()) * (0.5 if bool(p.get("fraco", false)) else 1.0)
+		if sc < bs:
+			bs = sc
+			best = wp
+	return best
+
+
 func _natural_reach(e: EntityState) -> float:
 	if e.natural.is_empty():
 		return 0.0

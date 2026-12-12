@@ -1,14 +1,15 @@
 {
-	"versao": "0.9.16",
-	"data": "2026-12-10",
+	"versao": "0.9.17",
+	"data": "2026-12-11",
 	"notas": [
-		"Personagens low poly heroicos: todo humanoide (Jhon Black, Vilg Bronze, exemplos, gerados, moradores) passou a usar corpo feito por artista — modelos CC0 do Quaternius, proporção heroica, homem e mulher, com dedos, rosto, cabelo em mechas e botas de verdade. As regras do jogo, a simulação e as fichas não mudaram: é só a aparência.",
-		"Traje em peças: tronco, braços e mãos, pernas e pés trocam cada um por si (couro e fivelas ou pano simples), mais ombreira de metal e capuz. Cada peça pode ter a sua cor. Tom sério por padrão: as cores vivas das fichas antigas entram escurecidas; a cor que você escolher na aba Traje vale como está.",
-		"Forja de Personagens: aba nova 'Traje' (corpo base, peças, cores do tecido, do couro e do metal, pele, olhos, barba) e penteados novos na aba 'Cabelo'. O palco da Forja ganhou luz de três pontos (principal de lado, preenchimento fraco, contorno por trás).",
-		"Animações de verdade: parado, andar, correr, disparar, pular, rolar, apanhar, cair, conjurar, socos e golpes de espada no tempo do golpe; voando o corpo deita e vai de braços à frente, pairando fica em pé. As poses do Cinema usam as animações novas. Sobrancelhas e olhos mexem com a expressão (cenho baixo por padrão).",
-		"Equipamento aparece no corpo: a espada fica presa à mão de verdade (acompanha o golpe); armadura vestida vira peça do traje (ombreira, cor do metal) e some quando é tirada. Resolve os problemas P-064 e P-069.",
-		"De longe (mais de 55 m) o personagem usa o corpo leve antigo, para multidões não pesarem. Corpos não humanoides (Etapa 7) continuam como estavam. Quem quiser o corpo antigo numa ficha: campo corpo.corpo_antigo.",
-		"A atualização é maior desta vez (~47 MB de modelos e texturas).",
-		"Conferência final das Etapas 5 e 6 (revisor independente): as duas aprovadas, a 6 com ressalvas. Dois achados corrigidos: herói que ia a outra cidade enfrentar um titã não voltava para casa; título de líder de um grupo extinto ficava com o herdeiro."
+		"Correções da revisão independente da Etapa 7 (espécies, monstros e titãs).",
+		"Bicho domado continua bicho: antes, depois de um dia de universo ele virava 'gente' (namorava, recebia convite, morria de velhice). Agora mantém a marca, acompanha o dono quando ele se muda, e universos já gravados com o defeito se consertam sozinhos.",
+		"Luta com titã de verdade: o soco de quem está encostado agora fere e pega a perna; do chão ninguém alcança cabeça nem peito. De longe, o disparo pega a parte que está na linha do tiro (mire na cabeça para acertar a cabeça). Heróis de IA miram nos pontos fracos.",
+		"Titã grande enxerga: titãs de 120 m ou mais não percebiam ninguém. Agora medem a distância a partir da pele, e o golpe deles acerta quem está no chão (antes só o pisão pegava).",
+		"Bichos alternam os golpes do corpo (o lobo não fica só na mordida) e quem não tem mãos não empunha arma — no máximo carrega.",
+		"Ninhos podem nascer sozinhos: regra nova 'Ninhos aparecem sozinhos' na aba Criaturas (Nunca, Raro, Normal, Frequente). Universos novos já vêm em Normal; os que você já tem continuam em Nunca até você trocar.",
+		"Titã que dormiu ferido se recupera (meio corpo por ano de sono) e pode ser enfrentado de novo; antes ficava para sempre com 5% de vida.",
+		"Textos da crônica concordando: '1 morador voltou', 'uma aranha-das-grutas', 'quebrou a cabeça da criatura'. A destruição de um lugar é contada com o número real quando o titã vai embora.",
+		"Testes novos para as proteções: criança, personagem AUTORAL e quem você encarna não morrem em ataque de ninho nem enfrentando titã."
 	]
 }

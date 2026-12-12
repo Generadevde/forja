@@ -117,7 +117,7 @@ static func data() -> Dictionary:
 
 ## Regras do drama (no estado do universo, não na definição): frequencia (calmo|normal|novela),
 ## mortes (duelos podem matar), surgimento (gente comum pode ganhar poder sozinha).
-const RULE_DEFAULTS := {"filhos": "normal", "frequencia": "normal", "mortes": true, "surgimento": "raro", "morte_encarnado": "definitiva", "romance": "livre", "vida_social_max": 200, "fios_por_regiao": 3}
+const RULE_DEFAULTS := {"filhos": "normal", "frequencia": "normal", "mortes": true, "surgimento": "raro", "morte_encarnado": "definitiva", "romance": "livre", "vida_social_max": 200, "fios_por_regiao": 3, "ninhos": "nunca"}
 
 
 func rule(key: String) -> Variant:
@@ -1571,6 +1571,7 @@ func _relocate(iid: String, rid: String, from: String) -> void:
 		_by_region[rid] = []
 	(_by_region[rid] as Array).append(iid)
 	_region_of[iid] = rid
+	monsters.follow_owner(iid, rid)             # o bicho domado vai junto com o dono (também o de NPC)
 
 
 ## Enfrentamento fora da tela: força de cada lado com uma margem de acaso; quem protege entra.

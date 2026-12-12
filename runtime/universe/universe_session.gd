@@ -127,7 +127,7 @@ func add_instance(def_or_id: Variant, rid: String, pos: Vector3 = Vector3.ZERO, 
 ## Regras, propriedades, estados e atividades de treino vêm de `rules_from` (para a simulação
 ## funcionar igual); os lugares, não: começa com UMA região, com o nome e o bioma dados.
 static func create_empty(reg: ContentRegistry, nome: String, rules_from: String = "base:universo.exemplos",
-		region_name: String = "Região inicial", bioma: String = "bosque") -> Dictionary:
+		region_name: String = "Região inicial", bioma: String = "bosque", drama_rules: Dictionary = {}) -> Dictionary:
 	var n := nome.strip_edges()
 	if n.is_empty():
 		return {"ok": false, "erro": "dê um nome ao universo"}
@@ -140,6 +140,11 @@ static func create_empty(reg: ContentRegistry, nome: String, rules_from: String 
 	d.regioes = [{"id": _slug(region_name), "nome": region_name.strip_edges() if not region_name.strip_edges().is_empty() else "Região inicial",
 		"bioma": bioma, "descricao": ""}]
 	d.regras_de = rules_from
+	if not drama_rules.is_empty():            # regras de drama já escolhidas na criação (ex.: ninhos que nascem sozinhos)
+		if not (d.regras as Dictionary).has("drama"):
+			d.regras.drama = {}
+		for k in drama_rules:
+			d.regras.drama[k] = drama_rules[k]
 	var r := reg.save_def(d)
 	return {"ok": r.ok, "erro": r.get("erro", ""), "id": str(d.id)}
 
@@ -466,7 +471,7 @@ func save_region_world(w: SimWorld, rid: String, offset: Vector3) -> Dictionary:
 		rec.inst_id = iid
 		rec.regiao = rid
 		rec.sim_ate = now()
-		for k in ["def_rev", "importante", "origem", "controlavel", "sem_romance", "equipe_duelo_antes"]:
+		for k in KEEP_ON_SAVE:
 			if old.has(k):
 				rec[k] = old[k]
 		rec.pos = [e.position.x - offset.x, maxf(0.0, e.position.y - w.ground_at(e.position.x, e.position.z)), e.position.z - offset.z]
@@ -513,6 +518,11 @@ static func _unstick(w: SimWorld) -> void:
 				b.position.y = maxf(0.0, minf(b.position.y, a.position.y))
 
 
+## Marcas da instância que a gravação da região NÃO pode perder (a cena não as conhece).
+## `bicho` e `dono`: sem elas o bicho domado virava "gente" depois de um dia (revisão da Etapa 7, P-337).
+const KEEP_ON_SAVE := ["def_rev", "importante", "origem", "controlavel", "sem_romance", "equipe_duelo_antes", "bicho", "dono"]
+
+
 ## Guarda de volta o que aconteceu na região (instâncias, itens no chão e carregados).
 func save_region(w: SimWorld, region_id: String = "") -> void:
 	var rid := region_id if not region_id.is_empty() else loaded_region
@@ -529,12 +539,9 @@ func save_region(w: SimWorld, region_id: String = "") -> void:
 		rec.sim_ate = float(e.memory.get("sim_ate", now()))
 		rec.def_rev = old.get("def_rev", 1)
 		rec.importante = old.get("importante", false)
-		if old.has("sem_romance"):
-			rec.sem_romance = true
-		if old.has("equipe_duelo_antes"):
-			rec.equipe_duelo_antes = old.equipe_duelo_antes
-		if old.has("origem"):
-			rec.origem = old.origem
+		for k in KEEP_ON_SAVE:
+			if old.has(k) and not k in ["def_rev", "importante"]:
+				rec[k] = old[k]
 		instances()[iid] = rec
 		present[e.uid] = iid
 	# Itens: apaga os desta região e grava o que existe agora no mundo.

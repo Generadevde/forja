@@ -68,5 +68,6 @@
 		"rotulo": "pedreira",
 		"inicial": 2
 	},
-	"perigo": 2.2
+	"perigo": 2.2,
+	"genero": "m"
 }

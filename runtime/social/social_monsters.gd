@@ -89,6 +89,8 @@ func creature_strength(sp: Dictionary) -> float:
 func danger(rid: String) -> float:
 	var x := 0.0
 	for n in in_region(rid):
+		if _sp(n).is_empty():
+			continue                    # espécie apagada da biblioteca: o ninho fica parado e não conta
 		x += float(n.n) * float(_sp(n).get("perigo", 1.0)) * (0.6 + float(n.get("fome", 0.0))) / 18.0
 	return clampf(x, 0.0, 1.0)
 
@@ -199,6 +201,9 @@ func step(days: int) -> void:
 	rng.seed = absi(hash("%s|mo|%d" % [sw.seed_str, sw._dia]))
 	var c := cfg()
 	var weekly := (sw._dia % 7) < days or days >= 7
+	_repair_tamed()
+	if weekly:
+		_spawn_natural(days)
 	for n in nests():
 		if not d.ninhos.has(str(n.id)):
 			continue
@@ -241,6 +246,50 @@ func step(days: int) -> void:
 			continue
 		if weekly:
 			_week(n, days)
+
+
+## Bicho domado que perdeu a marca (universos gravados até a 0.9.16, P-337): a lista de domados a devolve.
+func _repair_tamed() -> void:
+	for k in d.get("domados", {}):
+		var rec: Dictionary = sw.s.instances().get(str(k), {})
+		if not rec.is_empty() and not bool(rec.get("bicho", false)):
+			rec.bicho = true
+			rec.dono = str(d.domados[k].get("dono", ""))
+
+
+func spawn_rate_name() -> String:
+	var r: Variant = sw.rule("ninhos")
+	return str(r) if r != null and cfg().get("surgir", {}).get("regra", {}).has(str(r)) else "nunca"
+
+
+## Ninhos que aparecem sozinhos (regra "ninhos" do universo): uma fera cujo habitat é o bioma do
+## lugar, onde ainda não há ninho. Nada aparece com a regra em "nunca" (o padrão dos universos antigos).
+func _spawn_natural(days: int) -> void:
+	var sc: Dictionary = cfg().get("surgir", {})
+	var per_year := float(sc.get("regra", {}).get(spawn_rate_name(), 0.0))
+	if per_year <= 0.0:
+		return
+	var regs: Array = sw.s.regions()
+	if nests().size() >= int(ceil(float(regs.size()) * float(sc.get("max_universo_por_regiao", 0.6)))):
+		return
+	if rng.randf() >= per_year * float(maxi(7, days)) / 360.0:
+		return
+	var free: Array = regs.filter(func(r: Dictionary) -> bool: return in_region(str(r.id)).size() < int(sc.get("max_por_regiao", 1)))
+	if free.is_empty():
+		return
+	var reg: Dictionary = free[rng.randi() % free.size()]
+	var bio := str(reg.get("bioma", ""))
+	var fit: Array = Species.all(sw.s.registry).filter(func(sp: Dictionary) -> bool:
+		return Species.is_beast(sp) and str(sp.get("nivel", "")) != "tita" and bio in (sp.get("habitat", []) as Array))
+	if fit.is_empty():
+		return
+	fit.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+	var sp: Dictionary = fit[rng.randi() % fit.size()]
+	var r := place(str(sp.id), str(reg.id), 0, "migracao")
+	if bool(r.get("ok", false)):
+		var n := nest(str(r.id))
+		n.origem = "natural"
+		sw.chron("ninho", _line("ninho_natural", _vars(n), str(r.id)), [], str(reg.id), {"ninho": str(r.id), "especie": str(sp.id)})
 
 
 ## Gente do lugar (que está em casa, fora da cena de corpo inteiro).
@@ -323,12 +372,13 @@ func _raid(n: Dictionary, people: Array) -> void:
 	var names := PackedStringArray()
 	for v in killed:
 		names.append(sw.nome(str(v)))
+	var baixas := "" if dead_m <= 0 else " (%s)" % ("1 bicho a menos" if dead_m == 1 else "%d bichos a menos" % dead_m)
 	if not killed.is_empty():
-		res = _line("res_morte", {"vitimas": " e ".join(names), "mortos": dead_m}, str(n.id) + "m")
+		res = _line("res_morte", {"vitimas": " e ".join(names), "nao_resistiu": "não resistiu" if killed.size() == 1 else "não resistiram", "baixas": baixas}, str(n.id) + "m")
 	elif not hurt.is_empty():
-		res = _line("res_ferido", {"feridos": hurt.size(), "mortos": dead_m}, str(n.id) + "f")
+		res = _line("res_ferido", {"feridos_txt": "1 morador ficou ferido" if hurt.size() == 1 else "%d moradores ficaram feridos" % hurt.size(), "baixas": baixas}, str(n.id) + "f")
 	else:
-		res = _line("res_repelido", {"mortos": dead_m}, str(n.id) + "r")
+		res = _line("res_repelido", {"baixas": baixas}, str(n.id) + "r")
 	var key := "ataque_mando" if not lord.is_empty() else "ataque"
 	var who: Array = hurt.duplicate()
 	if not lord.is_empty():
@@ -428,7 +478,7 @@ func tame(iid: String, nest_id: String) -> Dictionary:
 	see(str(n.especie), iid, rid)
 	var roll := float(absi(hash("%s|domar|%s|%s|%d" % [sw.seed_str, iid, nest_id, sw._dia])) % 1000) / 1000.0
 	if roll >= tame_chance(iid, nest_id):
-		sw.chron("monstros", _line("domar_falhou", {"quem": sw.nome(iid), "especie": Species.nome(sp).to_lower(), "o": "a" if fem else "o"}, iid + nest_id + str(sw._dia)), [iid], rid, {"ninho": nest_id})
+		sw.chron("monstros", _line("domar_falhou", {"quem": sw.nome(iid), "um": Species.um(sp), "especie": Species.nome(sp).to_lower(), "o": "a" if fem else "o"}, iid + nest_id + str(sw._dia)), [iid], rid, {"ninho": nest_id})
 		return {"ok": false, "erro": "%s tentou e saiu ferid%s: tente de novo outro dia" % [sw.nome(iid), "a" if fem else "o"], "tentou": true}
 	var cname := "%s de %s" % [Species.nome(sp), sw.nome(iid).split(" ")[0]]
 	var def := Species.creature_def(sp, absi(hash(sw.seed_str + iid + nest_id)), {"nome": cname, "tags": ["domado"]})
@@ -444,7 +494,7 @@ func tame(iid: String, nest_id: String) -> Dictionary:
 	rec.importante = false
 	d.domados[cid] = {"dono": iid, "especie": str(n.especie), "dia": sw._dia}
 	n.n = float(n.n) - 1.0
-	sw.chron("domou", _line("domou", {"quem": sw.nome(iid), "especie": Species.nome(sp).to_lower(), "lugar": sw.place_name(rid), "ele": "ele" if not fem else "ela", "o": "a" if fem else "o"}, iid + cid), [iid], rid, {"bicho": cid, "especie": str(n.especie)})
+	sw.chron("domou", _line("domou", {"quem": sw.nome(iid), "um": Species.um(sp), "especie": Species.nome(sp).to_lower(), "lugar": sw.place_name(rid), "ele": "ele" if not fem else "ela", "o": "a" if fem else "o"}, iid + cid), [iid], rid, {"bicho": cid, "especie": str(n.especie)})
 	sw.deed(iid, "domou", {"b": Species.nome(sp).to_lower()})
 	if float(n.n) < 1.0:
 		d.ninhos.erase(nest_id)

@@ -664,7 +664,7 @@ func _build_my_universe() -> void:
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nh.add_child(nm)
 	nh.add_child(Style.button("+ Criar", func() -> void:
-		var r := UniverseSession.create_empty(reg, nm.text)
+		var r := UniverseSession.create_empty(reg, nm.text, "base:universo.exemplos", "Região inicial", "bosque", {"ninhos": "normal"})
 		if bool(r.ok):
 			Forja.settings["universo_principal"] = str(r.id)
 			Forja.save_settings()

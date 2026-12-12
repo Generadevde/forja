@@ -1347,6 +1347,18 @@ func _creatures() -> void:
 	_box.add_child(hm)
 	# ---------------- bestiário
 	ForgeCommon.section(_box, "Bestiário (preenche quando você ou alguém do universo encontra a criatura)")
+	var hnest := HBoxContainer.new()
+	hnest.add_child(Style.label("Ninhos aparecem sozinhos: ", 13))
+	var nl: Dictionary = SocialMonsters.cfg().get("surgir", {}).get("regra_rotulos", {})
+	var on := _opt(nl.keys().map(func(k: String) -> Array: return [str(nl[k]), k]))
+	for q0 in on.item_count:
+		if str(on.get_item_metadata(q0)) == sw.monsters.spawn_rate_name():
+			on.select(q0)
+	on.item_selected.connect(func(q1: int) -> void:
+		sw.set_rule("ninhos", str(on.get_item_metadata(q1)))
+		_say("Regra gravada."))
+	hnest.add_child(on)
+	_box.add_child(hnest)
 	var best := sw.monsters.bestiary()
 	if best.is_empty():
 		_lbl("Ainda vazio: ninguém viu um monstro.", 12, Style.TEXT_DIM)

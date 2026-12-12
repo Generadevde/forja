@@ -102,5 +102,21 @@ func socket(name: String) -> Vector3:
 
 
 ## Segmento da cápsula de colisão (para varreduras analíticas).
+## Corpo grande (colosso, titã): os testes de alcance medem até o EIXO do corpo na altura de quem
+## pergunta, não até o centro lá no alto (revisão da Etapa 7: soco no pé de um titã de 40 m não pegava).
+## Para gente e bichos comuns (até 6 m) nada muda: vale o centro de sempre.
+const BIG_HEIGHT := 6.0
+
+
+func is_big() -> bool:
+	return height > BIG_HEIGHT
+
+
+func center_for(p: Vector3) -> Vector3:
+	if height <= BIG_HEIGHT:
+		return center()
+	return position + Vector3.UP * clampf(p.y - position.y, 0.0, height)
+
+
 func capsule() -> Array:
 	return [position + Vector3.UP * radius, position + Vector3.UP * maxf(radius, height - radius), radius]

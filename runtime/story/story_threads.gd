@@ -94,6 +94,8 @@ func derive() -> Array:
 	# Etapa 7: ninhos que já atacaram ou estão perigosos (MO-02) e titãs (dormindo, a caminho, na cidade).
 	for nst in sw.monsters.nests():
 		var nrid := str(nst.regiao)
+		if sw.monsters._sp(nst).is_empty():
+			continue                        # espécie apagada: sem fio "ninho de ?"
 		var dang := sw.monsters.danger(nrid)
 		if int(nst.get("ataques", 0)) <= 0 and dang < 0.25 and str(nst.get("senhor", "")).is_empty():
 			continue

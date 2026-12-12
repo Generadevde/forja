@@ -489,8 +489,10 @@ func _burst(pos: Vector3, amount: float, src: PowerBeam, cause: String) -> void:
 	for t in w.select_sphere(pos, R, "todos", null):
 		if not ff and src.owner != null and t != src.owner and w.allied(t.team, src.owner.team):
 			continue
-		var d: float = t.center().distance_to(pos)
+		var d: float = maxf(0.0, t.center_for(pos).distance_to(pos) - (t.radius if t.is_big() else 0.0))
 		var fall := clampf(1.0 - d / R * 0.6, 0.35, 1.0)
+		if t.is_big() and src.owner != null:
+			src.owner.memory["ultimo_impacto"] = pos
 		w.combat.damage_from_power(t, amount * 0.5 * fall, src.owner, pdef, tipo, cause)
 		var dir: Vector3 = t.center() - pos
 		dir.y = absf(dir.y) + dir.length() * 0.45 + 0.4

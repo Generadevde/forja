@@ -179,6 +179,8 @@ func world_position(it: ItemInstance, depth: int = 0) -> Variant:
 
 
 func _free_hand(actor: EntityState, prefer: String) -> String:
+	if not Species.has_hands(actor.anatomy):
+		return ""                         # sem mãos: o que carregar vai na bolsa, nunca empunhado
 	var order: Array = [prefer] if prefer in HANDS else []
 	for h in HANDS:
 		if not h in order:
@@ -332,7 +334,7 @@ func hold(actor: EntityState, it: ItemInstance, hand: String = "") -> String:
 		return ""
 	var slot := _free_hand(actor, hand)
 	if slot.is_empty():
-		return "as duas mãos estão ocupadas"
+		return "as duas mãos estão ocupadas" if Species.has_hands(actor.anatomy) else "%s não tem mãos para empunhar" % actor.nome
 	var from := it.estado
 	if from == "equipado":
 		actor.props.remove_modifiers_from("item:" + it.uid)

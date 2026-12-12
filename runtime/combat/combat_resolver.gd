@@ -130,17 +130,39 @@ func _titan_part(t: EntityState, dealt: float, src: EntityState, cause: String) 
 	if parts.is_empty() or src == null or src == t:
 		return dealt
 	var state: Dictionary = t.memory.tita_partes
-	var melee := cause in ["golpe", "mordida", "garra", "cauda", "investida"]
-	var ref := src.center() if melee else src.aim_point
+	var melee := cause in ["golpe", "mordida", "garra", "cauda", "investida", "punho", "pisao"]
+	# Onde pegou. Corpo a corpo: a parte mais próxima que a pessoa ALCANÇA de onde está (do chão, uma
+	# perna — que vai até o chão; voando na altura da cabeça, a cabeça). À distância: a parte que está
+	# na LINHA do disparo (de quem atirou até onde bateu, seguindo adiante). Fora disso é a casca. (Antes exigia estar encostado no ponto da parte, que fica
+	# dentro do corpo: do chão ninguém acertava parte nenhuma — revisão da Etapa 7, P-338.)
+	var ref: Vector3 = src.center()
+	if not melee:
+		ref = src.memory.get("ultimo_impacto", src.aim_point)
+		src.memory.erase("ultimo_impacto")
+	var top := src.position.y + src.height + 1.7 * src.height / 1.8
+	var from := src.center()
+	var line := (ref - from).normalized() if ref.distance_to(from) > 0.1 else Vector3.ZERO
 	var best := {}
 	var best_d := 1.0e18
 	for p in parts:
 		var wp := titan_part_position(t, p)
-		var dd := wp.distance_to(ref) - float(p.get("raio", 0.08)) * t.height * 1.6
+		var pr := float(p.get("raio", 0.08)) * t.height * 1.6
+		var dd := 0.0
+		if melee:
+			var bottom := t.position.y if float((p.get("pos", [0, 0.5, 0]) as Array)[1]) <= 0.3 else wp.y - pr
+			if bottom > top or wp.y + pr < src.position.y - 1.0:
+				continue                          # alta (ou baixa) demais para quem bate
+			dd = wp.distance_to(ref)
+		else:
+			var v := wp - from
+			var along := v.dot(line)
+			dd = (v - line * along).length()
+			if along < 0.0 or dd > pr + t.height * 0.04:
+				continue                          # o disparo não passou por esta parte
 		if dd < best_d:
 			best_d = dd
 			best = p
-	if best.is_empty() or best_d > 0.0:
+	if best.is_empty():
 		return dealt * float(spec.get("casca", 0.35))
 	var id := str(best.id)
 	var left := float(state.get(id, 0.0))
@@ -375,13 +397,21 @@ func resolve_strike(e: EntityState) -> void:
 	# na ordem do combo. Quem tem arma na mão ou corpo humanoide usa o golpe comum.
 	var nat := {}
 	if not e.natural.is_empty() and held == null:
-		nat = e.natural[e.strike_combo % e.natural.size()]
+		# Quem joga escolhe pelo combo; a IA alterna os golpes do corpo, um depois do outro (antes
+		# só saía o primeiro: lobo só mordia — revisão da Etapa 7, P-340 b).
+		var ni := e.strike_combo
+		if e.controller != "jogador":
+			ni = int(e.memory.get("golpe_seq", 0))
+			e.memory["golpe_seq"] = ni + 1
+		nat = e.natural[ni % e.natural.size()]
 		reach = e.radius + float(nat.get("alcance", 1.0)) * clampf(s, 0.7, 6.0)
 		e.memory["ultimo_golpe"] = str(nat.get("id", ""))
 		if nat.has("avanco") and e.on_ground:
 			e.velocity += f * float(nat.avanco)
 	var sweep := bool(nat.get("varre", false))
-	var origin := e.center() if not sweep else e.position + Vector3.UP * minf(e.height * 0.3, 1.2)
+	# Corpo grande bate em quem está no chão: o golpe sai da altura dos pés, não do centro lá em cima
+	# (o punho de um titã passava 20 m acima de todo mundo).
+	var origin := e.center() if not sweep and not e.is_big() else e.position + Vector3.UP * minf(e.height * 0.3, 1.2)
 	var hit_any := false
 	for t in world.select_sphere(origin + (f * reach * 0.5 if not sweep else Vector3.ZERO), reach if not sweep else reach + e.radius, "outros", e):
 		var to: Vector3 = t.center() - e.center()

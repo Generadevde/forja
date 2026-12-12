@@ -533,7 +533,7 @@ func select_sphere(center: Vector3, r: float, filtro: String, me: EntityState) -
 			"aliados":
 				if e == me or (me != null and not allied(e.team, me.team)):
 					continue
-		if e.center().distance_to(center) <= r + e.radius:
+		if e.center_for(center).distance_to(center) <= r + e.radius:
 			out.append(e)
 	return out
 
@@ -543,7 +543,7 @@ func select_cone(origin: Vector3, dir: Vector3, reach: float, angle_deg: float, 
 	var d := dir.normalized() if dir.length_squared() > 0.0001 else Vector3.FORWARD
 	var cos_a := cos(deg_to_rad(clampf(angle_deg, 1.0, 180.0)))
 	for e in select_sphere(origin + d * reach * 0.5, reach * 0.5 + 1.0, filtro, me):
-		var to: Vector3 = e.center() - origin
+		var to: Vector3 = e.center_for(origin) - origin
 		if to.length() > reach + e.radius:
 			continue
 		if to.length() < 0.5 or d.dot(to.normalized()) >= cos_a:
@@ -1079,8 +1079,10 @@ func detonate_mass(m: EnergyMass, potencia: float, empurrao: float, raio_base: f
 			continue
 		if not ff and t != m.owner and m.owner != null and allied(t.team, m.owner.team):
 			continue
-		var d: float = t.center().distance_to(pos)
+		var d: float = maxf(0.0, t.center_for(pos).distance_to(pos) - (t.radius if t.is_big() else 0.0))
 		var fall := clampf(1.0 - d / R * 0.6, 0.35, 1.0)
+		if t.is_big() and m.owner != null:
+			m.owner.memory["ultimo_impacto"] = pos
 		combat.damage_from_power(t, m.amount * potencia * fall, m.owner, m.power.def, "explosao" if not (m.power.def.get("componentes_dano", {}) as Dictionary).size() else "", "poder:%s/detonar" % m.power.def.get("nome", "?"))
 		var dir: Vector3 = t.center() - pos
 		dir.y = absf(dir.y) + dir.length() * 0.45 + 0.4
@@ -1288,6 +1290,8 @@ func _mass_hits_entity(m: EnergyMass, t: EntityState, hit_pos: Vector3) -> bool:
 		if not dres.is_empty():
 			return true
 	m.hit_set[t.uid] = true
+	if t.is_big() and m.owner != null:
+		m.owner.memory["ultimo_impacto"] = hit_pos      # onde pegou: decide a parte do titã atingida
 	bus.mass_hit.emit(m, t, hit_pos)
 	var handler := m.handler_verb if _has_entry(m.power, m.handler_verb, "acertar") else str(m.power.def.get("verbo_impacto", ""))
 	if _event_depth < vm.max_depth and _has_entry(m.power, handler, "acertar"):

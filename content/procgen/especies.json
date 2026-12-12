@@ -443,16 +443,16 @@
 					"A mando de {senhor}, {plural} atacaram {lugar}: {resultado}."
 				],
 				"res_repelido": [
-					"os moradores os puseram para correr ({mortos} bicho(s) a menos)"
+					"os moradores os puseram para correr{baixas}"
 				],
 				"res_ferido": [
-					"{feridos} ficaram feridos e {mortos} bicho(s) morreram"
+					"{feridos_txt}{baixas}"
 				],
 				"res_morte": [
-					"{vitimas} não resistiu aos ferimentos; {mortos} bicho(s) morreram"
+					"{vitimas} {nao_resistiu} aos ferimentos{baixas}"
 				],
 				"migra": [
-					"Parte dos {plural} de {lugar} migrou para {destino} e fez {ninho} lá."
+					"O {ninho} de {plural} perto de {lugar} se dividiu: uma parte migrou para {destino} e fez {ninho} lá."
 				],
 				"cacada": [
 					"{heroi} foi ao {ninho} de {plural} perto de {lugar} e matou {n}.",
@@ -466,11 +466,11 @@
 					"O {ninho} de {plural} perto de {lugar} definhou e sumiu."
 				],
 				"domou": [
-					"{quem} domou um(a) {especie} perto de {lugar}: agora anda com {ele}.",
-					"{quem} ganhou a confiança de um(a) {especie}, que passou a segui-l{o}."
+					"{quem} domou {um} {especie} perto de {lugar}: agora anda com {ele}.",
+					"{quem} ganhou a confiança de {um} {especie}, que passou a segui-l{o}."
 				],
 				"domar_falhou": [
-					"{quem} tentou domar um(a) {especie} e saiu ferid{o}."
+					"{quem} tentou domar {um} {especie} e saiu ferid{o}."
 				],
 				"senhor": [
 					"{senhor} dobrou os {plural} do {ninho} perto de {lugar}: agora eles obedecem."
@@ -481,9 +481,29 @@
 				"res_ao_vivo": [
 					"o ataque está acontecendo agora",
 					"eles já estão entre as casas"
+				],
+				"ninho_natural": [
+					"{plural_cap} vieram de longe e fizeram {ninho} perto de {lugar}.",
+					"Apareceu um {ninho} de {plural} nos arredores de {lugar}."
 				]
 			},
-			"fora_do_habitat": 0.7
+			"fora_do_habitat": 0.7,
+			"surgir": {
+				"regra": {
+					"nunca": 0.0,
+					"raro": 0.12,
+					"normal": 0.35,
+					"frequente": 0.9
+				},
+				"regra_rotulos": {
+					"nunca": "Nunca (só os que você puser)",
+					"raro": "Raro",
+					"normal": "Normal",
+					"frequente": "Frequente"
+				},
+				"max_por_regiao": 1,
+				"max_universo_por_regiao": 0.6
+			}
 		},
 		"titas": {
 			"regra": {
@@ -667,14 +687,15 @@
 					"{nome} chegou a {lugar}."
 				],
 				"evacua": [
-					"{lugar} foi evacuada: {n} moradores fugiram para {destino} antes de {nome} chegar.",
-					"Com {nome} no horizonte, {n} pessoas deixaram {lugar} rumo a {destino}."
+					"Evacuaram {lugar}: {fugiram} para {destino} antes de {nome} chegar.",
+					"Com {nome} no horizonte, {deixaram} {lugar} rumo a {destino}."
 				],
 				"sem_fuga": [
 					"{lugar} não tinha para onde fugir: os moradores se esconderam como puderam."
 				],
 				"destroi": [
-					"{nome} atravessou {lugar}: {pct}% das construções vieram abaixo."
+					"{nome} atravessa {lugar} pondo abaixo o que encontra.",
+					"{lugar} desaba sob os passos de {nome}."
 				],
 				"estado": [
 					"{org} mandou suas forças contra {nome} em {lugar}: feriram a criatura, mas não a pararam.",
@@ -687,21 +708,24 @@
 					"{heroi} viu {nome} e achou melhor tirar as pessoas dali do que lutar."
 				],
 				"heroi_fere": [
-					"{heroi} enfrentou {nome} em {lugar}: quebrou {parte} da criatura e teve de recuar.",
-					"{heroi} acertou {parte} de {nome} em {lugar}, mas não foi o bastante."
+					"{heroi} enfrentou {nome} em {lugar}: quebrou {a_parte} da criatura e teve de recuar.",
+					"{heroi} acertou {a_parte} de {nome} em {lugar}, mas não foi o bastante."
 				],
 				"heroi_cai": [
 					"{heroi} enfrentou {nome} em {lugar} e caiu."
 				],
 				"derrubado": [
 					"{heroi} derrubou {nome}, {epiteto}, em {lugar}.",
-					"{nome} caiu em {lugar}: {heroi} acertou {parte} e a criatura não se levantou."
+					"{nome} caiu em {lugar}: {heroi} acertou {a_parte} e a criatura não se levantou."
 				],
 				"volta": [
-					"Passado o perigo, {n} moradores voltaram para {lugar}."
+					"Passado o perigo, {voltaram} para {lugar}."
 				],
 				"dorme": [
 					"{nome} parou em {lugar}, deitou-se e voltou a dormir."
+				],
+				"destroi_fim": [
+					"{nome} deixou {lugar} com {pct}% do lugar no chão."
 				]
 			}
 		}

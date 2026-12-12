@@ -298,6 +298,8 @@ func _refresh() -> void:
 			_change()))
 	left.add_child(ch)
 	ForgeCommon.section(left, "Vida")
+	if not civ:
+		left.add_child(Style.label("Bicho de ninho não envelhece: estas idades só valem se a espécie virar povo.", 11, Style.TEXT_DIM))
 	ForgeCommon.row(left, "Vive até (anos)", ForgeCommon.slider(40.0 if civ else 2.0, 500.0, 1.0, minf(Species.max_age(cur), 500.0), func(v: float) -> void:
 		cur.vida.maxima = int(v)
 		cur.vida.maturidade = mini(int(cur.vida.get("maturidade", 10)), int(v * 0.5))
@@ -344,6 +346,7 @@ func _advanced(R: Dictionary, civ: bool) -> void:
 		hb.add_child(cb)
 	left.add_child(hb)
 	ForgeCommon.section(left, "Traços e propriedades padrão")
+	left.add_child(Style.label("Traços são descrição (aparecem na ficha e no bestiário); não mudam regra.", 11, Style.TEXT_DIM))
 	ForgeCommon.row(left, "Traços", _line(", ".join(PackedStringArray(cur.tracos)), func(t: String) -> void:
 		cur.tracos = Array(t.split(",", false)).map(func(x: String) -> String: return x.strip_edges()).filter(func(x: String) -> bool: return not x.is_empty())
 		_change(false), "ex.: feroz, territorial"), 110)
@@ -413,6 +416,7 @@ func _advanced(R: Dictionary, civ: bool) -> void:
 		for k in R.get("arquiteturas", {}):
 			arqs.append([k, str(R.arquiteturas[k].get("rotulo", k))])
 		ForgeCommon.row(left, "Construções", _option(arqs, str(cult.get("arquitetura", "padrao")), func(k: String) -> void: cult.arquitetura = k; _change(false)), 110)
+		left.add_child(Style.label("Valores são descrição do povo; ainda não mudam o comportamento.", 11, Style.TEXT_DIM))
 		ForgeCommon.row(left, "Valores", _line(", ".join(PackedStringArray(cult.get("valores", []))), func(t: String) -> void:
 			cult.valores = Array(t.split(",", false)).map(func(x: String) -> String: return x.strip_edges()).filter(func(x: String) -> bool: return not x.is_empty())
 			_change(false), "ex.: honra, família"), 110)

@@ -193,6 +193,10 @@ Status revistos pela revisão independente (P-311, DECISIONS 318): FG-02, FG-03,
 | Personagens low poly heroicos (10 itens + critério de aceite) | docs/PEDIDO_PERSONAGENS_LOW_POLY.md | feito na 0.9.16, com limites declarados — ver a tabela "Personagens low poly heroicos" abaixo; falta o criador ver as capturas e a medida na máquina de referência | — |
 | Aventuras, Campanhas e Vida (9 fases) | docs/PEDIDO_AVENTURAS.md | não começado | fases 1 a 5 depois dos personagens; 6 a 9 depois das Etapas 8 e 9 |
 
+## Etapa 7 — correções na 0.9.17 (aguardando a conferência do revisor)
+
+MO-04: corrigido (test_bicho_domado_continua_bicho_e_segue_o_dono). TI-03: corrigido no que a revisão apontou (test_soco_e_tiro_ferem_o_tita_por_partes, test_tita_grande_enxerga_e_acerta), com o limite P-343. CO-02 e CO-04: corrigidos (test_ia_alterna_golpes_e_sem_maos_nao_empunha). MO-01/MO-02: ninhos naturais por regra (test_ninhos_naturais_e_tita_descansa). TI-02: titã descansa. Textos: test_textos_de_monstros_e_titas_concordam. Proteções: test_protecoes_crianca_autoral_e_encarnado. Arquivo: tests/test_revisao_etapa7.gd (7 testes). TI-05 continua não medido (P-323). O texto abaixo é o veredito sobre a 0.9.15, mantido como registro.
+
 ## Etapa 7 — veredito da revisão independente (0.9.15): NÃO pronta
 
 MO-04 **quebrado** (P-337). TI-03 **parcial** (P-338, P-339). CO-02 e CO-04 **parciais** (P-340 a, b). ES-01, MO-01, MO-02 e TI-02 feitos com ressalvas (P-340). TI-05 não medido (P-323). Onde a tabela da Etapa 7 acima diz "feito" para esses códigos, vale o que está aqui até a correção.

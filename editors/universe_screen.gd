@@ -338,7 +338,7 @@ func _new_universe_dialog() -> void:
 	v.add_child(bio)
 	dlg.add_child(v)
 	dlg.confirmed.connect(func() -> void:
-		var r := UniverseSession.create_empty(Forja.registry, nm.text, universe_id, rg.text if not rg.text.strip_edges().is_empty() else "Região inicial", str(BIOMAS[bio.selected][0]))
+		var r := UniverseSession.create_empty(Forja.registry, nm.text, universe_id, rg.text if not rg.text.strip_edges().is_empty() else "Região inicial", str(BIOMAS[bio.selected][0]), {"ninhos": "normal"})
 		if not r.ok:
 			_say("Não criou: %s" % r.erro, Style.WARN)
 			dlg.queue_free()

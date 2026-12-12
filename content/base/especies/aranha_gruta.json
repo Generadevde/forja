@@ -71,5 +71,6 @@
 		"rotulo": "ninho",
 		"inicial": 6
 	},
-	"perigo": 1.2
+	"perigo": 1.2,
+	"genero": "f"
 }

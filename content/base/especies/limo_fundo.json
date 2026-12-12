@@ -71,5 +71,6 @@
 		"rotulo": "poço",
 		"inicial": 4
 	},
-	"perigo": 0.8
+	"perigo": 0.8,
+	"genero": "m"
 }

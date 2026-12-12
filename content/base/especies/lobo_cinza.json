@@ -72,5 +72,6 @@
 		"rotulo": "covil",
 		"inicial": 5
 	},
-	"perigo": 1.0
+	"perigo": 1.0,
+	"genero": "m"
 }

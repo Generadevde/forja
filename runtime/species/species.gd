@@ -45,6 +45,20 @@ static func nome(sp: Dictionary) -> String:
 	return str(sp.get("nome", "?"))
 
 
+## "um" ou "uma" para a espécie (campo `genero` "m"/"f"; sem ele, pelo fim da primeira palavra do nome).
+static func um(sp: Dictionary) -> String:
+	var g := str(sp.get("genero", ""))
+	if g.is_empty():
+		var first := nome(sp).to_lower().split("-")[0].split(" ")[0]
+		g = "f" if first.ends_with("a") else "m"
+	return "uma" if g == "f" else "um"
+
+
+## "1 bicho" / "3 bichos" — número e palavra concordando (as frases não usam mais "(s)").
+static func count(n: int, one: String, many: String) -> String:
+	return "%d %s" % [n, one if n == 1 else many]
+
+
 static func plural(sp: Dictionary) -> String:
 	var p := str(sp.get("plural", ""))
 	return p if not p.is_empty() else nome(sp).to_lower()
@@ -83,6 +97,11 @@ static func anatomy(name: String) -> Dictionary:
 static func regions(name: String) -> Variant:
 	var a := anatomy(name)
 	return a.regioes if a.has("regioes") else null
+
+
+## Só corpo com braços segura coisas na mão (revisão da Etapa 7: lobo empunhava cajado).
+static func has_hands(name: String) -> bool:
+	return name.is_empty() or name in ["humanoide", "colosso"]
 
 
 static func strikes(name: String) -> Array:

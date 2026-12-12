@@ -184,6 +184,10 @@ func awaken(id: String, modo: String = "regra", por: String = "") -> Dictionary:
 		return {"ok": false, "erro": "titã inexistente"}
 	if str(t.estado) != "dormindo":
 		return {"ok": false, "erro": "%s já está %s" % [str(t.nome), str(t.estado)]}
+	# Dormiu, descansou: recupera meio corpo por ano de sono, e quem já o enfrentou pode enfrentar de novo
+	# (antes ficava para sempre em 5% de vida, despertando sem que ninguém mais reagisse — P-340 d).
+	t.vida = minf(1.0, float(t.get("vida", 1.0)) + float(sw._dia - int(t.get("dormiu", sw._dia))) / 360.0 * 0.5)
+	t.enfrentou = []
 	t.estado = "desperto"
 	t.despertou = sw._dia
 	t.por = por
@@ -269,9 +273,16 @@ func _villains(days: int) -> void:
 func _depart(t: Dictionary) -> void:
 	var rota: Array = t.get("rota", [])
 	var from := str(t.regiao)
+	var left := float(t.destruicao.get(from, 0.0))
+	if left >= 0.1 and not bool(t.get("contou_ruina", {}).get(from, false)):
+		if not t.has("contou_ruina"):
+			t.contou_ruina = {}
+		t.contou_ruina[from] = true
+		sw.chron("tita", _line("destroi_fim", _vars(t, {"lugar": sw.place_name(from), "pct": int(round(left * 100.0))}), str(t.id) + from + "df"), [], from, {"tita": str(t.id), "destruicao": left})
 	_return_people(t, from)
 	if int(t.passo) + 1 >= rota.size():
 		t.estado = "dormindo"
+		t.dormiu = sw._dia
 		t.andando = false
 		sw.chron("tita", _line("dorme", _vars(t), str(t.id) + str(sw._dia)), [], from, {"tita": str(t.id)})
 		return
@@ -315,10 +326,18 @@ func _evacuate(t: Dictionary, rid: String) -> void:
 			refuge = id
 			break
 	if refuge.is_empty():
+		# Todo lugar está no caminho: foge para o que o titã alcança por último.
+		var later: Array = rota.slice(int(t.passo))
+		later.reverse()
+		for id2 in later:
+			if str(id2) != rid and str(id2) != str(t.regiao):
+				refuge = str(id2)
+				break
+	if refuge.is_empty():
 		for r in sw.s.regions():
-			var id2 := str(r.get("id", ""))
-			if id2 != rid and id2 != str(t.regiao):
-				refuge = id2
+			var id3 := str(r.get("id", ""))
+			if id3 != rid and id3 != str(t.regiao):
+				refuge = id3
 				break
 	if refuge.is_empty():
 		t.evacuados[rid] = {"para": "", "quem": []}
@@ -335,8 +354,19 @@ func _evacuate(t: Dictionary, rid: String) -> void:
 		moved.append(k)
 	t.evacuados[rid] = {"para": refuge, "quem": moved}
 	if not moved.is_empty():
-		sw.chron("evacuacao", _line("evacua", _vars(t, {"lugar": sw.place_name(rid), "destino": sw.place_name(refuge), "n": moved.size()}), str(t.id) + rid), [], rid,
+		sw.chron("evacuacao", _line("evacua", _vars(t, {"lugar": sw.place_name(rid), "destino": sw.place_name(refuge), "n": moved.size(),
+			"fugiram": "1 morador fugiu" if moved.size() == 1 else "%d moradores fugiram" % moved.size(),
+			"deixaram": "1 pessoa deixou" if moved.size() == 1 else "%d pessoas deixaram" % moved.size()}), str(t.id) + rid), [], rid,
 			{"tita": str(t.id), "destaque": true, "n": moved.size()})
+
+
+## "a cabeça", "o peito", "a perna direita": artigo pelo fim da primeira palavra.
+static func _with_article(label: String) -> String:
+	var l := label.strip_edges()
+	if l.is_empty():
+		return "um ponto"
+	var first := l.split(" ")[0]
+	return ("a " if first.ends_with("a") else "o ") + l
 
 
 func _return_people(t: Dictionary, rid: String) -> void:
@@ -357,7 +387,7 @@ func _return_people(t: Dictionary, rid: String) -> void:
 		if sw._alive_set.has(h) and str(sw._region_of.get(h, "")) == rid and not sw.s.instances()[h].has("viagem") and h != sw.s.player_iid():
 			sw._relocate(h, str(came[x]), rid)
 	if back > 0:
-		sw.chron("evacuacao", _line("volta", _vars(t, {"lugar": sw.place_name(rid), "n": back}), str(t.id) + rid + "v"), [], rid, {"tita": str(t.id)})
+		sw.chron("evacuacao", _line("volta", _vars(t, {"lugar": sw.place_name(rid), "n": back, "voltaram": "1 morador voltou" if back == 1 else "%d moradores voltaram" % back}), str(t.id) + rid + "v"), [], rid, {"tita": str(t.id)})
 
 
 ## Os dias do titã num lugar: destrói, as forças do lugar reagem (uma vez) e os heróis decidem.
@@ -477,7 +507,7 @@ func face(t: Dictionary, h: String) -> Dictionary:
 		sw.kill(h, "", ", enfrentando %s" % str(t.nome), rid)
 		sw._cause = prev
 		return {"parte": str(part.id), "dano": dmg, "caiu": false, "heroi_caiu": true}
-	sw.chron("tita", _line("heroi_fere", _vars(t, {"heroi": sw.nome(h), "parte": label}), str(t.id) + h + str(part.id)), [h], rid,
+	sw.chron("tita", _line("heroi_fere", _vars(t, {"heroi": sw.nome(h), "parte": label, "a_parte": _with_article(label)}), str(t.id) + h + str(part.id)), [h], rid,
 		{"tita": str(t.id), "parte": str(part.id), "destaque": true})
 	return {"parte": str(part.id), "dano": dmg, "caiu": false, "heroi_caiu": false}
 
@@ -488,7 +518,7 @@ func _fall(t: Dictionary, h: String, part_label: String) -> void:
 	t.vida = 0.0
 	t.caiu = {"dia": sw._dia, "por": h, "regiao": rid}
 	t.andando = false
-	sw.chron("tita_caiu", _line("derrubado", _vars(t, {"heroi": sw.nome(h) if not h.is_empty() else "alguém", "parte": part_label}), str(t.id) + "fim"), [h] if not h.is_empty() else [], rid,
+	sw.chron("tita_caiu", _line("derrubado", _vars(t, {"heroi": sw.nome(h) if not h.is_empty() else "alguém", "parte": part_label, "a_parte": _with_article(part_label)}), str(t.id) + "fim"), [h] if not h.is_empty() else [], rid,
 		{"tita": str(t.id), "destaque": true})
 	if not h.is_empty():
 		sw.deed(h, "derrubou_tita", {"b": str(t.nome), "lugar": sw.place_name(rid)})

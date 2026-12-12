@@ -72,5 +72,6 @@
 		"rotulo": "ninhal",
 		"inicial": 4
 	},
-	"perigo": 1.1
+	"perigo": 1.1,
+	"genero": "f"
 }
