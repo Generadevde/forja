@@ -102,6 +102,15 @@ func _build(p: Dictionary) -> void:
 	stats.triangulos = int(stats.triangulos) + tris
 
 
+## O chão mudou (pincel do modo criador): desmonta tudo e monta de novo, assentado.
+func reseat() -> void:
+	for id in _nodes:
+		(_nodes[id].node as Node).queue_free()
+	_nodes.clear()
+	stats.triangulos = 0
+	_t = 99.0
+
+
 ## Zonas sem mato: [[direção, cosseno do raio]] dos pontos médios e maiores montados.
 func tree_zones() -> Array:
 	var out := []

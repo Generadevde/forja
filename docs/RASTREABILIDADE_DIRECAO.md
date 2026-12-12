@@ -152,16 +152,16 @@ Status revistos pela revisão independente (P-311, DECISIONS 318): FG-02, FG-03,
 | MT-07 | não feito |
 | MT-08 | não feito |
 
-## Etapa 9 — Forja de Mundos e Construção (não começada; acrescentada ao pedido em 10/12/2026)
+## Etapa 9 — Forja de Mundos e Construção (começada na 0.9.22, junto com o pedido de mundos — DECISIONS 347/348)
 
 | Código | Status |
 |---|---|
-| FM-01 | não feito |
-| FM-02 | não feito |
-| FM-03 | não feito |
-| FM-04 | não feito |
+| FM-01 | feito (0.9.22): F10 e pausa, voo livre, sem dano, barra, tempo parado ou correndo — presentation/planet/creator_mode.gd; test_criador_sem_dano_e_voo_livre; captura docs/capturas/mundos/criador_terreno.jpg |
+| FM-02 | feito (0.9.22): desfazer/refazer de pincel, pintura, restaurar e travas — runtime/world/creator_history.gd; test_criador_desfazer_refazer_e_gravar, test_criador_restaurar_e_travar_area |
+| FM-03 | feito (0.9.22): grade e pintura por chunk em chunks/<chave>.json, convivem com crateras; reabrir lê igual; chão da simulação muda junto — world_store.gd; test_criador_desfazer_refazer_e_gravar, test_criador_pintura_de_bioma_chao_e_vegetacao |
+| FM-04 | feito (0.9.22): levantar, abaixar, aplainar, suavizar, cavar, textura natural; tamanho 4–400 m e força — planet_terrain.gd `brush`; test_criador_pinceis_de_terreno |
 | FM-05 | não feito |
-| FM-06 | não feito |
+| FM-06 | parcial (0.9.22): pintar bioma, chão (grama, terra, areia, pedra, neve), árvores, arbustos e capim com densidade, e apagar; a pintura é só visual para a simulação (P-361) — planet_terrain.gd `paint`, planet_surface_view.gd; test_criador_pintura_de_bioma_chao_e_vegetacao; captura criador_pintura.jpg |
 | FM-07 | não feito |
 | FM-08 | não feito |
 | FM-09 | não feito |
@@ -262,9 +262,9 @@ Plano em seis fatias: DECISIONS 348. Testes em `tests/test_mundos.gd`; capturas 
 | 14 Acontecimentos do mundo | não feito além da vida social que já existia | — | M6 |
 | 15 História ambiental | não feito | — | M6 |
 | 16 Verticalidade | parcial (0.9.19): só o relevo (plano a extremo) | world_profile.gd | test_mundos_identidade… |
-| 17 Persistência das consequências | parcial: terreno alterado, posições e lugares ancorados sobrevivem à troca de perfil (0.9.19) | world_store.gd, planet_places.gd `set_fixed` | test_mundos_identidade… |
-| 18 Geração híbrida | não feito (travar região, regenerar seletivo) | — | M3 |
-| 19 Editor de mundos | parcial (0.9.19): modo simples com os nove ajustes (Exploração e Atividade guardadas, sem efeito ainda), avançado (categorias, clima, cores, vistas de bioma/densidade/regiões, sementes não), especialista (JSON). Falta: pintar, travar, regenerar, teste rápido de região | editors/world_forge.gd, runtime/world/world_preview.gd | test_mundos_previa_da_forja; capturas |
+| 17 Persistência das consequências | parcial: terreno alterado, posições e lugares ancorados sobrevivem à troca de perfil (0.9.19); terreno e pintura do criador gravados por cima da semente (0.9.22) | world_store.gd, planet_places.gd `set_fixed` | test_mundos_identidade… |
+| 18 Geração híbrida | parcial (0.9.22): travar áreas (nada do criador mexe dentro) e restaurar o natural numa área (regeneração seletiva por cima da semente). Falta: regerar com outra semente, trava contra troca de perfil, camada temporária (P-362) | world_store.gd `toggle_lock`/`restore_terrain`, planet_terrain.gd `restore_area` | test_criador_restaurar_e_travar_area |
+| 19 Editor de mundos | parcial (0.9.19): modo simples com os nove ajustes (Exploração e Atividade guardadas, sem efeito ainda), avançado (categorias, clima, cores, vistas de bioma/densidade/regiões, sementes não), especialista (JSON). Pintar, travar e restaurar entraram no modo criador do jogo (0.9.22). Falta: teste rápido de região | editors/world_forge.gd, runtime/world/world_preview.gd | test_mundos_previa_da_forja; capturas |
 | 20 Perfis iniciais | feito (0.9.19): os dez pedidos; guardar, duplicar (partir de um e renomear), importar e exportar (JSON) — guardar/apagar sem teste automático (P-354) | content/procgen/mundos.json, world_forge.gd | test_mundos_identidade…; captura |
 | 21 Otimização | não medido; rochas e mato extra usam o mesmo instanciamento das árvores | — | medir no notebook |
 | 22 Análise de qualidade | não feito | — | M4 |

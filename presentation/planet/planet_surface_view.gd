@@ -51,6 +51,8 @@ func setup(t: PlanetTerrain, g: PlanetGround, fr: LocalFrame) -> void:
 	var tv := TerrainView.new()
 	_trees.pinheiro = tv._tree_mesh(true, t.tint_veg)
 	_trees.copa = tv._tree_mesh(false, t.tint_veg)
+	_trees.arbusto = PieceMeshes.mesh_of("arbusto")
+	_trees.capim = PieceMeshes.mesh_of("capim")
 	_trees.rocha = tv._rock_mesh(Color("#77736c").lerp(t.tint_ground, 0.5) if t.tint_ground is Color else Color("#77736c"))
 	tv.free()
 
@@ -214,6 +216,9 @@ func _build(job: Dictionary) -> void:
 			min_h = minf(min_h, hs[q])
 	# Clima do lugar uma vez por chunk (varia em centenas de km); a altura de cada ponto faz o resto.
 	var cl := terrain.gen.climate(c)
+	# Pintura do modo criador (FM-06) deste chunk: bioma, chão, árvores, arbustos, capim.
+	var paint := terrain.paint_layers(PlanetCoord.make(f, i, j).chunk_key(spec))
+	var gw := PlanetTerrain.GRID + 1
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -229,23 +234,52 @@ func _build(job: Dictionary) -> void:
 			var hc := (hs[a] + hs[a + 1] + hs[a + n] + hs[a + n + 1]) * 0.25
 			var span := maxf(p00.distance_to(p10), 0.5)
 			var slope := (absf(p10.y - p00.y) + absf(p01.y - p00.y) + absf(p11.y - p10.y) + absf(p11.y - p01.y)) / (2.0 * span)
-			var col := terrain.color_at(PlanetMath.normalized(dirs[a]), hc, slope, cl)
+			var pb := ""
+			var pc := ""
+			var pv := [-1.0, -1.0, -1.0]
+			if not paint.is_empty():
+				var gq := clampi(((iy * 2 + 1) * PlanetTerrain.GRID) / (res * 2), 0, PlanetTerrain.GRID) * gw + clampi(((ix * 2 + 1) * PlanetTerrain.GRID) / (res * 2), 0, PlanetTerrain.GRID)
+				if paint.has("bioma") and int(paint.bioma[gq]) > 0:
+					pb = str(PlanetTerrain.BIOMAS_PINTAR[mini(int(paint.bioma[gq]) - 1, PlanetTerrain.BIOMAS_PINTAR.size() - 1)])
+				if paint.has("chao") and int(paint.chao[gq]) > 0:
+					pc = str(PlanetTerrain.CHAOS[mini(int(paint.chao[gq]) - 1, PlanetTerrain.CHAOS.size() - 1)])
+				for vk in 3:
+					var vl := str(["arvores", "arbustos", "capim"][vk])
+					if paint.has(vl):
+						pv[vk] = PlanetTerrain.veg_density(int(paint[vl][gq]))
+			var col := terrain.color_at(PlanetMath.normalized(dirs[a]), hc, slope, cl, pb)
+			if not pc.is_empty():
+				var nz := fposmod(sin(float(a) * 12.9898 + float(job.key % 9973) * 78.233) * 43758.5453, 1.0)
+				col = (PlanetTerrain.CHAO_COR[pc] as Color).lerp(col, 0.12).lightened((nz - 0.5) * 0.08)
 			# Mesma diagonal do chão da simulação: (00, 01, 10) e (10, 01, 11).
 			_tri(verts, norms, cols, p00, p01, p10, col)
 			_tri(verts, norms, cols, p10, p01, p11, col.darkened(0.035))
 			if int(job.anel) == 0:
 				faces.append_array([p00, p10, p01, p10, p11, p01])
 			if res >= 16 and hc > 0.5 and slope < 0.7:
-				var b := terrain.gen.biome_from(hc, cl)
+				var b := pb if not pb.is_empty() else terrain.gen.biome_from(hc, cl)
 				var hh := fposmod(sin(float(job.key % 1000003) * 0.731 + a * 1.913) * 9157.31, 1.0)
 				var hr := fposmod(sin(float(job.key % 999983) * 1.371 + a * 2.617) * 7919.13, 1.0)
 				if hr < float(ROCK_DENSITY.get(b, 0.0)) * rockf * (1.0 if res >= 32 else 4.0):
 					var rp := (p00 + p11) * 0.5 + (p01 - p00) * (fposmod(hr * 613.0, 1.0) - 0.5) * 0.7
 					trees.append({"p": rp, "tipo": "rocha", "s": 0.5 + fposmod(hr * 4513.0, 1.0) * fposmod(hr * 771.0, 1.0) * 2.6, "r": hr * TAU * 7.0})
-				elif hh < float(TREE_DENSITY.get(b, 0.0)) * vegf * (1.0 if res >= 32 else 4.0):
+				elif hh < (clampf(float(pv[0]) * 0.3, 0.0, 0.95) if float(pv[0]) >= 0.0 else float(TREE_DENSITY.get(b, 0.0)) * vegf) * (1.0 if res >= 32 else 4.0):
 					var tp := (p00 + p11) * 0.5 + (p10 - p00) * (fposmod(hh * 977.0, 1.0) - 0.5) * 0.7
 					tp.y -= 0.2
 					trees.append({"p": tp, "tipo": "pinheiro" if b in ["geleira", "montanha", "neve"] or hh < 0.05 else "copa", "s": 0.8 + fposmod(hh * 331.0, 1.0) * 0.7, "r": hh * TAU * 13.0})
+				# Arbustos e capim só existem onde foram pintados, e só perto (anel de 32).
+				if res >= 32 and float(pv[1]) > 0.0:
+					var hb := fposmod(sin(float(job.key % 999979) * 0.917 + a * 3.137) * 6143.77, 1.0)
+					if hb < clampf(float(pv[1]) * 0.35, 0.0, 1.0):
+						var bp := (p00 + p11) * 0.5 + (p01 - p10) * (fposmod(hb * 811.0, 1.0) - 0.5) * 0.6
+						trees.append({"p": bp - Vector3(0, 0.1, 0), "tipo": "arbusto", "s": 0.7 + fposmod(hb * 517.0, 1.0) * 0.8, "r": hb * TAU * 11.0})
+				if res >= 32 and float(pv[2]) > 0.0:
+					var nt := int(floor(float(pv[2]) * 3.0 + fposmod(sin(float(a) * 4.17 + float(job.key % 7919)) * 911.3, 1.0)))
+					for tq in mini(nt, 16):
+						var u := fposmod(sin(float(a * 31 + tq) * 1.733 + float(job.key % 6007)) * 4519.1, 1.0)
+						var vv := fposmod(sin(float(a * 17 + tq) * 2.911 + float(job.key % 5003)) * 3727.3, 1.0)
+						var gp := p00.lerp(p10, u).lerp(p01.lerp(p11, u), vv)
+						trees.append({"p": gp - Vector3(0, 0.05, 0), "tipo": "capim", "s": 0.7 + u * 0.7, "r": vv * TAU * 5.0})
 	# Saias nas bordas: escondem frestas entre resoluções diferentes.
 	var skirt := 10.0
 	var border := []
@@ -341,7 +375,7 @@ func _plant(node: Node3D, trees: Array, f: int, i: int, j: int) -> void:
 				if PlanetMath.dot(d, z[0]) > float(z[1]):
 					return false
 			return true)
-	for kind in ["pinheiro", "copa", "rocha"]:
+	for kind in ["pinheiro", "copa", "rocha", "arbusto", "capim"]:
 		var list := trees.filter(func(t: Dictionary) -> bool: return str(t.tipo) == kind)
 		if list.is_empty():
 			continue

@@ -19,7 +19,7 @@ func step(e: EntityState, dt: float, w: SimWorld) -> void:
 		g *= maxf(0.0, p.num("gravidade_mult", 1.0))
 	# --- voo (Anexo VI §203–204): quem tem a propriedade de voo liga e desliga
 	var fly_key := str(w.rules.get("propriedade_voo", "voo"))
-	var can_fly := p.has(fly_key) and p.num(fly_key) > 0.5
+	var can_fly: bool = (p.has(fly_key) and p.num(fly_key) > 0.5) or e.memory.get("modo_criador", false) == true   # modo criador: voo livre (FM-01)
 	if it.fly_toggle and e.is_active() and can_fly:
 		e.flying = not e.flying
 		w.bus.fx.emit("salto" if e.flying else "salto_ar", e.position, 1.2, Color(1, 1, 1), {"dono": e.uid})

@@ -62,6 +62,8 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 		return 0.0
 	if "crianca" in t.tags:
 		return 0.0                       # crianças nunca são alvo de combate (FG-03): nenhum dano entra
+	if t.memory.get("modo_criador", false) == true:
+		return 0.0                       # quem está no modo criador não leva dano (FM-01)
 	var ik := integrity_key()
 	if not t.props.has(ik):
 		return 0.0

@@ -439,6 +439,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_pause()
 	if paused or _result_shown:
 		return
+	if planet_mode != null and planet_mode.creator_active() and planet_mode.creator.handle_input(event):
+		return
+	if planet_mode != null and planet_mode.creator != null and event.is_action_pressed("modo_criador"):
+		planet_mode.toggle_creator(controlled)
+		return
 	if event.is_action_pressed("ajuda"):
 		hud.show_help = not hud.show_help
 	elif event.is_action_pressed("trace"):
@@ -571,6 +576,12 @@ func _gather_input() -> void:
 		return
 	if planet_mode != null and planet_mode.map_open():
 		return                           # com o mapa aberto, o clique é do mapa (não golpe nem poder)
+	if planet_mode != null and planet_mode.creator_active():
+		# Modo criador: o clique é do pincel, não golpe nem poder.
+		planet_mode.creator.gather(ray[0], ray[1], Input.is_action_pressed("acao_primaria"), 1.0 / 60.0, e)
+		it.channel_held = false
+		it.app_held = false
+		return
 	if Input.is_action_just_pressed("acao_primaria"):
 		it.primary_pressed = true
 	var rmb := Input.is_action_pressed("canal_poder")
@@ -1020,6 +1031,10 @@ func _make_pause() -> Control:
 	if int(enc.get("seed", 0)) != 0:
 		v.add_child(Style.label("Seed %d" % int(enc.seed), 12, Style.TEXT_DIM))
 	v.add_child(Style.accent_button("Continuar", _toggle_pause))
+	if planet_mode != null and planet_mode.creator != null:
+		v.add_child(Style.button("Sair do modo criador" if planet_mode.creator_active() else "Modo criador: voar e mexer no terreno (%s)" % Forja.key_of("modo_criador"), func():
+			planet_mode.toggle_creator(controlled)
+			_toggle_pause()))
 	if planet_mode != null and planet_mode.uw != null:
 		v.add_child(Style.button("Painel do universo (%s)" % Forja.key_of("painel_universo"), func() -> void:
 			_toggle_pause()

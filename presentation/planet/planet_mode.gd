@@ -18,6 +18,7 @@ var ground: PlanetGround
 var frame: LocalFrame
 var view: PlanetSurfaceView
 var points_view: PointsView
+var creator: CreatorMode
 var _find_t := 0.0
 var horizon: HorizonView
 var cam: Camera3D                  # a câmera do jogo (alcance e neblina mudam com a altitude)
@@ -203,6 +204,10 @@ func attach_player(e: EntityState, iid: String) -> void:
 func setup_ui(ui_layer: CanvasLayer, p_hud: ForjaHUD) -> void:
 	_ui_layer = ui_layer
 	hud = p_hud
+	creator = CreatorMode.new()
+	creator.name = "ModoCriador"
+	get_parent().add_child(creator)
+	creator.setup(self, ui_layer)
 	_debug = Style.label("", 12, Style.TEXT)
 	_debug.position = Vector2(214, 152)
 	_debug.visible = false
@@ -308,7 +313,8 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 		rebased.emit(t)
 	_last_e = e
 	if uw != null:
-		for ev in uw.tick(dt, e.position):
+		# Modo criador com o tempo parado: o relógio do universo não anda (FM-01).
+		for ev in uw.tick(0.0 if creator != null and creator.active and creator.time_paused else dt, e.position):
 			_on_universe_event(ev)
 		_update_labels()
 		_tick_identity(dt)
@@ -337,6 +343,19 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 			_flight.text = speed_text(e) + ("" if e.flying else " • V para voar")
 	if _map != null and _map.visible:
 		_update_map(e)
+
+
+## Liga ou desliga o modo criador (tecla ou menu de pausa).
+func toggle_creator(e: EntityState) -> void:
+	if creator == null:
+		return
+	creator.toggle(e)
+	if hud != null:
+		hud.toast("Modo criador LIGADO: você voa, não leva dano e a mira é o pincel." if creator.active else "Modo criador desligado.", Style.GOLD, 2.5)
+
+
+func creator_active() -> bool:
+	return creator != null and creator.active
 
 
 ## Pontos de interesse: desenha os de perto e avisa quando você acha um médio ou maior.

@@ -13,12 +13,24 @@ extends RefCounted
 const SUB := 4                     # pontos da rede macro por aresta de chunk
 const PHYS_RES := 32               # grade física (≈ 8 m)
 const MACRO_CACHE_MAX := 400000
+const GRID := 32                   # grade do pincel por chunk (a mesma da física: ≈ 8 m)
+const PINCEIS := ["levantar", "abaixar", "aplainar", "suavizar", "cavar", "ruido"]
+const DELTA_MAX := 3000.0
+# Pintura do modo criador (FM-06): camadas de bytes na mesma grade do pincel. 0 = natural.
+const CAMADAS := ["bioma", "chao", "arvores", "arbustos", "capim"]
+const BIOMAS_PINTAR := ["campo", "floresta", "pantano", "deserto", "praia", "neve", "montanha", "vulcanico"]
+const CHAOS := ["grama", "terra", "areia", "pedra", "neve"]
+const CHAO_COR := {"grama": Color("#6f9443"), "terra": Color("#7a5c3e"), "areia": Color("#d9c79c"), "pedra": Color("#7e766d"), "neve": Color("#f3f6f9")}
+const VEG_PASSO := 50.0            # byte da vegetação = 1 + densidade × 50 (0 = natural, 1 = nada)
 
 var spec: PlanetSpec
 var gen: PlanetGenerator
 var noise: PreciseNoise
 var seed_value := 1
 var edits: Dictionary = {}         # chave do chunk -> [alteração]
+var grids: Dictionary = {}         # chave do chunk -> PackedFloat32Array (GRID+1)²: metros somados pelo pincel do modo criador
+var paints: Dictionary = {}        # chave do chunk -> {camada: PackedByteArray (GRID+1)²}
+var _gmutex := Mutex.new()
 var profile: WorldProfile          # identidade e densidades do mundo (padrão = geração de sempre)
 var hierarchy: WorldHierarchy      # continente → região → sub-região
 var tint_veg: Variant = null       # Color quando o mundo tem cor própria de vegetação
@@ -163,6 +175,8 @@ func vertex_global(f: int, i: int, j: int, res: int, ix: int, iy: int, h: float)
 # ------------------------------------------------------------------ alterações (§206)
 
 func _apply_edits(f: int, s: float, t: float, d: PackedFloat64Array, h: float) -> float:
+	if not grids.is_empty():
+		h += grid_delta(f, s, t)
 	if edits.is_empty():
 		return h
 	var ch := PlanetCoord.chunk_of_st(spec, s, t)
@@ -184,6 +198,342 @@ func _apply_edits(f: int, s: float, t: float, d: PackedFloat64Array, h: float) -
 			"cratera":
 				h -= float(e.valor) * k * (1.0 - 0.3 * k)
 	return h
+
+
+# ------------------------------------------------------------------ pincel do modo criador (FM-04)
+
+## Quanto o pincel somou neste ponto (interpolação da grade do chunk).
+func grid_delta(f: int, s: float, t: float) -> float:
+	var ch := PlanetCoord.chunk_of_st(spec, s, t)
+	var key := PlanetCoord.make(f, ch.x, ch.y).chunk_key(spec)
+	_gmutex.lock()
+	var g: Variant = grids.get(key)
+	_gmutex.unlock()
+	if g == null:
+		return 0.0
+	var b := chunk_bounds(ch.x, ch.y)
+	var u := clampf((s - b[0]) / (b[2] - b[0]), 0.0, 1.0) * GRID
+	var v := clampf((t - b[1]) / (b[3] - b[1]), 0.0, 1.0) * GRID
+	var x0 := mini(int(u), GRID - 1)
+	var y0 := mini(int(v), GRID - 1)
+	var fx := u - float(x0)
+	var fy := v - float(y0)
+	var arr: PackedFloat32Array = g
+	var w := GRID + 1
+	return lerpf(lerpf(arr[y0 * w + x0], arr[y0 * w + x0 + 1], fx), lerpf(arr[(y0 + 1) * w + x0], arr[(y0 + 1) * w + x0 + 1], fx), fy)
+
+
+## Chunks que um círculo de raio `r` em volta de `c` toca.
+func chunks_touching(c: PackedFloat64Array, r: float) -> Array:
+	var fr := LocalFrame.at_global(spec, c)
+	var keys := {}
+	var step := 64.0
+	var reach := r + step * 1.1
+	var k := int(ceil(reach / step))
+	for a in range(-k, k + 1):
+		for b in range(-k, k + 1):
+			var off := Vector3(a * step, 0.0, b * step)
+			if Vector2(off.x, off.z).length() > reach:
+				continue
+			keys[PlanetCoord.from_global(spec, fr.to_global(off)).chunk_key(spec)] = true
+	return keys.keys()
+
+
+## Uma passada de pincel: `tipo` (PINCEIS), centro, raio em metros, força em metros por passada
+## (aplainar e suavizar: 1 a 10 = devagar a de uma vez), `alvo` = altura para onde aplainar.
+## Tudo sai da direção de cada vértice, então a borda de dois chunks recebe o mesmo valor.
+## Devolve {chaves, antes: {chave: grade ou vazio}} — o que `set_grids` precisa para desfazer.
+func brush(tipo: String, centro: PackedFloat64Array, raio: float, forca: float, alvo: float = 0.0, locks: Array = []) -> Dictionary:
+	if not tipo in PINCEIS:
+		return {"chaves": [], "antes": {}}
+	var r := clampf(raio, 2.0, 600.0)
+	var keys := chunks_touching(centro, r)
+	var R := spec.radius()
+	var w := GRID + 1
+	var frac := clampf(forca / 10.0, 0.05, 1.0)
+	var e1 := PlanetMath.normalized(PlanetMath.cross(centro, PlanetMath.perpendicular(centro)))
+	var e2 := PlanetMath.cross(centro, e1)
+	var kd := 8.0 / R
+	var staged := {}
+	var before := {}
+	for key in keys:
+		var fij := PlanetCoord.key_to_chunk(spec, int(key))
+		var f := int(fij[0])
+		var b := chunk_bounds(int(fij[1]), int(fij[2]))
+		_gmutex.lock()
+		var old: Variant = grids.get(int(key))
+		_gmutex.unlock()
+		var g := PackedFloat32Array()
+		if old != null:
+			g = (old as PackedFloat32Array).duplicate()
+		else:
+			g.resize(w * w)
+		var changed := false
+		for iy in w:
+			var t := lerp_edge(b[1], b[3], iy, GRID)
+			for ix in w:
+				var s := lerp_edge(b[0], b[2], ix, GRID)
+				var d := PlanetMath.face_to_dir(f, s, t)
+				var dist := R * PlanetMath.angle(d, centro)
+				if dist >= r or locked(d, locks):
+					continue
+				var k := smoothstep(r, r * 0.3, dist)
+				var add := 0.0
+				match tipo:
+					"levantar":
+						add = forca * k
+					"abaixar":
+						add = -forca * k
+					"cavar":
+						add = -forca * 1.6 * smoothstep(r, r * 0.72, dist)
+					"ruido":
+						add = forca * k * noise.noise(d[0] * R, d[1] * R, d[2] * R, 26.0)
+					"aplainar":
+						add = (alvo - height_st(f, s, t)) * k * frac
+					"suavizar":
+						var sum := 0.0
+						for o in [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0]]:
+							sum += height_dir(PlanetMath.normalized(PlanetMath.mad(PlanetMath.mad(d, e1, float(o[0]) * kd), e2, float(o[1]) * kd)))
+						add = (sum * 0.25 - height_st(f, s, t)) * k * frac
+				if add != 0.0:
+					g[iy * w + ix] = clampf(g[iy * w + ix] + add, -DELTA_MAX, DELTA_MAX)
+					changed = true
+		if changed:
+			staged[int(key)] = g
+			before[int(key)] = (old as PackedFloat32Array).duplicate() if old != null else PackedFloat32Array()
+	set_grids(staged)
+	return {"chaves": staged.keys(), "antes": before}
+
+
+## Está dentro de uma área travada? `locks` = [[direção, raio em metros]].
+func locked(d: PackedFloat64Array, locks: Array) -> bool:
+	for lk in locks:
+		if spec.radius() * PlanetMath.angle(d, lk[0]) < float(lk[1]):
+			return true
+	return false
+
+
+## Byte da vegetação para uma densidade (0 = apagar, 1 = normal, até 5).
+static func veg_value(density: float) -> int:
+	return clampi(1 + roundi(maxf(density, 0.0) * VEG_PASSO), 1, 255)
+
+
+## Densidade de um byte da vegetação (−1 = natural, sem pintura).
+static func veg_density(v: int) -> float:
+	return -1.0 if v <= 0 else float(v - 1) / VEG_PASSO
+
+
+## As camadas pintadas de um chunk (referência; vazio = nada pintado). Lido pelo desenho do chão.
+func paint_layers(key: int) -> Dictionary:
+	if paints.is_empty():
+		return {}
+	_gmutex.lock()
+	var got: Variant = paints.get(key)
+	_gmutex.unlock()
+	return got if got != null else {}
+
+
+## O que foi pintado no ponto (vértice da grade mais perto): {camada: valor} só das pintadas.
+func paint_at(d: PackedFloat64Array) -> Dictionary:
+	if paints.is_empty():
+		return {}
+	var fst := PlanetMath.dir_to_face(d)
+	var ch := PlanetCoord.chunk_of_st(spec, float(fst[1]), float(fst[2]))
+	var key := PlanetCoord.make(int(fst[0]), ch.x, ch.y).chunk_key(spec)
+	var pl := paint_layers(key)
+	if pl.is_empty():
+		return {}
+	var b := chunk_bounds(ch.x, ch.y)
+	var gx := clampi(roundi((float(fst[1]) - b[0]) / (b[2] - b[0]) * GRID), 0, GRID)
+	var gy := clampi(roundi((float(fst[2]) - b[1]) / (b[3] - b[1]) * GRID), 0, GRID)
+	var out := {}
+	for layer in pl:
+		var v := int((pl[layer] as PackedByteArray)[gy * (GRID + 1) + gx])
+		if v > 0:
+			out[layer] = v
+	return out
+
+
+## Pinta uma camada (FM-06) num círculo. `valor`: bioma/chão = 1 + índice em BIOMAS_PINTAR/CHAOS;
+## vegetação = `veg_value(densidade)`; 0 apaga a pintura (volta ao natural). A borda é salpicada,
+## não um círculo de compasso. Devolve {chaves, antes} como o pincel.
+func paint(layer: String, valor: int, centro: PackedFloat64Array, raio: float, locks: Array = []) -> Dictionary:
+	if not layer in CAMADAS:
+		return {"chaves": [], "antes": {}}
+	var r := clampf(raio, 2.0, 600.0)
+	var keys := chunks_touching(centro, r)
+	var before := snapshot(keys)
+	var w := GRID + 1
+	var R := spec.radius()
+	var changed := []
+	for key in keys:
+		var fij := PlanetCoord.key_to_chunk(spec, int(key))
+		var f := int(fij[0])
+		var b := chunk_bounds(int(fij[1]), int(fij[2]))
+		_gmutex.lock()
+		var cur: Dictionary = (paints.get(int(key), {}) as Dictionary).duplicate()
+		_gmutex.unlock()
+		var arr: PackedByteArray = (cur[layer] as PackedByteArray).duplicate() if cur.has(layer) else PackedByteArray()
+		if arr.is_empty():
+			arr.resize(w * w)
+		var any := false
+		for iy in w:
+			var t := lerp_edge(b[1], b[3], iy, GRID)
+			for ix in w:
+				var s := lerp_edge(b[0], b[2], ix, GRID)
+				var d := PlanetMath.face_to_dir(f, s, t)
+				var dist := R * PlanetMath.angle(d, centro)
+				if dist >= r or locked(d, locks) or not _inside_dither(d, dist, r):
+					continue
+				if arr[iy * w + ix] != valor:
+					arr[iy * w + ix] = valor
+					any = true
+		if not any:
+			continue
+		if arr.count(0) == arr.size():
+			cur.erase(layer)
+		else:
+			cur[layer] = arr
+		_gmutex.lock()
+		if cur.is_empty():
+			paints.erase(int(key))
+		else:
+			paints[int(key)] = cur
+		_gmutex.unlock()
+		changed.append(int(key))
+	var ant := {}
+	for k in changed:
+		ant[k] = before[k]
+	return {"chaves": changed, "antes": ant}
+
+
+## Na borda (últimos 25% do raio) só parte dos pontos entra, salpicado e sempre igual.
+static func _inside_dither(d: PackedFloat64Array, dist: float, r: float) -> bool:
+	if dist < r * 0.75:
+		return true
+	var hsh := fposmod(sin(d[0] * 7.31e6 + d[1] * 3.17e6 + d[2] * 5.03e6) * 43758.5453, 1.0)
+	return hsh < (r - dist) / (r * 0.25)
+
+
+## Restaurar (seção 18: regeneração seletiva): o que o pincel e a pintura fizeram dentro do
+## círculo volta ao que a semente gera — de uma vez com força 10, aos poucos com força menor.
+## Áreas travadas não mudam.
+func restore_area(centro: PackedFloat64Array, raio: float, forca: float, locks: Array = []) -> Dictionary:
+	var r := clampf(raio, 2.0, 600.0)
+	var keys := chunks_touching(centro, r)
+	var before := snapshot(keys)
+	var w := GRID + 1
+	var R := spec.radius()
+	var frac := clampf(forca / 10.0, 0.05, 1.0)
+	var changed := []
+	for key in keys:
+		var fij := PlanetCoord.key_to_chunk(spec, int(key))
+		var f := int(fij[0])
+		var b := chunk_bounds(int(fij[1]), int(fij[2]))
+		_gmutex.lock()
+		var g0: Variant = grids.get(int(key))
+		var p0: Dictionary = (paints.get(int(key), {}) as Dictionary).duplicate()
+		_gmutex.unlock()
+		if g0 == null and p0.is_empty():
+			continue
+		var g: PackedFloat32Array = (g0 as PackedFloat32Array).duplicate() if g0 != null else PackedFloat32Array()
+		var layers := {}
+		for layer in p0:
+			layers[layer] = (p0[layer] as PackedByteArray).duplicate()
+		var any := false
+		for iy in w:
+			var t := lerp_edge(b[1], b[3], iy, GRID)
+			for ix in w:
+				var s := lerp_edge(b[0], b[2], ix, GRID)
+				var d := PlanetMath.face_to_dir(f, s, t)
+				var dist := R * PlanetMath.angle(d, centro)
+				if dist >= r or locked(d, locks):
+					continue
+				var q := iy * w + ix
+				if not g.is_empty() and g[q] != 0.0:
+					var k := smoothstep(r, r * 0.3, dist) * frac
+					g[q] = 0.0 if absf(g[q]) * (1.0 - k) < 0.01 else g[q] * (1.0 - k)
+					any = true
+				if _inside_dither(d, dist, r):
+					for layer in layers:
+						var la: PackedByteArray = layers[layer]
+						if la[q] != 0:
+							la[q] = 0
+							layers[layer] = la          # PackedByteArray é valor: devolve ao dicionário
+							any = true
+		if not any:
+			continue
+		var np := {}
+		for layer in layers:
+			if (layers[layer] as PackedByteArray).count(0) != (layers[layer] as PackedByteArray).size():
+				np[layer] = layers[layer]
+		var gz := true
+		for v in g:
+			if v != 0.0:
+				gz = false
+				break
+		restore_snapshot({int(key): {"g": PackedFloat32Array() if gz else g, "p": np}})
+		changed.append(int(key))
+	var ant := {}
+	for k in changed:
+		ant[k] = before[k]
+	return {"chaves": changed, "antes": ant}
+
+
+## Cópia de tudo o que o criador fez nestes chunks: {chave: {g: grade ou vazia, p: {camada: bytes}}}.
+func snapshot(keys: Array) -> Dictionary:
+	var out := {}
+	_gmutex.lock()
+	for key in keys:
+		var p := {}
+		for layer in (paints.get(int(key), {}) as Dictionary):
+			p[layer] = (paints[int(key)][layer] as PackedByteArray).duplicate()
+		out[int(key)] = {"g": (grids[int(key)] as PackedFloat32Array).duplicate() if grids.has(int(key)) else PackedFloat32Array(), "p": p}
+	_gmutex.unlock()
+	return out
+
+
+## Repõe um `snapshot` (desfazer e refazer).
+func restore_snapshot(map: Dictionary) -> void:
+	_gmutex.lock()
+	for key in map:
+		var it: Dictionary = map[key]
+		var g: PackedFloat32Array = it.get("g", PackedFloat32Array())
+		if g.is_empty():
+			grids.erase(int(key))
+		else:
+			grids[int(key)] = g.duplicate()
+		var p: Dictionary = it.get("p", {})
+		if p.is_empty():
+			paints.erase(int(key))
+		else:
+			var cp := {}
+			for layer in p:
+				cp[layer] = (p[layer] as PackedByteArray).duplicate()
+			paints[int(key)] = cp
+	_gmutex.unlock()
+
+
+## Põe as grades dadas (vazia = tira a do chunk). Usado pelo pincel, pelo desfazer e ao abrir.
+func set_grids(map: Dictionary) -> void:
+	_gmutex.lock()
+	for key in map:
+		var g: PackedFloat32Array = map[key]
+		if g.is_empty():
+			grids.erase(int(key))
+		else:
+			grids[int(key)] = g
+	_gmutex.unlock()
+
+
+## Cópia das grades destes chunks (vazia = chunk sem pincel), para o refazer.
+func grids_of(keys: Array) -> Dictionary:
+	var out := {}
+	_gmutex.lock()
+	for key in keys:
+		out[int(key)] = (grids[int(key)] as PackedFloat32Array).duplicate() if grids.has(int(key)) else PackedFloat32Array()
+	_gmutex.unlock()
+	return out
 
 
 ## Registra uma alteração em todo chunk que ela toca. `e.centro` é a direção (precisão dupla).
@@ -212,8 +562,8 @@ func add_edit(e: Dictionary) -> Array:
 
 # ------------------------------------------------------------------ biomas e cor locais
 
-func color_at(d: PackedFloat64Array, h: float, slope: float, cl: Dictionary = {}) -> Color:
-	var b := gen.biome_from(h, cl) if not cl.is_empty() else gen.biome(d, h)
+func color_at(d: PackedFloat64Array, h: float, slope: float, cl: Dictionary = {}, bioma: String = "") -> Color:
+	var b := bioma if not bioma.is_empty() else (gen.biome_from(h, cl) if not cl.is_empty() else gen.biome(d, h))
 	var c: Color = TerrainGenerator.COR[b]
 	if b == "oceano":
 		c = c.darkened(clampf(-h / 200.0, 0.0, 0.5))

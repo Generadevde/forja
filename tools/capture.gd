@@ -374,6 +374,54 @@ func _process(delta: float) -> bool:
 					var ang := deg_to_rad(float(off)) if off.is_valid_float() else 0.0
 					print("ponto: ", pp.rotulo, "; raio ", pp.raio, " ", ppm.call("go_dir", PlanetMath.normalized(pcf.to_global(Vector3(sin(ang), 0.0, cos(ang)) * back)), str(pp.rotulo), false))
 					break
+	# Com o modo criador na captura, o painel de manchetes que abre sozinho fica fechado.
+	if _scene.begins_with("meu_universo") and not OS.get_environment("FORJA_CRIADOR_PINCEL").is_empty() and _t > 4.0 and current_scene != null:
+		for upn in root.find_children("*", "UniversePanel", true, false):
+			upn.call("close")
+		if current_scene.get("_headlines_wait") != null:
+			current_scene.set("_headlines_wait", -1.0)
+	# FORJA_CRIADOR_PINCEL="levantar:6,cavar:3": liga o modo criador e dá as pinceladas 30 m à frente (FORJA_CRIADOR_RAIO, _FORCA).
+	if _scene.begins_with("meu_universo") and not OS.get_environment("FORJA_CRIADOR_PINCEL").is_empty() and _t > 5.0 and current_scene != null and current_scene.get("planet_mode") != null and not has_meta("pcriador"):
+		set_meta("pcriador", true)
+		var cpm: Node = current_scene.get("planet_mode")
+		var cpe: EntityState = current_scene.get("controlled")
+		var ccr: Node = cpm.get("creator")
+		for pn in root.find_children("*", "", true, false):
+			if pn.has_method("close") and pn.has_signal("shortcut"):
+				pn.call("close")             # o painel de novidades abre sozinho; fecha para ver o mundo
+		if ccr != null and cpe != null:
+			cpm.call("toggle_creator", cpe)
+			if not OS.get_environment("FORJA_CRIADOR_RAIO").is_empty():
+				ccr.set("radius", float(OS.get_environment("FORJA_CRIADOR_RAIO")))
+			if not OS.get_environment("FORJA_CRIADOR_FORCA").is_empty():
+				ccr.set("force", float(OS.get_environment("FORJA_CRIADOR_FORCA")))
+			var cfr: LocalFrame = cpm.get("frame")
+			var cfw: Vector3 = -Vector3(sin(cpe.yaw), 0.0, cos(cpe.yaw)) if "yaw" in cpe else Vector3(0, 0, -1)
+			var cdir := PlanetMath.normalized(cfr.to_global(cpe.position + cfw * 34.0))
+			for step in OS.get_environment("FORJA_CRIADOR_PINCEL").split(","):
+				var kv := step.split(":")
+				if kv[0] == "travar":
+					ccr.call("toggle_lock", cdir)
+					continue
+				var tn := kv[0].split("/")
+				var ctools: Array = ccr.get("TOOLS")
+				for ti in ctools.size():
+					if str(ctools[ti][0]) == tn[0]:
+						ccr.set("tool", ti)
+				if tn.size() > 1:
+					var copt: Dictionary = ccr.get("option")
+					copt[tn[0]] = int(tn[1])
+				if not OS.get_environment("FORJA_CRIADOR_DENSIDADE").is_empty():
+					ccr.set("density", float(OS.get_environment("FORJA_CRIADOR_DENSIDADE")))
+				ccr.set("_stroking", true)
+				for rep in int(kv[1]) if kv.size() > 1 else 1:
+					ccr.call("apply_at", cdir)
+				ccr.call("_end_stroke")
+			var cter: PlanetTerrain = cpm.get("terrain")
+			ccr.set("_hit", cfr.to_local(PlanetMath.scale(cdir, cter.spec.radius() + cter.height_dir(cdir))))
+			ccr.set("_has_hit", true)
+			ccr.call("_draw_ring")
+			print("criador: ", (ccr.get("history") as CreatorHistory).labels(), " grades ", cter.grids.size())
 	if _scene == "forja_mundos" and _t > 0.6 and current_scene != null and not current_scene.has_meta("pmundo"):
 		current_scene.set_meta("pmundo", true)
 		if not OS.get_environment("FORJA_PERFIL").is_empty():

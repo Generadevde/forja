@@ -34,6 +34,7 @@ const PECAS := {
 	"toco": [["c", 0, -0.1, 0, 0.42, 0.36, 0.6, 7, MADEIRA], ["c", 0, 0.5, 0, 0.36, 0.34, 0.03, 7, MADEIRA_CLARA]],
 	"arbusto": [["c", 0, -0.1, 0, 0.9, 0.6, 0.8, 6, FOLHA_ESCURA], ["c", 0.1, 0.6, 0, 0.6, 0.0, 0.6, 6, FOLHA]],
 	"arbusto_fruta": [["c", 0, -0.1, 0, 0.9, 0.6, 0.8, 6, FOLHA_ESCURA], ["c", 0.1, 0.6, 0, 0.6, 0.0, 0.6, 6, FOLHA], ["b", 0.5, 0.5, 0.2, 0.16, 0.16, 0.16, "c0392b"], ["b", -0.4, 0.6, -0.3, 0.16, 0.16, 0.16, "c0392b"], ["b", 0.1, 0.9, 0.4, 0.16, 0.16, 0.16, "d35400"]],
+	"capim": [["c", 0, -0.05, 0, 0.14, 0.0, 0.8, 3, "6a9a3a"], ["c", 0.16, -0.05, 0.1, 0.11, 0.0, 0.62, 3, "7aaa44"], ["c", -0.13, -0.05, -0.09, 0.11, 0.0, 0.7, 3, "5a8a34"], ["c", 0.02, -0.05, -0.17, 0.1, 0.0, 0.55, 3, "86b04c"]],
 	"flor": [["b", 0, 0.18, 0, 0.04, 0.36, 0.04, FOLHA], ["c", 0, 0.34, 0, 0.0, 0.16, 0.08, 5, "e8c24a"]],
 	"arvore_grande": [["c", 0, -0.4, 0, 1.0, 0.6, 7.0, 7, MADEIRA], ["c", 0, 5.0, 0, 3.6, 5.0, 3.0, 7, FOLHA_ESCURA], ["c", 0, 8.0, 0, 5.0, 1.2, 4.0, 7, FOLHA]],
 	"arvore_morta": [["c", 0, -0.3, 0, 0.45, 0.2, 5.0, 6, "4a4038"], ["b", 0.8, 3.4, 0, 1.8, 0.16, 0.16, "4a4038", 0, 35], ["b", -0.7, 2.6, 0.2, 1.5, 0.14, 0.14, "4a4038", 40, -40]],
@@ -68,6 +69,15 @@ const PECAS := {
 }
 
 static var _cache := {}
+
+
+## Uma peça sozinha como malha (para instanciar em massa: arbustos e capim do chão).
+static func mesh_of(peca: String, tint: Variant = null) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	append(st, peca, Vector3.ZERO, 0.0, 1.0, tint)
+	st.generate_normals()
+	return st.commit()
 
 
 static func has(peca: String) -> bool:

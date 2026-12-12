@@ -1,15 +1,14 @@
 {
-	"versao": "0.9.21",
+	"versao": "0.9.22",
 	"data": "2026-12-12",
 	"notas": [
-		"Mundos, fatia 2 de 6: o que há para achar entre um lugar e outro.",
-		"Pontos de interesse em quatro escalas, 38 tipos: pequenos (marcos de pedra, troncos, flores, moitas de frutas, ossadas, fogueiras apagadas, cercas, espantalhos), médios (acampamentos, casas em ruínas, círculos de pedras, cabanas, veios de minério, fazendas, moinhos, pomares, santuários, cemitérios, fendas que brilham), grandes (fortalezas em ruínas, aldeias abandonadas, templos, campos de batalha, torres de vigia, postos de troca, pedreiras, crateras estranhas) e extraordinários (árvore colossal, cidade em ruínas, monólito, agulha de cristal, ossada de titã).",
-		"Nada nasce na sua frente: tudo sai da semente do mundo e já estava lá. O que nasce depende do bioma, do caráter da região e das densidades.",
-		"Zonas de influência: fazendas, moinhos, pomares, torres, postos de troca, cercas e marcos de caminho nascem em volta de aldeias, vilas e cidades e rareiam com a distância; ruínas, acampamentos e monólitos ficam longe. Nada nasce em cima de um lugar habitado.",
-		"Ritmo de exploração medido: a pé, algo pequeno a cada 20 a 40 segundos, algo relevante a cada 1 a 3 minutos, um lugar importante a cada 4 a 10 minutos. A Forja de Mundos mostra o ritmo da amostra.",
-		"Composições ambientais: cada ponto é um agrupamento de peças (41 peças low poly) descrito em dados; a mesma composição serve em qualquer mundo e tamanho.",
-		"As densidades de pontos de interesse, recursos, decoração e anomalias agora valem (Exploração no modo simples). Só Atividade continua guardada para a fatia 6.",
-		"Achados: chegando perto de um ponto médio ou maior aparece 'Achado: …' e ele fica gravado no universo; os grandes e os extraordinários entram na crônica.",
-		"Forja de Mundos: vista nova 'Pontos de interesse' (amostra de 6 km) e a contagem do que há para achar."
+		"Mundos, fatia 3 de 6: modo criador dentro do Meu Universo (Etapa 9, FM-01 a FM-04 e FM-06).",
+		"F10 (ou a pausa) liga o modo criador sem trocar de tela: você voa, não leva dano e a mira vira pincel. T para ou solta o tempo do universo enquanto você cria.",
+		"Pincéis de terreno: Levantar, Abaixar, Aplainar (o botão direito escolhe a altura), Suavizar, Cavar e Textura natural. A roda muda o tamanho (4 a 400 m); Shift + roda muda a força.",
+		"Pintura: Bioma (campo, floresta, pântano, deserto, praia, neve, montanha, vulcânico), Chão (grama, terra, areia, pedra, neve) e Vegetação (árvores, arbustos, capim com densidade ajustável, ou apagar tudo). R troca a opção.",
+		"Restaurar o natural: a área volta ao que a semente do mundo gera, de uma vez ou aos poucos.",
+		"L trava a área sob a mira: nenhum pincel, pintura ou restaurar mexe dentro dela (círculo vermelho). L de novo, dentro, destrava.",
+		"Ctrl+Z desfaz e Ctrl+Y refaz cada pincelada inteira (até 60 passos).",
+		"Tudo fica gravado por cima da semente: sobrevive a salvar e reabrir, e o chão que os personagens pisam muda junto. Os pontos de interesse se assentam no chão novo."
 	]
 }

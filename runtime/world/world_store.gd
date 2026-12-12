@@ -13,6 +13,7 @@ var dir := ""
 var meta: Dictionary = {}
 var terrain: TerrainGenerator
 var planet: PlanetTerrain = null      # formato "planeta" (Projeto Júpiter); null no mundo plano
+var _dirty_grids := {}                # chunks mexidos pelo pincel e ainda não gravados
 
 
 static func dir_for(universe_id: String, root: String = "user://forja/universos") -> String:
@@ -48,7 +49,22 @@ static func open(universe_id: String, root: String = "user://forja/universos", s
 		var cr := AtomicFile.read_json(s.dir.path_join("chunks").path_join("%s.json" % k))
 		if cr.ok and typeof(cr.data) == TYPE_DICTIONARY:
 			if s.planet != null:
-				s.planet.edits[int(str(k))] = cr.data.get("terreno", [])
+				if not (cr.data.get("terreno", []) as Array).is_empty():
+					s.planet.edits[int(str(k))] = cr.data.get("terreno", [])
+				var gr: Variant = cr.data.get("grade", [])
+				if gr is Array and (gr as Array).size() == (PlanetTerrain.GRID + 1) * (PlanetTerrain.GRID + 1):
+					s.planet.grids[int(str(k))] = PackedFloat32Array(gr)
+				var pin: Variant = cr.data.get("pintura", {})
+				if pin is Dictionary:
+					var layers := {}
+					for layer in pin:
+						if not str(layer) in PlanetTerrain.CAMADAS or typeof(pin[layer]) != TYPE_STRING:
+							continue
+						var raw := Marshalls.base64_to_raw(str(pin[layer]))
+						if raw.size() == (PlanetTerrain.GRID + 1) * (PlanetTerrain.GRID + 1):
+							layers[str(layer)] = raw
+					if not layers.is_empty():
+						s.planet.paints[int(str(k))] = layers
 			else:
 				s.terrain.edits[str(k)] = cr.data.get("terreno", [])
 	return s
@@ -117,13 +133,120 @@ func _edit_planet(e: Dictionary) -> Error:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir.path_join("chunks")))
 	var list: Array = meta.get("chunks_alterados", [])
 	for k in touched:
-		var err := AtomicFile.write_json(dir.path_join("chunks").path_join("%d.json" % int(k)), {"forja_chunk": VERSION, "chave": int(k), "terreno": planet.edits[int(k)]})
+		var err := _write_planet_chunk(int(k))
 		if err != OK:
 			return err
 		if not str(k) in list:
 			list.append(str(k))
 	meta.chunks_alterados = list
 	meta.ultimas_chaves = touched
+	return save_meta()
+
+
+## Grava o que alguém mudou num chunk do planeta: as alterações (crateras…) e a grade do pincel.
+func _write_planet_chunk(k: int) -> Error:
+	var data := {"forja_chunk": VERSION, "chave": k, "terreno": planet.edits.get(k, [])}
+	if planet.grids.has(k):
+		data["grade"] = Array(planet.grids[k])
+	var pl := planet.paint_layers(k)
+	if not pl.is_empty():
+		var enc := {}
+		for layer in pl:
+			enc[layer] = Marshalls.raw_to_base64(pl[layer])
+		data["pintura"] = enc
+	return AtomicFile.write_json(dir.path_join("chunks").path_join("%d.json" % k), data)
+
+
+## Pincel do modo criador (FM-04): muda o chão agora e marca os chunks para gravar. A gravação
+## acontece em `flush_grids` (no fim da pincelada), para não escrever arquivo a cada passada.
+func brush_terrain(tipo: String, centro: PackedFloat64Array, raio: float, forca: float, alvo: float = 0.0) -> Dictionary:
+	if planet == null:
+		return {"chaves": [], "antes": {}}
+	var r := planet.brush(tipo, centro, raio, forca, alvo, locks())
+	for k in r.chaves:
+		_dirty_grids[int(k)] = true
+	return r
+
+
+## Pintura do modo criador (FM-06); respeita as áreas travadas.
+func paint_terrain(layer: String, valor: int, centro: PackedFloat64Array, raio: float) -> Dictionary:
+	if planet == null:
+		return {"chaves": [], "antes": {}}
+	var r := planet.paint(layer, valor, centro, raio, locks())
+	for k in r.chaves:
+		_dirty_grids[int(k)] = true
+	return r
+
+
+## Restaurar o natural numa área (seção 18); respeita as áreas travadas.
+func restore_terrain(centro: PackedFloat64Array, raio: float, forca: float = 10.0) -> Dictionary:
+	if planet == null:
+		return {"chaves": [], "antes": {}}
+	var r := planet.restore_area(centro, raio, forca, locks())
+	for k in r.chaves:
+		_dirty_grids[int(k)] = true
+	return r
+
+
+## Repõe um retrato de chunks (desfazer e refazer de pincel, pintura e restaurar).
+func restore_snapshot(map: Dictionary) -> void:
+	if planet == null:
+		return
+	planet.restore_snapshot(map)
+	for k in map:
+		_dirty_grids[int(k)] = true
+
+
+## Áreas travadas (seção 18): nem pincel, nem pintura, nem restaurar mexem dentro delas.
+## Em `mundo.json` (`travas`: [{dir, raio, nome}]). Devolve [[direção, raio]].
+func locks() -> Array:
+	var out := []
+	for lk in meta.get("travas", []):
+		if lk is Dictionary and lk.get("dir") is Array and (lk.dir as Array).size() == 3:
+			out.append([PlanetMath.of(lk.dir), float(lk.get("raio", 0.0))])
+	return out
+
+
+## Trava uma área nova ou, se o ponto já está numa travada, destrava aquela. Grava.
+## Devolve {"travou": bool, "nome": String}.
+func toggle_lock(d: PackedFloat64Array, raio: float, nome: String = "") -> Dictionary:
+	var list: Array = meta.get("travas", [])
+	for q in list.size():
+		var lk: Dictionary = list[q]
+		if planet != null and planet.spec.radius() * PlanetMath.angle(PlanetMath.of(lk.dir), d) < float(lk.raio):
+			list.remove_at(q)
+			meta.travas = list
+			save_meta()
+			return {"travou": false, "nome": str(lk.get("nome", ""))}
+	list.append({"dir": PlanetMath.to_array(d), "raio": clampf(raio, 2.0, 5000.0), "nome": nome})
+	meta.travas = list
+	save_meta()
+	return {"travou": true, "nome": nome}
+
+
+## Repõe grades (desfazer e refazer) e marca para gravar.
+func restore_grids(map: Dictionary) -> void:
+	if planet == null:
+		return
+	planet.set_grids(map)
+	for k in map:
+		_dirty_grids[int(k)] = true
+
+
+## Grava os chunks mexidos pelo pincel desde a última vez (FM-03).
+func flush_grids() -> Error:
+	if planet == null or _dirty_grids.is_empty():
+		return OK
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir.path_join("chunks")))
+	var list: Array = meta.get("chunks_alterados", [])
+	for k in _dirty_grids:
+		var err := _write_planet_chunk(int(k))
+		if err != OK:
+			return err
+		if not str(k) in list:
+			list.append(str(k))
+	_dirty_grids.clear()
+	meta.chunks_alterados = list
 	return save_meta()
 
 
