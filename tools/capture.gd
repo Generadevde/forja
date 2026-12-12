@@ -497,6 +497,8 @@ func _process(delta: float) -> bool:
 		if not OS.get_environment("FORJA_AMOSTRA_N").is_empty():
 			current_scene.set("sample_k", int(OS.get_environment("FORJA_AMOSTRA_N")))
 		current_scene.call("_redraw_now")
+		if not OS.get_environment("FORJA_QUALIDADE").is_empty():
+			current_scene.call("analyze_quality")       # FORJA_QUALIDADE=1: roda a análise de qualidade
 	if _scene == "forja_personagem" and not OS.get_environment("FORJA_ABA").is_empty() and _t > 0.6 and current_scene != null and not current_scene.has_meta("paba"):
 		current_scene.set_meta("paba", true)
 		current_scene.call("_set_tab", OS.get_environment("FORJA_ABA"))

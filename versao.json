@@ -1,11 +1,12 @@
 {
-	"versao": "0.9.24",
+	"versao": "0.9.25",
 	"data": "2026-12-12",
 	"notas": [
-		"Mundos, fatia 4b: estradas e pontes (pedido de mundos, seção 13; Etapa 9, FM-10).",
-		"Rede de estradas gerada: os lugares habitados se ligam aos vizinhos sem ninguém no meio do caminho, dentro do alcance do maior deles (aldeia 5 km, vila 8 km, cidade 14 km, metrópole 20 km). Entre cidades é estrada de pedra; o resto, caminho de terra. O traçado desvia de ladeira forte e nunca entra no mar. Onde não há gente perto, não há estrada.",
-		"Modo criador, tecla 9 (agora Água e estradas): Estrada e Caminho de terra — segure e arraste. Onde a estrada passa sobre um rio ou lago vira ponte de madeira com guarda-corpo e pilares, e dá para andar nela. Apagar a estrada: um clique. Tudo entra no desfazer.",
-		"Viajantes usam a rede: quem vai a pé ou a cavalo segue pelas estradas quando sai mais rápido (na estrada se anda 30% mais depressa). O planejamento mostra \"pela estrada\".",
-		"As estradas perto de você são buscadas numa thread à parte, sem travar o jogo; árvores e mato não nascem em cima delas."
+		"Mundos, fatia 4c: análise de qualidade do mundo (pedido de mundos, seção 22).",
+		"Forja de Mundos, modo avançado, painel da direita: \"Analisar 16 km em volta da amostra\". Aponta regiões vazias ou congestionadas, pontos de interesse sobrepostos, pontos em chão torto (peças que flutuariam ou afundariam), lugares sem estrada, repetição demais do mesmo tipo de ponto, biomas que não combinam encostados, regiões pesadas para desenhar, lugar habitado debaixo d'água e perfil que contradiz os lugares do universo.",
+		"Cada achado tem explicação e, quando dá, correção automática: esconder o ponto sobreposto ou repetido, aplainar o chão sob o ponto torto, desenhar um caminho do lugar isolado até o lugar ligado mais perto, apagar a água que cobre uma cidade.",
+		"\"É de propósito\": marca aquele tipo de achado naquela área como intencional e ele não aparece mais (o vazio pode ser de propósito).",
+		"A vista \"Qualidade\" mostra os achados no mapa: vermelho grave, laranja médio, amarelo leve.",
+		"Os pontos de interesse ficaram cerca de 3 vezes mais rápidos de gerar (a zona de influência agora busca os lugares uma vez por célula grande)."
 	]
 }

@@ -5,7 +5,7 @@ extends RefCounted
 ## regiões) e conta o que há na amostra. Só dados: quem mostra é a tela.
 
 const PONTO_COR := {"pequeno": Color("#cfd6c4"), "medio": Color("#f2c14e"), "grande": Color("#f26b3a"), "extraordinario": Color("#d05cff")}
-const VIEWS := [["biomas", "Biomas e lugares"], ["pontos", "Pontos de interesse (amostra de 6 km)"], ["construcoes", "Densidade de construções"], ["vegetacao", "Densidade de vegetação"], ["regioes", "Regiões e caráter"]]
+const VIEWS := [["biomas", "Biomas e lugares"], ["pontos", "Pontos de interesse (amostra de 6 km)"], ["construcoes", "Densidade de construções"], ["vegetacao", "Densidade de vegetação"], ["regioes", "Regiões e caráter"], ["qualidade", "Qualidade (depois de analisar)"]]
 const BIOMA_ROTULO := {"oceano": "mar", "praia": "praia", "campo": "campo", "floresta": "floresta", "pantano": "pântano", "deserto": "deserto", "geleira": "geleira", "neve": "neve", "montanha": "montanha", "vulcanico": "terra vulcânica"}
 const CAR_COR := {"coracao": Color("#d8b24a"), "fronteira": Color("#7fa8c8"), "selvagem": Color("#3f8a4a"), "ermo": Color("#8a7f72"), "ruinas": Color("#9a5fa8")}
 
@@ -106,6 +106,28 @@ static func sample_map(t: PlanetTerrain, center: PackedFloat64Array, km: float, 
 				for b in range(-r2, r2 + 1):
 					if a * a + b * b <= r2 * r2 and mx + a >= 0 and mx + a < px and my + b >= 0 and my + b < px:
 						img.set_pixel(mx + a, my + b, Color("#fff4d8") if a * a + b * b < r2 * r2 or r2 == 1 else Color("#3a2a18"))
+	return img
+
+
+## Mapa da análise de qualidade: os biomas da área e um círculo em cada achado (vermelho grave,
+## laranja médio, amarelo leve).
+static func quality_map(t: PlanetTerrain, center: PackedFloat64Array, km: float, px: int, achados: Array) -> Image:
+	var img := sample_map(t, center, km, px, "biomas")
+	var fr := LocalFrame.at_global(t.spec, center)
+	var half := km * 500.0
+	var cols := {"alta": Color("#ff4a3a"), "media": Color("#ffa63a"), "baixa": Color("#ffe14a")}
+	for it in achados:
+		var lp := fr.to_local(PlanetMath.scale(PlanetMath.of(it.dir), t.spec.radius()))
+		var cx := (lp.x / half + 1.0) * 0.5 * px
+		var cy := (lp.z / half + 1.0) * 0.5 * px
+		var rr := maxf(2.0, float(it.raio) / (half * 2.0) * px)
+		var col: Color = cols.get(str(it.gravidade), Color.WHITE)
+		for k in 48:
+			var a := TAU * float(k) / 48.0
+			var x := int(cx + cos(a) * rr)
+			var y := int(cy + sin(a) * rr)
+			if x >= 0 and y >= 0 and x < px and y < px:
+				img.set_pixel(x, y, col)
 	return img
 
 

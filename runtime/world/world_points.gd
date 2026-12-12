@@ -19,7 +19,9 @@ var _lv := {}
 var _area := {}          # escala -> área real da célula ÷ área pedida
 var _cells := {}
 var _infl := {}
+var _coarse := {}         # célula grande -> lugares a até ~11 km
 var _types := {}         # escala -> [ids em ordem]
+var hidden := {}         # id -> true: pontos escondidos pela análise de qualidade (mundo.json, `pontos_ocultos`)
 
 
 static func cfg() -> Dictionary:
@@ -63,7 +65,16 @@ func influence_at(d: PackedFloat64Array) -> Dictionary:
 	var R := spec.radius()
 	var ic: Dictionary = cfg().get("influencia", {})
 	var best := {"forca": 0.0, "lugar": "", "tipo": "", "dentro": false, "dir": [], "pe": 0.0}
-	for pl in places.near(c, 9500.0, 600):
+	# Os lugares a até 9,5 km, tirados da lista da célula grande (uma busca por célula grande, não
+	# uma por célula média), na mesma ordem de distância que a busca direta daria.
+	var cand := []
+	for pl0 in _coarse_places(d):
+		var dd := PlanetMath.angle(PlanetMath.of(pl0.dir), c) * R
+		if dd <= 9500.0:
+			cand.append([dd, pl0])
+	cand.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for cp in cand:
+		var pl: Dictionary = cp[1]
 		var reach := float(ic.get(str(pl.tipo), 700.0))
 		var foot := float(CityPlan.PERFIS.get(str(pl.tipo), CityPlan.PERFIS.cidade).raio) * 1.15
 		var dist := PlanetMath.angle(PlanetMath.of(pl.dir), c) * R
@@ -77,6 +88,20 @@ func influence_at(d: PackedFloat64Array) -> Dictionary:
 		_infl.clear()
 	_infl[k] = best
 	return best
+
+
+## Lugares a até ~11 km do centro da célula grande que contém `d` (memória por célula grande).
+func _coarse_places(d: PackedFloat64Array) -> Array:
+	var nd := PlanetQuadtree.node_at(d, int(_lv.grande))
+	var k := PlanetQuadtree.key(int(nd.face), int(nd.nivel), int(nd.x), int(nd.y))
+	if _coarse.has(k):
+		return _coarse[k]
+	var reach := 9500.0 + PlanetQuadtree.edge_m(spec, nd) * 0.75
+	var list := places.near(PlanetQuadtree.center_dir(nd), reach, 1200)
+	if _coarse.size() > 4000:
+		_coarse.clear()
+	_coarse[k] = list
+	return list
 
 
 ## O peso de cada tipo desta escala neste ponto: [[id, peso sem densidade, peso com densidade]].
@@ -147,6 +172,8 @@ func in_cell(nd: Dictionary, e: String) -> Dictionary:
 				out = {"id": "pt_%s" % ck, "tipo": tid, "rotulo": str(tp.get("rotulo", tid)), "escala": e, "categoria": str(tp.get("categoria", "pontos_interesse")),
 					"dir": PlanetMath.to_array(d), "altura": h, "bioma": bioma, "composicao": str(tp.get("composicao", "")), "semente": sd,
 					"raio": WorldCompositions.extent(str(tp.get("composicao", ""))), "perto_de": str(inf.lugar) if float(inf.forca) > 0.0 else ""}
+	if not out.is_empty() and hidden.has(str(out.id)):
+		out = {}
 	if _cells.size() > 120000:
 		_cells.clear()
 	_cells[ck] = out

@@ -304,6 +304,37 @@ func remove_road(id: String) -> bool:
 	return true
 
 
+# ------------------------------------------------------------------ qualidade (seção 22)
+
+## Pontos de interesse escondidos (id -> true).
+func hidden_points() -> Dictionary:
+	var out := {}
+	for id in meta.get("pontos_ocultos", []):
+		out[str(id)] = true
+	return out
+
+
+func hide_points(ids: Array) -> void:
+	var list: Array = meta.get("pontos_ocultos", [])
+	for id in ids:
+		if not str(id) in list:
+			list.append(str(id))
+	meta.pontos_ocultos = list
+	save_meta()
+
+
+## Marcas de "é de propósito": [{tipo, dir, raio}] (tipo "tudo" vale para qualquer achado).
+func intentional_marks() -> Array:
+	return (meta.get("intencional", []) as Array).filter(func(m: Variant) -> bool: return m is Dictionary and m.get("dir") is Array)
+
+
+func mark_intentional(tipo: String, d: PackedFloat64Array, raio: float) -> void:
+	var list: Array = meta.get("intencional", [])
+	list.append({"tipo": tipo, "dir": PlanetMath.to_array(d), "raio": raio})
+	meta.intencional = list
+	save_meta()
+
+
 ## Áreas travadas (seção 18): nem pincel, nem pintura, nem restaurar mexem dentro delas.
 ## Em `mundo.json` (`travas`: [{dir, raio, nome}]). Devolve [[direção, raio]].
 func locks() -> Array:

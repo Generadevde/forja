@@ -22,6 +22,9 @@ const BIOMAS_PINTAR := ["campo", "floresta", "pantano", "deserto", "praia", "nev
 const CHAOS := ["grama", "terra", "areia", "pedra", "neve"]
 const CHAO_COR := {"grama": Color("#6f9443"), "terra": Color("#7a5c3e"), "areia": Color("#d9c79c"), "pedra": Color("#7e766d"), "neve": Color("#f3f6f9")}
 const VEG_PASSO := 50.0
+# Árvores e pedras por quadra de 8 m em cada bioma (o desenho do chão e a análise de qualidade usam).
+const ARVORES_DENSIDADE := {"floresta": 0.30, "campo": 0.03, "pantano": 0.1, "geleira": 0.015, "montanha": 0.015, "deserto": 0.005, "vulcanico": 0.008}
+const ROCHAS_DENSIDADE := {"montanha": 0.05, "vulcanico": 0.05, "deserto": 0.018, "geleira": 0.012, "neve": 0.012, "campo": 0.006, "praia": 0.008, "floresta": 0.004, "pantano": 0.003}
 const MARGEM_RIO := 0.6            # byte da vegetação = 1 + densidade × 50 (0 = natural, 1 = nada)
 
 var spec: PlanetSpec

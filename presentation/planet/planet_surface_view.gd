@@ -11,7 +11,7 @@ extends Node3D
 const RINGS := [[420.0, 32], [820.0, 16], [1500.0, 8]]     # [raio em m, resolução]
 const HYST := 220.0
 const MAX_TASKS := 6
-const TREE_DENSITY := {"floresta": 0.30, "campo": 0.03, "pantano": 0.1, "geleira": 0.015, "montanha": 0.015, "deserto": 0.005, "vulcanico": 0.008}
+const TREE_DENSITY := PlanetTerrain.ARVORES_DENSIDADE
 
 var terrain: PlanetTerrain
 var ground: PlanetGround
@@ -24,7 +24,7 @@ var _last_plan := Vector3(INF, 0, INF)
 var _mat: ShaderMaterial
 var _water: StandardMaterial3D
 var _trees := {}
-const ROCK_DENSITY := {"montanha": 0.05, "vulcanico": 0.05, "deserto": 0.018, "geleira": 0.012, "neve": 0.012, "campo": 0.006, "praia": 0.008, "floresta": 0.004, "pantano": 0.003}
+const ROCK_DENSITY := PlanetTerrain.ROCHAS_DENSIDADE
 ## Lugares sem árvore do mato (cidades): [[direção, cosseno do raio angular]].
 var no_trees: Array = []
 var _city_zones: Array = []

@@ -31,6 +31,9 @@ var _sample_tex: TextureRect
 var _caption: Label
 var _pending := 0.0
 var _can_resize := true
+var quality: Dictionary = {}             # último resultado da análise de qualidade (seção 22)
+var _q_center := PackedFloat64Array()
+const QUALIDADE_KM := 16.0
 
 
 func _ready() -> void:
@@ -183,7 +186,11 @@ func _redraw_now() -> void:
 	_world_tex.texture = ImageTexture.create_from_image(WorldPreview.world_map(terrain, 200, 100))
 	# As regiões têm centenas de km: a vista delas abre a janela 20 vezes (sem os pontos dos lugares).
 	var km := SAMPLE_KM * (20.0 if view == "regioes" else (0.1 if view == "pontos" else 1.0))
-	_sample_tex.texture = ImageTexture.create_from_image(WorldPreview.sample_map(terrain, c, km, 110, view))
+	if view == "qualidade" and not quality.is_empty():
+		km = QUALIDADE_KM
+		_sample_tex.texture = ImageTexture.create_from_image(WorldPreview.quality_map(terrain, _q_center, km, 110, quality.achados))
+	else:
+		_sample_tex.texture = ImageTexture.create_from_image(WorldPreview.sample_map(terrain, c, km, 110, view))
 	stats = WorldPreview.sample_stats(terrain, c, SAMPLE_KM)
 	stats["pontos"] = WorldPreview.points_stats(terrain, c, 6.0)
 	_caption.text = "%s de %d km: %s" % ["Vista" if view == "regioes" else "Amostra", int(km), str(stats.onde)]
@@ -202,6 +209,43 @@ func _effective() -> WorldProfile:
 		else:
 			p.data.identidade.erase(k)
 	return p
+
+
+## Analisa a qualidade do mundo SALVO em volta da amostra (seção 22).
+func analyze_quality() -> void:
+	if not is_planet():
+		_say("A análise vale para mundos no formato planeta.", true)
+		return
+	if _dirty:
+		_say("Salve no mundo antes de analisar: a análise olha o mundo como ele está gravado.", true)
+		return
+	var ws := WorldStore.open(uid, ROOT, int(meta.get("seed", 0)), "epico", "planeta")
+	var wq := WorldQuality.new(ws)
+	_q_center = WorldPreview.sample_center(ws.planet, meta, sample_k)
+	quality = wq.analyze(_q_center, QUALIDADE_KM)
+	view = "qualidade"
+	_say("Análise de %d × %d km pronta em %.1f s: %d achado(s)." % [int(QUALIDADE_KM), int(QUALIDADE_KM), float(quality.ms) / 1000.0, (quality.achados as Array).size()])
+	_redraw_now()
+
+
+## Correção automática de um achado (grava no mundo) e nova análise.
+func fix_issue(i: int) -> void:
+	if quality.is_empty() or i >= (quality.achados as Array).size():
+		return
+	var ws := WorldStore.open(uid, ROOT)
+	var msg := WorldQuality.new(ws).fix(quality.achados[i])
+	analyze_quality()
+	_say(msg if not msg.is_empty() else "Não deu para corrigir sozinho.", msg.is_empty())
+
+
+## "É de propósito": esse tipo de achado não aparece mais naquela área.
+func mark_issue(i: int) -> void:
+	if quality.is_empty() or i >= (quality.achados as Array).size():
+		return
+	var ws := WorldStore.open(uid, ROOT)
+	WorldQuality.new(ws).mark_intentional(quality.achados[i])
+	analyze_quality()
+	_say("Marcado como de propósito.")
 
 
 func next_sample() -> void:
@@ -450,6 +494,29 @@ func _fill_right() -> void:
 				vb.select(i)
 		vb.item_selected.connect(func(i: int) -> void: set_view(str(WorldPreview.VIEWS[i][0])))
 		right.add_child(vb)
+	if advanced():
+		ForgeCommon.section(right, "Qualidade do mundo")
+		right.add_child(Style.button("Analisar %d km em volta da amostra" % int(QUALIDADE_KM), analyze_quality, 28))
+		if not quality.is_empty():
+			var sm: Dictionary = quality.resumo
+			_line("Nada a apontar." if sm.is_empty() else ", ".join(sm.keys().map(func(k: String) -> String: return "%s: %d" % [WorldQuality.label(k), int(sm[k])])))
+			var list: Array = quality.achados
+			for i in mini(list.size(), 8):
+				var it: Dictionary = list[i]
+				var l := Style.label("• %s — %s" % [str(it.rotulo), str(it.texto)], 12, Style.WARN if str(it.gravidade) == "alta" else Style.TEXT)
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				l.custom_minimum_size.x = 100
+				l.tooltip_text = "%s\n%s" % [str(it.dica), str(it.onde)]
+				right.add_child(l)
+				var hb := HBoxContainer.new()
+				if it.has("corrigir"):
+					var idx := i
+					hb.add_child(Style.button("Corrigir", func() -> void: fix_issue(idx), 24))
+				var idx2 := i
+				hb.add_child(Style.button("É de propósito", func() -> void: mark_issue(idx2), 24))
+				right.add_child(hb)
+			if list.size() > 8:
+				_line("… e mais %d (corrija ou marque os de cima para ver os outros)." % (list.size() - 8))
 	ForgeCommon.section(right, "Onde é a amostra")
 	_line("%s — %s" % [str(stats.continente.nome), str(stats.continente.indole_rotulo)])
 	_line("%s — %s" % [str(stats.regiao.nome), str(stats.regiao.carater_rotulo)] if profile.varied() else str(stats.regiao.nome))

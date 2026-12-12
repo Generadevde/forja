@@ -962,6 +962,7 @@ func attach_planet(ws: WorldStore, center: PackedFloat64Array = PackedFloat64Arr
 	var map := PlanetRegions.assign(ws, _pplaces, regions(), center)
 	_pplaces.set_fixed(map)
 	points = WorldPoints.new(ws.planet, _pplaces)
+	points.hidden = ws.hidden_points()
 	roads = PlanetRoads.new(ws.planet, _pplaces)
 	return map
 
