@@ -176,6 +176,7 @@ func _draw_portrait() -> void:
 
 var universe_mode := false            # Meu Universo: sem instante/reiniciar/carregar (o universo é contínuo)
 var creator_hints := false            # modo criador ligado: os comandos de baixo são os do pincel
+var creator_build := false            # … na parte de construir
 
 
 func _draw_shortcuts() -> void:
@@ -197,7 +198,9 @@ func _draw_actions() -> void:
 	if p != null and p.verbs.has(p.active_verb):
 		verb_name = str(p.verbs[p.active_verb].nome)
 	var items := [["Golpe / lançar massa", "LMB"], [verb_name, "RMB"], ["Esquivar", "CTRL"], ["Saltar", "ESPAÇO"], ["Travar alvo", "R"], ["Verbos", "Q"]]
-	if creator_hints:
+	if creator_hints and creator_build:
+		items = [["Pôr (arraste: linha; Ctrl: área)", "LMB"], ["Tirar a peça", "RMB"], ["Escala (Shift: altura)", "RODA"], ["Peça / planta", "1–0 / P"], ["Girar / espelhar / grade", "R / X / G"], ["Terreno", "TAB"]]
+	elif creator_hints:
 		items = [["Aplicar o pincel (segure)", "LMB"], ["Pegar a altura (Aplainar)", "RMB"], ["Tamanho / força", "RODA / SHIFT"], ["Ferramenta / opção / travar", "1–0 / R / L"], ["Desfazer / refazer", "CTRL+Z / Y"], ["Subir / descer", "ESPAÇO / CTRL"]]
 	var r := Rect2(16, size.y - 22 - items.size() * 26, 250, items.size() * 26 + 8)
 	_panel(r)

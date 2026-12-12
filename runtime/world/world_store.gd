@@ -14,6 +14,7 @@ var meta: Dictionary = {}
 var terrain: TerrainGenerator
 var planet: PlanetTerrain = null      # formato "planeta" (Projeto Júpiter); null no mundo plano
 var _dirty_grids := {}                # chunks mexidos pelo pincel e ainda não gravados
+var _builds: WorldBuilds = null
 
 
 static func dir_for(universe_id: String, root: String = "user://forja/universos") -> String:
@@ -101,6 +102,8 @@ func set_profile(p: WorldProfile) -> Error:
 ## Dá para trocar o tamanho do mundo? Só enquanto ninguém mexeu nele (as alterações do terreno e
 ## as posições salvas dependem do raio).
 func can_resize() -> bool:
+	if int(meta.get("construcoes", 0)) > 0:
+		return false
 	return (meta.get("chunks_alterados", []) as Array).is_empty() and (meta.get("posicoes", {}) as Dictionary).is_empty() and (meta.get("regioes_planeta", {}) as Dictionary).is_empty()
 
 
@@ -333,6 +336,23 @@ func mark_intentional(tipo: String, d: PackedFloat64Array, raio: float) -> void:
 	list.append({"tipo": tipo, "dir": PlanetMath.to_array(d), "raio": raio})
 	meta.intencional = list
 	save_meta()
+
+
+# ------------------------------------------------------------------ construções (CN-01..03)
+
+## As obras do mundo (arquivo à parte, `construcoes.json`).
+func builds() -> WorldBuilds:
+	if _builds == null:
+		_builds = WorldBuilds.open(dir, planet.spec if planet != null else PlanetSpec.jupiter())
+	return _builds
+
+
+## Grava as obras e anota no mundo.json quantas há (mundo com obra conta como mexido).
+func save_builds() -> Error:
+	var b := builds()
+	meta.construcoes = b.obras.size()
+	save_meta()
+	return b.save()
 
 
 ## Áreas travadas (seção 18): nem pincel, nem pintura, nem restaurar mexem dentro delas.

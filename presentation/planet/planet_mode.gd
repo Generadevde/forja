@@ -21,6 +21,7 @@ var points_view: PointsView
 var creator: CreatorMode
 var water_view: WaterView
 var road_view: RoadView
+var build_view: BuildView
 var _find_t := 0.0
 var horizon: HorizonView
 var cam: Camera3D                  # a câmera do jogo (alcance e neblina mudam com a altitude)
@@ -164,6 +165,10 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	road_view.name = "Estradas"
 	get_parent().add_child(road_view)
 	road_view.setup(terrain, frame, store.meta.get("regioes_planeta", {}) if store != null else {})
+	build_view = BuildView.new()
+	build_view.name = "Construcoes"
+	get_parent().add_child(build_view)
+	build_view.setup(terrain, frame, store.builds() if store != null else WorldBuilds.new())
 	horizon = HorizonView.new()
 	horizon.name = "HorizontePlaneta"
 	get_parent().add_child(horizon)
@@ -315,6 +320,8 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 			water_view.rebase(nf)
 		if road_view != null:
 			road_view.rebase(nf)
+		if build_view != null:
+			build_view.rebase(nf)
 		if horizon != null:
 			horizon.rebase(nf)
 		for pid in _cities:
@@ -351,6 +358,8 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 	_update_points(e, dt)
 	if water_view != null:
 		water_view.update(e.position, dt)
+	if build_view != null:
+		build_view.update(e.position, dt)
 	if road_view != null:
 		road_view.update(e.position, dt)
 		if road_view.segments_changed:

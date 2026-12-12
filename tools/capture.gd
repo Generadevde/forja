@@ -164,10 +164,14 @@ func _process(delta: float) -> bool:
 				var cws := WorldStore.open(muid)
 				cws.meta.erase("travas")
 				cws.meta.erase("aguas")
+				cws.meta.erase("estradas")
+				cws.meta.erase("construcoes")
+				for bsuf in ["", ".bak1", ".bak2", ".bak3"]:            # as cópias de segurança também (senão o arquivo volta)
+					DirAccess.remove_absolute(ProjectSettings.globalize_path(cws.dir.path_join(WorldBuilds.ARQUIVO + bsuf)))
 				var keep := []
 				for ck in cws.meta.get("chunks_alterados", []):
 					var cpath := cws.dir.path_join("chunks").path_join("%d.json" % int(str(ck)))
-					var crd := AtomicFile.read_plain_json(cpath)
+					var crd := AtomicFile.read_json(cpath)
 					if crd.ok and crd.data is Dictionary:
 						(crd.data as Dictionary).erase("grade")
 						(crd.data as Dictionary).erase("pintura")
@@ -436,7 +440,48 @@ func _process(delta: float) -> bool:
 			var cdir := PlanetMath.normalized(cfr.to_global(cpe.position + cfw * 34.0))
 			for step in OS.get_environment("FORJA_CRIADOR_PINCEL").split(","):
 				var kv := step.split(":")
+				# Construção: planta=<id>[:giro], peca=<tipo>[:giro], linha=<tipo>:<metros>, area=<tipo>:<metros>
+				if kv[0].begins_with("planta=") or kv[0].begins_with("peca=") or kv[0].begins_with("linha=") or kv[0].begins_with("area="):
+					var bter: PlanetTerrain = cpm.get("terrain")
+					var bspec: PlanetSpec = bter.spec
+					var bdir := cdir
+					if kv.size() > 2:
+						var blat := Vector3(cfw.z, 0.0, -cfw.x) * (float(kv[3]) if kv.size() > 3 else 0.0)
+						bdir = PlanetMath.normalized(cfr.to_global(cpe.position + cfw * float(kv[2]) + blat))
+					var bstart := {"cf": LocalFrame.at_global(bspec, bdir, bter.height_dir(bdir)), "pos": Vector3.ZERO, "obra": "", "dir": bdir}
+					var what := kv[0].split("=")[1]
+					ccr.call("set_toolset", "construir")
+					var bend := Vector3.ZERO
+					if kv[0].begins_with("planta="):
+						ccr.set("b_planta", what)
+						ccr.set("b_giro", float(kv[1]) if kv.size() > 1 else 0.0)
+					else:
+						ccr.set("b_planta", "")
+						var order: Array = ccr.get("PECAS_ORDEM")
+						ccr.set("b_piece", maxi(order.find(what), 0))
+						if kv[0].begins_with("peca="):
+							ccr.set("b_giro", float(kv[1]) if kv.size() > 1 else 0.0)
+						else:
+							bend = Vector3(float(kv[1]), 0.0, float(kv[1]) * (0.6 if kv[0].begins_with("area=") else 0.0))
+					print("construiu: ", ccr.call("place_from", bstart, bend, kv[0].begins_with("area=")), " peças")
+					continue
 				if kv[0] == "olhar":
+					continue
+				if kv[0].begins_with("previa="):
+					# Só mira com a planta (ou peça) escolhida: a prévia transparente aparece.
+					ccr.call("set_toolset", "construir")
+					var pw := kv[0].split("=")[1]
+					var porder: Array = ccr.get("PECAS_ORDEM")
+					if porder.has(pw):
+						ccr.set("b_planta", "")
+						ccr.set("b_piece", porder.find(pw))
+					else:
+						ccr.set("b_planta", pw)
+					ccr.set("b_giro", float(kv[1]) if kv.size() > 1 else 0.0)
+					ccr.call("_refresh_bar")
+					continue
+				if kv[0] == "sem_previa":
+					ccr.set("preview", false)
 					continue                     # só liga o modo criador (para olhar de cima)
 				if kv[0] == "travar":
 					ccr.call("toggle_lock", cdir)

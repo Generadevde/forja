@@ -1,0 +1,251 @@
+extends ForjaTest
+## Etapa 9, CN-01 a CN-03 (fatia M5a dos mundos): peças de construção, obras gravadas por cima da
+## semente, repetir em linha e preencher área, plantas prontas e plantas do jogador.
+
+const ROOT := "user://teste_mundos_construcao"
+const SEED := 4242
+const PLANTAS := "user://teste_mundos_construcao/plantas.json"
+
+
+func _store(id: String) -> WorldStore:
+	var s := WorldStore.open(id, ROOT, SEED, "epico", "planeta")
+	s.save_meta()
+	return s
+
+
+func _land(t: PlanetTerrain) -> PackedFloat64Array:
+	return t.find_spawn(t.start_direction()).direction(t.spec)
+
+
+## As dez peças do pedido existem, com geometria e caixas de colisão.
+func test_construcao_pecas_do_pedido() -> void:
+	var defs := WorldBuilds.pieces_def()
+	for t in ["parede", "piso", "telhado", "porta", "janela", "escada", "coluna", "cerca", "cubo", "rampa"]:
+		check(defs.has(t), "peça %s existe" % t)
+		var boxes := WorldBuilds.piece_boxes(WorldBuilds.make_piece(t, Vector3.ZERO))
+		check(boxes.size() >= 1, "%s tem caixa(s) de colisão (%d)" % [t, boxes.size()])
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		BuildView.append_piece(st, WorldBuilds.make_piece(t, Vector3.ZERO))
+		check(st.commit().get_surface_count() == 1, "%s tem malha" % t)
+	# A porta tem passagem: um raio na altura do peito pelo meio não bate; pela lateral bate.
+	var door := WorldBuilds.make_piece("porta", Vector3.ZERO)
+	var o := {"id": "x", "pecas": [door]}
+	check(WorldBuilds.pick(o, Vector3(0, 1.2, -3), Vector3(0, 0, 1)).is_empty(), "pela porta se passa")
+	check(not WorldBuilds.pick(o, Vector3(1.4, 1.2, -3), Vector3(0, 0, 1)).is_empty(), "pela parede ao lado, não")
+	var o2 := {"id": "y", "pecas": [WorldBuilds.make_piece("janela", Vector3.ZERO)]}
+	check(not WorldBuilds.pick(o2, Vector3(0, 1.2, -3), Vector3(0, 0, 1)).is_empty(), "a janela tem vidro: o raio bate")
+	# Girar, escalar e espelhar mudam as caixas.
+	var w := WorldBuilds.make_piece("parede", Vector3(2, 0, 0), 90.0, Vector3(1, 2, 1))
+	var bx: Array = WorldBuilds.piece_boxes(w)[0]
+	var xf: Transform3D = bx[0]
+	near((xf * Vector3(bx[1].x, 0, 0)).z, -2.0, 0.01, "girada 90°: o comprimento vai para o eixo z")
+	near((xf * Vector3(0, bx[1].y, 0)).y - xf.origin.y, 3.0, 0.01, "escala 2 em altura: metade da altura = 3 m")
+	var m := WorldBuilds.make_piece("escada", Vector3.ZERO, 0.0, Vector3.ONE, true)
+	check(WorldBuilds.piece_transform(m).basis.determinant() < 0.0, "espelhada")
+
+
+## CN-01: obra por cima da semente, peças postas e tiradas, gravada e reaberta; mira acha a peça.
+func test_construcao_obra_gravada_e_mira() -> void:
+	wipe(ROOT)
+	var s := _store("teste:c_obra")
+	var t := s.planet
+	var c := _land(t)
+	var b := s.builds()
+	check(b.is_empty(), "mundo novo sem obras")
+	var o := b.new_obra(c, t.height_dir(c), "Minha casa")
+	eq(b.add_piece(o, WorldBuilds.make_piece("piso", Vector3.ZERO)), 0, "piso")
+	b.add_piece(o, WorldBuilds.make_piece("parede", Vector3(0, 0.2, -2)))
+	b.add_piece(o, WorldBuilds.make_piece("porta", Vector3(0, 0.2, 2)))
+	eq(b.add_piece(o, WorldBuilds.make_piece("inventada", Vector3.ZERO)), -1, "peça desconhecida é recusada")
+	eq(s.save_builds(), OK, "grava")
+	check(not s.can_resize(), "mundo com obra conta como mexido")
+	var s2 := WorldStore.open("teste:c_obra", ROOT)
+	var b2 := s2.builds()
+	eq(b2.obras.size(), 1, "a obra continua ao reabrir")
+	var o2: Dictionary = b2.obras[0]
+	eq(str(o2.nome), "Minha casa", "com o nome")
+	eq((o2.pecas as Array).size(), 3, "e as três peças")
+	check(b2.obra_near(c).size() > 0 and b2.obra_near(PlanetMath.normalized(LocalFrame.at_global(t.spec, c).to_global(Vector3(500, 0, 0)))).is_empty(), "obra perto se acha; longe, não")
+	# Mira: de cima para baixo no meio acerta o piso; na parede de trás, a parede.
+	var hit := WorldBuilds.pick(o2, Vector3(0, 10, 0), Vector3(0, -1, 0))
+	eq(int(hit.get("indice", -1)), 0, "de cima, o piso")
+	var hit2 := WorldBuilds.pick(o2, Vector3(0, 1.5, 0), Vector3(0, 0, -1))
+	eq(int(hit2.get("indice", -1)), 1, "para trás, a parede")
+	near(float(hit2.dist), 2.0 - 0.15, 0.01, "na distância certa")
+	# Tirar peças; obra vazia some.
+	check(b2.remove_piece(o2, 1), "tira a parede")
+	eq((o2.pecas as Array).size(), 2, "sobram duas")
+	b2.remove_piece(o2, 0)
+	b2.remove_piece(o2, 0)
+	eq(b2.obras.size(), 0, "obra sem peças some")
+	# Desenho e corpo: uma caixa por parte, cada uma sabe de que peça é.
+	var o3 := b2.new_obra(c, t.height_dir(c))
+	b2.add_piece(o3, WorldBuilds.make_piece("porta", Vector3.ZERO))
+	var body := BuildView.obra_body(o3)
+	eq(body.get_child_count(), WorldBuilds.piece_boxes(o3.pecas[0]).size(), "uma forma de colisão por parte da peça")
+	eq(str(body.get_child(0).get_meta("obra")), str(o3.id), "a forma sabe a obra")
+	body.free()
+	o3.modo = "decorativa"
+	check(BuildView.obra_mesh(o3) != null, "decorativa tem malha")
+
+
+## CN-01: repetir em linha e preencher área.
+func test_construcao_linha_e_area() -> void:
+	var line := WorldBuilds.line_positions("parede", Vector3.ZERO, Vector3(16, 0, 0.3), 0.0, Vector3.ONE)
+	eq(line.size(), 5, "16 m de parede de 4 m: cinco peças (0, 4, 8, 12, 16)")
+	near((line[4] as Vector3).x, 16.0, 0.2, "a última na ponta")
+	var line2 := WorldBuilds.line_positions("cerca", Vector3.ZERO, Vector3(0, 0, 12), 90.0, Vector3.ONE)
+	eq(line2.size(), 6, "cerca de 2,4 m em 12 m: seis")
+	var lg := WorldBuilds.line_giro(Vector3.ZERO, Vector3(0, 0, 12))
+	var ax := WorldBuilds.piece_transform(WorldBuilds.make_piece("cerca", Vector3.ZERO, lg)).basis.x
+	near(absf(ax.z), 1.0, 0.001, "arrastada, a cerca deita ao longo da linha (emendada, não atravessada)")
+	eq(WorldBuilds.line_giro(Vector3.ZERO, Vector3(0.2, 0, 0), 45.0), 45.0, "sem arrasto, fica o giro escolhido")
+	var area := WorldBuilds.fill_positions("piso", Vector3.ZERO, Vector3(8, 0, -12), Vector3.ONE)
+	eq(area.size(), 3 * 4, "piso 4×4 em 8 × 12 m: 3 × 4 peças")
+	check(area.all(func(p: Vector3) -> bool: return p.x >= -0.01 and p.x <= 8.01 and p.z <= 0.01 and p.z >= -12.01), "todas dentro do retângulo")
+	check(WorldBuilds.fill_positions("cubo", Vector3.ZERO, Vector3(500, 0, 500), Vector3.ONE).size() <= 1600, "área enorme tem limite")
+
+
+## CN-03: plantas prontas da FORJA (casa, torre, muralha, ponte, templo, taverna) e plantas suas.
+func test_construcao_plantas() -> void:
+	wipe(ROOT)
+	var s := _store("teste:c_plantas")
+	var t := s.planet
+	var c := _land(t)
+	var b := s.builds()
+	b.user_plants_path = PLANTAS
+	var bps := b.blueprints()
+	for id in ["casa_de_pedra", "torre_de_vigia", "muralha", "ponte", "templo", "taverna"]:
+		check(bps.has(id) and (bps[id].pecas as Array).size() >= 4, "planta %s com peças" % id)
+		for p in bps[id].pecas:
+			check(WorldBuilds.pieces_def().has(str(p.tipo)), "%s usa peça que existe (%s)" % [id, str(p.tipo)])
+			if not WorldBuilds.pieces_def().has(str(p.tipo)):
+				break
+	var o := b.place_blueprint(bps.casa_de_pedra, c, t.height_dir(c), 90.0)
+	eq((o.pecas as Array).size(), (bps.casa_de_pedra.pecas as Array).size(), "a casa inteira de uma vez")
+	eq(str(o.funcao), "casa", "com a função da planta")
+	eq(str(o.modo), "habitavel", "e o modo")
+	var wall0: Dictionary = bps.casa_de_pedra.pecas[1]
+	var placed: Dictionary = o.pecas[1]
+	near(float(placed.giro), float(wall0.get("giro", 0.0)) + 90.0, 0.001, "girada 90°")
+	near(float(placed.pos[0]), float(wall0.pos[2]), 0.01, "posição girada junto (giro de 90°: x' = z)")
+	# Planta sua.
+	var o2 := b.new_obra(c, t.height_dir(c), "Barraca")
+	b.add_piece(o2, WorldBuilds.make_piece("piso", Vector3.ZERO))
+	b.add_piece(o2, WorldBuilds.make_piece("telhado", Vector3(0, 2.5, 0)))
+	var id := b.save_blueprint(o2, "Barraca do Rio")
+	check(b.blueprints().has(id), "a planta nova aparece na lista")
+	eq((b.blueprints()[id].pecas as Array).size(), 2, "com as duas peças")
+	var o3 := b.place_blueprint(b.blueprints()[id], PlanetMath.normalized(LocalFrame.at_global(t.spec, c).to_global(Vector3(60, 0, 0))), t.height_dir(c))
+	eq((o3.pecas as Array).size(), 2, "e se põe em outro lugar")
+	s.save_builds()
+	eq(WorldStore.open("teste:c_plantas", ROOT).builds().obras.size(), 3, "três obras gravadas")
+
+
+## Arquivos que o jogador edita (perfis, plantas) são JSON simples: quem lê sem cabeçalho consegue
+## (antes o perfil guardado na Forja de Mundos não era lido pela biblioteca — erro achado aqui).
+func test_construcao_arquivos_do_jogador_sao_json_simples() -> void:
+	wipe(ROOT)
+	var path := ROOT.path_join("perfis.json")
+	eq(AtomicFile.write_plain_json(path, {"mundos": {"perfis": {"meu_teste": {"nome": "Teste"}}}}), OK, "grava")
+	var r := AtomicFile.read_plain_json(path)
+	check(bool(r.ok) and str(r.data.mundos.perfis.meu_teste.nome) == "Teste", "quem lê JSON simples lê (%s)" % str(r.get("erro", "")))
+	check(not FileAccess.file_exists(path + ".tmp"), "sem temporário sobrando")
+	var b := WorldBuilds.new()
+	b.user_plants_path = PLANTAS
+	var id := b.save_blueprint({"modo": "fisica", "funcao": "", "pecas": [WorldBuilds.make_piece("cubo", Vector3.ZERO)]}, "Bloco")
+	check(bool(AtomicFile.read_plain_json(PLANTAS).ok), "planta do jogador em JSON simples")
+	check(b.blueprints().has(id), "e volta na lista")
+
+
+## O modo criador constrói: peça solta, linha arrastada, planta, tirar peça, modo da obra; tudo
+## desfaz e refaz, grava e aparece no desenho (com colisão quando a obra é física).
+func test_construcao_no_modo_criador() -> void:
+	wipe(ROOT)
+	var s := _store("teste:cn_criador")
+	var t := s.planet
+	var c := _land(t)
+	var fr := LocalFrame.at_global(t.spec, c, t.height_dir(c))
+	var gs := GDScript.new()
+	gs.source_code = "extends Node\nvar store\nvar terrain\nvar frame\nvar build_view\nvar hud\nvar world\nvar player\n"
+	eq(gs.reload(), OK, "planeta de mentira para o teste")
+	var pm: Node = gs.new()
+	pm.set("store", s)
+	pm.set("terrain", t)
+	pm.set("frame", fr)
+	var bv := BuildView.new()
+	bv.setup(t, fr, s.builds())
+	pm.set("build_view", bv)
+	var ui := CanvasLayer.new()
+	var cm := CreatorMode.new()
+	cm.setup(pm, ui)
+	cm.set_active(true, null)
+	cm.set_toolset("construir")
+	check(cm.building(), "Tab leva às ferramentas de construir")
+	var start := {"cf": LocalFrame.at_global(t.spec, c, t.height_dir(c)), "pos": Vector3.ZERO, "obra": "", "dir": c}
+	# Uma parede solta.
+	cm.b_piece = 0
+	eq(cm.place_from(start, Vector3.ZERO, false), 1, "um clique, uma parede")
+	var b := s.builds()
+	eq(b.obras.size(), 1, "virou uma obra")
+	var oid := str(b.obras[0].id)
+	# Arrastar 12 m de cerca na mesma obra.
+	cm.b_piece = 7
+	var start2 := start.duplicate()
+	start2.obra = oid
+	start2.pos = Vector3(0, 0, 6)
+	check(cm.place_from(start2, Vector3(12, 0, 6), false) >= 3, "arrastar repete a cerca em linha")
+	var n_line := (b.get_obra(oid).pecas as Array).size()
+	# Ctrl+arrastar: um piso em área.
+	cm.b_piece = 1
+	var start3 := start2.duplicate()
+	start3.pos = Vector3(0, 0, -12)
+	eq(cm.place_from(start3, Vector3(8, 0, -4), true), 9, "área 8×8 de piso de 4 m: 3×3 peças")
+	var n_area := (b.get_obra(oid).pecas as Array).size()
+	eq(n_area, n_line + 9, "tudo na mesma obra")
+	# Uma planta longe: obra nova.
+	cm.b_planta = "casa_de_pedra"
+	var far := PlanetMath.normalized(LocalFrame.at_global(t.spec, c).to_global(Vector3(150, 0, 0)))
+	var start4 := {"cf": LocalFrame.at_global(t.spec, far, t.height_dir(far)), "pos": Vector3.ZERO, "obra": "", "dir": far}
+	check(cm.place_from(start4, Vector3.ZERO, false) >= 5, "a planta põe a casa inteira")
+	eq(b.obras.size(), 2, "casa longe é outra obra")
+	var house: Dictionary = b.obras[1]
+	eq(str(house.modo), "habitavel", "a casa vem habitável")
+	# O desenho tem as duas obras, com colisão.
+	bv.update(fr.to_local(PlanetMath.scale(c, t.spec.radius() + t.height_dir(c))), 0.1)
+	bv.flush(Vector3.ZERO)
+	eq(bv.built_count(), 2, "as duas obras foram desenhadas")
+	eq(bv.body_count(), 2, "obras físicas e habitáveis têm colisão")
+	# Tirar uma peça; desfazer devolve.
+	check(cm.remove_piece(oid, 0), "tira a primeira parede")
+	eq((b.get_obra(oid).pecas as Array).size(), n_area - 1, "uma peça a menos")
+	eq(cm.history.undo(), "Tirar peça", "desfazer")
+	eq((b.get_obra(oid).pecas as Array).size(), n_area, "a peça voltou")
+	# Desfazer a casa; refazer.
+	cm.history.undo()
+	cm.history.undo()
+	cm.history.undo()
+	cm.history.undo()
+	eq(b.obras.size(), 0, "desfazendo tudo, nada sobra")
+	cm.history.redo()
+	cm.history.redo()
+	cm.history.redo()
+	cm.history.redo()
+	eq(b.obras.size(), 2, "refazendo, as duas obras voltam")
+	# O modo da obra: decorativa não tem colisão.
+	cm._b_last = {"obra": str(b.obras[1].id)}
+	cm._cycle_obra(true)
+	eq(str(b.get_obra(str(b.obras[1].id)).modo), "decorativa", "H troca habitável → decorativa")
+	bv.flush(Vector3.ZERO)
+	eq(bv.body_count(), 1, "obra decorativa não bloqueia")
+	# Tudo gravado: reabrindo o mundo, as obras estão lá e o mundo não troca de geografia.
+	var s2 := WorldStore.open("teste:cn_criador", ROOT)
+	eq(s2.builds().obras.size(), 2, "reabrindo, as obras continuam")
+	eq((s2.builds().get_obra(oid).pecas as Array).size(), n_area, "com todas as peças")
+	check(not s2.can_resize(), "mundo com construções não troca de geografia")
+	cm.set_active(false, null)
+	cm.free()
+	bv.free()
+	ui.free()
+	pm.free()

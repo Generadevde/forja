@@ -1,12 +1,14 @@
 {
-	"versao": "0.9.25",
+	"versao": "0.9.26",
 	"data": "2026-12-12",
 	"notas": [
-		"Mundos, fatia 4c: análise de qualidade do mundo (pedido de mundos, seção 22).",
-		"Forja de Mundos, modo avançado, painel da direita: \"Analisar 16 km em volta da amostra\". Aponta regiões vazias ou congestionadas, pontos de interesse sobrepostos, pontos em chão torto (peças que flutuariam ou afundariam), lugares sem estrada, repetição demais do mesmo tipo de ponto, biomas que não combinam encostados, regiões pesadas para desenhar, lugar habitado debaixo d'água e perfil que contradiz os lugares do universo.",
-		"Cada achado tem explicação e, quando dá, correção automática: esconder o ponto sobreposto ou repetido, aplainar o chão sob o ponto torto, desenhar um caminho do lugar isolado até o lugar ligado mais perto, apagar a água que cobre uma cidade.",
-		"\"É de propósito\": marca aquele tipo de achado naquela área como intencional e ele não aparece mais (o vazio pode ser de propósito).",
-		"A vista \"Qualidade\" mostra os achados no mapa: vermelho grave, laranja médio, amarelo leve.",
-		"Os pontos de interesse ficaram cerca de 3 vezes mais rápidos de gerar (a zona de influência agora busca os lugares uma vez por célula grande)."
+		"Mundos, fatia 5a: construção por peças no modo criador (Etapa 9, CN-01 e CN-03).",
+		"No modo criador (F10), Tab troca do terreno para Construir. As teclas 1 a 0 escolhem a peça: parede, piso, telhado, parede com porta, parede com janela, escada, coluna, cerca, cubo e rampa. A peça aparece transparente na mira antes de pôr.",
+		"Clique põe uma peça. Segurando e arrastando, repete a peça em linha (paredes e cercas ficam emendadas ao longo do arrasto). Com Ctrl, preenche a área (pisos, por exemplo). O botão direito tira a peça sob a mira.",
+		"R gira 90° (Shift + R gira 15°), a roda muda a escala (Shift + roda muda só a altura), X espelha, G liga e desliga o encaixe na grade de 1 m, N troca o material (pedra, madeira, ferro, bronze, ouro, cristal, gelo, osso, vidro).",
+		"P escolhe uma planta pronta e põe a construção inteira: casa de pedra, torre de vigia, muralha, ponte, templo e taverna. Ctrl + S guarda a obra sob a mira como planta sua (fica em plantas.json na pasta da Forja, um JSON simples que dá para editar).",
+		"Peças perto umas das outras formam uma obra. H troca o modo da obra (decorativa não bloqueia; física e habitável bloqueiam e dá para pisar no piso e subir a escada) e U troca a função (casa, ferraria, taverna, templo, quartel, armazém). Os moradores e o uso das funções vêm na próxima fatia.",
+		"Tudo desfaz com Ctrl+Z e refaz com Ctrl+Y, fica gravado no mundo (construcoes.json) e continua lá ao reabrir. Mundo com construções não troca mais de geografia.",
+		"Correção: o perfil de mundo guardado na Forja de Mundos (\"Guardar como meu perfil\") era gravado num formato que a própria Forja não lia de volta; agora é JSON simples."
 	]
 }

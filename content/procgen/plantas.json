@@ -1,0 +1,1295 @@
+{
+	"plantas": {
+		"descricao": "Plantas prontas (CN-03): construções inteiras para pôr de uma vez. As suas ficam em user://forja/plantas.json.",
+		"lista": {
+			"casa_de_pedra": {
+				"nome": "Casa de pedra",
+				"modo": "habitavel",
+				"funcao": "casa",
+				"pecas": [
+					{
+						"tipo": "piso",
+						"pos": [
+							0,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							0,
+							0.2,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "porta",
+						"pos": [
+							0,
+							0.2,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "janela",
+						"pos": [
+							-2,
+							0.2,
+							0
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							2,
+							0.2,
+							0
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "telhado",
+						"pos": [
+							0,
+							3.2,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					}
+				]
+			},
+			"torre_de_vigia": {
+				"nome": "Torre de vigia",
+				"modo": "fisica",
+				"funcao": "quartel",
+				"pecas": [
+					{
+						"tipo": "piso",
+						"pos": [
+							0,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							0,
+							0.2,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "porta",
+						"pos": [
+							0,
+							0.2,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							-2,
+							0.2,
+							0
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							2,
+							0.2,
+							0
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							0,
+							3.2,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "janela",
+						"pos": [
+							0,
+							3.2,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "janela",
+						"pos": [
+							-2,
+							3.2,
+							0
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							2,
+							3.2,
+							0
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							0,
+							6.2,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							0,
+							6.4,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							0.4,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							0,
+							6.4,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							0.4,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							-2,
+							6.4,
+							0
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							0.4,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							2,
+							6.4,
+							0
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							0.4,
+							1
+						]
+					}
+				]
+			},
+			"muralha": {
+				"nome": "Muralha",
+				"modo": "fisica",
+				"funcao": "",
+				"pecas": [
+					{
+						"tipo": "parede",
+						"pos": [
+							-8,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1.4,
+							2.2
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							-4,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1.4,
+							2.2
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							0,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1.4,
+							2.2
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							4,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1.4,
+							2.2
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							8,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1.4,
+							2.2
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							-10.4,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							2,
+							1.6,
+							2
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							10.4,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							2,
+							1.6,
+							2
+						]
+					}
+				]
+			},
+			"ponte": {
+				"nome": "Ponte",
+				"modo": "fisica",
+				"funcao": "",
+				"pecas": [
+					{
+						"tipo": "piso",
+						"pos": [
+							0,
+							1.5,
+							-6
+						],
+						"giro": 0,
+						"escala": [
+							0.75,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							0,
+							1.5,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							0.75,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							0,
+							1.5,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							0.75,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							0,
+							1.5,
+							6
+						],
+						"giro": 0,
+						"escala": [
+							0.75,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							1.6,
+							1.7,
+							-7
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							1.6,
+							1.7,
+							-4.6
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							1.6,
+							1.7,
+							-2.2
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							1.6,
+							1.7,
+							0.2
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							1.6,
+							1.7,
+							2.6
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							1.6,
+							1.7,
+							5
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							1.6,
+							1.7,
+							7.4
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							-1.6,
+							1.7,
+							-7
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							-1.6,
+							1.7,
+							-4.6
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							-1.6,
+							1.7,
+							-2.2
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							-1.6,
+							1.7,
+							0.2
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							-1.6,
+							1.7,
+							2.6
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							-1.6,
+							1.7,
+							5
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "cerca",
+						"pos": [
+							-1.6,
+							1.7,
+							7.4
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							1.2,
+							0,
+							-4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							0.55,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							1.2,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							0.55,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							1.2,
+							0,
+							4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							0.55,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							-1.2,
+							0,
+							-4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							0.55,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							-1.2,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							0.55,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							-1.2,
+							0,
+							4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							0.55,
+							1
+						]
+					}
+				]
+			},
+			"templo": {
+				"nome": "Templo",
+				"modo": "habitavel",
+				"funcao": "templo",
+				"pecas": [
+					{
+						"tipo": "piso",
+						"pos": [
+							-2,
+							0,
+							-4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							-2,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							-2,
+							0,
+							4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							2,
+							0,
+							-4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							2,
+							0,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							2,
+							0,
+							4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							-3.5,
+							0.2,
+							-5.5
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							-3.5,
+							0.2,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							-3.5,
+							0.2,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							-3.5,
+							0.2,
+							5.5
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							3.5,
+							0.2,
+							-5.5
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							3.5,
+							0.2,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							3.5,
+							0.2,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "coluna",
+						"pos": [
+							3.5,
+							0.2,
+							5.5
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							-2,
+							0.2,
+							-6
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							2,
+							0.2,
+							-6
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							-2,
+							3.2,
+							-4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							-2,
+							3.2,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							-2,
+							3.2,
+							4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							2,
+							3.2,
+							-4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							2,
+							3.2,
+							0
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							2,
+							3.2,
+							4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					}
+				]
+			},
+			"taverna": {
+				"nome": "Taverna",
+				"modo": "habitavel",
+				"funcao": "taverna",
+				"pecas": [
+					{
+						"tipo": "piso",
+						"pos": [
+							-2,
+							0,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							-2,
+							0,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							2,
+							0,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "piso",
+						"pos": [
+							2,
+							0,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							-2,
+							0.2,
+							-4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							2,
+							0.2,
+							-4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "porta",
+						"pos": [
+							-2,
+							0.2,
+							4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "janela",
+						"pos": [
+							2,
+							0.2,
+							4
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "janela",
+						"pos": [
+							-4,
+							0.2,
+							-2
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							-4,
+							0.2,
+							2
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "parede",
+						"pos": [
+							4,
+							0.2,
+							-2
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "janela",
+						"pos": [
+							4,
+							0.2,
+							2
+						],
+						"giro": 90,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "telhado",
+						"pos": [
+							-2,
+							3.2,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "telhado",
+						"pos": [
+							-2,
+							3.2,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "telhado",
+						"pos": [
+							2,
+							3.2,
+							-2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					},
+					{
+						"tipo": "telhado",
+						"pos": [
+							2,
+							3.2,
+							2
+						],
+						"giro": 0,
+						"escala": [
+							1,
+							1,
+							1
+						]
+					}
+				]
+			}
+		}
+	}
+}

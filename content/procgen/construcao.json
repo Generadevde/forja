@@ -1,0 +1,515 @@
+{
+	"construcao": {
+		"descricao": "Peças de construção (CN-01). prims: b = caixa [x,y,z, largura, altura, fundo, cor, giro_y°, tombo_z°]; bx = caixa inclinada em torno do eixo x [x,y,z, largura, altura, fundo, cor, graus]; c = tronco de cone [x,y,z, raio_base, raio_topo, altura, lados, cor]. Origem: meio da base. sem_colisao: índices das primitivas que não entram na colisão (a folha da porta).",
+		"pecas": {
+			"parede": {
+				"rotulo": "Parede",
+				"tamanho": [
+					4,
+					3,
+					0.3
+				],
+				"grade": [
+					4,
+					1,
+					4
+				],
+				"prims": [
+					[
+						"b",
+						0,
+						1.5,
+						0,
+						4,
+						3,
+						0.3,
+						"8a8478",
+						0,
+						0
+					]
+				],
+				"material": "base:material.pedra"
+			},
+			"piso": {
+				"rotulo": "Piso",
+				"tamanho": [
+					4,
+					0.2,
+					4
+				],
+				"grade": [
+					4,
+					1,
+					4
+				],
+				"prims": [
+					[
+						"b",
+						0,
+						0.1,
+						0,
+						4,
+						0.2,
+						4,
+						"6f6a60",
+						0,
+						0
+					]
+				],
+				"material": "base:material.pedra"
+			},
+			"telhado": {
+				"rotulo": "Telhado",
+				"tamanho": [
+					4.4,
+					1.6,
+					4.6
+				],
+				"grade": [
+					4,
+					1,
+					4
+				],
+				"prims": [
+					[
+						"bx",
+						0,
+						0.85,
+						-1.05,
+						4.4,
+						0.18,
+						2.6,
+						"8a4a36",
+						-35
+					],
+					[
+						"bx",
+						0,
+						0.85,
+						1.05,
+						4.4,
+						0.18,
+						2.6,
+						"8a4a36",
+						35
+					]
+				],
+				"material": "base:material.madeira"
+			},
+			"porta": {
+				"rotulo": "Parede com porta",
+				"tamanho": [
+					4,
+					3,
+					0.3
+				],
+				"grade": [
+					4,
+					1,
+					4
+				],
+				"prims": [
+					[
+						"b",
+						-1.35,
+						1.5,
+						0,
+						1.3,
+						3,
+						0.3,
+						"8a8478",
+						0,
+						0
+					],
+					[
+						"b",
+						1.35,
+						1.5,
+						0,
+						1.3,
+						3,
+						0.3,
+						"8a8478",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						2.6,
+						0,
+						1.4,
+						0.8,
+						0.3,
+						"8a8478",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						1.1,
+						0.05,
+						1.3,
+						2.2,
+						0.08,
+						"8a6440",
+						0,
+						0
+					]
+				],
+				"material": "base:material.pedra",
+				"passagem": true,
+				"sem_colisao": [
+					3
+				]
+			},
+			"janela": {
+				"rotulo": "Parede com janela",
+				"tamanho": [
+					4,
+					3,
+					0.3
+				],
+				"grade": [
+					4,
+					1,
+					4
+				],
+				"prims": [
+					[
+						"b",
+						0,
+						0.5,
+						0,
+						4,
+						1,
+						0.3,
+						"8a8478",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						2.6,
+						0,
+						4,
+						0.8,
+						0.3,
+						"8a8478",
+						0,
+						0
+					],
+					[
+						"b",
+						-1.4,
+						1.6,
+						0,
+						1.2,
+						1.2,
+						0.3,
+						"8a8478",
+						0,
+						0
+					],
+					[
+						"b",
+						1.4,
+						1.6,
+						0,
+						1.2,
+						1.2,
+						0.3,
+						"8a8478",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						1.6,
+						0,
+						1.6,
+						1.2,
+						0.05,
+						"9fc8d8",
+						0,
+						0
+					]
+				],
+				"material": "base:material.pedra"
+			},
+			"escada": {
+				"rotulo": "Escada",
+				"tamanho": [
+					2,
+					3,
+					4.2
+				],
+				"grade": [
+					2,
+					1,
+					4
+				],
+				"prims": [
+					[
+						"b",
+						0,
+						0.25,
+						-1.75,
+						2,
+						0.5,
+						0.7,
+						"6f6a60",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.75,
+						-1.05,
+						2,
+						0.5,
+						0.7,
+						"6f6a60",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						1.25,
+						-0.3500000000000001,
+						2,
+						0.5,
+						0.7,
+						"6f6a60",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						1.75,
+						0.34999999999999964,
+						2,
+						0.5,
+						0.7,
+						"6f6a60",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						2.25,
+						1.0499999999999998,
+						2,
+						0.5,
+						0.7,
+						"6f6a60",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						2.75,
+						1.75,
+						2,
+						0.5,
+						0.7,
+						"6f6a60",
+						0,
+						0
+					]
+				],
+				"material": "base:material.pedra"
+			},
+			"coluna": {
+				"rotulo": "Coluna",
+				"tamanho": [
+					0.85,
+					3,
+					0.85
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"prims": [
+					[
+						"c",
+						0,
+						0,
+						0,
+						0.42,
+						0.42,
+						0.3,
+						8,
+						"6f6a60"
+					],
+					[
+						"c",
+						0,
+						0.3,
+						0,
+						0.32,
+						0.3,
+						2.4,
+						8,
+						"8a8478"
+					],
+					[
+						"b",
+						0,
+						2.85,
+						0,
+						0.85,
+						0.3,
+						0.85,
+						"6f6a60",
+						0,
+						0
+					]
+				],
+				"material": "base:material.pedra"
+			},
+			"cerca": {
+				"rotulo": "Cerca",
+				"tamanho": [
+					2.4,
+					1.0,
+					0.12
+				],
+				"grade": [
+					2,
+					1,
+					2
+				],
+				"prims": [
+					[
+						"b",
+						-1.1,
+						0.5,
+						0,
+						0.12,
+						1.0,
+						0.12,
+						"8a6440",
+						0,
+						0
+					],
+					[
+						"b",
+						1.1,
+						0.5,
+						0,
+						0.12,
+						1.0,
+						0.12,
+						"8a6440",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.75,
+						0,
+						2.4,
+						0.1,
+						0.06,
+						"a8825a",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.4,
+						0,
+						2.4,
+						0.1,
+						0.06,
+						"a8825a",
+						0,
+						0
+					]
+				],
+				"material": "base:material.madeira"
+			},
+			"cubo": {
+				"rotulo": "Cubo",
+				"tamanho": [
+					1,
+					1,
+					1
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"prims": [
+					[
+						"b",
+						0,
+						0.5,
+						0,
+						1,
+						1,
+						1,
+						"8a8478",
+						0,
+						0
+					]
+				],
+				"material": "base:material.pedra"
+			},
+			"rampa": {
+				"rotulo": "Rampa",
+				"tamanho": [
+					4,
+					2,
+					4
+				],
+				"grade": [
+					4,
+					1,
+					4
+				],
+				"prims": [
+					[
+						"bx",
+						0,
+						1.0,
+						0,
+						4,
+						0.3,
+						4.47,
+						"6f6a60",
+						-26.6
+					]
+				],
+				"material": "base:material.pedra"
+			}
+		},
+		"modos": {
+			"decorativa": "Só enfeite: sem colisão.",
+			"fisica": "Tem colisão e pode ser destruída (ruínas ficam).",
+			"habitavel": "Física, com cômodos que têm função (casa, ferraria, taverna, templo, quartel)."
+		},
+		"funcoes": {
+			"casa": "Casa",
+			"ferraria": "Ferraria",
+			"taverna": "Taverna",
+			"templo": "Templo",
+			"quartel": "Quartel",
+			"armazem": "Armazém"
+		}
+	}
+}

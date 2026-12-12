@@ -166,10 +166,10 @@ Status revistos pela revisão independente (P-311, DECISIONS 318): FG-02, FG-03,
 | FM-08 | não feito |
 | FM-09 | não feito |
 | FM-10 | parcial (0.9.24): estradas e caminhos desenhados no chão pelo modo criador; pontes automáticas sobre água do criador (com colisão); rede gerada entre os lugares; viajantes do universo vão pelas estradas quando é mais rápido. Falta: desenhar no mapa, NPCs do mundo carregado seguirem as estradas (P-366) — runtime/planet/planet_roads.gd, presentation/planet/road_view.gd; tests/test_mundos_estradas.gd; capturas estradas_geradas.jpg, criador_ponte.jpg |
-| CN-01 | não feito |
-| CN-02 | não feito |
-| CN-03 | não feito |
-| CN-04 | não feito |
+| CN-01 | feito (0.9.26): dez peças (parede, piso, telhado, porta, janela, escada, coluna, cerca, cubo, rampa) com malha e colisão do mesmo dado; prévia transparente na mira; grade de 1 m ou livre; girar 90°/15°, escalar (e só a altura), espelhar; repetir em linha (emendada ao longo do arrasto) e preencher área; tirar peça; desfazer/refazer; gravado no mundo — runtime/world/world_builds.gd, presentation/planet/build_view.gd, presentation/planet/creator_mode.gd, content/procgen/construcao.json; test_construcao_pecas_do_pedido, test_construcao_obra_gravada_e_mira, test_construcao_linha_e_area, test_construcao_no_modo_criador; capturas construir_previa.jpg, construir_vila.jpg |
+| CN-02 | parcial (0.9.26): trocar o material da peça ao pôr (N, materiais da Etapa 8). Falta selecionar várias, agrupar, copiar, mover, alinhar e pintar o que já está posto (P-369) |
+| CN-03 | feito (0.9.26): biblioteca inicial (casa de pedra, torre de vigia, muralha, ponte, templo, taverna) em content/procgen/plantas.json; P escolhe e põe a planta inteira, girada; Ctrl+S guarda a obra como planta do jogador (user://forja/plantas.json, JSON simples) — runtime/world/world_builds.gd; test_construcao_plantas, test_construcao_arquivos_do_jogador_sao_json_simples, test_construcao_no_modo_criador; capturas construir_vila.jpg, construir_vila_alto.jpg |
+| CN-04 | parcial (0.9.26): cada obra é decorativa (sem colisão), física ou habitável (H), com função (U: casa, ferraria, taverna, templo, quartel, armazém). Falta destruição com ruínas que persistem e NPCs morando e trabalhando (P-370) — test_construcao_no_modo_criador |
 | CN-05 | não feito |
 | CN-06 | não feito |
 | CN-07 | não feito |

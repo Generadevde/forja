@@ -56,6 +56,26 @@ static func write_text(path: String, body: String) -> Error:
 	return err
 
 
+## JSON simples (sem cabeçalho), para arquivos que o jogador pode abrir e editar à mão (perfis,
+## plantas): escreve num temporário e troca de uma vez, como `write_text`.
+static func write_plain_json(path: String, payload: Variant) -> Error:
+	var dir := path.get_base_dir()
+	var err := DirAccess.make_dir_recursive_absolute(dir)
+	if err != OK and not DirAccess.dir_exists_absolute(dir):
+		return err
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(JSON.stringify(payload, "\t", false))
+	f.flush()
+	f.close()
+	err = DirAccess.rename_absolute(tmp, path)
+	if err != OK:
+		DirAccess.remove_absolute(tmp)
+	return err
+
+
 ## Lê com recuperação. Retorna {ok, data, path_usado, recuperado, erro}.
 static func read_json(path: String) -> Dictionary:
 	var candidates: Array[String] = [path]

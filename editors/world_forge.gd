@@ -133,7 +133,7 @@ func keep_profile() -> bool:
 	d["descricao"] = "Perfil seu."
 	all.mundos.perfis[id] = d
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(USER_PROFILES.get_base_dir()))
-	if AtomicFile.write_json(USER_PROFILES, all) != OK:
+	if AtomicFile.write_plain_json(USER_PROFILES, all) != OK:
 		_say("Não deu para guardar o perfil.", true)
 		return false
 	ProcLibrary.shared().load_all()
@@ -150,7 +150,7 @@ func drop_profile(id: String) -> void:
 		_say("Só dá para apagar perfis seus.", true)
 		return
 	(r.data.mundos.perfis as Dictionary).erase(id)
-	AtomicFile.write_json(USER_PROFILES, r.data)
+	AtomicFile.write_plain_json(USER_PROFILES, r.data)
 	ProcLibrary.shared().load_all()
 	_say("Perfil apagado da sua lista (os mundos que já usam continuam como estão).")
 	_refresh.call_deferred()

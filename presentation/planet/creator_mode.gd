@@ -111,8 +111,11 @@ func set_active(on: bool, e: EntityState) -> void:
 				e.flying = false
 	if not on:
 		_end_stroke()
+		if pm != null and pm.build_view != null:
+			pm.build_view.set_ghost(false)
 	if pm != null and pm.hud != null:
 		pm.hud.creator_hints = on
+		pm.hud.creator_build = on and building()
 	_refresh_bar()
 
 
@@ -124,6 +127,17 @@ func tool_id() -> String:
 func handle_input(event: InputEvent) -> bool:
 	if not active:
 		return false
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_TAB:
+		set_toolset("construir" if toolset == "terreno" else "terreno")
+		return true
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).ctrl_pressed and (event as InputEventKey).keycode in [KEY_Z, KEY_Y]:
+		if (event as InputEventKey).keycode == KEY_Z:
+			undo()
+		else:
+			redo()
+		return true
+	if building():
+		return _build_keys(event)
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = (event as InputEventKey).keycode
 		if (k >= KEY_1 and k <= KEY_9) or k == KEY_0:
@@ -170,6 +184,11 @@ func handle_input(event: InputEvent) -> bool:
 
 ## Chamado pela Arena a cada quadro de física no lugar de golpes e poderes.
 func gather(origin: Vector3, dir: Vector3, lmb: bool, dt: float, ignore: EntityState) -> void:
+	if building():
+		_draw_locks(dt)
+		_gather_build(origin, dir, lmb)
+		_prev_lmb = lmb
+		return
 	var hit: Dictionary = pm.world.raycast(origin, dir, REACH, ignore)
 	_has_hit = hit.get("pos") is Vector3 and (hit.pos as Vector3).distance_to(origin) < REACH - 1.0
 	if _has_hit:
@@ -523,6 +542,18 @@ func _draw_ring() -> void:
 func _refresh_bar() -> void:
 	if _bar_lbl == null:
 		return
+	if building():
+		var bparts := []
+		for q in PECAS_ORDEM.size():
+			var lbl := str(WorldBuilds.pieces_def().get(PECAS_ORDEM[q], {}).get("rotulo", PECAS_ORDEM[q]))
+			bparts.append(("[%d %s]" if q == b_piece and b_planta.is_empty() else "%d %s") % [(q + 1) % 10, lbl])
+		var pl := "—"
+		if not b_planta.is_empty():
+			pl = str((pm.store as WorldStore).builds().blueprints().get(b_planta, {}).get("nome", b_planta))
+		var mat := "padrão" if str(MATERIAIS[b_mat]).is_empty() else str(MATERIAIS[b_mat]).get_slice(".", 1)
+		_bar_lbl.text = "CONSTRUIR — %s\nPlanta (P): %s • giro %d° (R) • escala %s (roda) • espelho %s (X) • grade %s (G) • material %s (N) • H modo e U função da obra • Ctrl+S guarda planta • arraste = linha, Ctrl+arraste = área • botão direito tira • %d para desfazer • Tab: terreno • %s sai" % [
+			"  ".join(bparts), pl, int(b_giro), String.num(b_escala.x, 2) + ("" if is_equal_approx(b_escala.y, b_escala.x) else "/" + String.num(b_escala.y, 2)), "sim" if b_espelho else "não", "sim" if b_grade else "livre", mat, history.labels().size(), Forja.key_of("modo_criador")]
+		return
 	var parts := []
 	for i in TOOLS.size():
 		parts.append(("[%d %s]" if i == tool else "%d %s") % [(i + 1) % 10, str(TOOLS[i][1])])
@@ -538,5 +569,288 @@ func _refresh_bar() -> void:
 		elif tool_id() == "agua" and int(option.agua) == 1:
 			extra += " • largura %d m • fundo %s m" % [int(round(clampf(radius * 0.5, 2.0, 60.0))), String.num(clampf(force, 0.5, 10.0), 1)]
 	var nl: int = (pm.store as WorldStore).locks().size() if pm != null and pm.store != null else 0
-	_bar_lbl.text = "MODO CRIADOR — %s\nTamanho %d m%s • L trava área (%d) • %d para desfazer • T: tempo %s • %s sai" % [
+	_bar_lbl.text = "MODO CRIADOR (Tab: construir) — %s\nTamanho %d m%s • L trava área (%d) • %d para desfazer • T: tempo %s • %s sai" % [
 		"  ".join(parts), int(round(radius)), extra, nl, history.labels().size(), "PARADO" if time_paused else "correndo", Forja.key_of("modo_criador")]
+
+
+# ------------------------------------------------------------------ construir (CN-01..03)
+
+const PECAS_ORDEM := ["parede", "piso", "telhado", "porta", "janela", "escada", "coluna", "cerca", "cubo", "rampa"]
+const MATERIAIS := ["", "base:material.pedra", "base:material.madeira", "base:material.ferro", "base:material.bronze", "base:material.ouro",
+	"base:material.cristal", "base:material.gelo", "base:material.osso", "base:material.vidro"]
+const MODOS := ["decorativa", "fisica", "habitavel"]
+
+var toolset := "terreno"                 # "terreno" ou "construir" (Tab troca)
+var b_piece := 0
+var b_giro := 0.0
+var b_escala := Vector3.ONE
+var b_espelho := false
+var b_grade := true
+var b_mat := 0
+var b_planta := ""                       # planta escolhida ("" = peça solta)
+var _b_start := {}
+var preview := true                      # mostra a peça transparente na mira (a captura de teste desliga)
+var _b_last := {}                        # último ponto da mira: {cf, pos (no referencial da obra), obra, dir}
+
+
+func set_toolset(t: String) -> void:
+	toolset = t
+	_end_stroke()
+	_path = []
+	_draw_path()
+	if pm.build_view != null:
+		pm.build_view.set_ghost(false)
+	if pm.hud != null:
+		pm.hud.creator_build = building()
+	_refresh_bar()
+
+
+func building() -> bool:
+	return toolset == "construir"
+
+
+func _builds() -> WorldBuilds:
+	return (pm.store as WorldStore).builds()
+
+
+func _build_keys(event: InputEvent) -> bool:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var ke := event as InputEventKey
+		var k := ke.keycode
+		if (k >= KEY_1 and k <= KEY_9) or k == KEY_0:
+			b_piece = 9 if k == KEY_0 else k - KEY_1
+			b_planta = ""
+		elif k == KEY_R:
+			b_giro = fposmod(b_giro + (15.0 if ke.shift_pressed else 90.0), 360.0)
+		elif k == KEY_P:
+			var ids: Array = _builds().blueprints().keys()
+			ids.sort()
+			ids.push_front("")
+			b_planta = str(ids[(ids.find(b_planta) + (ids.size() - 1 if ke.shift_pressed else 1)) % ids.size()])
+		elif k == KEY_G:
+			b_grade = not b_grade
+		elif k == KEY_X:
+			b_espelho = not b_espelho
+		elif k == KEY_N:
+			b_mat = (b_mat + (MATERIAIS.size() - 1 if ke.shift_pressed else 1)) % MATERIAIS.size()
+		elif k == KEY_H or k == KEY_U:
+			_cycle_obra(k == KEY_H)
+		elif k == KEY_S and ke.ctrl_pressed:
+			save_blueprint_here()
+		else:
+			return false
+		_refresh_bar()
+		return true
+	if event is InputEventMouseButton and event.pressed:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			var f := 1.1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1
+			if mb.shift_pressed:
+				b_escala.y = clampf(b_escala.y * f, 0.1, 10.0)
+			else:
+				b_escala = (b_escala * f).clamp(Vector3.ONE * 0.1, Vector3.ONE * 10.0)
+			_refresh_bar()
+			return true
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			delete_piece_here()
+			return true
+	return false
+
+
+## Raio de física (acerta chão perto, pontes e construções); se não acertar, o chão da simulação.
+## {pos (referencial do PlanetMode), obra, peca} ou vazio.
+func _ray(origin: Vector3, dir: Vector3) -> Dictionary:
+	var vp := (pm as Node).get_viewport()
+	if vp != null and vp.get_world_3d() != null:
+		var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * REACH)
+		var me: EntityState = pm.get("player") if pm.get("player") is EntityState else null
+		if me != null and me.body != null and is_instance_valid(me.body) and me.body is CollisionObject3D:
+			q.exclude = [(me.body as CollisionObject3D).get_rid()]
+		var r := vp.get_world_3d().direct_space_state.intersect_ray(q)
+		if not r.is_empty():
+			var out := {"pos": r.position, "obra": "", "peca": -1}
+			var col: Object = r.collider
+			if col is CollisionObject3D:
+				var owner_id := (col as CollisionObject3D).shape_find_owner(int(r.shape))
+				var sn: Object = (col as CollisionObject3D).shape_owner_get_owner(owner_id)
+				if sn != null and (sn as Node).has_meta("obra"):
+					out.obra = str((sn as Node).get_meta("obra"))
+					out.peca = int((sn as Node).get_meta("peca"))
+			return out
+	var hit: Dictionary = pm.world.raycast(origin, dir, REACH, null)
+	if hit.get("pos") is Vector3 and (hit.pos as Vector3).distance_to(origin) < REACH - 1.0:
+		return {"pos": hit.pos, "obra": "", "peca": -1}
+	return {}
+
+
+func _gather_build(origin: Vector3, dir: Vector3, lmb: bool) -> void:
+	_ring.visible = false
+	var hit := _ray(origin, dir)
+	if hit.is_empty():
+		pm.build_view.set_ghost(false)
+		_b_last = {}
+		return
+	_hit = hit.pos
+	_has_hit = true
+	var gd := _dir_of(hit.pos)
+	var b := _builds()
+	var o: Dictionary = b.get_obra(str(hit.obra)) if not str(hit.obra).is_empty() else b.obra_near(gd)
+	var cf: LocalFrame = b.frame_of(o) if not o.is_empty() else LocalFrame.at_global((pm.terrain as PlanetTerrain).spec, gd, (pm.terrain as PlanetTerrain).height_dir(gd))
+	var lp: Vector3 = cf.to_local(pm.frame.to_global(hit.pos))
+	if b_grade:
+		lp = Vector3(roundf(lp.x), snappedf(lp.y, 0.1), roundf(lp.z))
+	_b_last = {"cf": cf, "pos": lp, "obra": str(o.get("id", "")), "dir": gd}
+	var pieces := _preview_pieces()
+	pm.build_view.set_ghost(preview, cf, pieces, JSON.stringify(pieces), lp)
+	if lmb and not _prev_lmb:
+		_b_start = _b_last.duplicate()
+		_b_start["ctrl"] = Input.is_key_pressed(KEY_CTRL)
+	elif not lmb and _prev_lmb and not _b_start.is_empty():
+		var start := _b_start
+		_b_start = {}
+		var scf: LocalFrame = start.cf
+		var end_lp: Vector3 = scf.to_local(pm.frame.to_global(hit.pos))
+		if b_grade:
+			end_lp = Vector3(roundf(end_lp.x), snappedf(end_lp.y, 0.1), roundf(end_lp.z))
+		place_from(start, end_lp, bool(start.get("ctrl", false)))
+
+
+## As peças da prévia (relativas ao ponto da mira): a planta escolhida ou a peça solta.
+func _preview_pieces() -> Array:
+	if not b_planta.is_empty():
+		var bp: Dictionary = _builds().blueprints().get(b_planta, {})
+		var out := []
+		var basis := Basis(Vector3.UP, deg_to_rad(b_giro))
+		for pc in bp.get("pecas", []):
+			var p: Dictionary = (pc as Dictionary).duplicate(true)
+			var v := basis * WorldBuilds._v3(p.get("pos", [0, 0, 0]))
+			p.pos = [v.x, v.y, v.z]
+			p.giro = float(p.get("giro", 0.0)) + b_giro
+			out.append(p)
+		return out
+	return [WorldBuilds.make_piece(str(PECAS_ORDEM[b_piece]), Vector3.ZERO, b_giro, b_escala, b_espelho, str(MATERIAIS[b_mat]))]
+
+
+## Põe a peça (ou a planta) do ponto `start` até `end_lp`: um ponto só = uma peça; arrastando =
+## repetir em linha; arrastando com Ctrl = preencher a área. Entra no desfazer e grava.
+func place_from(start: Dictionary, end_lp: Vector3, fill: bool) -> int:
+	var b := _builds()
+	var before := b.snapshot()
+	var cf: LocalFrame = start.cf
+	var sp: Vector3 = start.pos
+	var n := 0
+	var touched := ""
+	if not b_planta.is_empty():
+		var bp: Dictionary = b.blueprints().get(b_planta, {})
+		if bp.is_empty():
+			return 0
+		var g := cf.to_global(sp)
+		var R: float = (pm.terrain as PlanetTerrain).spec.radius()
+		var o := b.place_blueprint(bp, PlanetMath.normalized(g), PlanetMath.length(g) - R, b_giro)
+		touched = str(o.id)
+		n = (o.pecas as Array).size()
+	else:
+		var tipo := str(PECAS_ORDEM[b_piece])
+		var o2: Dictionary = b.get_obra(str(start.obra))
+		if o2.is_empty():
+			# Obra nova com o mesmo referencial da prévia (âncora no ponto da mira).
+			var origin := cf.to_global(Vector3.ZERO)
+			o2 = b.new_obra(PlanetMath.normalized(origin), PlanetMath.length(origin) - (pm.terrain as PlanetTerrain).spec.radius())
+		var spots: Array = [sp]
+		var giro := b_giro
+		if Vector2(end_lp.x - sp.x, end_lp.z - sp.z).length() >= 1.0:
+			spots = WorldBuilds.fill_positions(tipo, sp, end_lp, b_escala) if fill else WorldBuilds.line_positions(tipo, sp, end_lp, b_giro, b_escala)
+			if not fill:
+				giro = WorldBuilds.line_giro(sp, end_lp, b_giro)     # arrastando, a peça segue a linha
+		for q in spots:
+			if b.add_piece(o2, WorldBuilds.make_piece(tipo, q, giro, b_escala, b_espelho, str(MATERIAIS[b_mat]))) >= 0:
+				n += 1
+		touched = str(o2.id)
+	if n == 0:
+		return 0
+	_build_history("Construir" if n == 1 else "Construir (%d peças)" % n, before)
+	pm.build_view.changed(touched)
+	return n
+
+
+func delete_piece_here() -> void:
+	var vp := (pm as Node).get_viewport()
+	if vp == null:
+		return
+	var cam := vp.get_camera_3d()
+	if cam == null:
+		return
+	var c := vp.get_visible_rect().size * 0.5
+	var hit := _ray(cam.project_ray_origin(c), cam.project_ray_normal(c))
+	if hit.is_empty() or str(hit.obra).is_empty():
+		if pm.hud != null:
+			pm.hud.toast("Mire numa peça de construção para tirá-la.", Style.TEXT_DIM, 1.5)
+		return
+	remove_piece(str(hit.obra), int(hit.peca))
+
+
+func remove_piece(obra_id: String, idx: int) -> bool:
+	var b := _builds()
+	var o := b.get_obra(obra_id)
+	if o.is_empty():
+		return false
+	var before := b.snapshot()
+	if not b.remove_piece(o, idx):
+		return false
+	_build_history("Tirar peça", before)
+	pm.build_view.changed(obra_id)
+	return true
+
+
+## H: troca o modo da obra sob a mira (decorativa, física, habitável); U: a função dela.
+func _cycle_obra(mode: bool) -> void:
+	if _b_last.is_empty() or str(_b_last.obra).is_empty():
+		if pm.hud != null:
+			pm.hud.toast("Mire numa obra.", Style.TEXT_DIM, 1.5)
+		return
+	var b := _builds()
+	var o := b.get_obra(str(_b_last.obra))
+	var before := b.snapshot()
+	if mode:
+		o.modo = MODOS[(MODOS.find(str(o.get("modo", "fisica"))) + 1) % MODOS.size()]
+	else:
+		var fs: Array = WorldBuilds.cfg().get("funcoes", {}).keys()
+		fs.sort()
+		fs.push_front("")
+		o.funcao = str(fs[(fs.find(str(o.get("funcao", ""))) + 1) % fs.size()])
+	_build_history("Modo da obra" if mode else "Função da obra", before)
+	pm.build_view.changed(str(o.id))
+	if pm.hud != null:
+		var fl: Dictionary = WorldBuilds.cfg().get("funcoes", {})
+		pm.hud.toast("%s: %s%s" % [str(o.nome), str(o.modo), (" — " + str(fl.get(str(o.funcao), o.funcao))) if not str(o.funcao).is_empty() else ""], Style.GOLD, 2.0)
+
+
+## Ctrl+S: guarda a obra sob a mira como planta sua.
+func save_blueprint_here() -> void:
+	if _b_last.is_empty() or str(_b_last.obra).is_empty():
+		if pm.hud != null:
+			pm.hud.toast("Mire numa obra para guardá-la como planta.", Style.TEXT_DIM, 1.5)
+		return
+	var b := _builds()
+	var o := b.get_obra(str(_b_last.obra))
+	var id := b.save_blueprint(o, str(o.nome))
+	b_planta = id
+	if pm.hud != null:
+		pm.hud.toast("Planta \"%s\" guardada (P para escolher)." % str(o.nome), Style.GOLD, 2.5)
+
+
+func _build_history(lbl: String, before: Array) -> void:
+	var st: WorldStore = pm.store
+	var b := st.builds()
+	var after := b.snapshot()
+	var me := self
+	history.push(lbl, func() -> void:
+		b.restore(before)
+		st.save_builds()
+		me.pm.build_view.changed(), func() -> void:
+		b.restore(after)
+		st.save_builds()
+		me.pm.build_view.changed())
+	st.save_builds()
+	strokes += 1
+	_refresh_bar()

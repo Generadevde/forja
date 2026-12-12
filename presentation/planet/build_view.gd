@@ -1,0 +1,201 @@
+class_name BuildView
+extends Node3D
+## As construções do criador desenhadas (CN-01): cada obra vira uma malha e, se não for só
+## decorativa, um corpo com uma caixa por parte de peça (dá para andar no piso e subir a escada;
+## a mira do modo criador acha a peça pela caixa). Obra a até 1,5 km aparece; refeita quando muda.
+## Também desenha a "prévia transparente" da peça que vai ser posta.
+
+const DESENHAR_M := 1500.0
+
+var terrain: PlanetTerrain
+var frame: LocalFrame
+var builds: WorldBuilds
+var _nodes := {}              # id -> {node, frame, rev}
+var _rev := {}                # id -> número da versão (mudou = refaz)
+var _t := 99.0
+var _mat: StandardMaterial3D
+var ghost: MeshInstance3D
+var _ghost_mat: StandardMaterial3D
+var _ghost_key := ""
+static var _mat_colors := {}
+
+
+func setup(t: PlanetTerrain, fr: LocalFrame, b: WorldBuilds) -> void:
+	terrain = t
+	frame = fr
+	builds = b
+	_mat = StandardMaterial3D.new()
+	_mat.vertex_color_use_as_albedo = true
+	_mat.roughness = 0.9
+	_ghost_mat = StandardMaterial3D.new()
+	_ghost_mat.vertex_color_use_as_albedo = true
+	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_mat.albedo_color = Color(1, 1, 1, 0.45)
+	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ghost = MeshInstance3D.new()
+	ghost.name = "Previa"
+	ghost.material_override = _ghost_mat
+	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ghost.visible = false
+	add_child(ghost)
+
+
+## Uma obra mudou (vazio = todas): refaz na próxima atualização.
+func changed(id: String = "") -> void:
+	if id.is_empty():
+		for k in _nodes.keys():
+			_rev[k] = int(_rev.get(k, 0)) + 1
+	else:
+		_rev[id] = int(_rev.get(id, 0)) + 1
+	_t = 99.0
+
+
+func update(focus: Vector3, dt: float) -> void:
+	_t += dt
+	if _t < 1.0 or builds == null:
+		return
+	_t = 0.0
+	var fd := PlanetMath.normalized(frame.to_global(focus))
+	var R := terrain.spec.radius()
+	var want := {}
+	for o in builds.obras:
+		if R * PlanetMath.angle(PlanetMath.of(o.dir), fd) < DESENHAR_M:
+			want[str(o.id)] = o
+	for id in _nodes.keys():
+		if not want.has(id) or int(_nodes[id].rev) != int(_rev.get(id, 0)):
+			(_nodes[id].node as Node).queue_free()
+			_nodes.erase(id)
+	for id2 in want:
+		if not _nodes.has(id2):
+			_build(want[id2])
+
+
+## Monta já (testes e capturas).
+func flush(focus: Vector3) -> void:
+	_t = 99.0
+	update(focus, 0.0)
+
+
+func _build(o: Dictionary) -> void:
+	var cf := builds.frame_of(o)
+	var holder := Node3D.new()
+	holder.name = str(o.id)
+	var mesh := obra_mesh(o)
+	if mesh != null:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = _mat
+		holder.add_child(mi)
+	if str(o.get("modo", "fisica")) != "decorativa":
+		holder.add_child(obra_body(o))
+	holder.transform = cf.rebase_transform(frame)
+	add_child(holder)
+	_nodes[str(o.id)] = {"node": holder, "frame": cf, "rev": int(_rev.get(str(o.id), 0))}
+
+
+func rebase(nf: LocalFrame) -> void:
+	frame = nf
+	for id in _nodes:
+		(_nodes[id].node as Node3D).transform = (_nodes[id].frame as LocalFrame).rebase_transform(nf)
+
+
+static func piece_color(p: Dictionary, base_hex: String) -> Color:
+	var c := Color(base_hex)
+	if p.has("cor") and str(p.cor).is_valid_html_color():
+		return c.lerp(Color(str(p.cor)), 0.75)
+	var mat := str(p.get("material", ""))
+	if mat.is_empty():
+		return c
+	if not _mat_colors.has(mat):
+		_mat_colors[mat] = ""
+		var loop := Engine.get_main_loop() as SceneTree
+		var f: Node = loop.root.get_node_or_null("Forja") if loop != null else null
+		if f != null and f.get("registry") != null:
+			_mat_colors[mat] = str(Materials.get_def(f.registry, mat).get("aparencia", {}).get("cor", ""))
+	var mc := str(_mat_colors[mat])
+	return c.lerp(Color(mc), 0.6) if mc.is_valid_html_color() else c
+
+
+## Soma as primitivas de uma peça (no referencial da obra) a uma malha em construção.
+static func append_piece(st: SurfaceTool, p: Dictionary) -> void:
+	var def: Dictionary = WorldBuilds.pieces_def().get(str(p.get("tipo", "")), {})
+	var xf := WorldBuilds.piece_transform(p)
+	for pr in def.get("prims", []):
+		var kind := str(pr[0])
+		if kind == "b":
+			var local := Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(float(pr[8])), deg_to_rad(float(pr[9])))), Vector3(pr[1], pr[2], pr[3]))
+			PieceMeshes._box(st, xf * local, Vector3(pr[4], pr[5], pr[6]) * 0.5, piece_color(p, str(pr[7])))
+		elif kind == "bx":
+			var local2 := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(float(pr[8]))), Vector3(pr[1], pr[2], pr[3]))
+			PieceMeshes._box(st, xf * local2, Vector3(pr[4], pr[5], pr[6]) * 0.5, piece_color(p, str(pr[7])))
+		elif kind == "c":
+			PieceMeshes._cone(st, xf, Vector3(pr[1], pr[2], pr[3]), float(pr[4]), float(pr[5]), float(pr[6]), int(pr[7]), piece_color(p, str(pr[8])))
+
+
+static func obra_mesh(o: Dictionary) -> ArrayMesh:
+	var pcs: Array = o.get("pecas", [])
+	if pcs.is_empty():
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in pcs:
+		append_piece(st, p)
+	st.generate_normals()
+	return st.commit()
+
+
+## Corpo com uma caixa por parte de peça; cada forma sabe de que obra e peça é (meta).
+static func obra_body(o: Dictionary) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = "Corpo"
+	var pcs: Array = o.get("pecas", [])
+	for i in pcs.size():
+		for bx in WorldBuilds.piece_boxes(pcs[i]):
+			var xf: Transform3D = bx[0]
+			var half: Vector3 = bx[1]
+			var sx := xf.basis.x.length()
+			var sy := xf.basis.y.length()
+			var sz := xf.basis.z.length()
+			var nb := Basis(xf.basis.x / maxf(sx, 1e-6), xf.basis.y / maxf(sy, 1e-6), xf.basis.z / maxf(sz, 1e-6))
+			if nb.determinant() < 0.0:
+				nb.x = -nb.x
+			var cs := CollisionShape3D.new()
+			var shape := BoxShape3D.new()
+			shape.size = (half * 2.0 * Vector3(sx, sy, sz)).max(Vector3.ONE * 0.05)
+			cs.shape = shape
+			cs.transform = Transform3D(nb, xf.origin)
+			cs.set_meta("obra", str(o.id))
+			cs.set_meta("peca", i)
+			body.add_child(cs)
+	return body
+
+
+## Prévia: a peça (ou a planta) que vai ser posta, transparente, em `offset` no referencial `cf`.
+## As peças vêm com posição relativa ao ponto da mira; `key` evita refazer a malha a cada quadro.
+func set_ghost(visible_now: bool, cf: LocalFrame = null, pieces: Array = [], key: String = "", offset: Vector3 = Vector3.ZERO) -> void:
+	ghost.visible = visible_now and cf != null
+	if not ghost.visible:
+		return
+	if key != _ghost_key:
+		_ghost_key = key
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for p in pieces:
+			append_piece(st, p)
+		st.generate_normals()
+		ghost.mesh = st.commit()
+	ghost.transform = cf.rebase_transform(frame) * Transform3D(Basis.IDENTITY, offset)
+
+
+## Quantas obras desenhadas têm corpo de colisão (decorativa não tem).
+func body_count() -> int:
+	var n := 0
+	for id in _nodes:
+		for ch in (_nodes[id].node as Node).get_children():
+			if ch is StaticBody3D:
+				n += 1
+	return n
+
+
+func built_count() -> int:
+	return _nodes.size()
