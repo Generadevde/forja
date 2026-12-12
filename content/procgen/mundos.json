@@ -1,0 +1,92 @@
+{
+	"mundos": {
+		"descricao": "Perfis, densidades e hierarquia dos mundos (Forja de Mundos). Acrescente perfis em user://forja/procgen/.",
+		"niveis": [
+			{"id": "vazio", "rotulo": "Nada", "fator": 0.0},
+			{"id": "raro", "rotulo": "Raro", "fator": 0.3},
+			{"id": "pouco", "rotulo": "Pouco", "fator": 0.6},
+			{"id": "normal", "rotulo": "Normal", "fator": 1.0},
+			{"id": "muito", "rotulo": "Muito", "fator": 1.6},
+			{"id": "denso", "rotulo": "Denso", "fator": 2.4}
+		],
+		"categorias": {
+			"vegetacao": {"rotulo": "Vegetação", "ajuda": "Árvores e mato em cada bioma."},
+			"rochas": {"rotulo": "Rochas", "ajuda": "Pedras soltas e afloramentos."},
+			"construcoes": {"rotulo": "Construções", "ajuda": "Quantos lugares habitados existem e de que tamanho."},
+			"habitantes": {"rotulo": "Habitantes", "ajuda": "Quanta gente mora em cada lugar."},
+			"criaturas": {"rotulo": "Criaturas", "ajuda": "Com que frequência ninhos de bichos aparecem."},
+			"recursos": {"rotulo": "Recursos", "ajuda": "Ainda sem efeito no jogo: entra com os pontos de interesse."},
+			"pontos_interesse": {"rotulo": "Pontos de interesse", "ajuda": "Ainda sem efeito no jogo: entra na próxima fatia."},
+			"eventos": {"rotulo": "Acontecimentos", "ajuda": "Ainda sem efeito no jogo: entra com os acontecimentos do mundo."},
+			"decoracao": {"rotulo": "Decoração", "ajuda": "Ainda sem efeito no jogo: entra com as composições."},
+			"anomalias": {"rotulo": "Anomalias", "ajuda": "Ainda sem efeito no jogo: entra com os pontos de interesse."}
+		},
+		"sem_efeito": ["recursos", "pontos_interesse", "eventos", "decoracao", "anomalias"],
+		"simples": {
+			"densidade": {"rotulo": "Densidade geral", "ajuda": "Multiplica tudo de uma vez.", "categorias": ["vegetacao", "rochas", "construcoes", "habitantes", "criaturas", "recursos", "pontos_interesse", "eventos", "decoracao", "anomalias"]},
+			"civilizacao": {"rotulo": "Civilização", "ajuda": "Lugares habitados e gente.", "categorias": ["construcoes", "habitantes"]},
+			"natureza": {"rotulo": "Natureza", "ajuda": "Mato, pedras e recursos.", "categorias": ["vegetacao", "rochas", "recursos", "decoracao"]},
+			"perigo": {"rotulo": "Perigo", "ajuda": "Criaturas e anomalias.", "categorias": ["criaturas", "anomalias"]},
+			"exploracao": {"rotulo": "Exploração", "ajuda": "Coisas para achar pelo caminho.", "categorias": ["pontos_interesse"]},
+			"atividade": {"rotulo": "Atividade", "ajuda": "Quanto o mundo se mexe sozinho.", "categorias": ["eventos"]}
+		},
+		"relevo": [
+			{"id": "plano", "rotulo": "Plano", "fator": 0.45},
+			{"id": "suave", "rotulo": "Suave", "fator": 0.75},
+			{"id": "normal", "rotulo": "Normal", "fator": 1.0},
+			{"id": "acidentado", "rotulo": "Acidentado", "fator": 1.35},
+			{"id": "extremo", "rotulo": "Extremo", "fator": 1.8}
+		],
+		"tamanhos": [
+			{"id": "lua", "rotulo": "Pequeno (uma lua)", "raio_m": 1737000.0},
+			{"id": "terra", "rotulo": "Médio (uma Terra)", "raio_m": 6371000.0},
+			{"id": "gigante", "rotulo": "Gigante (padrão)", "raio_m": 69911000.0}
+		],
+		"identidade_padrao": {"relevo": 1.0, "umidade": 0.0, "temperatura_media_c": 15.0, "oceanos": 0.62, "gravidade": 9.8, "atmosfera": "respiravel", "cor_vegetacao": "", "cor_chao": "", "tecnologia": "medieval", "magia": "normal"},
+		"perfis": {
+			"padrao": {"nome": "Padrão", "descricao": "O mundo como sempre foi gerado.", "densidade": {}, "identidade": {}, "regioes_variadas": false},
+			"medieval": {"nome": "Medieval", "descricao": "Reinos, vilas e estradas entre campos e florestas.", "densidade": {"construcoes": 0.3, "habitantes": 1.0, "vegetacao": 1.1}, "identidade": {"tecnologia": "medieval"}, "regioes_variadas": true},
+			"selvagem": {"nome": "Selvagem", "descricao": "Natureza por toda parte, pouca gente, muito bicho.", "densidade": {"construcoes": 0.08, "habitantes": 0.5, "vegetacao": 1.8, "rochas": 1.3, "criaturas": 2.0, "recursos": 1.5}, "identidade": {"umidade": 0.12, "relevo": 1.2, "tecnologia": "primitiva"}, "regioes_variadas": true},
+			"urbano": {"nome": "Urbano moderno", "descricao": "Cidades grandes, periferias e campo cultivado entre elas.", "densidade": {"construcoes": 0.8, "habitantes": 2.2, "vegetacao": 0.7, "criaturas": 0.3, "eventos": 1.4}, "identidade": {"relevo": 0.75, "tecnologia": "moderna"}, "regioes_variadas": true},
+			"devastado": {"nome": "Pós-apocalíptico", "descricao": "Pouca gente, muita ruína, terra seca.", "densidade": {"construcoes": 0.12, "habitantes": 0.3, "vegetacao": 0.35, "rochas": 1.6, "criaturas": 1.5, "anomalias": 1.6, "pontos_interesse": 1.5}, "identidade": {"umidade": -0.22, "temperatura_media_c": 21.0, "cor_vegetacao": "7a6a3f", "cor_chao": "8a7a66", "tecnologia": "sucata"}, "regioes_variadas": true},
+			"alienigena": {"nome": "Alienígena", "descricao": "Relevo estranho, cores de outro mundo, vida fora do comum.", "densidade": {"construcoes": 0.15, "habitantes": 0.6, "vegetacao": 1.3, "rochas": 1.8, "criaturas": 1.6, "anomalias": 2.0}, "identidade": {"relevo": 1.6, "gravidade": 6.5, "cor_vegetacao": "8a5fb0", "cor_chao": "4f8f96", "tecnologia": "alienigena"}, "regioes_variadas": true},
+			"sobrenatural": {"nome": "Sobrenatural", "descricao": "Terra úmida e fechada, poucos povoados, coisas à espreita.", "densidade": {"construcoes": 0.18, "habitantes": 0.7, "vegetacao": 1.5, "criaturas": 1.7, "anomalias": 2.2}, "identidade": {"umidade": 0.18, "temperatura_media_c": 9.0, "cor_vegetacao": "2f4a3a", "magia": "alta"}, "regioes_variadas": true},
+			"cosmico": {"nome": "Cósmico", "descricao": "Quase vazio de propósito: rocha, frio e raras maravilhas.", "densidade": {"construcoes": 0.03, "habitantes": 0.3, "vegetacao": 0.05, "rochas": 2.2, "criaturas": 0.4, "anomalias": 2.4, "pontos_interesse": 0.7}, "identidade": {"relevo": 1.8, "umidade": -0.3, "temperatura_media_c": -12.0, "oceanos": 0.25, "gravidade": 3.7, "atmosfera": "rarefeita", "cor_chao": "5a5568", "magia": "alta"}, "regioes_variadas": true},
+			"fantasia": {"nome": "Fantasia", "descricao": "Florestas fartas, reinos espalhados e muita coisa para achar.", "densidade": {"construcoes": 0.28, "vegetacao": 1.5, "criaturas": 1.3, "pontos_interesse": 1.6, "anomalias": 1.3}, "identidade": {"umidade": 0.08, "relevo": 1.25, "magia": "alta"}, "regioes_variadas": true},
+			"herois": {"nome": "Super-heróis", "descricao": "Metrópoles enormes e um mundo movimentado.", "densidade": {"construcoes": 0.7, "habitantes": 2.4, "vegetacao": 0.8, "criaturas": 0.5, "eventos": 1.8}, "identidade": {"relevo": 0.8, "tecnologia": "moderna"}, "regioes_variadas": true}
+		},
+		"hierarquia": {
+			"continente_m": 4000000.0,
+			"regiao_m": 400000.0,
+			"subregiao_m": 40000.0,
+			"indoles": {
+				"antigo": {"rotulo": "terras antigas", "peso": 1.0, "carateres": {"coracao": 1.6, "ruinas": 1.6, "fronteira": 1.0, "selvagem": 0.7, "ermo": 0.6}},
+				"jovem": {"rotulo": "terras novas", "peso": 1.0, "carateres": {"coracao": 0.8, "ruinas": 0.3, "fronteira": 1.6, "selvagem": 1.3, "ermo": 1.0}},
+				"bravio": {"rotulo": "terras bravias", "peso": 0.8, "carateres": {"coracao": 0.4, "ruinas": 0.8, "fronteira": 0.9, "selvagem": 1.8, "ermo": 1.6}}
+			},
+			"carateres": {
+				"coracao": {"rotulo": "coração povoado", "mods": {"construcoes": 1.7, "habitantes": 1.6, "criaturas": 0.5, "vegetacao": 0.8, "eventos": 1.3}},
+				"fronteira": {"rotulo": "fronteira", "mods": {"construcoes": 0.9, "habitantes": 0.8, "criaturas": 1.1}},
+				"selvagem": {"rotulo": "terra selvagem", "mods": {"construcoes": 0.4, "habitantes": 0.6, "vegetacao": 1.5, "criaturas": 1.6, "recursos": 1.4}},
+				"ermo": {"rotulo": "ermo", "mods": {"construcoes": 0.15, "habitantes": 0.5, "vegetacao": 0.7, "rochas": 1.5, "criaturas": 1.2, "pontos_interesse": 1.2}},
+				"ruinas": {"rotulo": "terra de ruínas", "mods": {"construcoes": 0.45, "habitantes": 0.5, "pontos_interesse": 1.8, "anomalias": 1.6, "rochas": 1.3}}
+			},
+			"feicoes": {
+				"aberta": {"rotulo": "aberta", "peso": 1.0, "mods": {"vegetacao": 0.6}},
+				"comum": {"rotulo": "", "peso": 1.4, "mods": {}},
+				"fechada": {"rotulo": "fechada", "peso": 0.8, "mods": {"vegetacao": 1.5, "construcoes": 0.8}},
+				"pedregosa": {"rotulo": "pedregosa", "peso": 0.6, "mods": {"rochas": 2.0, "vegetacao": 0.8}}
+			},
+			"nomes_continente": ["Terras de {n}", "{n}", "Grande {n}", "Costa de {n}"],
+			"nomes_mar": ["Mar de {n}", "Oceano de {n}", "Águas de {n}"],
+			"nomes_regiao": {
+				"coracao": ["Planícies de {n}", "Vale de {n}", "Terras de {n}"],
+				"fronteira": ["Marca de {n}", "Confins de {n}", "Passo de {n}"],
+				"selvagem": ["Matas de {n}", "Sertão de {n}", "Brenhas de {n}"],
+				"ermo": ["Ermo de {n}", "Vazio de {n}", "Desolação de {n}"],
+				"ruinas": ["Ruínas de {n}", "Terra Velha de {n}", "Campos Caídos de {n}"]
+			},
+			"nomes_subregiao": ["Baixada de {n}", "Altos de {n}", "Chapada de {n}", "Várzea de {n}", "Recanto de {n}", "Serra de {n}"]
+		}
+	}
+}

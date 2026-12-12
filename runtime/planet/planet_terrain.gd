@@ -19,6 +19,10 @@ var gen: PlanetGenerator
 var noise: PreciseNoise
 var seed_value := 1
 var edits: Dictionary = {}         # chave do chunk -> [alteração]
+var profile: WorldProfile          # identidade e densidades do mundo (padrão = geração de sempre)
+var hierarchy: WorldHierarchy      # continente → região → sub-região
+var tint_veg: Variant = null       # Color quando o mundo tem cor própria de vegetação
+var tint_ground: Variant = null    # idem para o chão nu
 var _macro: Dictionary = {}
 var _mutex := Mutex.new()
 
@@ -28,6 +32,27 @@ func _init(p_spec: PlanetSpec, p_seed: int = 1) -> void:
 	seed_value = p_seed
 	gen = PlanetGenerator.new(spec, p_seed)
 	noise = PreciseNoise.new(p_seed * 7 + 3)
+	profile = WorldProfile.new()
+	hierarchy = WorldHierarchy.new(self)
+
+
+## Troca o perfil (identidade e densidades). A geografia (relevo, clima) vem do `spec`, que o
+## `WorldStore` monta com o mesmo perfil.
+func set_profile(p: WorldProfile) -> void:
+	profile = p
+	var cv := str(p.ident("cor_vegetacao"))
+	var cg := str(p.ident("cor_chao"))
+	tint_veg = Color(cv) if cv.is_valid_html_color() else null
+	tint_ground = Color(cg) if cg.is_valid_html_color() else null
+
+
+## Quanto de uma categoria (vegetação, construções, criaturas…) existe NESTE ponto: o fator do
+## mundo × o da região e da sub-região. 1 = como sempre foi; 0 = vazio de propósito.
+func density_at(d: PackedFloat64Array, cat: String) -> float:
+	var f := profile.density(cat)
+	if f <= 0.0:
+		return 0.0
+	return clampf(f * hierarchy.modifier(d, cat), 0.0, WorldProfile.MAX_FATOR * 2.0)
 
 
 func n() -> int:
@@ -196,6 +221,10 @@ func color_at(d: PackedFloat64Array, h: float, slope: float, cl: Dictionary = {}
 		c = c.lightened(0.12)          # chão da mata (as copas já dão o verde escuro)
 	if b != "oceano" and slope > 0.6 and b != "neve":
 		c = c.lerp(TerrainGenerator.COR.montanha, clampf((slope - 0.6) * 2.0, 0.0, 0.8))
+	if tint_veg is Color and b in ["floresta", "campo", "pantano"]:
+		c = c.lerp(tint_veg, 0.5)
+	elif tint_ground is Color and b in ["deserto", "montanha", "praia", "vulcanico", "campo"]:
+		c = c.lerp(tint_ground, 0.4)
 	var nh := fposmod(sin(d[0] * 9.1e6 + d[2] * 3.7e6) * 43758.5453, 1.0)
 	return c.lightened((nh - 0.5) * 0.08) if nh > 0.5 else c.darkened((0.5 - nh) * 0.08)
 

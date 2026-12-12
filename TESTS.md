@@ -92,3 +92,4 @@ Critério 4 (exportar/importar com dependências) está em `test_core::test_pack
 Ver `tests/ultimo_resultado.txt` (gerado a cada execução).
 
 Medições de desempenho (não são testes de passa/falha): `docs/DESEMPENHO.md`, geradas por `tools/benchmark_entidades.gd`.
+- `tests/test_mundos.gd` (0.9.19, 6 testes): mundo sem perfil igual ao de antes; densidade muda lugares, gente, árvores e pedras; hierarquia com nomes e influência (coração × ermo); identidade dos perfis, exportar/importar, conteúdo manual e âncoras preservados, geografia travada; criaturas seguem a densidade; prévia da Forja de Mundos.

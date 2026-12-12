@@ -273,6 +273,8 @@ func spawn_rate_name() -> String:
 func _spawn_natural(days: int) -> void:
 	var sc: Dictionary = cfg().get("surgir", {})
 	var per_year := float(sc.get("regra", {}).get(spawn_rate_name(), 0.0))
+	if sw.s.planet != null:
+		per_year *= sw.s.planet.profile().density("criaturas")
 	if per_year <= 0.0:
 		return
 	var regs: Array = sw.s.regions()

@@ -1126,7 +1126,13 @@ func where_text() -> String:
 		place = ("em %s" % rows[0].nome) if float(rows[0].km) < 1.5 else "a %.0f km de %s" % [float(rows[0].km), rows[0].nome]
 	if place.is_empty():
 		place = "no mundo"
-	return place + ((" (%s)" % st) if not st.is_empty() else "")
+	# A hierarquia do mundo: sub-região e região (ou o nome do mar).
+	var hz := ""
+	if session.planet != null and session.planet.planet != null:
+		var hd := uw.dir_of(f)
+		var hy: WorldHierarchy = session.planet.planet.hierarchy
+		hz = str(hy.continent_of(hd).mar) if session.planet.planet.gen.elevation(hd) < 0.0 else "%s, %s" % [str(hy.subregion_of(hd).nome), str(hy.region_of(hd).nome)]
+	return place + ((" (%s)" % st) if not st.is_empty() else "") + ((" — " + hz) if not hz.is_empty() else "")
 
 
 func _update_map(e: EntityState) -> void:

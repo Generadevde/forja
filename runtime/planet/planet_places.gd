@@ -20,6 +20,7 @@ var spec: PlanetSpec
 var lib: ProcLibrary
 var level := 15
 var _cells := {}          # chave da célula -> lugar ({} = célula sem ninguém)
+var _fixed := {}          # chave da célula -> lugar ancorado por uma região do universo (nunca some)
 
 
 func _init(t: PlanetTerrain, p_lib: ProcLibrary = null) -> void:
@@ -30,14 +31,44 @@ func _init(t: PlanetTerrain, p_lib: ProcLibrary = null) -> void:
 	level = clampi(roundi(log(face_arc / SITE_M) / log(2.0)), 4, PlanetQuadtree.MAX_NIVEL - 2)
 
 
+## Lugares que o universo ancorou (`regioes_planeta`): continuam existindo, com o tipo e a gente
+## que tinham, mesmo que o perfil do mundo mude e a geração não os criasse mais.
+func set_fixed(anchored: Dictionary) -> void:
+	_fixed = {}
+	for rid in anchored:
+		var pl: Dictionary = anchored[rid]
+		var id := str(pl.get("id", ""))
+		if not id.begins_with("pl_") or not pl.has("dir"):
+			continue
+		var d: Dictionary = pl.duplicate(true)
+		if d.has("nome_lugar"):
+			d.nome = str(d.nome_lugar)
+			d.erase("nome_lugar")
+		_fixed[int(id.substr(3))] = d
+	_cells.clear()
+
+
 ## O lugar da célula (ou vazio). Sempre o mesmo para a mesma seed.
 func in_cell(nd: Dictionary) -> Dictionary:
 	var k := PlanetQuadtree.key(int(nd.face), int(nd.nivel), int(nd.x), int(nd.y))
 	if _cells.has(k):
 		return _cells[k]
+	var made := _generate(nd, k)
+	# Lugar ancorado: vale o que a geração dá enquanto for o mesmo lugar; senão, o que foi gravado.
+	if _fixed.has(k) and (made.is_empty() or str(made.tipo) != str(_fixed[k].get("tipo", ""))):
+		made = _fixed[k]
+	_cells[k] = made
+	return made
+
+
+func _generate(nd: Dictionary, k: int) -> Dictionary:
 	var out := {}
 	var rng := ProcRng.new(terrain.seed_value).sub("plugar:%d" % k)
-	if rng.chance(0.62):
+	# Densidade de construções e de habitantes deste ponto (perfil do mundo × região); 1 = de sempre.
+	var c0 := PlanetQuadtree.center_dir(nd)
+	var dens := terrain.density_at(c0, "construcoes")
+	var hab := terrain.density_at(c0, "habitantes")
+	if dens > 0.0 and rng.chance(clampf(0.62 * dens, 0.0, 0.97)):
 		var b := PlanetQuadtree.bounds(nd)
 		var best := PackedFloat64Array()
 		var best_score := -INF
@@ -53,7 +84,7 @@ func in_cell(nd: Dictionary) -> Dictionary:
 				best_h = float(r.h)
 		if best_score > 0.0:
 			var kind := "aldeia"
-			var roll := rng.f() + best_score * 0.25
+			var roll := rng.f() + best_score * 0.25 + clampf((dens - 1.0) * 0.18, -0.4, 0.3)
 			if roll > 1.05:
 				kind = "cidade"
 			elif roll > 0.62:
@@ -68,9 +99,8 @@ func in_cell(nd: Dictionary) -> Dictionary:
 			var coord := PlanetCoord.from_global(spec, PlanetMath.scale(best, spec.radius() + best_h))
 			out = {"id": "pl_%d" % k, "nome": lib.name_for(rng.sub("nome"), cult), "tipo": kind, "cultura": cult,
 				"dir": PlanetMath.to_array(best), "planeta": coord.to_dict(), "altura": best_h,
-				"raio": float(tp.raio), "populacao": rng.range_i(int(tp.pop[0]), int(tp.pop[1])),
+				"raio": float(tp.raio), "populacao": maxi(int(round(float(rng.range_i(int(tp.pop[0]), int(tp.pop[1]))) * hab)), 1),
 				"bioma": terrain.gen.biome(best, best_h)}
-	_cells[k] = out
 	return out
 
 

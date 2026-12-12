@@ -119,6 +119,9 @@ func elevation(d: PackedFloat64Array) -> float:
 	if v > 0.7 and c > 0.03:
 		var k := (v - 0.7) / 0.3
 		h += k * k * 4200.0
+	var rel := float(spec.data.get("relevo", 1.0))
+	if rel != 1.0:
+		h = 30.0 + (h - 30.0) * rel if h > 30.0 else h
 	return h
 
 
@@ -136,7 +139,7 @@ func temperature(d: PackedFloat64Array, elev: float = NAN) -> float:
 func humidity(d: PackedFloat64Array) -> float:
 	var c := continental(d)
 	var coast := 1.0 - smoothstep(0.0, 0.18, absf(c))
-	return clampf(0.42 + coast * 0.35 + _humid.get_noise_3dv(_p(d)) * 0.45, 0.0, 1.0)
+	return clampf(0.42 + coast * 0.35 + _humid.get_noise_3dv(_p(d)) * 0.45 + float(spec.data.get("umidade_extra", 0.0)), 0.0, 1.0)
 
 
 ## Bioma macro (mesmos nomes e cores do terreno local: o que se vê de cima é o que se pisa).

@@ -190,7 +190,7 @@ Status revistos pela revisão independente (P-311, DECISIONS 318): FG-02, FG-03,
 
 | Pedido | Documento | Status | Ordem (DECISIONS 320) |
 |---|---|---|---|
-| Mundos: geração, organização e vida (25 seções, 12 critérios de conclusão) | docs/PEDIDO_MUNDOS.md | não feito — entra junto com a Etapa 9 (DECISIONS 347) | — |
+| Mundos: geração, organização e vida (25 seções, 12 critérios de conclusão) | docs/PEDIDO_MUNDOS.md | parcial — fatia M1 de 6 feita na 0.9.19; ver a tabela "Mundos" no fim | DECISIONS 347, 348 |
 | Personagens low poly heroicos (10 itens + critério de aceite) | docs/PEDIDO_PERSONAGENS_LOW_POLY.md | feito na 0.9.16, com limites declarados — ver a tabela "Personagens low poly heroicos" abaixo; falta o criador ver as capturas e a medida na máquina de referência | — |
 | Aventuras, Campanhas e Vida (9 fases) | docs/PEDIDO_AVENTURAS.md | não começado | fases 1 a 5 depois dos personagens; 6 a 9 depois das Etapas 8 e 9 |
 
@@ -241,3 +241,32 @@ Teste novo: `tests/test_personagens_heroicos.gd` (3 testes, 106 verificações).
 | Cuidados: fichas antigas, colisão e alcance iguais | feito | — | test_traje_em_pecas… (ficha antiga monta e não muda); test_ator_anima… (raio e altura iguais); bateria inteira sem mudança nos testes de combate | — |
 | Cuidado: desempenho 10/50/100 antes e depois | **não feito aqui** | tools/medir_personagens.gd, docs/DESEMPENHO.md | só contagem de triângulos e desenhos | P-331 |
 | Aceite: "o criador viu as capturas e disse que o visual deixou de parecer infantil" | **aguardando o criador** | — | — | — |
+
+## Mundos: geração, organização e vida (docs/PEDIDO_MUNDOS.md)
+
+Plano em seis fatias: DECISIONS 348. Testes em `tests/test_mundos.gd`; capturas em `docs/capturas/mundos/`.
+
+| Seção do pedido | Status | Onde | Prova |
+|---|---|---|---|
+| 3 Hierarquia do mundo | parcial (0.9.19): continente → região → sub-região com nome; índole pesa no caráter, caráter multiplica densidades, feição ajusta mato e pedra. Falta: continente pela massa de terra, influência em bioma/localidade/pontos de interesse (P-352) | runtime/world/world_hierarchy.gd | test_mundos_hierarquia_influencia_o_que_vem_abaixo |
+| 4 Identidade de cada mundo | parcial (0.9.19): relevo, temperatura, umidade, mar, gravidade, atmosfera, cores, tamanho. Falta: fauna, civilizações, arquitetura, magia, anomalias, física especial, comportamento dos habitantes | runtime/world/world_profile.gd, planet_generator.gd, planet_terrain.gd | test_mundos_identidade_perfis_e_conteudo_manual; capturas forja_mundos_* e jogo_* |
+| 5 Densidade por categoria | parcial (0.9.19): 5 de 10 com efeito (P-351); vazio intencional ("Nada") funciona | planet_places.gd, planet_surface_view.gd, social_monsters.gd | test_mundos_densidade_muda_o_que_nasce, test_mundos_criaturas_seguem_a_densidade |
+| 6 Zonas de influência | não feito | — | M2 |
+| 7 Geografia coerente | não feito (rios, clareiras, caminhos) | — | M4 |
+| 8 Transições naturais | não feito (o bioma já varia por clima e altura; falta a faixa de transição desenhada) | — | M2 |
+| 9 Pontos de interesse em 4 escalas | não feito | — | M2 |
+| 10 Ritmo de exploração | não feito | — | M2 |
+| 11 Composições ambientais | não feito | — | M2 |
+| 12 Cidades organizadas | não feito além do CityPlan que já existia | — | M5 |
+| 13 Rede de caminhos | não feito | — | M4 |
+| 14 Acontecimentos do mundo | não feito além da vida social que já existia | — | M6 |
+| 15 História ambiental | não feito | — | M6 |
+| 16 Verticalidade | parcial (0.9.19): só o relevo (plano a extremo) | world_profile.gd | test_mundos_identidade… |
+| 17 Persistência das consequências | parcial: terreno alterado, posições e lugares ancorados sobrevivem à troca de perfil (0.9.19) | world_store.gd, planet_places.gd `set_fixed` | test_mundos_identidade… |
+| 18 Geração híbrida | não feito (travar região, regenerar seletivo) | — | M3 |
+| 19 Editor de mundos | parcial (0.9.19): modo simples com os nove ajustes (Exploração e Atividade guardadas, sem efeito ainda), avançado (categorias, clima, cores, vistas de bioma/densidade/regiões, sementes não), especialista (JSON). Falta: pintar, travar, regenerar, teste rápido de região | editors/world_forge.gd, runtime/world/world_preview.gd | test_mundos_previa_da_forja; capturas |
+| 20 Perfis iniciais | feito (0.9.19): os dez pedidos; guardar, duplicar (partir de um e renomear), importar e exportar (JSON) — guardar/apagar sem teste automático (P-354) | content/procgen/mundos.json, world_forge.gd | test_mundos_identidade…; captura |
+| 21 Otimização | não medido; rochas e mato extra usam o mesmo instanciamento das árvores | — | medir no notebook |
+| 22 Análise de qualidade | não feito | — | M4 |
+| 23 Não só RPG | atendido pelo desenho (nada aqui exige campanha) | — | — |
+| 24 Critérios 1 a 12 | 1 parcial, 6 parcial, 8 parcial, 11 feito, 12 parcial; os outros não feitos | — | — |

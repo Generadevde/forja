@@ -355,11 +355,13 @@ func _plant(node: Node3D, trees: Array) -> void:
 
 
 ## Árvore low poly com cores na malha (tronco + copa): uma malha compartilhada por todas.
-func _tree_mesh(pine: bool) -> Mesh:
+func _tree_mesh(pine: bool, tint: Variant = null) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var trunk := Color("#5a3f2a")
 	var leaf := Color("#2f5a2e") if pine else Color("#4a7a34")
+	if tint is Color:
+		leaf = leaf.lerp(tint, 0.75)
 	_cone(st, Vector3.ZERO, 0.28, 0.2, 2.2 if pine else 2.6, 5, trunk)
 	if pine:
 		_cone(st, Vector3(0, 1.4, 0), 2.0, 0.0, 3.2, 6, leaf)
@@ -368,6 +370,16 @@ func _tree_mesh(pine: bool) -> Mesh:
 	else:
 		_cone(st, Vector3(0, 2.0, 0), 1.4, 2.1, 1.4, 6, leaf)
 		_cone(st, Vector3(0, 3.4, 0), 2.1, 0.6, 1.8, 6, leaf.lightened(0.07))
+	st.generate_normals()
+	return st.commit()
+
+
+## Uma pedra solta (tronco de cone baixo e torto, com tampa).
+func _rock_mesh(col: Color = Color("#77736c")) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_cone(st, Vector3(0, -0.3, 0), 1.0, 0.72, 0.75, 6, col.darkened(0.08))
+	_cone(st, Vector3(0.08, 0.45, 0.05), 0.72, 0.0, 0.42, 6, col.lightened(0.05))
 	st.generate_normals()
 	return st.commit()
 

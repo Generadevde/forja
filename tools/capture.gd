@@ -159,6 +159,9 @@ func _process(delta: float) -> bool:
 			forja.call("tutorial_stop")
 			var muid := "base:universo.exemplos"
 			print("planeta: ", UniverseWorld.ensure_planet(muid))
+			# FORJA_MUNDO_PERFIL=<id do perfil inicial> troca o perfil do mundo ("padrao" volta ao de sempre).
+			if not OS.get_environment("FORJA_MUNDO_PERFIL").is_empty():
+				print("perfil do mundo: ", WorldStore.open(muid).set_profile(WorldProfile.preset(OS.get_environment("FORJA_MUNDO_PERFIL"))))
 			var mus := UniverseSession.open(forja.registry, muid)
 			var miid := mus.player_iid()
 			if miid.is_empty():
@@ -286,6 +289,10 @@ func _process(delta: float) -> bool:
 			forja.nav = {"material": OS.get_environment("FORJA_MATERIAL") if not OS.get_environment("FORJA_MATERIAL").is_empty() else "base:material.aco"}
 			forja.settings["modo_edicao"] = OS.get_environment("FORJA_MODO") if OS.get_environment("FORJA_MODO") in ["avancado", "especialista"] else "simples"
 			path = "res://scenes/forja_materiais.tscn"
+		elif _scene == "forja_mundos":
+			# FORJA_PERFIL=id do perfil inicial; FORJA_MODO=avancado|especialista; FORJA_VISTA=biomas|construcoes|vegetacao|regioes; FORJA_AMOSTRA_N=n
+			forja.settings["modo_edicao"] = OS.get_environment("FORJA_MODO") if OS.get_environment("FORJA_MODO") in ["avancado", "especialista"] else "simples"
+			path = "res://scenes/forja_mundos.tscn"
 		elif _scene == "forja_personagem":
 			# FORJA_ENTIDADE=id e FORJA_ABA=traje|cabelo|… escolhem o que a Forja abre.
 			if not OS.get_environment("FORJA_ENTIDADE").is_empty():
@@ -350,6 +357,15 @@ func _process(delta: float) -> bool:
 			current_scene.call("reset_bench")
 		for a in OS.get_environment("FORJA_BANCADA").split(","):
 			current_scene.call("bench", a.strip_edges())
+	if _scene == "forja_mundos" and _t > 0.6 and current_scene != null and not current_scene.has_meta("pmundo"):
+		current_scene.set_meta("pmundo", true)
+		if not OS.get_environment("FORJA_PERFIL").is_empty():
+			current_scene.call("use_preset", OS.get_environment("FORJA_PERFIL"))
+		if not OS.get_environment("FORJA_VISTA").is_empty():
+			current_scene.set("view", OS.get_environment("FORJA_VISTA"))
+		if not OS.get_environment("FORJA_AMOSTRA_N").is_empty():
+			current_scene.set("sample_k", int(OS.get_environment("FORJA_AMOSTRA_N")))
+		current_scene.call("_redraw_now")
 	if _scene == "forja_personagem" and not OS.get_environment("FORJA_ABA").is_empty() and _t > 0.6 and current_scene != null and not current_scene.has_meta("paba"):
 		current_scene.set_meta("paba", true)
 		current_scene.call("_set_tab", OS.get_environment("FORJA_ABA"))

@@ -24,6 +24,7 @@ var _last_plan := Vector3(INF, 0, INF)
 var _mat: ShaderMaterial
 var _water: StandardMaterial3D
 var _trees := {}
+const ROCK_DENSITY := {"montanha": 0.05, "vulcanico": 0.05, "deserto": 0.018, "geleira": 0.012, "neve": 0.012, "campo": 0.006, "praia": 0.008, "floresta": 0.004, "pantano": 0.003}
 ## Lugares sem árvore do mato (cidades): [[direção, cosseno do raio angular]].
 var no_trees: Array = []
 ## Transição de escala (§203–204): voando alto ou rápido, sem anel físico (min_ring) e, bem
@@ -46,8 +47,9 @@ func setup(t: PlanetTerrain, g: PlanetGround, fr: LocalFrame) -> void:
 	_water.metallic = 0.1
 	_water.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var tv := TerrainView.new()
-	_trees.pinheiro = tv._tree_mesh(true)
-	_trees.copa = tv._tree_mesh(false)
+	_trees.pinheiro = tv._tree_mesh(true, t.tint_veg)
+	_trees.copa = tv._tree_mesh(false, t.tint_veg)
+	_trees.rocha = tv._rock_mesh(Color("#77736c").lerp(t.tint_ground, 0.5) if t.tint_ground is Color else Color("#77736c"))
 	tv.free()
 
 
@@ -191,6 +193,9 @@ func _build(job: Dictionary) -> void:
 	var ex: PackedFloat64Array = fr.ex
 	var ez: PackedFloat64Array = fr.ez
 	var C := PlanetMath.scale(c, spec.radius())
+	# Quanto mato e quanta pedra este pedaço do mundo tem (perfil × região × sub-região).
+	var vegf := terrain.density_at(c, "vegetacao")
+	var rockf := terrain.density_at(c, "rochas")
 	var n := res + 1
 	var loc := PackedVector3Array()
 	loc.resize(n * n)
@@ -231,7 +236,11 @@ func _build(job: Dictionary) -> void:
 			if res >= 16 and hc > 0.5 and slope < 0.7:
 				var b := terrain.gen.biome_from(hc, cl)
 				var hh := fposmod(sin(float(job.key % 1000003) * 0.731 + a * 1.913) * 9157.31, 1.0)
-				if hh < float(TREE_DENSITY.get(b, 0.0)) * (1.0 if res >= 32 else 4.0):
+				var hr := fposmod(sin(float(job.key % 999983) * 1.371 + a * 2.617) * 7919.13, 1.0)
+				if hr < float(ROCK_DENSITY.get(b, 0.0)) * rockf * (1.0 if res >= 32 else 4.0):
+					var rp := (p00 + p11) * 0.5 + (p01 - p00) * (fposmod(hr * 613.0, 1.0) - 0.5) * 0.7
+					trees.append({"p": rp, "tipo": "rocha", "s": 0.5 + fposmod(hr * 4513.0, 1.0) * fposmod(hr * 771.0, 1.0) * 2.6, "r": hr * TAU * 7.0})
+				elif hh < float(TREE_DENSITY.get(b, 0.0)) * vegf * (1.0 if res >= 32 else 4.0):
 					var tp := (p00 + p11) * 0.5 + (p10 - p00) * (fposmod(hh * 977.0, 1.0) - 0.5) * 0.7
 					tp.y -= 0.2
 					trees.append({"p": tp, "tipo": "pinheiro" if b in ["geleira", "montanha", "neve"] or hh < 0.05 else "copa", "s": 0.8 + fposmod(hh * 331.0, 1.0) * 0.7, "r": hh * TAU * 13.0})
@@ -330,7 +339,7 @@ func _plant(node: Node3D, trees: Array, f: int, i: int, j: int) -> void:
 				if PlanetMath.dot(d, z[0]) > float(z[1]):
 					return false
 			return true)
-	for kind in ["pinheiro", "copa"]:
+	for kind in ["pinheiro", "copa", "rocha"]:
 		var list := trees.filter(func(t: Dictionary) -> bool: return str(t.tipo) == kind)
 		if list.is_empty():
 			continue

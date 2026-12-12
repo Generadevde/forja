@@ -955,7 +955,11 @@
 			"titulo": "Forja de Materiais",
 			"texto": "Aqui você cria os materiais do seu universo sem mexer em arquivo. Abra um que já existe, clique em “+ Novo a partir deste” e ajuste: a família decide o jeito de reagir (metal entorta e amassa, madeira racha e queima, pedra trinca, vidro estilhaça, pano rasga, gelo derrete); as propriedades (dureza, resistência ao calor, ao frio e ao corte) decidem a partir de que força isso acontece; o peso por volume decide quanto pesa um item daquele tamanho. À direita fica a bancada: bata, corte, queime, congele e vibre uma peça de amostra e veja o estado que fica e o que ele custa (espada entortada bate menos e erra mais; armadura amassada defende menos e pesa; escudo trincado bloqueia menos e pode partir). No modo avançado você edita cada regra de reação; no especialista, o JSON. “Testar ▶” leva uma espada, um escudo e uma armadura do material para o Laboratório. Depois de salvar, o material aparece na Oficina de Objetos (aba Propriedades → Material, e em cada peça). Conserto: ferreiro, carpinteiro, costureiro ou pedreiro (converse com quem tem o ofício), ou um poder de reparo."
 		}
-	},
+,
+		"forja_mundos": {
+			"titulo": "Forja de Mundos",
+			"texto": "Aqui você decide como é o mundo do seu universo. Escolha um perfil para começar (medieval, selvagem, urbano, devastado, alienígena…) e ajuste: tamanho do planeta, densidade geral, civilização (lugares e gente), natureza (mato e pedras), perigo (criaturas), verticalidade (quanto o terreno sobe e desce). “Regiões com caráter próprio” faz cada região ser diferente: coração povoado, fronteira, terra selvagem, ermo ou terra de ruínas. O mapa de cima é o mundo inteiro; o de baixo é uma amostra de 60 km com os lugares habitados como pontos — “Outra amostra” olha outro canto. No modo avançado você acerta cada categoria, o clima, as cores e troca a vista da amostra (densidade de construções, de vegetação, regiões). “Salvar no mundo” grava; o que você já fez à mão (terreno, lugares, posições) não muda. “Guardar como perfil” põe o perfil na sua lista para usar em outros universos. Nada em um mundo antigo muda enquanto você não salvar um perfil nele."
+		}	},
 	"essenciais_grafo": [
 		"evento.pressionar",
 		"evento.segurar",

@@ -7,6 +7,7 @@ extends RefCounted
 ## Escrita atômica com backups (AtomicFile), como todo save da FORJA.
 
 const VERSION := 1
+const GEOGRAFIA := ["relevo", "oceanos", "raio_m"]     # o que do perfil mexe no chão já pisado
 
 var dir := ""
 var meta: Dictionary = {}
@@ -40,7 +41,9 @@ static func open(universe_id: String, root: String = "user://forja/universos", s
 			s.meta.planeta = PlanetSpec.jupiter().to_dict()
 	s.terrain = TerrainGenerator.new(int(s.meta.seed), int(s.meta.chunks_por_eixo))
 	if s.is_planet():
-		s.planet = PlanetTerrain.new(PlanetSpec.new(s.meta.get("planeta", {})), int(s.meta.seed))
+		var prof := WorldProfile.from_meta(s.meta)
+		s.planet = PlanetTerrain.new(PlanetSpec.new(prof.apply_to_spec(s.meta.get("planeta", {}))), int(s.meta.seed))
+		s.planet.set_profile(prof)
 	for k in s.meta.get("chunks_alterados", []):
 		var cr := AtomicFile.read_json(s.dir.path_join("chunks").path_join("%s.json" % k))
 		if cr.ok and typeof(cr.data) == TYPE_DICTIONARY:
@@ -49,6 +52,36 @@ static func open(universe_id: String, root: String = "user://forja/universos", s
 			else:
 				s.terrain.edits[str(k)] = cr.data.get("terreno", [])
 	return s
+
+
+## O perfil do mundo (identidade e densidades). Sem perfil gravado, é o padrão.
+func profile() -> WorldProfile:
+	return planet.profile if planet != null else WorldProfile.from_meta(meta)
+
+
+## Troca o perfil e grava. O planeta precisa ser reaberto (`WorldStore.open`) para a geração
+## valer; o que foi feito à mão (terreno alterado, regiões ancoradas, posições) não é tocado.
+## A GEOGRAFIA (relevo, parte de mar, tamanho) só troca enquanto o mundo está intocado: depois
+## disso há lugares ancorados e posições salvas que dependem dela, e o perfil novo fica com a
+## geografia de antes. Densidades, clima e cores trocam sempre.
+func set_profile(p: WorldProfile) -> Error:
+	if planet != null and not can_resize():
+		var old := profile()
+		for k in GEOGRAFIA:
+			if old.data.identidade.has(k):
+				p.data.identidade[k] = old.data.identidade[k]
+			else:
+				p.data.identidade.erase(k)
+	meta.perfil = p.to_dict()
+	if planet != null and p.data.identidade.has("raio_m"):
+		(meta.planeta as Dictionary)["raio_m"] = float(p.data.identidade.raio_m)
+	return save_meta()
+
+
+## Dá para trocar o tamanho do mundo? Só enquanto ninguém mexeu nele (as alterações do terreno e
+## as posições salvas dependem do raio).
+func can_resize() -> bool:
+	return (meta.get("chunks_alterados", []) as Array).is_empty() and (meta.get("posicoes", {}) as Dictionary).is_empty() and (meta.get("regioes_planeta", {}) as Dictionary).is_empty()
 
 
 ## Mundos antigos (sem "formato") são planos e continuam como estão.

@@ -956,7 +956,10 @@ func attach_planet(ws: WorldStore, center: PackedFloat64Array = PackedFloat64Arr
 		center = PlanetMath.of(c0.dir) if c0.has("dir") else ws.planet.find_spawn(ws.planet.start_direction()).direction(ws.planet.spec)
 	if not ws.meta.has("centro_planeta"):
 		ws.meta.centro_planeta = {"dir": PlanetMath.to_array(center)}
-	return PlanetRegions.assign(ws, _pplaces, regions(), center)
+	_pplaces.set_fixed(ws.meta.get("regioes_planeta", {}))
+	var map := PlanetRegions.assign(ws, _pplaces, regions(), center)
+	_pplaces.set_fixed(map)
+	return map
 
 
 func planet_places() -> PlanetPlaces:

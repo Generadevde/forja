@@ -1,16 +1,14 @@
 {
-	"versao": "0.9.18",
+	"versao": "0.9.19",
 	"data": "2026-12-11",
 	"notas": [
-		"Etapa 8 — Materiais que reagem. Itens agora são feitos de alguma coisa, e isso muda como funcionam.",
-		"Doze materiais na biblioteca (aço, ferro, bronze, ouro, madeira, couro, tecido, pedra, vidro, cristal, osso, gelo), cada um com dureza, elasticidade, resistência ao calor, ao frio e ao corte, condutividade e peso por volume.",
-		"Cada material reage do seu jeito: metal entorta e amassa com pancada ou vibração forte; madeira racha e queima; pedra trinca e esfarela; vidro e cristal estilhaçam; gelo derrete; pano e couro rasgam e queimam; ferro e aço enferrujam (regra do universo, desligada por padrão: painel → Geral).",
-		"O estado muda o item: espada entortada bate menos e erra parte dos golpes; armadura amassada defende menos e pesa no movimento; escudo trincado bloqueia menos e pode partir. Aparece no desenho (lâmina torta, covas, rachaduras, chamuscado, ferrugem), no som e na ficha do item (inventário).",
-		"Conserto: converse com quem tem ofício (ferreiro, carpinteiro, costureiro, pedreiro — uma em cada sete pessoas adultas) e peça; custa tempo. Há também o poder Reparo. Fora da tela, os moradores levam os próprios itens para consertar.",
-		"Poderes que miram materiais: 'Ressonância do aço' (entorta e amassa metal sem ferir ninguém) e 'Brasa da mata' (só queima madeira, pano e couro). O ataque absoluto continua cortando tudo.",
-		"Forja de Materiais (menu Criar): parta de um material que existe, ajuste propriedades, peso, cor, som; no modo avançado edite as regras de reação; no especialista, o JSON. A bancada testa na hora (bater, cortar, queimar, congelar, vibrar, consertar) e 'Testar ▶' leva espada, escudo e armadura do material para o Laboratório.",
-		"Oficina de Objetos: material do item (aba Propriedades) e de cada peça (aba Peças), com o peso calculado pelo material. Na Forja de Personagem: 'Corpo feito de' (um golem de pedra sente menos a pancada). Construções de pedra aguentam mais; de madeira, menos.",
-		"Os artefatos que vêm com a FORJA (a armadura de Vilg, o escudo-espelho…) são encantados: têm material mas não reagem, para continuarem como sempre.",
-		"Conferência independente da Etapa 7: aprovada com ressalvas. Corrigidos os achados dela: bicho domado agora chega junto com o dono que viaja; herói de povo sem mãos não nasce de arma na mão; artigos concordam ('a pedreira', 'as serpes'); golpe ao nível do chão pega colossos de 5 a 6 m."
+		"Mundos, fatia 1 de 6 (pedido novo de geração, organização e vida dos mundos): identidade e densidade do mundo.",
+		"Forja de Mundos (menu Criar): escolha um perfil inicial (medieval, selvagem, urbano moderno, pós-apocalíptico, alienígena, sobrenatural, cósmico, fantasia, super-heróis ou o padrão de sempre) e ajuste tamanho do planeta, densidade geral, civilização, natureza, perigo, verticalidade. O mapa do mundo e uma amostra de 60 km redesenham na hora.",
+		"Densidade de verdade, por categoria: construções (quantos lugares habitados existem e de que tamanho), habitantes (gente em cada lugar), vegetação, rochas (pedras soltas, novas no terreno) e criaturas (chance de ninho). 'Nada' deixa vazio de propósito. Exploração, Atividade, recursos, decoração e anomalias ficam guardadas e passam a valer nas próximas fatias (a tela avisa).",
+		"O mundo agora tem hierarquia com nomes: continente (terras antigas, novas ou bravias) → região (coração povoado, fronteira, terra selvagem, ermo, terra de ruínas) → sub-região (aberta, fechada, pedregosa). Com 'Regiões com caráter próprio' ligado, cada nível muda o que nasce abaixo dele. O nome da sub-região e da região aparece em 'onde você está'.",
+		"Identidade: relevo (plano a extremo), temperatura, umidade, parte de mar, gravidade e cores próprias de vegetação e de chão. Modo avançado: cada categoria, clima, cores e vistas da amostra (densidade de construções, de vegetação, regiões). Modo especialista: o JSON do perfil (exportar e importar).",
+		"'Guardar como perfil' põe o seu perfil na lista para usar em outros universos.",
+		"Nada muda em mundo antigo enquanto você não salvar um perfil nele. O que foi feito à mão fica: terreno alterado, posições e os lugares das suas regiões continuam existindo mesmo com construções em 'nada'. Num mundo já pisado, tamanho, relevo e mar ficam como estão (para nada sair do lugar); densidades, clima e cores trocam à vontade.",
+		"Correções: item de cristal que estilhaça volta a registrar 'destruído' na história do exemplar; um teste de rumor que falhava de vez em quando ganhou semente fixa."
 	]
 }
