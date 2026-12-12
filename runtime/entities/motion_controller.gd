@@ -66,6 +66,7 @@ func step(e: EntityState, dt: float, w: SimWorld) -> void:
 		hv = hv.move_toward(target, accel * dt)
 	# --- salto
 	var vy := e.velocity.y
+	var vy_before := vy
 	if e.on_ground:
 		e.memory["saltos"] = int(p.num("saltos_extras", 0.0))
 	if it.jump_pressed and e.is_active() and control > 0.3:
@@ -87,6 +88,8 @@ func step(e: EntityState, dt: float, w: SimWorld) -> void:
 	elif not e.on_ground:
 		vy -= g * gmul * dt
 	e.velocity = Vector3(hv.x, vy, hv.z)
+	# --- água (FM-05): nadar ou afundar, pelas leis do universo
+	_swim(e, dt, w, it, speed, vy_before)
 	# --- orientação
 	var face_aim := (e.strike_timer > 0.0) or (pw != null and not pw.channel.is_empty()) or it.channel_held
 	var target_face := e.facing
@@ -229,3 +232,35 @@ func _respawn_fall(e: EntityState, _w: SimWorld) -> void:
 	e.velocity = Vector3.ZERO
 	if e.body != null:
 		(e.body as Node3D).global_position = e.position
+
+
+## Na água até o peito: nada (cabeça fora, mais lento; saltar sobe, esquivar mergulha) ou afunda
+## devagar — pelas leis do universo `agua.nado` (0 ninguém, 1 quem tem a propriedade "nado",
+## 2 todos) e `agua.afunda_massa` (quem tem massa acima disso afunda; 0 = ninguém).
+func _swim(e: EntityState, dt: float, w: SimWorld, it: ControlIntent, speed: float, vy_before: float) -> void:
+	var wy := w.water_at(e.position.x, e.position.z)
+	if wy < -1.0e30 or e.flying or wy - e.position.y < e.height * 0.55:
+		if e.memory.has("nadando"):
+			e.memory.erase("nadando")
+			e.memory.erase("afundando")
+		return
+	e.memory["nadando"] = true
+	var ag: Dictionary = w.rules.get("agua", {}) if w.rules.get("agua") is Dictionary else {}
+	var nado := int(round(float(ag.get("nado", 2.0))))
+	var can := nado >= 2 or (nado == 1 and e.props.has("nado") and e.props.num("nado") > 0.5)
+	var lim := float(ag.get("afunda_massa", 0.0))
+	var sinks := not can or (lim > 0.0 and e.props.has("massa") and e.props.num("massa") > lim)
+	var hv := Vector3(e.velocity.x, 0.0, e.velocity.z).limit_length(speed * (0.3 if sinks else 0.55))
+	var vy := vy_before                 # na água a gravidade não puxa: o empuxo e o nado decidem
+	if sinks:
+		e.memory["afundando"] = true
+		vy = move_toward(vy, -2.2, 8.0 * dt)
+	else:
+		e.memory.erase("afundando")
+		var want := clampf((wy - e.height * 0.72 - e.position.y) * 2.5, -2.5, 2.5)
+		if it.jump_held:
+			want = 3.2
+		elif it.descend_held:
+			want = -2.5
+		vy = move_toward(vy, want, 14.0 * dt)
+	e.velocity = Vector3(hv.x, vy, hv.z)

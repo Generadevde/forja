@@ -19,6 +19,7 @@ var frame: LocalFrame
 var view: PlanetSurfaceView
 var points_view: PointsView
 var creator: CreatorMode
+var water_view: WaterView
 var _find_t := 0.0
 var horizon: HorizonView
 var cam: Camera3D                  # a câmera do jogo (alcance e neblina mudam com a altitude)
@@ -154,6 +155,10 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	points_view = PointsView.new()
 	points_view.name = "PontosDeInteresse"
 	get_parent().add_child(points_view)
+	water_view = WaterView.new()
+	water_view.name = "Aguas"
+	get_parent().add_child(water_view)
+	water_view.setup(terrain, frame)
 	horizon = HorizonView.new()
 	horizon.name = "HorizontePlaneta"
 	get_parent().add_child(horizon)
@@ -301,6 +306,8 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 		view.rebase(nf)
 		if points_view != null and points_view.points != null:
 			points_view.rebase(nf)
+		if water_view != null:
+			water_view.rebase(nf)
 		if horizon != null:
 			horizon.rebase(nf)
 		for pid in _cities:
@@ -335,6 +342,8 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 			_update_far(e)
 	_update_cities(e, dt)
 	_update_points(e, dt)
+	if water_view != null:
+		water_view.update(e.position, dt)
 	if _debug != null and _debug.visible:
 		_debug.text = debug_text(e)
 	if _flight != null:

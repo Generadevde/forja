@@ -10,11 +10,14 @@ extends Node3D
 ## termina.
 
 const TOOLS := [["levantar", "Levantar"], ["abaixar", "Abaixar"], ["aplainar", "Aplainar"], ["suavizar", "Suavizar"], ["cavar", "Cavar"], ["ruido", "Textura natural"],
-	["bioma", "Bioma"], ["chao", "Chão"], ["vegetacao", "Vegetação"], ["restaurar", "Restaurar o natural"]]
+	["pintar", "Pintar"], ["vegetacao", "Vegetação"], ["agua", "Água"], ["restaurar", "Restaurar o natural"]]
+const BIOMA_ROT := ["Campo", "Floresta", "Pântano", "Deserto", "Praia", "Neve", "Montanha", "Vulcânico"]
+const CHAO_ROT := ["Grama", "Terra", "Areia", "Pedra", "Neve"]
 const OPCOES := {
-	"bioma": ["Campo", "Floresta", "Pântano", "Deserto", "Praia", "Neve", "Montanha", "Vulcânico", "Natural (apagar)"],
-	"chao": ["Grama", "Terra", "Areia", "Pedra", "Neve", "Natural (apagar)"],
+	"pintar": ["Bioma: Campo", "Bioma: Floresta", "Bioma: Pântano", "Bioma: Deserto", "Bioma: Praia", "Bioma: Neve", "Bioma: Montanha", "Bioma: Vulcânico",
+		"Chão: Grama", "Chão: Terra", "Chão: Areia", "Chão: Pedra", "Chão: Neve", "Apagar a pintura (bioma e chão)"],
 	"vegetacao": ["Árvores", "Arbustos", "Capim", "Apagar toda a vegetação", "Natural (apagar a pintura)"],
+	"agua": ["Lago (enche até a altura)", "Rio (arraste o caminho)", "Apagar a água"],
 }
 const RATE := 0.16                 # segundos entre passadas com o botão apertado
 const REACH := 600.0
@@ -25,7 +28,9 @@ var tool := 0
 var radius := 24.0
 var force := 3.0
 var density := 1.0                  # vegetação: 0 = nada, 1 = normal, até 5
-var option := {"bioma": 1, "chao": 0, "vegetacao": 0}
+var option := {"pintar": 1, "vegetacao": 0, "agua": 0}
+var _path: Array = []                 # rio sendo desenhado (direções)
+var _path_mesh: MeshInstance3D
 var time_paused := true
 var target_h := 0.0
 var has_target := false
@@ -65,6 +70,14 @@ func setup(planet_mode: Node, ui_layer: CanvasLayer) -> void:
 	_locks_mesh.material_override = lm
 	_locks_mesh.visible = false
 	add_child(_locks_mesh)
+	_path_mesh = MeshInstance3D.new()
+	_path_mesh.mesh = ImmediateMesh.new()
+	var pmat := StandardMaterial3D.new()
+	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pmat.albedo_color = Color("#5ac8ff")
+	pmat.no_depth_test = true
+	_path_mesh.material_override = pmat
+	add_child(_path_mesh)
 	_bar = PanelContainer.new()
 	_bar.add_theme_stylebox_override("panel", Style.box(Color("#0f0c12e6"), Color("#ffd84a"), 1, 6, 8))
 	_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -118,7 +131,8 @@ func handle_input(event: InputEvent) -> bool:
 			_refresh_bar()
 			return true
 		if k == KEY_R and OPCOES.has(tool_id()):
-			option[tool_id()] = (int(option[tool_id()]) + 1) % (OPCOES[tool_id()] as Array).size()
+			var nop := (OPCOES[tool_id()] as Array).size()
+			option[tool_id()] = (int(option[tool_id()]) + (nop - 1 if (event as InputEventKey).shift_pressed else 1)) % nop
 			_refresh_bar()
 			return true
 		if k == KEY_L and _has_hit:
@@ -163,6 +177,10 @@ func gather(origin: Vector3, dir: Vector3, lmb: bool, dt: float, ignore: EntityS
 	_draw_ring()
 	_draw_locks(dt)
 	_cool -= dt
+	if tool_id() == "agua":
+		_gather_water(lmb)
+		_prev_lmb = lmb
+		return
 	if lmb and _has_hit:
 		if not _prev_lmb:
 			_stroking = true
@@ -189,10 +207,16 @@ func apply_at(d: PackedFloat64Array) -> void:
 	CreatorHistory.merge_before(_acc, pm.terrain.snapshot(miss))
 	var r: Dictionary
 	match tool_id():
-		"bioma", "chao":
-			var opt := int(option[tool_id()])
-			var last := (OPCOES[tool_id()] as Array).size() - 1
-			r = st.paint_terrain(tool_id(), 0 if opt == last else opt + 1, d, radius)
+		"pintar":
+			var opt := int(option.pintar)
+			if opt < BIOMA_ROT.size():
+				r = st.paint_terrain("bioma", opt + 1, d, radius)
+			elif opt < BIOMA_ROT.size() + CHAO_ROT.size():
+				r = st.paint_terrain("chao", opt - BIOMA_ROT.size() + 1, d, radius)
+			else:
+				var ks: Array = st.paint_terrain("bioma", 0, d, radius).chaves
+				ks.append_array(st.paint_terrain("chao", 0, d, radius).chaves)
+				r = {"chaves": ks}
 		"vegetacao":
 			var o := int(option.vegetacao)
 			if o <= 2:
@@ -207,6 +231,108 @@ func apply_at(d: PackedFloat64Array) -> void:
 		_:
 			r = st.brush_terrain(tool_id(), d, radius, force, target_h)
 	_refresh_ground(r.chaves)
+
+
+# ------------------------------------------------------------------ água (FM-05)
+
+## Lago: um clique (nível = a altura escolhida com o botão direito, ou 2 m acima do chão clicado).
+## Rio: segure e arraste; ao soltar, o rio nasce no ponto mais alto do caminho. Apagar: um clique.
+func _gather_water(lmb: bool) -> void:
+	var o := int(option.agua)
+	if o == 1:
+		if lmb and _has_hit:
+			var d := _dir_of(_hit)
+			if _path.is_empty() or pm.terrain.spec.radius() * PlanetMath.angle(PlanetMath.of(_path[_path.size() - 1]), d) > 6.0:
+				_path.append(PlanetMath.to_array(d))
+				_draw_path()
+		elif not lmb and _prev_lmb:
+			finish_river()
+		return
+	if lmb and not _prev_lmb and _has_hit:
+		if o == 0:
+			make_lake_at(_dir_of(_hit))
+		else:
+			erase_water_at(_dir_of(_hit))
+
+
+func make_lake_at(d: PackedFloat64Array) -> void:
+	var lv: float = target_h if has_target else (pm.terrain as PlanetTerrain).height_dir(d) + 2.0
+	_water_action("Lago", func() -> Dictionary: return pm.store.make_lake(d, radius, lv))
+
+
+func finish_river() -> void:
+	var path := _path.duplicate()
+	_path = []
+	_draw_path()
+	if path.size() < 2:
+		if pm.hud != null:
+			pm.hud.toast("Arraste com o botão apertado para desenhar o rio.", Style.TEXT_DIM, 2.0)
+		return
+	var wd := clampf(radius * 0.5, 2.0, 60.0)
+	var pf := clampf(force, 0.5, 10.0)
+	_water_action("Rio", func() -> Dictionary: return pm.store.make_river(path, wd, pf))
+
+
+func erase_water_at(d: PackedFloat64Array) -> void:
+	var b: Dictionary = (pm.terrain as PlanetTerrain).water.body_at(d)
+	if b.is_empty():
+		if pm.hud != null:
+			pm.hud.toast("Não há água do criador aqui (o mar some subindo o chão acima de 0).", Style.TEXT_DIM, 2.5)
+		return
+	var id := str(b.id)
+	_water_action("Apagar água", func() -> Dictionary:
+		pm.store.remove_water(id)
+		return {"chaves": [], "antes": {}})
+
+
+## Faz a ação de água e põe no desfazer (terreno mexido + lista de águas, antes e depois).
+func _water_action(lbl: String, op: Callable) -> void:
+	var st: WorldStore = pm.store
+	var w0 := st.waters()
+	var r: Dictionary = op.call()
+	if r.is_empty():
+		if pm.hud != null:
+			pm.hud.toast("Não deu para fazer a água aqui.", Style.WARN, 2.0)
+		return
+	var keys: Array = r.get("chaves", [])
+	var before: Dictionary = r.get("antes", {})
+	var after: Dictionary = pm.terrain.snapshot(keys)
+	var w1 := st.waters()
+	var me := self
+	history.push(lbl, func() -> void:
+		st.restore_snapshot(before)
+		st.set_waters(w0)
+		st.flush_grids()
+		me._refresh_ground(keys)
+		me._after_change(), func() -> void:
+		st.restore_snapshot(after)
+		st.set_waters(w1)
+		st.flush_grids()
+		me._refresh_ground(keys)
+		me._after_change())
+	strokes += 1
+	_refresh_ground(keys)
+	_after_change()
+	if pm.hud != null:
+		var body: Dictionary = r.get("corpo", {})
+		var extra := ""
+		if str(body.get("tipo", "")) == "rio" and int(body.get("quedas", 0)) > 0:
+			extra = " — com %d cachoeira(s)" % int(body.quedas)
+		pm.hud.toast(lbl + " feito" + extra + ".", Style.GOLD, 2.0)
+	_refresh_bar()
+
+
+func _draw_path() -> void:
+	var im: ImmediateMesh = _path_mesh.mesh
+	im.clear_surfaces()
+	if _path.size() < 2:
+		return
+	im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	for p in _path:
+		var lp: Vector3 = pm.frame.to_local(PlanetMath.scale(PlanetMath.of(p), pm.terrain.spec.radius()))
+		lp.y = pm.world.ground_at(lp.x, lp.z) + 0.6
+		im.surface_add_vertex(lp)
+	im.surface_end()
 
 
 ## Trava a área sob a mira (com o tamanho atual) ou destrava a que está ali. Entra no desfazer.
@@ -256,8 +382,10 @@ func _end_stroke() -> void:
 	_refresh_bar()
 
 
-## O chão mudou de vez: os pontos de interesse de perto se assentam de novo.
+## O chão mudou de vez: os pontos de interesse de perto se assentam de novo; a água se redesenha.
 func _after_change() -> void:
+	if pm.water_view != null:
+		pm.water_view.changed()
 	if pm.points_view != null and pm.points_view.points != null:
 		pm.points_view.reseat()
 
@@ -334,6 +462,10 @@ func _refresh_bar() -> void:
 		extra = " • R: %s" % str(OPCOES[tool_id()][int(option[tool_id()])])
 		if tool_id() == "vegetacao" and int(option.vegetacao) <= 2:
 			extra += " • densidade ×%s (Shift + roda)" % String.num(density, 2)
+		elif tool_id() == "agua" and int(option.agua) == 0:
+			extra += " • nível: %s" % (("%.1f m" % target_h) if has_target else "2 m acima do chão (botão direito escolhe)")
+		elif tool_id() == "agua" and int(option.agua) == 1:
+			extra += " • largura %d m • fundo %s m" % [int(round(clampf(radius * 0.5, 2.0, 60.0))), String.num(clampf(force, 0.5, 10.0), 1)]
 	var nl: int = (pm.store as WorldStore).locks().size() if pm != null and pm.store != null else 0
 	_bar_lbl.text = "MODO CRIADOR — %s\nTamanho %d m%s • L trava área (%d) • %d para desfazer • T: tempo %s • %s sai" % [
 		"  ".join(parts), int(round(radius)), extra, nl, history.labels().size(), "PARADO" if time_paused else "correndo", Forja.key_of("modo_criador")]

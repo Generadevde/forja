@@ -118,7 +118,11 @@ func in_cell(nd: Dictionary, e: String) -> Dictionary:
 	var pick := rng.f()
 	var sd := rng.range_i(1, 2000000000)
 	var h := terrain.height_dir(d)
-	if h >= 1.5:
+	var under := false
+	if h >= 1.5 and terrain.water != null and not terrain.water.is_empty():
+		var wl := terrain.water.level_at(d, h)
+		under = not is_nan(wl) and wl > h            # dentro de um lago ou rio do criador
+	if h >= 1.5 and not under:
 		var inf := influence_at(d)
 		# Em cima de um lugar habitado não nasce nada (a conta é do ponto, não só da célula).
 		var on_place: bool = bool(inf.dentro) or (not (inf.dir as Array).is_empty() and PlanetMath.angle(PlanetMath.of(inf.dir), d) * spec.radius() < float(inf.pe))

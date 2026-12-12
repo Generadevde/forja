@@ -160,7 +160,7 @@ Status revistos pela revisão independente (P-311, DECISIONS 318): FG-02, FG-03,
 | FM-02 | feito (0.9.22): desfazer/refazer de pincel, pintura, restaurar e travas — runtime/world/creator_history.gd; test_criador_desfazer_refazer_e_gravar, test_criador_restaurar_e_travar_area |
 | FM-03 | feito (0.9.22): grade e pintura por chunk em chunks/<chave>.json, convivem com crateras; reabrir lê igual; chão da simulação muda junto — world_store.gd; test_criador_desfazer_refazer_e_gravar, test_criador_pintura_de_bioma_chao_e_vegetacao |
 | FM-04 | feito (0.9.22): levantar, abaixar, aplainar, suavizar, cavar, textura natural; tamanho 4–400 m e força — planet_terrain.gd `brush`; test_criador_pinceis_de_terreno |
-| FM-05 | não feito |
+| FM-05 | parcial (0.9.23): lagos (encher área até um nível, com represa), rios desenhados que descem do alto para o baixo com leito cavado, cachoeiras, mar (chão abaixo de 0); nadar e afundar pelas leis `agua.nado` e `agua.afunda_massa`. Falta: correnteza, cortina de cachoeira, mapa e NPCs que sabem da água (P-364) — runtime/planet/planet_water.gd, presentation/planet/water_view.gd, MotionController `_swim`; tests/test_mundos_agua.gd; capturas criador_lago.jpg, criador_rio.jpg |
 | FM-06 | parcial (0.9.22): pintar bioma, chão (grama, terra, areia, pedra, neve), árvores, arbustos e capim com densidade, e apagar; a pintura é só visual para a simulação (P-361) — planet_terrain.gd `paint`, planet_surface_view.gd; test_criador_pintura_de_bioma_chao_e_vegetacao; captura criador_pintura.jpg |
 | FM-07 | não feito |
 | FM-08 | não feito |

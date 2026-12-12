@@ -21,7 +21,8 @@ const CAMADAS := ["bioma", "chao", "arvores", "arbustos", "capim"]
 const BIOMAS_PINTAR := ["campo", "floresta", "pantano", "deserto", "praia", "neve", "montanha", "vulcanico"]
 const CHAOS := ["grama", "terra", "areia", "pedra", "neve"]
 const CHAO_COR := {"grama": Color("#6f9443"), "terra": Color("#7a5c3e"), "areia": Color("#d9c79c"), "pedra": Color("#7e766d"), "neve": Color("#f3f6f9")}
-const VEG_PASSO := 50.0            # byte da vegetação = 1 + densidade × 50 (0 = natural, 1 = nada)
+const VEG_PASSO := 50.0
+const MARGEM_RIO := 0.6            # byte da vegetação = 1 + densidade × 50 (0 = natural, 1 = nada)
 
 var spec: PlanetSpec
 var gen: PlanetGenerator
@@ -30,6 +31,7 @@ var seed_value := 1
 var edits: Dictionary = {}         # chave do chunk -> [alteração]
 var grids: Dictionary = {}         # chave do chunk -> PackedFloat32Array (GRID+1)²: metros somados pelo pincel do modo criador
 var paints: Dictionary = {}        # chave do chunk -> {camada: PackedByteArray (GRID+1)²}
+var water: PlanetWater             # lagos e rios do criador (FM-05); o mar é o de sempre (altura < 0)
 var _gmutex := Mutex.new()
 var profile: WorldProfile          # identidade e densidades do mundo (padrão = geração de sempre)
 var hierarchy: WorldHierarchy      # continente → região → sub-região
@@ -46,6 +48,18 @@ func _init(p_spec: PlanetSpec, p_seed: int = 1) -> void:
 	noise = PreciseNoise.new(p_seed * 7 + 3)
 	profile = WorldProfile.new()
 	hierarchy = WorldHierarchy.new(self)
+	water = PlanetWater.new(self)
+
+
+## Nível da água num ponto cujo chão está na altura `h` (NAN = seco): o mar (0) onde o chão está
+## abaixo de 0, e os lagos e rios do criador.
+func water_level_at(d: PackedFloat64Array, h: float) -> float:
+	var lv := 0.0 if h < 0.0 else NAN
+	if water != null and not water.is_empty():
+		var w := water.level_at(d, h)
+		if not is_nan(w):
+			lv = w if is_nan(lv) else maxf(lv, w)
+	return lv
 
 
 ## Troca o perfil (identidade e densidades). A geografia (relevo, clima) vem do `spec`, que o
@@ -303,6 +317,86 @@ func brush(tipo: String, centro: PackedFloat64Array, raio: float, forca: float, 
 			before[int(key)] = (old as PackedFloat32Array).duplicate() if old != null else PackedFloat32Array()
 	set_grids(staged)
 	return {"chaves": staged.keys(), "antes": before}
+
+
+## Edição genérica da grade (rios e represas): `fn(d, f, s, t)` devolve quantos metros somar ao
+## vértice (0 = nada). Só vértices fora das travas. Devolve {chaves, antes} como o pincel.
+func grid_apply(keys: Array, fn: Callable, locks: Array = []) -> Dictionary:
+	var before := snapshot(keys)
+	var w := GRID + 1
+	var changed := []
+	for key in keys:
+		var fij := PlanetCoord.key_to_chunk(spec, int(key))
+		var f := int(fij[0])
+		var b := chunk_bounds(int(fij[1]), int(fij[2]))
+		_gmutex.lock()
+		var old: Variant = grids.get(int(key))
+		_gmutex.unlock()
+		var g := PackedFloat32Array()
+		if old != null:
+			g = (old as PackedFloat32Array).duplicate()
+		else:
+			g.resize(w * w)
+		var any := false
+		for iy in w:
+			var t := lerp_edge(b[1], b[3], iy, GRID)
+			for ix in w:
+				var s := lerp_edge(b[0], b[2], ix, GRID)
+				var d := PlanetMath.face_to_dir(f, s, t)
+				if locked(d, locks):
+					continue
+				var add := float(fn.call(d, f, s, t))
+				if add != 0.0:
+					g[iy * w + ix] = clampf(g[iy * w + ix] + add, -DELTA_MAX, DELTA_MAX)
+					any = true
+		if any:
+			set_grids({int(key): g})
+			changed.append(int(key))
+	var ant := {}
+	for k in changed:
+		ant[k] = before[k]
+	return {"chaves": changed, "antes": ant}
+
+
+## Cava o leito de um rio planejado (`PlanetWater.plan_river`): no meio, `prof` abaixo do nível; até
+## a largura, uma calha; logo depois, margens que ficam acima do nível. Só abaixa o chão.
+func carve_river(body: Dictionary, locks: Array = []) -> Dictionary:
+	var rc := water._river_cache(body)
+	var wd := float(body.largura) * 0.5
+	var prof := float(body.prof)
+	var keys := {}
+	for p in body.pontos:
+		for k in chunks_touching(PlanetMath.of(p), wd * 2.2):
+			keys[k] = true
+	var me := self
+	return grid_apply(keys.keys(), func(d: PackedFloat64Array, f: int, s: float, t: float) -> float:
+		var rc2 := rc.duplicate()
+		rc2.largura = wd * 2.0
+		var hit := me.water.river_hit(rc2, d)
+		if hit.is_empty():
+			return 0.0
+		var dist := float(hit.dist)
+		var lv := float(hit.nivel)
+		var target := lv - prof * (1.0 - pow(dist / wd, 2.0)) if dist < wd else lv + MARGEM_RIO + (dist - wd) * 0.7
+		var h := me.height_st(f, s, t)
+		return minf(0.0, target - h), locks)
+
+
+## Represa de um lago: onde a borda do círculo ficaria abaixo do nível, o chão sobe até um pouco
+## acima dele (a água não termina numa parede). Só sobe o chão.
+func dam_lake(body: Dictionary, locks: Array = []) -> Dictionary:
+	var c := PlanetMath.of(body.dir)
+	var r := float(body.raio)
+	var nv := float(body.nivel)
+	var R := spec.radius()
+	var me := self
+	return grid_apply(chunks_touching(c, r * 1.12), func(d: PackedFloat64Array, f: int, s: float, t: float) -> float:
+		var dist := R * PlanetMath.angle(d, c)
+		if dist < r * 0.9 or dist > r * 1.12:
+			return 0.0
+		var h := me.height_st(f, s, t)
+		var want := nv + PlanetWater.MARGEM
+		return maxf(0.0, want - h) * smoothstep(r * 1.12, r * 1.0, dist) if h < want else 0.0, locks)
 
 
 ## Está dentro de uma área travada? `locks` = [[direção, raio em metros]].

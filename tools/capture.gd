@@ -159,6 +159,25 @@ func _process(delta: float) -> bool:
 			forja.call("tutorial_stop")
 			var muid := "base:universo.exemplos"
 			print("planeta: ", UniverseWorld.ensure_planet(muid))
+			# Capturas do modo criador começam do mundo limpo: sem travas, águas, grade ou pintura de antes.
+			if not OS.get_environment("FORJA_CRIADOR_PINCEL").is_empty():
+				var cws := WorldStore.open(muid)
+				cws.meta.erase("travas")
+				cws.meta.erase("aguas")
+				var keep := []
+				for ck in cws.meta.get("chunks_alterados", []):
+					var cpath := cws.dir.path_join("chunks").path_join("%d.json" % int(str(ck)))
+					var crd := AtomicFile.read_plain_json(cpath)
+					if crd.ok and crd.data is Dictionary:
+						(crd.data as Dictionary).erase("grade")
+						(crd.data as Dictionary).erase("pintura")
+						if not (crd.data.get("terreno", []) as Array).is_empty():
+							AtomicFile.write_json(cpath, crd.data)
+							keep.append(ck)
+						else:
+							DirAccess.remove_absolute(ProjectSettings.globalize_path(cpath))
+				cws.meta.chunks_alterados = keep
+				cws.save_meta()
 			# FORJA_MUNDO_PERFIL=<id do perfil inicial> troca o perfil do mundo ("padrao" volta ao de sempre).
 			if not OS.get_environment("FORJA_MUNDO_PERFIL").is_empty():
 				print("perfil do mundo: ", WorldStore.open(muid).set_profile(WorldProfile.preset(OS.get_environment("FORJA_MUNDO_PERFIL"))))
@@ -403,6 +422,18 @@ func _process(delta: float) -> bool:
 				if kv[0] == "travar":
 					ccr.call("toggle_lock", cdir)
 					continue
+				if kv[0] == "lago":
+					ccr.call("make_lake_at", cdir)
+					continue
+				if kv[0] == "rio":
+					# Um rio atravessando a vista: de um lado ao outro, 40 m à frente (mais alto à esquerda).
+					var rside := Vector3(cfw.z, 0.0, -cfw.x)
+					var rp: Array = []
+					for rk in range(-12, 13):
+						rp.append(PlanetMath.to_array(PlanetMath.normalized(cfr.to_global(cpe.position + cfw * 40.0 + rside * float(rk) * 9.0))))
+					ccr.set("_path", rp)
+					ccr.call("finish_river")
+					continue
 				var tn := kv[0].split("/")
 				var ctools: Array = ccr.get("TOOLS")
 				for ti in ctools.size():
@@ -422,6 +453,13 @@ func _process(delta: float) -> bool:
 			ccr.set("_has_hit", true)
 			ccr.call("_draw_ring")
 			print("criador: ", (ccr.get("history") as CreatorHistory).labels(), " grades ", cter.grids.size())
+			# FORJA_CRIADOR_ALTO=m: sobe e olha para baixo, para ver o que foi feito de cima.
+			if not OS.get_environment("FORJA_CRIADOR_ALTO").is_empty():
+				cpe.position.y += float(OS.get_environment("FORJA_CRIADOR_ALTO"))
+				cpe.velocity = Vector3.ZERO
+				var crig = current_scene.get("rig")
+				if crig != null:
+					crig.set("pitch", -0.55)
 	if _scene == "forja_mundos" and _t > 0.6 and current_scene != null and not current_scene.has_meta("pmundo"):
 		current_scene.set_meta("pmundo", true)
 		if not OS.get_environment("FORJA_PERFIL").is_empty():

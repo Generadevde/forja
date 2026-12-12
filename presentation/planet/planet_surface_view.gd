@@ -218,6 +218,7 @@ func _build(job: Dictionary) -> void:
 	var cl := terrain.gen.climate(c)
 	# Pintura do modo criador (FM-06) deste chunk: bioma, chão, árvores, arbustos, capim.
 	var paint := terrain.paint_layers(PlanetCoord.make(f, i, j).chunk_key(spec))
+	var has_water := terrain.water != null and not terrain.water.is_empty()
 	var gw := PlanetTerrain.GRID + 1
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
@@ -256,7 +257,11 @@ func _build(job: Dictionary) -> void:
 			_tri(verts, norms, cols, p10, p01, p11, col.darkened(0.035))
 			if int(job.anel) == 0:
 				faces.append_array([p00, p10, p01, p10, p11, p01])
-			if res >= 16 and hc > 0.5 and slope < 0.7:
+			var wet := false
+			if has_water and hc > 0.5:
+				var wl := terrain.water.level_at(PlanetMath.normalized(dirs[a]), hc)
+				wet = not is_nan(wl) and wl > hc - 0.3        # nada nasce dentro da água do criador
+			if res >= 16 and hc > 0.5 and slope < 0.7 and not wet:
 				var b := pb if not pb.is_empty() else terrain.gen.biome_from(hc, cl)
 				var hh := fposmod(sin(float(job.key % 1000003) * 0.731 + a * 1.913) * 9157.31, 1.0)
 				var hr := fposmod(sin(float(job.key % 999983) * 1.371 + a * 2.617) * 7919.13, 1.0)

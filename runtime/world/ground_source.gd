@@ -12,6 +12,11 @@ func surface_at(_gx: float, _gz: float) -> float:
 	return 0.0
 
 
+## Altura (no mesmo referencial do chão) da superfície da água em (x, z); -INF = seco.
+func water_at(_gx: float, _gz: float) -> float:
+	return -INF
+
+
 ## Material do chão para o som dos passos e das quedas (Anexo VIII §299): grama, terra, areia,
 ## neve, pedra, agua. O padrão (arena) é pedra.
 func material_at(_gx: float, _gz: float) -> String:

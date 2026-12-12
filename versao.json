@@ -1,14 +1,14 @@
 {
-	"versao": "0.9.22",
+	"versao": "0.9.23",
 	"data": "2026-12-12",
 	"notas": [
-		"Mundos, fatia 3 de 6: modo criador dentro do Meu Universo (Etapa 9, FM-01 a FM-04 e FM-06).",
-		"F10 (ou a pausa) liga o modo criador sem trocar de tela: você voa, não leva dano e a mira vira pincel. T para ou solta o tempo do universo enquanto você cria.",
-		"Pincéis de terreno: Levantar, Abaixar, Aplainar (o botão direito escolhe a altura), Suavizar, Cavar e Textura natural. A roda muda o tamanho (4 a 400 m); Shift + roda muda a força.",
-		"Pintura: Bioma (campo, floresta, pântano, deserto, praia, neve, montanha, vulcânico), Chão (grama, terra, areia, pedra, neve) e Vegetação (árvores, arbustos, capim com densidade ajustável, ou apagar tudo). R troca a opção.",
-		"Restaurar o natural: a área volta ao que a semente do mundo gera, de uma vez ou aos poucos.",
-		"L trava a área sob a mira: nenhum pincel, pintura ou restaurar mexe dentro dela (círculo vermelho). L de novo, dentro, destrava.",
-		"Ctrl+Z desfaz e Ctrl+Y refaz cada pincelada inteira (até 60 passos).",
-		"Tudo fica gravado por cima da semente: sobrevive a salvar e reabrir, e o chão que os personagens pisam muda junto. Os pontos de interesse se assentam no chão novo."
+		"Mundos, fatia 4a: água no modo criador (Etapa 9, FM-05).",
+		"Ferramenta 9 Água (R troca): Lago enche uma área até uma altura (o botão direito escolhe a altura) e faz margem onde a borda ficaria baixa; Rio: segure e arraste o caminho — a água desce sempre do ponto mais alto para o mais baixo, o leito é cavado onde o chão sobe e onde a água cai de uma vez vira cachoeira (espuma branca); Apagar a água.",
+		"Mar: abaixe o chão abaixo de 0 e o mar entra, como sempre.",
+		"Nadar: na água até o peito, quem pode nadar boia com a cabeça fora, anda mais devagar, sobe com saltar e mergulha com esquivar. Quem não pode, afunda devagar.",
+		"Duas leis novas do universo (Universo → Leis gerais): quem nada (ninguém, só quem tem a propriedade nado, todos) e a massa acima da qual se afunda.",
+		"Árvores, mato e pontos de interesse não nascem dentro de lago ou rio.",
+		"Pintura: Bioma e Chão viraram uma ferramenta só (7 Pintar; R e Shift + R trocam a opção), para caber a Água.",
+		"Desfazer e refazer valem para lago, rio e apagar água."
 	]
 }

@@ -107,6 +107,22 @@ func altitude_at(lx: float, lz: float) -> float:
 	return PlanetMath.length(g) - terrain.spec.radius()
 
 
+## Superfície da água sob o ponto local (mar, lago ou rio), no referencial local; -INF = seco.
+## Usa a altura do chão já montado (barata), não o ruído do terreno.
+func water_at(lx: float, lz: float) -> float:
+	var sy := surface_at(lx, lz)
+	var g := frame.to_global(Vector3(lx, sy, lz))
+	var R := terrain.spec.radius()
+	var alt := PlanetMath.length(g) - R
+	if alt >= 0.0 and (terrain.water == null or terrain.water.is_empty()):
+		return -INF
+	var d := PlanetMath.normalized(g)
+	var lv := terrain.water_level_at(d, alt)
+	if is_nan(lv):
+		return -INF
+	return frame.to_local(PlanetMath.scale(d, R + lv)).y
+
+
 func material_at(lx: float, lz: float) -> String:
 	var d := PlanetMath.normalized(frame.to_global(Vector3(lx, 0.0, lz)))
 	var h := terrain.height_dir(d)

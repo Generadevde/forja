@@ -43,8 +43,10 @@ static func open(universe_id: String, root: String = "user://forja/universos", s
 	s.terrain = TerrainGenerator.new(int(s.meta.seed), int(s.meta.chunks_por_eixo))
 	if s.is_planet():
 		var prof := WorldProfile.from_meta(s.meta)
+		var aguas: Variant = s.meta.get("aguas", [])
 		s.planet = PlanetTerrain.new(PlanetSpec.new(prof.apply_to_spec(s.meta.get("planeta", {}))), int(s.meta.seed))
 		s.planet.set_profile(prof)
+		s.planet.water.set_bodies(aguas if aguas is Array else [])
 	for k in s.meta.get("chunks_alterados", []):
 		var cr := AtomicFile.read_json(s.dir.path_join("chunks").path_join("%s.json" % k))
 		if cr.ok and typeof(cr.data) == TYPE_DICTIONARY:
@@ -195,6 +197,72 @@ func restore_snapshot(map: Dictionary) -> void:
 	planet.restore_snapshot(map)
 	for k in map:
 		_dirty_grids[int(k)] = true
+
+
+# ------------------------------------------------------------------ água do criador (FM-05)
+
+## Lago: um círculo enchido até `nivel`; a borda baixa vira represa. Grava. Devolve {corpo, chaves, antes}.
+func make_lake(centro: PackedFloat64Array, raio: float, nivel: float, nome: String = "") -> Dictionary:
+	if planet == null:
+		return {}
+	var body := PlanetWater.make_lake(_water_id(), centro, raio, nivel, nome)
+	var r := planet.dam_lake(body, locks())
+	for k in r.chaves:
+		_dirty_grids[int(k)] = true
+	_add_water(body)
+	flush_grids()
+	r["corpo"] = body
+	return r
+
+
+## Rio pelo caminho desenhado (direções): a água desce do alto para o baixo e o leito é cavado.
+## Grava. Devolve {corpo, chaves, antes} ou vazio se o caminho é curto demais.
+func make_river(caminho: Array, largura: float, prof: float, nome: String = "") -> Dictionary:
+	if planet == null:
+		return {}
+	var body := planet.water.plan_river(_water_id(), caminho, largura, prof, nome)
+	if body.is_empty():
+		return {}
+	var r := planet.carve_river(body, locks())
+	for k in r.chaves:
+		_dirty_grids[int(k)] = true
+	_add_water(body)
+	flush_grids()
+	r["corpo"] = body
+	return r
+
+
+## Tira uma água (o leito cavado e a represa ficam: o desfazer devolve tudo).
+func remove_water(id: String) -> bool:
+	var list: Array = (meta.get("aguas", []) as Array).filter(func(b: Dictionary) -> bool: return str(b.get("id", "")) != id)
+	if list.size() == (meta.get("aguas", []) as Array).size():
+		return false
+	set_waters(list)
+	return true
+
+
+## Põe a lista inteira de águas (desfazer e refazer). Grava.
+func set_waters(list: Array) -> void:
+	meta.aguas = list.duplicate(true)
+	if planet != null:
+		planet.water.set_bodies(meta.aguas)
+	save_meta()
+
+
+func waters() -> Array:
+	return (meta.get("aguas", []) as Array).duplicate(true)
+
+
+func _add_water(body: Dictionary) -> void:
+	var list: Array = meta.get("aguas", [])
+	list.append(body)
+	set_waters(list)
+
+
+func _water_id() -> String:
+	var n := int(meta.get("proxima_agua", 1))
+	meta.proxima_agua = n + 1
+	return "agua_%d" % n
 
 
 ## Áreas travadas (seção 18): nem pincel, nem pintura, nem restaurar mexem dentro delas.

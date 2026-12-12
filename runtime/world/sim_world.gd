@@ -119,6 +119,13 @@ func ground_at(x: float, z: float) -> float:
 	return terrain.surface_at(origin.x + x, origin.y + z)
 
 
+## Superfície da água sob (x, z) locais (mar, lago, rio); -INF = seco.
+func water_at(x: float, z: float) -> float:
+	if terrain == null:
+		return -INF
+	return terrain.water_at(origin.x + x, origin.y + z)
+
+
 ## Relógio do universo em segundos (o tempo do clima, a hora do dia).
 ## O dia do universo começa às 8 h (o relógio do universo conta desde aí); sem universo, meio-dia.
 const DAY_START_S := 8.0 * 3600.0

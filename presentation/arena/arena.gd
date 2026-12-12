@@ -533,8 +533,8 @@ func _gather_input() -> void:
 	it.jump_held = Input.is_action_pressed("saltar")
 	if Input.is_action_just_pressed("voar"):
 		it.fly_toggle = true
-	it.descend_held = Input.is_action_pressed("esquivar") and e.flying
-	if Input.is_action_just_pressed("esquivar") and not e.flying:
+	it.descend_held = Input.is_action_pressed("esquivar") and (e.flying or e.memory.get("nadando", false) == true)
+	if Input.is_action_just_pressed("esquivar") and not e.flying and e.memory.get("nadando", false) != true:
 		it.dash_pressed = true
 	if Input.is_action_just_pressed("cancelar_poder"):
 		it.cancel = true
