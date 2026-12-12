@@ -1,13 +1,15 @@
 {
-	"versao": "0.9.20",
+	"versao": "0.9.21",
 	"data": "2026-12-12",
 	"notas": [
-		"Correções da revisão independente da Etapa 8 (veredito: sim, com ressalvas).",
-		"Veneno, dreno, dano psíquico, treino e rejeição não amassam mais armadura nem pesam em corpo feito de material: só tipos de dano físicos, de calor, frio, choque e vibração mexem em material.",
-		"Item montado na Oficina com peças de materiais diferentes reparte o estrago pelo volume de cada material (uma pontinha de vidro não estilhaça a lança inteira).",
-		"Ferrugem de item carregado agora soma dia a dia (antes o passo diário era pequeno demais e era descartado).",
-		"O modo especialista da Forja de Materiais recusa reação malformada, família desconhecida, aparência que não é objeto e peso absurdo, em vez de salvar e dar erro na pancada.",
-		"Material seu citado em peça desenhada na Oficina ou no 'corpo feito de' de um personagem não pode mais ser apagado por engano.",
-		"Textos: frases de estado e de conserto não erram mais gênero e número ('O material de Luvas de couro rasgou'); ficha do item sem maiúscula no meio."
+		"Mundos, fatia 2 de 6: o que há para achar entre um lugar e outro.",
+		"Pontos de interesse em quatro escalas, 38 tipos: pequenos (marcos de pedra, troncos, flores, moitas de frutas, ossadas, fogueiras apagadas, cercas, espantalhos), médios (acampamentos, casas em ruínas, círculos de pedras, cabanas, veios de minério, fazendas, moinhos, pomares, santuários, cemitérios, fendas que brilham), grandes (fortalezas em ruínas, aldeias abandonadas, templos, campos de batalha, torres de vigia, postos de troca, pedreiras, crateras estranhas) e extraordinários (árvore colossal, cidade em ruínas, monólito, agulha de cristal, ossada de titã).",
+		"Nada nasce na sua frente: tudo sai da semente do mundo e já estava lá. O que nasce depende do bioma, do caráter da região e das densidades.",
+		"Zonas de influência: fazendas, moinhos, pomares, torres, postos de troca, cercas e marcos de caminho nascem em volta de aldeias, vilas e cidades e rareiam com a distância; ruínas, acampamentos e monólitos ficam longe. Nada nasce em cima de um lugar habitado.",
+		"Ritmo de exploração medido: a pé, algo pequeno a cada 20 a 40 segundos, algo relevante a cada 1 a 3 minutos, um lugar importante a cada 4 a 10 minutos. A Forja de Mundos mostra o ritmo da amostra.",
+		"Composições ambientais: cada ponto é um agrupamento de peças (41 peças low poly) descrito em dados; a mesma composição serve em qualquer mundo e tamanho.",
+		"As densidades de pontos de interesse, recursos, decoração e anomalias agora valem (Exploração no modo simples). Só Atividade continua guardada para a fatia 6.",
+		"Achados: chegando perto de um ponto médio ou maior aparece 'Achado: …' e ele fica gravado no universo; os grandes e os extraordinários entram na crônica.",
+		"Forja de Mundos: vista nova 'Pontos de interesse' (amostra de 6 km) e a contagem do que há para achar."
 	]
 }

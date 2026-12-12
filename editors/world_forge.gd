@@ -182,9 +182,10 @@ func _redraw_now() -> void:
 	var c := WorldPreview.sample_center(terrain, meta, sample_k)
 	_world_tex.texture = ImageTexture.create_from_image(WorldPreview.world_map(terrain, 200, 100))
 	# As regiões têm centenas de km: a vista delas abre a janela 20 vezes (sem os pontos dos lugares).
-	var km := SAMPLE_KM * (20.0 if view == "regioes" else 1.0)
+	var km := SAMPLE_KM * (20.0 if view == "regioes" else (0.1 if view == "pontos" else 1.0))
 	_sample_tex.texture = ImageTexture.create_from_image(WorldPreview.sample_map(terrain, c, km, 110, view))
 	stats = WorldPreview.sample_stats(terrain, c, SAMPLE_KM)
+	stats["pontos"] = WorldPreview.points_stats(terrain, c, 6.0)
 	_caption.text = "%s de %d km: %s" % ["Vista" if view == "regioes" else "Amostra", int(km), str(stats.onde)]
 	_fill_right()
 
@@ -380,7 +381,7 @@ func _refresh() -> void:
 		lock.add_theme_color_override("font_color", Style.WARN)
 		left.add_child(lock)
 	var note := ForgeCommon.status_label()
-	note.text = "Exploração e Atividade já ficam guardadas, mas só passam a valer com os pontos de interesse e os acontecimentos do mundo (próximas fatias)."
+	note.text = "Atividade já fica guardada, mas só passa a valer com os acontecimentos do mundo (fatia 6)."
 	left.add_child(note)
 	if advanced():
 		ForgeCommon.section(left, "Cada categoria (× o modo simples)")
@@ -467,6 +468,16 @@ func _fill_right() -> void:
 	_line("Vegetação aqui: ×%s" % String.num(float(stats.vegetacao_media), 2))
 	if int(stats.lugares) == 0:
 		_line("Nenhum lugar habitado nesta amostra: vazio de propósito (construções em \"%s\" ou região sem gente)." % str(WorldProfile.levels().filter(func(l: Dictionary) -> bool: return str(l.id) == WorldProfile.level_of(profile.density("construcoes")))[0].rotulo).to_lower())
+	if stats.has("pontos"):
+		ForgeCommon.section(right, "Para achar (em 6 km)")
+		var ps: Dictionary = stats.pontos
+		_line("%d pequenos, %d médios, %d grandes, %d extraordinários" % [int(ps.escalas.pequeno), int(ps.escalas.medio), int(ps.escalas.grande), int(ps.escalas.extraordinario)])
+		var tk: Array = (ps.tipos as Dictionary).keys()
+		tk.sort_custom(func(a: String, b: String) -> bool: return int(ps.tipos[a]) > int(ps.tipos[b]))
+		if not tk.is_empty():
+			_line(", ".join(tk.slice(0, 6).map(func(k: String) -> String: return "%s ×%d" % [k, int(ps.tipos[k])])))
+		var rt: Dictionary = ps.ritmo
+		_line("A pé, algo novo a cada: %s (pequeno), %s (médio), %s (importante)" % [_secs(float(rt.pequeno)), _secs(float(rt.medio)), _secs(float(rt.grande))])
 	if not (stats.nomes as Array).is_empty():
 		ForgeCommon.section(right, "Lugares mais perto")
 		for n in stats.nomes:
@@ -477,6 +488,12 @@ func _fill_right() -> void:
 			_line("%s — %s" % [rn, str(stats.regioes[rn])])
 	ForgeCommon.section(right, "Perfil")
 	_line(profile.summary())
+
+
+func _secs(s: float) -> String:
+	if s < 0.0:
+		return "nada em 8 km"
+	return "%d s" % int(round(s)) if s < 90.0 else "%.1f min" % (s / 60.0)
 
 
 func _line(text: String) -> void:

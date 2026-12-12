@@ -4,7 +4,8 @@ extends RefCounted
 ## perfil ainda não salvo, desenha o mapa do mundo e o de uma amostra (biomas, densidades,
 ## regiões) e conta o que há na amostra. Só dados: quem mostra é a tela.
 
-const VIEWS := [["biomas", "Biomas e lugares"], ["construcoes", "Densidade de construções"], ["vegetacao", "Densidade de vegetação"], ["regioes", "Regiões e caráter"]]
+const PONTO_COR := {"pequeno": Color("#cfd6c4"), "medio": Color("#f2c14e"), "grande": Color("#f26b3a"), "extraordinario": Color("#d05cff")}
+const VIEWS := [["biomas", "Biomas e lugares"], ["pontos", "Pontos de interesse (amostra de 6 km)"], ["construcoes", "Densidade de construções"], ["vegetacao", "Densidade de vegetação"], ["regioes", "Regiões e caráter"]]
 const BIOMA_ROTULO := {"oceano": "mar", "praia": "praia", "campo": "campo", "floresta": "floresta", "pantano": "pântano", "deserto": "deserto", "geleira": "geleira", "neve": "neve", "montanha": "montanha", "vulcanico": "terra vulcânica"}
 const CAR_COR := {"coracao": Color("#d8b24a"), "fronteira": Color("#7fa8c8"), "selvagem": Color("#3f8a4a"), "ermo": Color("#8a7f72"), "ruinas": Color("#9a5fa8")}
 
@@ -73,6 +74,8 @@ static func sample_map(t: PlanetTerrain, center: PackedFloat64Array, km: float, 
 				c = Color("#1f4f78")
 			elif view == "construcoes" or view == "vegetacao":
 				c = _heat(t.density_at(d, view))
+			elif view == "pontos":
+				c = t.color_at(d, e, 0.0, t.gen.climate(d)).darkened(0.45)
 			elif view == "regioes":
 				var r := t.hierarchy.region_of(d)
 				var s := t.hierarchy.subregion_of(d)
@@ -80,7 +83,20 @@ static func sample_map(t: PlanetTerrain, center: PackedFloat64Array, km: float, 
 			else:
 				c = t.color_at(d, e, 0.0, t.gen.climate(d))
 			img.set_pixel(x, y, c)
-	if (view == "biomas" or view == "construcoes") and km <= 90.0:
+	if view == "pontos":
+		var pts := WorldPoints.new(t)
+		var found := pts.near(center, half * 1.42, [], 30000)
+		found.reverse()
+		for p in found:
+			var lpp := fr.to_local(PlanetMath.scale(PlanetMath.of(p.dir), t.spec.radius()))
+			var px2 := int((lpp.x / half + 1.0) * 0.5 * px)
+			var py2 := int((lpp.z / half + 1.0) * 0.5 * px)
+			var rr: int = {"pequeno": 0, "medio": 1, "grande": 2, "extraordinario": 4}.get(str(p.escala), 0)
+			for a2 in range(-rr, rr + 1):
+				for b2 in range(-rr, rr + 1):
+					if a2 * a2 + b2 * b2 <= rr * rr and px2 + a2 >= 0 and px2 + a2 < px and py2 + b2 >= 0 and py2 + b2 < px:
+						img.set_pixel(px2 + a2, py2 + b2, PONTO_COR[str(p.escala)])
+	if (view == "biomas" or view == "construcoes" or view == "pontos") and km <= 90.0:
 		for pl in PlanetPlaces.new(t).near(center, half * 1.42, 2600):
 			var lp := fr.to_local(PlanetMath.scale(PlanetMath.of(pl.dir), t.spec.radius()))
 			var mx := int((lp.x / half + 1.0) * 0.5 * px)
@@ -91,6 +107,20 @@ static func sample_map(t: PlanetTerrain, center: PackedFloat64Array, km: float, 
 					if a * a + b * b <= r2 * r2 and mx + a >= 0 and mx + a < px and my + b >= 0 and my + b < px:
 						img.set_pixel(mx + a, my + b, Color("#fff4d8") if a * a + b * b < r2 * r2 or r2 == 1 else Color("#3a2a18"))
 	return img
+
+
+## Pontos de interesse numa amostra: quantos de cada escala e de cada tipo, e o ritmo a pé
+## (de quantos em quantos segundos algo novo entra na vista, andando 8 km em linha reta).
+static func points_stats(t: PlanetTerrain, center: PackedFloat64Array, km: float) -> Dictionary:
+	var pts := WorldPoints.new(t)
+	var by_scale := {"pequeno": 0, "medio": 0, "grande": 0, "extraordinario": 0}
+	var by_type := {}
+	for p in pts.near(center, km * 500.0, [], 30000):
+		by_scale[str(p.escala)] = int(by_scale[str(p.escala)]) + 1
+		if str(p.escala) != "pequeno":
+			by_type[str(p.rotulo)] = int(by_type.get(str(p.rotulo), 0)) + 1
+	var rh := pts.travel_rhythm(center, 0.7, 8000.0)
+	return {"escalas": by_scale, "tipos": by_type, "ritmo": {"pequeno": float(rh.pequeno.mediana_s), "medio": float(rh.medio.mediana_s), "grande": float(rh.grande.mediana_s)}}
 
 
 ## O que há na amostra: lugares por tipo, gente, biomas, densidades e os nomes da hierarquia.

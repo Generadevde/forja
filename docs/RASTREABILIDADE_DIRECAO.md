@@ -250,13 +250,13 @@ Plano em seis fatias: DECISIONS 348. Testes em `tests/test_mundos.gd`; capturas 
 |---|---|---|---|
 | 3 Hierarquia do mundo | parcial (0.9.19): continente → região → sub-região com nome; índole pesa no caráter, caráter multiplica densidades, feição ajusta mato e pedra. Falta: continente pela massa de terra, influência em bioma/localidade/pontos de interesse (P-352) | runtime/world/world_hierarchy.gd | test_mundos_hierarquia_influencia_o_que_vem_abaixo |
 | 4 Identidade de cada mundo | parcial (0.9.19): relevo, temperatura, umidade, mar, gravidade, atmosfera, cores, tamanho. Falta: fauna, civilizações, arquitetura, magia, anomalias, física especial, comportamento dos habitantes | runtime/world/world_profile.gd, planet_generator.gd, planet_terrain.gd | test_mundos_identidade_perfis_e_conteudo_manual; capturas forja_mundos_* e jogo_* |
-| 5 Densidade por categoria | parcial (0.9.19): 5 de 10 com efeito (P-351); vazio intencional ("Nada") funciona | planet_places.gd, planet_surface_view.gd, social_monsters.gd | test_mundos_densidade_muda_o_que_nasce, test_mundos_criaturas_seguem_a_densidade |
-| 6 Zonas de influência | não feito | — | M2 |
+| 5 Densidade por categoria | parcial (0.9.21): 9 de 10 com efeito — falta acontecimentos (test_pontos_seguem_as_densidades). Na 0.9.19: 5 de 10 (P-351); vazio intencional ("Nada") funciona | planet_places.gd, planet_surface_view.gd, social_monsters.gd | test_mundos_densidade_muda_o_que_nasce, test_mundos_criaturas_seguem_a_densidade |
+| 6 Zonas de influência | parcial (0.9.21): em volta de aldeia, vila, cidade e metrópole nascem fazendas, moinhos, pomares, torres, postos de troca, cercas, marcos; rareiam com a distância; ruínas ficam longe. Falta: estradas, patrulhas, movimento de habitantes (M4/M6) | runtime/world/world_points.gd `influence_at` | test_pontos_zonas_de_influencia; captura ponto_fazenda |
 | 7 Geografia coerente | não feito (rios, clareiras, caminhos) | — | M4 |
 | 8 Transições naturais | não feito (o bioma já varia por clima e altura; falta a faixa de transição desenhada) | — | M2 |
-| 9 Pontos de interesse em 4 escalas | não feito | — | M2 |
-| 10 Ritmo de exploração | não feito | — | M2 |
-| 11 Composições ambientais | não feito | — | M2 |
+| 9 Pontos de interesse em 4 escalas | parcial (0.9.21): 38 tipos nas quatro escalas, por seed, ampliáveis por arquivo. Falta: colisão, uso por NPCs, edição em tela (P-357, P-358) | world_points.gd, content/procgen/pontos.json, presentation/planet/points_view.gd | test_pontos_quatro_escalas_e_dados_completos, test_pontos_achados_e_desenho; capturas ponto_* |
+| 10 Ritmo de exploração | feito (0.9.21) para deslocamento a pé; em voo rápido não medido | world_points.gd `travel_rhythm`, tools/ritmo_mundo.gd | test_pontos_ritmo_de_exploracao |
+| 11 Composições ambientais | parcial (0.9.21): 38 composições reutilizáveis e parametrizadas, em dados. Falta: criar na Forja (P-358) | runtime/world/world_compositions.gd, content/procgen/composicoes.json, presentation/world/piece_meshes.gd | test_composicoes_ambientais |
 | 12 Cidades organizadas | não feito além do CityPlan que já existia | — | M5 |
 | 13 Rede de caminhos | não feito | — | M4 |
 | 14 Acontecimentos do mundo | não feito além da vida social que já existia | — | M6 |
@@ -269,6 +269,6 @@ Plano em seis fatias: DECISIONS 348. Testes em `tests/test_mundos.gd`; capturas 
 | 21 Otimização | não medido; rochas e mato extra usam o mesmo instanciamento das árvores | — | medir no notebook |
 | 22 Análise de qualidade | não feito | — | M4 |
 | 23 Não só RPG | atendido pelo desenho (nada aqui exige campanha) | — | — |
-| 24 Critérios 1 a 12 | 1 parcial, 6 parcial, 8 parcial, 11 feito, 12 parcial; os outros não feitos | — | — |
+| 24 Critérios 1 a 12 | 1 parcial, 2 parcial (0.9.21), 5 parcial (0.9.21), 6 feito menos acontecimentos (0.9.21), 7 parcial (a pé medido; ar não), 8 parcial, 11 feito, 12 parcial; 3, 4, 9, 10 não feitos | — | — |
 
 Revisão independente da Etapa 8 (0.9.18): **"Sim, com ressalvas"** — 442 testes, 0 falhas; aceite confere; seis achados médios corrigidos na 0.9.20 (DECISIONS 353; `test_revisao_e8_pecas_tipos_validacao_ferrugem_e_exclusao`); baixos e 23 defeitos injetados sem teste em P-355/P-356. MT-06: a conversa de conserto foi exercitada à mão pelo revisor, sem teste automático.

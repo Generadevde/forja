@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 11/12/2026 • versão 0.9.20 • Godot 4.7.2
+Atualizado em 11/12/2026 • versão 0.9.21 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,8 +8,9 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 449 testes, 0 falhas (o número de verificações varia um pouco entre execuções: `test_descoberta_de_tecnicas`))
+### Funciona (com teste automatizado — 455 testes, 0 falhas (o número de verificações varia um pouco entre execuções: `test_descoberta_de_tecnicas`))
 - **Personagens low poly heroicos (0.9.16)**: todo humanoide usa corpo de artista (modelos CC0 do Quaternius em `assets/quaternius/`), montado por `HeroBody`: corpo base homem/mulher, traje em peças por região com cor por peça, cabelo, barba, capuz, ombreira; animações pela simulação (andar, correr, golpes, voo, queda), expressão por sobrancelhas e olhos, item preso ao osso da mão, armadura como peça do traje, corpo leve a mais de 55 m. Aba "Traje" na Forja de Personagens. Só apresentação. Falta: medir na máquina de referência (P-331) e o criador aprovar as capturas.
+- **Mundos, fatia M2 (0.9.21)**: pontos de interesse em quatro escalas (38 tipos, por seed), composições ambientais em dados (41 peças), zonas de influência dos lugares, ritmo de exploração medido, achados gravados e na crônica, vista de pontos na Forja de Mundos. Limites: P-357 a P-359. Próxima: M3 (modo criador).
 - **Mundos, fatia M1 (0.9.19)**: perfil do mundo em `mundo.json` (identidade + densidade por categoria + modo simples), dez perfis iniciais, hierarquia continente → região → sub-região com nomes e influência nas densidades, Forja de Mundos (simples/avançado/especialista) com mapa e amostra; mundo sem perfil gera o mesmo de antes; geografia travada em mundo pisado; lugares ancorados fixos. Limites: P-351 a P-354. Próxima fatia: M2 (DECISIONS 348).
 - **Etapa 8 — Materiais que reagem (0.9.18)**: tipo `material` (12 na biblioteca), material por item e por peça, reações por família em dados (`content/procgen/materiais.json`), estado do item nas propriedades (`mat_*`) com efeito em dano, erro, defesa, velocidade e bloqueio, marcas no desenho, som por família, ficha, conserto (ofícios, conversa, poder Reparo, NPCs fora da tela), poderes que miram materiais, corpos e construções com material, Forja de Materiais com bancada. Limites: P-345 a P-349. Aguardando revisão independente.
 - **Etapa 7 corrigida na 0.9.17 e conferida ("sim, com ressalvas")** (achados P-337 a P-340 da revisão independente; tests/test_revisao_etapa7.gd), aguardando a conferência do revisor. Limite que fica: colisão do titã num corpo só (P-343).

@@ -17,6 +17,8 @@ var terrain: PlanetTerrain
 var ground: PlanetGround
 var frame: LocalFrame
 var view: PlanetSurfaceView
+var points_view: PointsView
+var _find_t := 0.0
 var horizon: HorizonView
 var cam: Camera3D                  # a câmera do jogo (alcance e neblina mudam com a altitude)
 var env: Environment
@@ -148,6 +150,9 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	view.name = "SuperficiePlaneta"
 	get_parent().add_child(view)
 	view.setup(terrain, ground, frame)
+	points_view = PointsView.new()
+	points_view.name = "PontosDeInteresse"
+	get_parent().add_child(points_view)
 	horizon = HorizonView.new()
 	horizon.name = "HorizontePlaneta"
 	get_parent().add_child(horizon)
@@ -289,6 +294,8 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 		frame = nf
 		ground.set_frame(nf)
 		view.rebase(nf)
+		if points_view != null and points_view.points != null:
+			points_view.rebase(nf)
 		if horizon != null:
 			horizon.rebase(nf)
 		for pid in _cities:
@@ -321,6 +328,7 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 			_far_t = 0.0
 			_update_far(e)
 	_update_cities(e, dt)
+	_update_points(e, dt)
 	if _debug != null and _debug.visible:
 		_debug.text = debug_text(e)
 	if _flight != null:
@@ -329,6 +337,31 @@ func tick(e: EntityState, dt: float = 1.0 / 60.0) -> void:
 			_flight.text = speed_text(e) + ("" if e.flying else " • V para voar")
 	if _map != null and _map.visible:
 		_update_map(e)
+
+
+## Pontos de interesse: desenha os de perto e avisa quando você acha um médio ou maior.
+func _update_points(e: EntityState, dt: float) -> void:
+	if points_view == null:
+		return
+	if points_view.points == null:
+		var pts: WorldPoints = session.points if session != null and session.points != null else WorldPoints.new(terrain, _places if _places != null else PlanetPlaces.new(terrain))
+		points_view.setup(terrain, pts, frame)
+	points_view.update(e.position, dt, alt_ground < 3000.0)
+	if points_view.zones_dirty and points_view.stats.fila == 0:
+		points_view.zones_dirty = false
+		view.set_point_exclusions(points_view.tree_zones())
+	_find_t += dt
+	if _find_t < 0.5 or session == null:
+		return
+	_find_t = 0.0
+	var fd := PlanetMath.normalized(frame.to_global(e.position))
+	for p in points_view.points.near(fd, 260.0, ["medio", "grande", "extraordinario"], 400):
+		var dist := PlanetMath.angle(PlanetMath.of(p.dir), fd) * terrain.spec.radius()
+		if dist > float(p.raio) + (25.0 if str(p.escala) == "medio" else 60.0):
+			continue
+		var r := session.discover(p, e.nome, session.player_iid())
+		if bool(r.novo) and hud != null:
+			hud.toast("Achado: %s" % str(p.rotulo), Style.GOLD, 3.5)
 
 
 ## Cidades: as de perto aparecem (silhueta de longe, prédio por prédio perto, colisão na rua);

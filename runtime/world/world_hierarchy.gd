@@ -16,6 +16,7 @@ var lv_cont := 2
 var lv_reg := 5
 var lv_sub := 8
 var _cache := {}
+var _owners := {}
 var _mutex := Mutex.new()
 
 
@@ -100,8 +101,27 @@ func _culture(nd: Dictionary) -> String:
 	return str(cultures[absi(int(nd.x) * 7 + int(nd.y) * 13 + int(nd.face) * 31) % cultures.size()])
 
 
+## Dono de um ponto, com memória: o resultado vale para a célula fina (1/8 de sub-região) em que
+## o ponto cai. Sem isso, cada consulta refaz a conta dos nove centros vizinhos.
+func _owner_cached(d: PackedFloat64Array, level: int, salt: String) -> Dictionary:
+	var fine := PlanetQuadtree.node_at(d, mini(lv_sub + 3, PlanetQuadtree.MAX_NIVEL))
+	var fk := "%s%d" % [salt, PlanetQuadtree.key(int(fine.face), int(fine.nivel), int(fine.x), int(fine.y))]
+	_mutex.lock()
+	var got: Variant = _owners.get(fk)
+	_mutex.unlock()
+	if got != null:
+		return got
+	var nd := _owner(PlanetQuadtree.center_dir(fine), level, salt)
+	_mutex.lock()
+	if _owners.size() > 200000:
+		_owners.clear()
+	_owners[fk] = nd
+	_mutex.unlock()
+	return nd
+
+
 func continent_of(d: PackedFloat64Array) -> Dictionary:
-	var nd := _owner(d, lv_cont, "hc")
+	var nd := _owner_cached(d, lv_cont, "hc")
 	var key := PlanetQuadtree.key(int(nd.face), int(nd.nivel), int(nd.x), int(nd.y))
 	var ck := "c%d" % key
 	_mutex.lock()
@@ -122,7 +142,7 @@ func continent_of(d: PackedFloat64Array) -> Dictionary:
 
 
 func region_of(d: PackedFloat64Array) -> Dictionary:
-	var nd := _owner(d, lv_reg, "hr")
+	var nd := _owner_cached(d, lv_reg, "hr")
 	var key := PlanetQuadtree.key(int(nd.face), int(nd.nivel), int(nd.x), int(nd.y))
 	var ck := "r%d" % key
 	_mutex.lock()
@@ -145,7 +165,7 @@ func region_of(d: PackedFloat64Array) -> Dictionary:
 
 
 func subregion_of(d: PackedFloat64Array) -> Dictionary:
-	var nd := _owner(d, lv_sub, "hs")
+	var nd := _owner_cached(d, lv_sub, "hs")
 	var key := PlanetQuadtree.key(int(nd.face), int(nd.nivel), int(nd.x), int(nd.y))
 	var ck := "s%d" % key
 	_mutex.lock()

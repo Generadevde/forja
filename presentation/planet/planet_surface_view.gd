@@ -27,6 +27,8 @@ var _trees := {}
 const ROCK_DENSITY := {"montanha": 0.05, "vulcanico": 0.05, "deserto": 0.018, "geleira": 0.012, "neve": 0.012, "campo": 0.006, "praia": 0.008, "floresta": 0.004, "pantano": 0.003}
 ## Lugares sem árvore do mato (cidades): [[direção, cosseno do raio angular]].
 var no_trees: Array = []
+var _city_zones: Array = []
+var _point_zones: Array = []
 ## Transição de escala (§203–204): voando alto ou rápido, sem anel físico (min_ring) e, bem
 ## alto, sem chunks nenhum (o horizonte cobre). Quem decide é o PlanetMode.
 var min_ring := 0
@@ -359,7 +361,18 @@ func _plant(node: Node3D, trees: Array, f: int, i: int, j: int) -> void:
 
 ## As zonas sem mato mudaram (uma cidade entrou ou saiu): replanta os chunks já montados.
 func set_tree_exclusions(zones: Array) -> void:
-	no_trees = zones
+	_city_zones = zones
+	_replant()
+
+
+## Idem para os pontos de interesse médios e maiores (uma fazenda não nasce dentro do mato).
+func set_point_exclusions(zones: Array) -> void:
+	_point_zones = zones
+	_replant()
+
+
+func _replant() -> void:
+	no_trees = _city_zones + _point_zones
 	for key in chunks:
 		var ch: Dictionary = chunks[key]
 		for c in (ch.node as Node).get_children():

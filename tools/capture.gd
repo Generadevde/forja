@@ -357,6 +357,23 @@ func _process(delta: float) -> bool:
 			current_scene.call("reset_bench")
 		for a in OS.get_environment("FORJA_BANCADA").split(","):
 			current_scene.call("bench", a.strip_edges())
+	if _scene.begins_with("meu_universo") and not OS.get_environment("FORJA_IR_PONTO").is_empty() and _t > 4.0 and current_scene != null and current_scene.get("planet_mode") != null and not has_meta("pponto"):
+		set_meta("pponto", true)
+		var ppm: Node = current_scene.get("planet_mode")
+		var ppv: PointsView = ppm.get("points_view")
+		var ppe: EntityState = current_scene.get("controlled")
+		var pfr: LocalFrame = ppm.get("frame")
+		if ppv != null and ppv.points != null and ppe != null:
+			var pfd := PlanetMath.normalized(pfr.to_global(ppe.position))
+			var want := OS.get_environment("FORJA_IR_PONTO")
+			for pp in ppv.points.near(pfd, 30000.0 if want in ["grande", "extraordinario"] else 6000.0, [], 60000):
+				if str(pp.tipo) == want or str(pp.escala) == want:
+					var back := float(pp.raio) * 1.3 + 8.0
+					var pcf := LocalFrame.at_global(ppv.terrain.spec, PlanetMath.of(pp.dir))
+					var off := OS.get_environment("FORJA_PONTO_LADO")
+					var ang := deg_to_rad(float(off)) if off.is_valid_float() else 0.0
+					print("ponto: ", pp.rotulo, "; raio ", pp.raio, " ", ppm.call("go_dir", PlanetMath.normalized(pcf.to_global(Vector3(sin(ang), 0.0, cos(ang)) * back)), str(pp.rotulo), false))
+					break
 	if _scene == "forja_mundos" and _t > 0.6 and current_scene != null and not current_scene.has_meta("pmundo"):
 		current_scene.set_meta("pmundo", true)
 		if not OS.get_environment("FORJA_PERFIL").is_empty():

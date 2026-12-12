@@ -757,6 +757,7 @@ const MEIOS_PADRAO := [
 
 var planet: WorldStore = null      # universo no Mundo Principal planetário: lugares e rotas na esfera
 var _pplaces: PlanetPlaces = null
+var points: WorldPoints = null        # pontos de interesse do mundo (pedido de mundos, M2)
 var civs: Civilizations = null     # Estados do planeta (anexo II §52–55): o que muda fica em state.data.estados
 var _orgs: Organizations = null     # organizações (anexo III §69–72): em state.data.organizacoes
 
@@ -959,7 +960,36 @@ func attach_planet(ws: WorldStore, center: PackedFloat64Array = PackedFloat64Arr
 	_pplaces.set_fixed(ws.meta.get("regioes_planeta", {}))
 	var map := PlanetRegions.assign(ws, _pplaces, regions(), center)
 	_pplaces.set_fixed(map)
+	points = WorldPoints.new(ws.planet, _pplaces)
 	return map
+
+
+## Quem joga achou um ponto de interesse. Fica gravado no universo (`achados`); os grandes e os
+## extraordinários vão para a crônica. Devolve {novo, texto}.
+func discover(p: Dictionary, who_name: String, who_iid: String = "") -> Dictionary:
+	if typeof(state.data.get("achados")) != TYPE_DICTIONARY:
+		state.data["achados"] = {}
+	var id := str(p.get("id", ""))
+	if id.is_empty() or (state.data.achados as Dictionary).has(id):
+		return {"novo": false, "texto": ""}
+	var onde := str(p.get("perto_de", ""))
+	if planet != null and planet.planet != null:
+		var d := PlanetMath.of(p.dir)
+		onde = ("perto de %s" % onde) if not onde.is_empty() else "em %s" % str(planet.planet.hierarchy.subregion_of(d).nome)
+	elif not onde.is_empty():
+		onde = "perto de %s" % onde
+	else:
+		onde = "no mundo"
+	var moldes: Array = WorldPoints.cfg().get("achados", ["{quem} achou {onde}: {ponto}."])
+	var rng := ProcRng.new(absi(hash(id)))
+	var text := str(rng.pick(moldes)).replace("{quem}", who_name).replace("{ponto}", str(p.get("rotulo", "algo"))).replace("{onde}", onde)
+	state.data.achados[id] = {"tipo": str(p.get("tipo", "")), "rotulo": str(p.get("rotulo", "")), "escala": str(p.get("escala", "")), "dia": day(), "dir": p.get("dir", []), "onde": onde}
+	if str(p.get("escala", "")) in ["grande", "extraordinario"]:
+		var sw := social()
+		sw.begin_now()
+		sw.chron("descoberta", text, [who_iid] if not who_iid.is_empty() else [], "", {"ponto": id})
+		sw.end_now()
+	return {"novo": true, "texto": text}
 
 
 func planet_places() -> PlanetPlaces:

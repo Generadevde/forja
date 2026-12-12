@@ -1,0 +1,1841 @@
+{
+	"composicoes": {
+		"descricao": "Composições ambientais: agrupamentos reutilizáveis de peças. Cada elemento: peca, n [mín, máx], raio [mín, máx] em metros, escala [mín, máx], arranjo (espalhado, anel, linha, grade, monte, centro, ponta).",
+		"lista": {
+			"marco_pedras": [
+				{
+					"peca": "rocha",
+					"n": [
+						3,
+						5
+					],
+					"raio": [
+						0,
+						0.5
+					],
+					"escala": [
+						0.35,
+						0.7
+					],
+					"arranjo": "monte"
+				}
+			],
+			"tronco_caido": [
+				{
+					"peca": "tronco",
+					"n": [
+						1,
+						2
+					],
+					"raio": [
+						0,
+						2
+					],
+					"escala": [
+						0.9,
+						1.4
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "arbusto",
+					"n": [
+						0,
+						2
+					],
+					"raio": [
+						1,
+						3
+					],
+					"escala": [
+						0.6,
+						1.0
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"canteiro_flores": [
+				{
+					"peca": "flor",
+					"n": [
+						10,
+						22
+					],
+					"raio": [
+						0.5,
+						5
+					],
+					"escala": [
+						0.7,
+						1.3
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"pedras_soltas": [
+				{
+					"peca": "rocha",
+					"n": [
+						4,
+						9
+					],
+					"raio": [
+						1,
+						7
+					],
+					"escala": [
+						0.4,
+						1.6
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"ossada": [
+				{
+					"peca": "costela",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						0.8,
+						1.3
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "osso",
+					"n": [
+						2,
+						5
+					],
+					"raio": [
+						0.5,
+						3
+					],
+					"escala": [
+						0.6,
+						1.1
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"fogueira_fria": [
+				{
+					"peca": "fogueira",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "tronco",
+					"n": [
+						1,
+						3
+					],
+					"raio": [
+						1.6,
+						2.2
+					],
+					"escala": [
+						0.5,
+						0.7
+					],
+					"arranjo": "anel"
+				}
+			],
+			"arbusto_frutas": [
+				{
+					"peca": "arbusto_fruta",
+					"n": [
+						3,
+						6
+					],
+					"raio": [
+						0.5,
+						4
+					],
+					"escala": [
+						0.8,
+						1.3
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"afloramento": [
+				{
+					"peca": "rocha_alta",
+					"n": [
+						1,
+						2
+					],
+					"raio": [
+						0,
+						1.5
+					],
+					"escala": [
+						0.8,
+						1.5
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "rocha",
+					"n": [
+						3,
+						6
+					],
+					"raio": [
+						1,
+						4
+					],
+					"escala": [
+						0.5,
+						1.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "minerio",
+					"n": [
+						2,
+						4
+					],
+					"raio": [
+						0.5,
+						3
+					],
+					"escala": [
+						0.5,
+						0.9
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"tocos": [
+				{
+					"peca": "toco",
+					"n": [
+						3,
+						7
+					],
+					"raio": [
+						1,
+						6
+					],
+					"escala": [
+						0.8,
+						1.3
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "tronco",
+					"n": [
+						0,
+						2
+					],
+					"raio": [
+						1,
+						5
+					],
+					"escala": [
+						0.8,
+						1.1
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"espantalho": [
+				{
+					"peca": "espantalho",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.2
+					],
+					"arranjo": "centro"
+				}
+			],
+			"cerca_velha": [
+				{
+					"peca": "cerca",
+					"n": [
+						3,
+						7
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "linha",
+					"passo": 2.4
+				}
+			],
+			"marco_estrada": [
+				{
+					"peca": "pedra_marco",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.3
+					],
+					"arranjo": "centro"
+				}
+			],
+			"cristal_pequeno": [
+				{
+					"peca": "cristal",
+					"n": [
+						2,
+						5
+					],
+					"raio": [
+						0,
+						1.5
+					],
+					"escala": [
+						0.4,
+						0.9
+					],
+					"arranjo": "monte"
+				}
+			],
+			"acampamento": [
+				{
+					"peca": "fogueira",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "tenda",
+					"n": [
+						1,
+						3
+					],
+					"raio": [
+						3.5,
+						5
+					],
+					"escala": [
+						0.9,
+						1.2
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "caixote",
+					"n": [
+						1,
+						4
+					],
+					"raio": [
+						2,
+						6
+					],
+					"escala": [
+						0.7,
+						1.1
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "tronco",
+					"n": [
+						1,
+						2
+					],
+					"raio": [
+						1.8,
+						2.4
+					],
+					"escala": [
+						0.5,
+						0.7
+					],
+					"arranjo": "anel"
+				}
+			],
+			"casa_ruina": [
+				{
+					"peca": "casa_ruina",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.3
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "muro",
+					"n": [
+						1,
+						3
+					],
+					"raio": [
+						5,
+						9
+					],
+					"escala": [
+						0.8,
+						1.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "rocha",
+					"n": [
+						2,
+						5
+					],
+					"raio": [
+						2,
+						8
+					],
+					"escala": [
+						0.4,
+						0.9
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "arbusto",
+					"n": [
+						1,
+						4
+					],
+					"raio": [
+						3,
+						9
+					],
+					"escala": [
+						0.7,
+						1.2
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"circulo_pedras": [
+				{
+					"peca": "rocha_alta",
+					"n": [
+						6,
+						10
+					],
+					"raio": [
+						6,
+						9
+					],
+					"escala": [
+						0.9,
+						1.5
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "laje",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.4
+					],
+					"arranjo": "centro"
+				}
+			],
+			"cabana": [
+				{
+					"peca": "cabana",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.1
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "toco",
+					"n": [
+						2,
+						4
+					],
+					"raio": [
+						4,
+						7
+					],
+					"escala": [
+						0.8,
+						1.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "caixote",
+					"n": [
+						1,
+						2
+					],
+					"raio": [
+						2.5,
+						4
+					],
+					"escala": [
+						0.7,
+						1.0
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "cerca",
+					"n": [
+						2,
+						4
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "linha",
+					"passo": 2.4,
+					"desvio": 6.0
+				}
+			],
+			"veio": [
+				{
+					"peca": "rocha_alta",
+					"n": [
+						2,
+						4
+					],
+					"raio": [
+						0,
+						4
+					],
+					"escala": [
+						1.0,
+						2.0
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "minerio",
+					"n": [
+						5,
+						10
+					],
+					"raio": [
+						1,
+						6
+					],
+					"escala": [
+						0.6,
+						1.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "rocha",
+					"n": [
+						4,
+						8
+					],
+					"raio": [
+						2,
+						8
+					],
+					"escala": [
+						0.5,
+						1.4
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"bosque_antigo": [
+				{
+					"peca": "arvore_grande",
+					"n": [
+						4,
+						8
+					],
+					"raio": [
+						3,
+						18
+					],
+					"escala": [
+						1.0,
+						1.6
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "tronco",
+					"n": [
+						1,
+						3
+					],
+					"raio": [
+						4,
+						16
+					],
+					"escala": [
+						1.0,
+						1.5
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "arbusto",
+					"n": [
+						4,
+						9
+					],
+					"raio": [
+						3,
+						18
+					],
+					"escala": [
+						0.8,
+						1.3
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"santuario": [
+				{
+					"peca": "estatua",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.2
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "coluna",
+					"n": [
+						2,
+						4
+					],
+					"raio": [
+						2.5,
+						3.2
+					],
+					"escala": [
+						0.6,
+						0.8
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "flor",
+					"n": [
+						5,
+						12
+					],
+					"raio": [
+						1,
+						4
+					],
+					"escala": [
+						0.8,
+						1.2
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"fazenda": [
+				{
+					"peca": "celeiro",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.2
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "cabana",
+					"n": [
+						1,
+						2
+					],
+					"raio": [
+						9,
+						13
+					],
+					"escala": [
+						0.9,
+						1.1
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "plantacao",
+					"n": [
+						2,
+						5
+					],
+					"raio": [
+						16,
+						34
+					],
+					"escala": [
+						1,
+						1.5
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "cerca",
+					"n": [
+						5,
+						9
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "linha",
+					"passo": 2.4,
+					"desvio": 10.0
+				},
+				{
+					"peca": "espantalho",
+					"n": [
+						0,
+						1
+					],
+					"raio": [
+						18,
+						26
+					],
+					"escala": [
+						1,
+						1.1
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"moinho": [
+				{
+					"peca": "moinho",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.2
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "caixote",
+					"n": [
+						2,
+						5
+					],
+					"raio": [
+						3,
+						6
+					],
+					"escala": [
+						0.8,
+						1.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "plantacao",
+					"n": [
+						1,
+						3
+					],
+					"raio": [
+						14,
+						26
+					],
+					"escala": [
+						1,
+						1.4
+					],
+					"arranjo": "anel"
+				}
+			],
+			"pomar": [
+				{
+					"peca": "arvore_fruta",
+					"n": [
+						9,
+						16
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						0.9,
+						1.2
+					],
+					"arranjo": "grade",
+					"passo": 6.0
+				},
+				{
+					"peca": "cerca",
+					"n": [
+						4,
+						7
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "linha",
+					"passo": 2.4,
+					"desvio": 16.0
+				}
+			],
+			"cemiterio": [
+				{
+					"peca": "lapide",
+					"n": [
+						8,
+						18
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						0.8,
+						1.2
+					],
+					"arranjo": "grade",
+					"passo": 2.6
+				},
+				{
+					"peca": "arvore_morta",
+					"n": [
+						1,
+						3
+					],
+					"raio": [
+						6,
+						12
+					],
+					"escala": [
+						0.9,
+						1.3
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "muro",
+					"n": [
+						2,
+						4
+					],
+					"raio": [
+						10,
+						14
+					],
+					"escala": [
+						0.8,
+						1.0
+					],
+					"arranjo": "anel"
+				}
+			],
+			"fenda": [
+				{
+					"peca": "fenda",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.6
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "cristal",
+					"n": [
+						4,
+						9
+					],
+					"raio": [
+						1.5,
+						6
+					],
+					"escala": [
+						0.5,
+						1.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "rocha",
+					"n": [
+						3,
+						6
+					],
+					"raio": [
+						3,
+						9
+					],
+					"escala": [
+						0.5,
+						1.1
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"fortaleza_ruina": [
+				{
+					"peca": "torre_ruina",
+					"n": [
+						2,
+						4
+					],
+					"raio": [
+						16,
+						20
+					],
+					"escala": [
+						1,
+						1.3
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "muro",
+					"n": [
+						8,
+						14
+					],
+					"raio": [
+						17,
+						19
+					],
+					"escala": [
+						1.4,
+						1.8
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "casa_ruina",
+					"n": [
+						1,
+						3
+					],
+					"raio": [
+						3,
+						10
+					],
+					"escala": [
+						1,
+						1.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "coluna",
+					"n": [
+						2,
+						6
+					],
+					"raio": [
+						4,
+						12
+					],
+					"escala": [
+						0.8,
+						1.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "rocha",
+					"n": [
+						6,
+						12
+					],
+					"raio": [
+						5,
+						26
+					],
+					"escala": [
+						0.6,
+						1.6
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"aldeia_abandonada": [
+				{
+					"peca": "casa_ruina",
+					"n": [
+						5,
+						9
+					],
+					"raio": [
+						8,
+						30
+					],
+					"escala": [
+						0.9,
+						1.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "poco",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "cerca",
+					"n": [
+						4,
+						8
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "linha",
+					"passo": 2.4,
+					"desvio": 22.0
+				},
+				{
+					"peca": "arvore_morta",
+					"n": [
+						2,
+						5
+					],
+					"raio": [
+						6,
+						32
+					],
+					"escala": [
+						0.9,
+						1.4
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "caixote",
+					"n": [
+						2,
+						6
+					],
+					"raio": [
+						4,
+						24
+					],
+					"escala": [
+						0.7,
+						1.1
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"templo": [
+				{
+					"peca": "laje",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						4,
+						5
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "coluna",
+					"n": [
+						8,
+						12
+					],
+					"raio": [
+						9,
+						10
+					],
+					"escala": [
+						1.4,
+						1.8
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "arco",
+					"n": [
+						1,
+						2
+					],
+					"raio": [
+						11,
+						12
+					],
+					"escala": [
+						1.3,
+						1.6
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "estatua",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1.8,
+						2.2
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "rocha",
+					"n": [
+						4,
+						9
+					],
+					"raio": [
+						6,
+						20
+					],
+					"escala": [
+						0.5,
+						1.3
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"campo_batalha": [
+				{
+					"peca": "estandarte",
+					"n": [
+						3,
+						7
+					],
+					"raio": [
+						4,
+						30
+					],
+					"escala": [
+						0.9,
+						1.3
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "costela",
+					"n": [
+						3,
+						8
+					],
+					"raio": [
+						3,
+						34
+					],
+					"escala": [
+						0.6,
+						1.1
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "osso",
+					"n": [
+						10,
+						20
+					],
+					"raio": [
+						2,
+						36
+					],
+					"escala": [
+						0.6,
+						1.1
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "arma_fincada",
+					"n": [
+						6,
+						14
+					],
+					"raio": [
+						2,
+						34
+					],
+					"escala": [
+						0.8,
+						1.2
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"torre_vigia": [
+				{
+					"peca": "torre",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.2
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "cerca",
+					"n": [
+						5,
+						8
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "linha",
+					"passo": 2.4,
+					"desvio": 7.0
+				},
+				{
+					"peca": "caixote",
+					"n": [
+						1,
+						3
+					],
+					"raio": [
+						3,
+						5
+					],
+					"escala": [
+						0.8,
+						1.1
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "fogueira",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						4,
+						5
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"posto_troca": [
+				{
+					"peca": "celeiro",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1.1,
+						1.3
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "tenda",
+					"n": [
+						3,
+						6
+					],
+					"raio": [
+						8,
+						13
+					],
+					"escala": [
+						1,
+						1.3
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "caixote",
+					"n": [
+						6,
+						12
+					],
+					"raio": [
+						3,
+						12
+					],
+					"escala": [
+						0.8,
+						1.3
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "poste",
+					"n": [
+						2,
+						4
+					],
+					"raio": [
+						6,
+						14
+					],
+					"escala": [
+						1,
+						1.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "fogueira",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						6,
+						7
+					],
+					"escala": [
+						1,
+						1
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"pedreira": [
+				{
+					"peca": "rocha_alta",
+					"n": [
+						5,
+						9
+					],
+					"raio": [
+						8,
+						20
+					],
+					"escala": [
+						1.5,
+						3.0
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "rocha",
+					"n": [
+						10,
+						18
+					],
+					"raio": [
+						2,
+						22
+					],
+					"escala": [
+						0.6,
+						1.8
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "caixote",
+					"n": [
+						2,
+						4
+					],
+					"raio": [
+						2,
+						8
+					],
+					"escala": [
+						0.8,
+						1.1
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "poste",
+					"n": [
+						1,
+						3
+					],
+					"raio": [
+						3,
+						10
+					],
+					"escala": [
+						1,
+						1.3
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"cratera_estranha": [
+				{
+					"peca": "rocha",
+					"n": [
+						14,
+						22
+					],
+					"raio": [
+						16,
+						19
+					],
+					"escala": [
+						0.8,
+						2.0
+					],
+					"arranjo": "anel"
+				},
+				{
+					"peca": "cristal",
+					"n": [
+						5,
+						10
+					],
+					"raio": [
+						0,
+						8
+					],
+					"escala": [
+						0.8,
+						2.0
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "fenda",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1.5,
+						2.2
+					],
+					"arranjo": "centro"
+				}
+			],
+			"arvore_colossal": [
+				{
+					"peca": "arvore_colossal",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.3
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "arvore_grande",
+					"n": [
+						5,
+						10
+					],
+					"raio": [
+						30,
+						70
+					],
+					"escala": [
+						1,
+						1.6
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "rocha",
+					"n": [
+						5,
+						10
+					],
+					"raio": [
+						10,
+						40
+					],
+					"escala": [
+						0.8,
+						2.2
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"cidade_ruina": [
+				{
+					"peca": "torre_ruina",
+					"n": [
+						5,
+						9
+					],
+					"raio": [
+						20,
+						90
+					],
+					"escala": [
+						1.2,
+						2.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "casa_ruina",
+					"n": [
+						14,
+						24
+					],
+					"raio": [
+						10,
+						100
+					],
+					"escala": [
+						1,
+						1.6
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "muro",
+					"n": [
+						14,
+						24
+					],
+					"raio": [
+						20,
+						105
+					],
+					"escala": [
+						1.4,
+						2.2
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "arco",
+					"n": [
+						2,
+						5
+					],
+					"raio": [
+						30,
+						90
+					],
+					"escala": [
+						1.6,
+						2.4
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "coluna",
+					"n": [
+						8,
+						16
+					],
+					"raio": [
+						5,
+						60
+					],
+					"escala": [
+						1.2,
+						2.0
+					],
+					"arranjo": "espalhado"
+				},
+				{
+					"peca": "estatua",
+					"n": [
+						1,
+						2
+					],
+					"raio": [
+						0,
+						10
+					],
+					"escala": [
+						2.5,
+						3.5
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"monolito": [
+				{
+					"peca": "monolito",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						1,
+						1.4
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "rocha_alta",
+					"n": [
+						5,
+						9
+					],
+					"raio": [
+						18,
+						30
+					],
+					"escala": [
+						1.2,
+						2.2
+					],
+					"arranjo": "anel"
+				}
+			],
+			"cristal_gigante": [
+				{
+					"peca": "cristal",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						14,
+						22
+					],
+					"arranjo": "centro"
+				},
+				{
+					"peca": "cristal",
+					"n": [
+						8,
+						16
+					],
+					"raio": [
+						6,
+						30
+					],
+					"escala": [
+						1.5,
+						5.0
+					],
+					"arranjo": "espalhado"
+				}
+			],
+			"ossada_tita": [
+				{
+					"peca": "costela",
+					"n": [
+						7,
+						11
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						9,
+						13
+					],
+					"arranjo": "linha",
+					"passo": 7.0
+				},
+				{
+					"peca": "cranio",
+					"n": [
+						1,
+						1
+					],
+					"raio": [
+						0,
+						0
+					],
+					"escala": [
+						8,
+						10
+					],
+					"arranjo": "ponta"
+				},
+				{
+					"peca": "osso",
+					"n": [
+						6,
+						12
+					],
+					"raio": [
+						10,
+						40
+					],
+					"escala": [
+						4,
+						8
+					],
+					"arranjo": "espalhado"
+				}
+			]
+		}
+	}
+}
