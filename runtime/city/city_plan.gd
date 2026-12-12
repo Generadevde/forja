@@ -108,6 +108,7 @@ var landmarks: Dictionary = {}        # Vector2i (quadra) -> tipo de marco
 var ground: Callable                  # (x, z) -> altura do chão (m, local)
 var water: Callable                   # (x, z) -> é água?
 var _edge_noise := []                 # contorno irregular do território
+var poly := PackedVector2Array()      # contorno desenhado pelo criador (CN-06), em metros; vazio = o de sempre
 var _hcache: Dictionary = {}          # altura do chão numa grade de GRADE_H m (bilinear entre os pontos)
 var _wcache: Dictionary = {}
 const GRADE_H := 8.0
@@ -130,6 +131,13 @@ func _init(place: Dictionary, p_ground: Callable = Callable(), p_water: Callable
 	var pf: Dictionary = PERFIS[tipo]
 	var rng := ProcRng.new(seed_value)
 	raio = float(pf.raio) * rng.range_f(0.85, 1.15) * clampf(sqrt(float(populacao) / float(POP_REF[tipo])), 0.55, 1.7)
+	if place.get("contorno") is Array and (place.contorno as Array).size() >= 3:
+		var rmax := 0.0
+		for v in place.contorno:
+			var pv := Vector2(float(v[0]), float(v[1]))
+			poly.append(pv)
+			rmax = maxf(rmax, pv.length())
+		raio = maxf(rmax, 30.0)
 	passo = float(pf.quadra)
 	andares_max = int(pf.andares)
 	for i in 16:
@@ -187,6 +195,8 @@ func _hgrid(ix: int, iz: int) -> float:
 
 ## Dentro do território (contorno irregular pelo ângulo)?
 func inside(x: float, z: float) -> bool:
+	if not poly.is_empty():
+		return Geometry2D.is_point_in_polygon(Vector2(x, z), poly)
 	var a := fposmod(atan2(z, x), TAU) / TAU * _edge_noise.size()
 	var i := int(a)
 	var u := a - i
@@ -478,7 +488,8 @@ func roads_in_tile(t: Vector2i) -> Array:
 			var a1 := TAU * (k + 1) / n
 			var q0 := Vector2(cos(a0), sin(a0)) * float(r)
 			var q1 := Vector2(cos(a1), sin(a1)) * float(r)
-			if box.has_point((q0 + q1) * 0.5):
+			var qm := (q0 + q1) * 0.5
+			if box.has_point(qm) and (poly.is_empty() or inside(qm.x, qm.y)):     # contorno do criador: o anel não sai dele
 				out.append({"a": q0, "b": q1, "largura": VIA_EXPRESSA})
 	return out
 

@@ -746,3 +746,102 @@ func test_construcao_exercito_ataca_muralha() -> void:
 	check(txt.size() == 1 and str(txt[0]).contains("Casa da colina") and str(txt[0]).contains("Vila do Vale"), "a casa nova entra na crônica (%s)" % str(txt))
 	eq(us.record_new_builds(), [], "uma vez só")
 	check(str(casa.id) in (us.state.data.obras_na_cronica as Dictionary), "e fica lembrado")
+
+
+## Contorno em L (côncavo) em volta de um ponto, em direções do planeta.
+func _l_outline(t: PlanetTerrain, c: PackedFloat64Array, s: float) -> Array:
+	var fr := LocalFrame.at_global(t.spec, c)
+	var out := []
+	for v in [Vector2(-s, -s), Vector2(s, -s), Vector2(s, 0), Vector2(0, 0), Vector2(0, s), Vector2(-s, s)]:
+		out.append(PlanetMath.to_array(PlanetMath.normalized(fr.to_global(Vector3(v.x, 0, v.y)))))
+	return out
+
+
+## CN-06: cidade pelo contorno — o gerador preenche só dentro; tamanho, estilo e cultura; grava;
+## prédio apagado à mão some do desenho e da colisão; o mundo não troca mais de geografia.
+func test_construcao_cidade_pelo_contorno() -> void:
+	wipe(ROOT)
+	var s := _store("teste:cn_cidade")
+	var t := s.planet
+	var c := _land(t)
+	# Recusas.
+	var tiny := s.make_city(_l_outline(t, c, 20.0), "vila")
+	check(tiny.has("erro") and str(tiny.erro).contains("pequeno"), "contorno pequeno é recusado (%s)" % str(tiny.get("erro", "")))
+	check(s.make_city([PlanetMath.to_array(c)], "vila").has("erro"), "um ponto só não é contorno")
+	# Uma vila em L, de pedra, cultura escolhida.
+	var cults: Array = ProcLibrary.shared().section("culturas").keys()
+	cults.sort()
+	var pl := s.make_city(_l_outline(t, c, 300.0), "vila", "pedra", str(cults[0]))
+	check(not pl.has("erro"), "vila desenhada (%s)" % str(pl.get("erro", "")))
+	eq(str(pl.tipo), "vila", "tamanho escolhido")
+	eq(str(pl.estilo), "pedra", "estilo escolhido")
+	eq(str(pl.cultura), str(cults[0]), "cultura escolhida")
+	check(not str(pl.nome).is_empty(), "nome da cultura (%s)" % str(pl.nome))
+	check(s.make_city(_l_outline(t, c, 250.0), "aldeia").has("erro"), "duas cidades na mesma célula: recusa")
+	# O planeta tem o lugar novo.
+	var places := PlanetPlaces.new(t)
+	var found := places.near(PlanetMath.of(pl.dir), 1500.0).filter(func(x: Dictionary) -> bool: return str(x.id) == str(pl.id))
+	eq(found.size(), 1, "o lugar novo aparece entre os lugares do planeta")
+	check(bool(found[0].get("criador", false)) and (found[0].contorno as Array).size() == 6, "com o contorno")
+	# O gerador de cidades preenche só dentro do contorno.
+	var plan := CityPlan.new(pl)
+	var poly := PackedVector2Array()
+	for v in pl.contorno:
+		poly.append(Vector2(float(v[0]), float(v[1])))
+	var notch := (poly[2] + poly[4]) * 0.5          # no canto cortado do L
+	check(not plan.inside(notch.x, notch.y), "o canto cortado do L fica fora")
+	var mid := (poly[0] + poly[3]) * 0.5
+	check(plan.inside(mid.x, mid.y), "o meio do L fica dentro")
+	var n := 0
+	var outside := 0
+	var tr := plan.tile_range()
+	for tx in range(tr.position.x, tr.end.x):
+		for tz in range(tr.position.y, tr.end.y):
+			for b in plan.tile(Vector2i(tx, tz)).edificios:
+				n += 1
+				if not Geometry2D.is_point_in_polygon(Vector2(float(b.x), float(b.z)), poly):
+					outside += 1
+			for r in plan.roads_in_tile(Vector2i(tx, tz)):
+				var m: Vector2 = ((r.a as Vector2) + (r.b as Vector2)) * 0.5
+				if not Geometry2D.is_point_in_polygon(m, poly):
+					outside += 1
+	check(n >= 8, "o gerador pôs prédios (%d)" % n)
+	eq(outside, 0, "nenhum prédio nem rua fora do contorno")
+	# Grava e reabre; não troca de geografia; apagar.
+	var s2 := WorldStore.open("teste:cn_cidade", ROOT)
+	eq(s2.cities().size(), 1, "reabrindo, a cidade está lá")
+	check(s2.planet.custom_places.has(int(str(pl.celula))), "e o planeta a conhece")
+	check(not s2.can_resize(), "mundo com cidade desenhada não troca de geografia")
+	# Prédio apagado à mão: sai do desenho e da colisão; explosão não mexe nele; desfazível.
+	var st := CityState.open(s2.dir, str(pl.id))
+	var bt := Vector2i.ZERO
+	var target := {}
+	for tx in range(tr.position.x, tr.end.x):
+		for tz in range(tr.position.y, tr.end.y):
+			if target.is_empty() and not plan.tile(Vector2i(tx, tz)).edificios.is_empty():
+				bt = Vector2i(tx, tz)
+				target = plan.tile(bt).edificios[0]
+	var v := CityView.new()
+	v.plan = plan
+	v.state = st
+	var body0 := v._make_body(bt)
+	var shapes0 := body0.get_child_count()
+	check((body0.get_child(0) as Node).get_meta("edificio", "") != "", "cada prédio tem a marca para a mira do criador")
+	st.set_removed(str(target.id), true)
+	eq(v._make_body(bt).get_child_count(), shapes0 - 1, "prédio apagado: sem colisão")
+	var sv := SurfaceTool.new()
+	sv.begin(Mesh.PRIMITIVE_TRIANGLES)
+	sv.add_vertex(Vector3.ZERO)
+	v._building(sv, target)
+	eq(sv.commit_to_arrays()[Mesh.ARRAY_VERTEX].size(), 1, "e sem desenho")
+	eq(v.building_data(str(target.id)).get("id", ""), str(target.id), "o prédio é achado pelo id")
+	var ch := st.apply_blast(plan, Vector3(float(target.x), 0.0, float(target.z)), 30.0, 50000.0)
+	check(not str(target.id) in ch, "explosão não mexe no prédio apagado")
+	st.save()
+	check(CityState.open(s2.dir, str(pl.id)).removed(str(target.id)), "apagado continua apagado ao reabrir")
+	st.set_removed(str(target.id), false)
+	check(not st.removed(str(target.id)), "e dá para devolver")
+	body0.free()
+	v.free()
+	check(s2.remove_city(str(pl.id)), "apagar a cidade")
+	check(not s2.planet.custom_places.has(int(str(pl.celula))), "o planeta esquece")

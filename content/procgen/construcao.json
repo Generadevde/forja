@@ -1199,6 +1199,58 @@
 				"cubo",
 				"porta"
 			]
+		},
+		"cidades": {
+			"descricao": "CN-06: cidade desenhada pelo contorno no modo criador. O gerador de cidades de sempre preenche ruas e prédios só dentro do contorno; tamanho = perfil (quadras, andares, avenidas), estilo = cores e material das paredes e telhados, cultura = nomes. Prédios podem ser apagados ou trocados por plantas.",
+			"tamanhos": [
+				"aldeia",
+				"vila",
+				"cidade",
+				"metropole"
+			],
+			"rotulos_tamanho": {
+				"aldeia": "aldeia",
+				"vila": "vila",
+				"cidade": "cidade",
+				"metropole": "metrópole"
+			},
+			"area_minima_m2": 3000.0,
+			"raio_maximo_m": 6000.0,
+			"estilos": {
+				"do_lugar": {
+					"rotulo": "do lugar"
+				},
+				"pedra": {
+					"rotulo": "pedra",
+					"parede": "#9a948a",
+					"telhado": "#7a4a36",
+					"material": "base:material.pedra"
+				},
+				"madeira": {
+					"rotulo": "madeira",
+					"parede": "#8a6440",
+					"telhado": "#5a3a26",
+					"material": "base:material.madeira"
+				},
+				"cal": {
+					"rotulo": "cal branca",
+					"parede": "#e8e2d4",
+					"telhado": "#b0563a",
+					"material": "base:material.pedra"
+				},
+				"escura": {
+					"rotulo": "pedra escura",
+					"parede": "#4a4a50",
+					"telhado": "#2e2a2a",
+					"material": "base:material.pedra"
+				},
+				"cristal": {
+					"rotulo": "cristal",
+					"parede": "#a8d0e0",
+					"telhado": "#5a7a9a",
+					"material": "base:material.cristal"
+				}
+			}
 		}
 	}
 }

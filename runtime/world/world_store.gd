@@ -50,6 +50,7 @@ static func open(universe_id: String, root: String = "user://forja/universos", s
 		s.planet.water.set_bodies(aguas if aguas is Array else [])
 		var rds: Variant = s.meta.get("estradas", [])
 		s.planet.drawn_roads = (rds as Array).filter(func(r: Variant) -> bool: return r is Dictionary and r.get("pontos") is Array and (r.pontos as Array).size() >= 2) if rds is Array else []
+		s._apply_cities()
 	for k in s.meta.get("chunks_alterados", []):
 		var cr := AtomicFile.read_json(s.dir.path_join("chunks").path_join("%s.json" % k))
 		if cr.ok and typeof(cr.data) == TYPE_DICTIONARY:
@@ -102,7 +103,7 @@ func set_profile(p: WorldProfile) -> Error:
 ## Dá para trocar o tamanho do mundo? Só enquanto ninguém mexeu nele (as alterações do terreno e
 ## as posições salvas dependem do raio).
 func can_resize() -> bool:
-	if int(meta.get("construcoes", 0)) > 0:
+	if int(meta.get("construcoes", 0)) > 0 or not (meta.get("cidades_criador", []) as Array).is_empty():
 		return false
 	return (meta.get("chunks_alterados", []) as Array).is_empty() and (meta.get("posicoes", {}) as Dictionary).is_empty() and (meta.get("regioes_planeta", {}) as Dictionary).is_empty()
 
@@ -286,6 +287,94 @@ func make_road(caminho: Array, tipo: String = "estrada") -> Dictionary:
 	list.append(body)
 	set_roads(list)
 	return {"chaves": [], "antes": {}, "corpo": body}
+
+
+# ------------------------------------------------------------------ cidades do criador (CN-06)
+
+## Cidade pelo contorno (direções no planeta, em ordem): o centro é a média, o contorno fica em
+## metros no referencial do centro; ocupa a célula de lugar do centro (no lugar do que a geração
+## punha lá). `tamanho` = aldeia | vila | cidade | metropole; `estilo` (cores e material) e `cultura`
+## (nomes) da tabela. Devolve o lugar ({} se o contorno não serve) e um `erro` quando recusa.
+func make_city(contorno: Array, tamanho: String, estilo: String = "do_lugar", cultura: String = "", nome: String = "") -> Dictionary:
+	if planet == null or contorno.size() < 3:
+		return {"erro": "Desenhe o contorno com pelo menos três pontos."}
+	var cc: Dictionary = WorldBuilds.cfg().get("cidades", {})
+	var sum := PackedFloat64Array([0.0, 0.0, 0.0])
+	for p in contorno:
+		sum = PlanetMath.add(sum, PlanetMath.of(p))
+	var centre := PlanetMath.normalized(sum)
+	var fr := LocalFrame.at_global(planet.spec, centre)
+	var poly := PackedVector2Array()
+	var raio := 0.0
+	for p in contorno:
+		var l := fr.to_local(PlanetMath.scale(PlanetMath.of(p), planet.spec.radius()))
+		poly.append(Vector2(l.x, l.z))
+		raio = maxf(raio, Vector2(l.x, l.z).length())
+	var area := 0.0
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		area += a.x * b.y - b.x * a.y
+	area = absf(area) * 0.5
+	if area < float(cc.get("area_minima_m2", 3000.0)):
+		return {"erro": "Contorno pequeno demais para uma cidade (%.0f m²)." % area}
+	if raio > float(cc.get("raio_maximo_m", 6000.0)):
+		return {"erro": "Contorno grande demais (%.1f km do meio à borda)." % (raio / 1000.0)}
+	if not Geometry2D.is_point_in_polygon(Vector2.ZERO, poly):
+		return {"erro": "O meio do contorno ficou fora dele: desenhe uma forma mais cheia."}
+	var k := PlanetPlaces.cell_key(centre)
+	var list: Array = meta.get("cidades_criador", [])
+	for o in list:
+		if str(o.get("celula", "")) == str(k):
+			return {"erro": "Já há uma cidade sua nesta área: apague-a (Ctrl+Z) ou desenhe mais longe."}
+	var tams: Array = cc.get("tamanhos", ["vila"])
+	if not tamanho in tams:
+		tamanho = "vila"
+	var lib := ProcLibrary.shared()
+	if cultura.is_empty():
+		var cults: Array = lib.section("culturas").keys()
+		cults.sort()
+		cultura = str(cults[absi(k) % cults.size()]) if not cults.is_empty() else ""
+	var rng := ProcRng.new(absi(hash(str(k) + ":" + tamanho)))
+	if nome.is_empty():
+		nome = lib.name_for(rng.sub("nome"), cultura)
+	var h := planet.height_dir(centre)
+	var pop: Array = PlanetPlaces.TIPOS.get(tamanho, PlanetPlaces.TIPOS.vila).pop
+	# "celula" em texto: a chave passa de 2^53 e o JSON perderia dígitos.
+	var pl := {"id": "pl_%d" % k, "celula": str(k), "nome": nome, "tipo": tamanho, "cultura": cultura, "estilo": estilo, "criador": true,
+		"dir": PlanetMath.to_array(centre), "planeta": PlanetCoord.from_global(planet.spec, PlanetMath.scale(centre, planet.spec.radius() + h)).to_dict(),
+		"altura": h, "raio": raio, "populacao": int((int(pop[0]) + int(pop[1])) / 2), "bioma": planet.gen.biome(centre, h),
+		"contorno": Array(poly).map(func(v: Vector2) -> Array: return [snappedf(v.x, 0.1), snappedf(v.y, 0.1)])}
+	list.append(pl)
+	set_cities(list)
+	return pl
+
+
+func cities() -> Array:
+	return (meta.get("cidades_criador", []) as Array).duplicate(true)
+
+
+func set_cities(list: Array) -> void:
+	meta.cidades_criador = list.duplicate(true)
+	_apply_cities()
+	save_meta()
+
+
+func remove_city(id: String) -> bool:
+	var list: Array = (meta.get("cidades_criador", []) as Array).filter(func(o: Dictionary) -> bool: return str(o.get("id", "")) != id)
+	if list.size() == (meta.get("cidades_criador", []) as Array).size():
+		return false
+	set_cities(list)
+	return true
+
+
+func _apply_cities() -> void:
+	if planet == null:
+		return
+	planet.custom_places = {}
+	for o in meta.get("cidades_criador", []):
+		if o is Dictionary and str(o.get("celula", "")).is_valid_int() and o.get("dir") is Array:
+			planet.custom_places[int(str(o.celula))] = o
 
 
 func roads() -> Array:

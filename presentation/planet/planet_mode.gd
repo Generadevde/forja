@@ -504,9 +504,36 @@ func _open_city(pl: Dictionary) -> void:
 	get_parent().add_child(v)
 	if session != null:
 		v.arquitetura = session.architecture_at(str(pl.id))
+	# Cidade desenhada pelo criador (CN-06): o estilo escolhido dá as cores e o material.
+	var est: Dictionary = WorldBuilds.cfg().get("cidades", {}).get("estilos", {}).get(str(pl.get("estilo", "")), {})
+	if est.has("parede"):
+		v.arquitetura = {"parede": str(est.parede), "telhado": str(est.get("telhado", "")), "material": str(est.get("material", ""))}
 	v.setup(plan, world)
 	v.set_frame_transform(cf.rebase_transform(frame))
 	_cities[str(pl.id)] = {"view": v, "frame": cf, "plano": plan, "dir": pl.dir, "lugar": pl}
+
+
+## A cidade aberta (vista, referencial, plano, lugar) pelo id do lugar, ou vazio.
+func city_entry(pid: String) -> Dictionary:
+	return _cities.get(pid, {})
+
+
+## Os lugares do planeta mudaram (cidade desenhada ou apagada no modo criador): esquece o que já
+## tinha gerado, fecha a cidade da célula mexida e deixa a próxima atualização abrir de novo.
+func refresh_places(pid: String = "") -> void:
+	if _places != null:
+		_places.clear_cache()
+	if session != null and session.planet_places() != null:
+		session.planet_places().clear_cache()
+	if not pid.is_empty() and _cities.has(pid):
+		var cr: Dictionary = _cities[pid]
+		(cr.view as CityView).clear_statics()
+		(cr.view as Node).queue_free()
+		_cities.erase(pid)
+	_known_zones = {}
+	_city_t = 99.0
+	if road_view != null:
+		road_view.changed()
 
 
 ## O cenário para o Cinema remontar uma gravação feita aqui (Nova história → Filmar): o pedaço do

@@ -39,6 +39,18 @@ func state_of(bid: String) -> Dictionary:
 	return edificios.get(bid, {})
 
 
+## CN-06: o criador apagou o prédio (não desenha, não colide, não leva dano). `on` false devolve.
+func set_removed(bid: String, on: bool) -> void:
+	if on:
+		edificios[bid] = {"estado": "removido"}
+	elif str(state_of(bid).get("estado", "")) == "removido":
+		edificios.erase(bid)
+
+
+func removed(bid: String) -> bool:
+	return str(state_of(bid).get("estado", "")) == "removido"
+
+
 func integrity(bid: String) -> float:
 	return float(state_of(bid).get("integridade", 1.0))
 
@@ -63,7 +75,7 @@ func apply_blast(plan: CityPlan, center: Vector3, radius: float, energy: float, 
 		for tz in range(t0.y, t1.y + 1):
 			for b in plan.tile(Vector2i(tx, tz)).edificios:
 				var bid := str(b.id)
-				if str(state_of(bid).get("estado", "")) == "destruido":
+				if str(state_of(bid).get("estado", "")) in ["destruido", "removido"]:
 					continue
 				var w := float(b.tam[0]) * 0.5
 				var d := float(b.tam[2]) * 0.5

@@ -36,6 +36,7 @@ var grids: Dictionary = {}         # chave do chunk -> PackedFloat32Array (GRID+
 var paints: Dictionary = {}        # chave do chunk -> {camada: PackedByteArray (GRID+1)²}
 var water: PlanetWater             # lagos e rios do criador (FM-05); o mar é o de sempre (altura < 0)
 var drawn_roads: Array = []        # estradas desenhadas no modo criador (FM-10); as geradas saem de PlanetRoads
+var custom_places: Dictionary = {}  # chave da célula de lugar -> cidade desenhada no modo criador (CN-06)
 var _gmutex := Mutex.new()
 var profile: WorldProfile          # identidade e densidades do mundo (padrão = geração de sempre)
 var hierarchy: WorldHierarchy      # continente → região → sub-região

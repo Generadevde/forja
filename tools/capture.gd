@@ -166,6 +166,7 @@ func _process(delta: float) -> bool:
 				cws.meta.erase("aguas")
 				cws.meta.erase("estradas")
 				cws.meta.erase("construcoes")
+				cws.meta.erase("cidades_criador")
 				for bsuf in ["", ".bak1", ".bak2", ".bak3"]:            # as cópias de segurança também (senão o arquivo volta)
 					DirAccess.remove_absolute(ProjectSettings.globalize_path(cws.dir.path_join(WorldBuilds.ARQUIVO + bsuf)))
 				var keep := []
@@ -481,6 +482,28 @@ func _process(delta: float) -> bool:
 					print("construiu: ", ccr.call("place_from", bstart, (bstart.pos as Vector3) + bend, kv[0].begins_with("area=")), " peças")
 					continue
 				if kv[0] == "olhar":
+					continue
+				# cidade=<tamanho>:<estilo>:<raio>:<distância> — contorno em L em volta do ponto, como se
+				# arrastado no modo cidade (CN-06); o gerador de cidades preenche.
+				if kv[0].begins_with("cidade="):
+					var ctam := kv[0].split("=")[1]
+					var cr_m := float(kv[2]) if kv.size() > 2 else 200.0
+					var cctr := cpe.position + cfw * (float(kv[3]) if kv.size() > 3 else cr_m + 40.0)
+					var cside := Vector3(cfw.z, 0.0, -cfw.x)
+					var cpath := []
+					for cv in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 0.1), Vector2(0.1, 0.1), Vector2(0.1, 1), Vector2(-1, 1)]:
+						cpath.append(PlanetMath.to_array(PlanetMath.normalized(cfr.to_global(cctr + cside * cv.x * cr_m + cfw * cv.y * cr_m))))
+					ccr.call("set_toolset", "construir")
+					ccr.set("city_mode", true)
+					ccr.set("c_tam", maxi((ccr.call("_city_sizes") as Array).find(ctam), 0))
+					ccr.set("c_est", maxi((ccr.call("_city_styles") as Array).find(kv[1] if kv.size() > 1 else "pedra"), 0))
+					ccr.set("_path", cpath)
+					var cpl: Dictionary = ccr.call("finish_city")
+					if cpl.has("dir"):
+						var cl := cfr.to_local(PlanetMath.scale(PlanetMath.of(cpl.dir), (cpm.get("terrain") as PlanetTerrain).spec.radius()))
+						print("cidade: ", cpl.nome, " a %.0f m de você (meio do contorno), raio %.0f m" % [Vector2(cl.x - cpe.position.x, cl.z - cpe.position.z).length(), float(cpl.raio)])
+					else:
+						print("cidade: ", cpl)
 					continue
 				# explodir=<energia>:<raio>:<distância>:<lado> — uma explosão de verdade no mundo (o
 				# mesmo aviso que um poder manda), para ver as construções virarem ruína.

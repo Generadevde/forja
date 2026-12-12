@@ -18,7 +18,8 @@ const SEM_LUGAR := ["neve", "vulcanico", "montanha", "pantano", "oceano"]   # ni
 var terrain: PlanetTerrain
 var spec: PlanetSpec
 var lib: ProcLibrary
-var level := 15
+const NIVEL := 15
+var level := NIVEL
 var _cells := {}          # chave da célula -> lugar ({} = célula sem ninguém)
 var _fixed := {}          # chave da célula -> lugar ancorado por uma região do universo (nunca some)
 
@@ -48,10 +49,25 @@ func set_fixed(anchored: Dictionary) -> void:
 	_cells.clear()
 
 
+## Esquece o que já foi gerado (uma cidade nova do criador muda as células).
+func clear_cache() -> void:
+	_cells.clear()
+
+
+## A chave da célula de lugar que contém a direção.
+static func cell_key(d: PackedFloat64Array) -> int:
+	var nd := PlanetQuadtree.node_at(d, NIVEL)
+	return PlanetQuadtree.key(int(nd.face), int(nd.nivel), int(nd.x), int(nd.y))
+
+
 ## O lugar da célula (ou vazio). Sempre o mesmo para a mesma seed.
 func in_cell(nd: Dictionary) -> Dictionary:
 	var k := PlanetQuadtree.key(int(nd.face), int(nd.nivel), int(nd.x), int(nd.y))
 	if _cells.has(k):
+		return _cells[k]
+	# Cidade desenhada pelo criador (CN-06) vale mais que a geração e que o lugar ancorado.
+	if terrain.custom_places.has(k):
+		_cells[k] = terrain.custom_places[k]
 		return _cells[k]
 	var made := _generate(nd, k)
 	# Lugar ancorado: vale o que a geração dá enquanto for o mesmo lugar; senão, o que foi gravado.

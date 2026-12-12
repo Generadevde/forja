@@ -260,6 +260,8 @@ func _make_body(t: Vector2i) -> StaticBody3D:
 	body.name = "Colisao_%d_%d" % [t.x, t.y]
 	var key := "cidade:%s:%d:%d" % [plan.id, t.x, t.y]
 	for b in plan.tile(t).edificios:
+		if state != null and state.removed(str(b.id)):
+			continue                              # apagado pelo criador (CN-06)
 		var size := Vector3(float(b.tam[0]), _live_height(b) + float(b.chao_alto) - float(b.base), float(b.tam[2]))
 		var center := Vector3(float(b.x), float(b.base) + size.y * 0.5, float(b.z))
 		var cs := CollisionShape3D.new()
@@ -267,6 +269,8 @@ func _make_body(t: Vector2i) -> StaticBody3D:
 		box.size = size
 		cs.shape = box
 		cs.position = center
+		cs.set_meta("cidade", plan.id)          # a mira do modo criador acha o prédio (CN-06)
+		cs.set_meta("edificio", str(b.id))
 		body.add_child(cs)
 		_bshape[str(b.id)] = cs
 		if not _interior_b.is_empty() and str(_interior_b.id) == str(b.id):
@@ -316,7 +320,7 @@ func _update_interior(focus: Vector3) -> void:
 			if not _tiles.has(tt):
 				continue
 			for b in plan.tile(tt).edificios:
-				if state != null and str(state.state_of(str(b.id)).get("estado", "")) == "destruido":
+				if state != null and str(state.state_of(str(b.id)).get("estado", "")) in ["destruido", "removido"]:
 					continue
 				var dd := 1.0e9
 				if _inside_b(b, focus, 0.0):
@@ -406,6 +410,16 @@ func set_frame_transform(t: Transform3D) -> void:
 
 
 ## Prédios mudaram (dano, destruição): redesenha e refaz a colisão dos ladrilhos deles.
+## Um prédio da cidade (dados do plano) pelo id, ou vazio.
+func building_data(bid: String) -> Dictionary:
+	var bl := CityState.block_of(bid)
+	var c := plan.block_rect(bl.x, bl.y).get_center()
+	for b in plan.tile(plan.tile_of(c.x, c.y)).edificios:
+		if str(b.id) == bid:
+			return b
+	return {}
+
+
 func refresh_buildings(ids: Array) -> void:
 	if _interior != null and str(_interior_b.id) in ids.map(func(x: Variant) -> String: return str(x)):
 		_close_interior()                 # danificado/destruído: reabre (com o que sobrou) no próximo quadro
@@ -468,6 +482,8 @@ func _building(st: SurfaceTool, b: Dictionary) -> void:
 	var d := float(b.tam[2])
 	var base := Vector3(float(b.x), float(b.base), float(b.z))
 	var cond := str(state.state_of(str(b.id)).get("estado", "")) if state != null else ""
+	if cond == "removido":
+		return
 	if cond == "destruido":
 		var rub := Color("#6e6a64")
 		var rng := ProcRng.new(plan.seed_value).sub("entulho:" + str(b.id))

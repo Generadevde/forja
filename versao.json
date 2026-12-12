@@ -1,12 +1,12 @@
 {
-	"versao": "0.9.28",
+	"versao": "0.9.29",
 	"data": "2026-12-12",
 	"notas": [
-		"Mundos, fatia 5c: o que você constrói vale para a simulação (Etapa 9, CN-07 e CN-09).",
-		"As paredes do criador agora bloqueiam tiros, magias e a mira, e os NPCs desviam delas. Quando você mexe numa obra, só ela é refeita.",
-		"Gente do lugar vai morar nas casas que você constrói perto (duas pessoas por cama; casa sem cama, duas). Quando você chega, quem mora ali aparece saindo pela porta. A mudança vai para a crônica.",
-		"O ferreiro do lugar usa a ferraria que você construiu (uma bigorna faz a ferraria): os consertos ficam prontos na metade do tempo, e a crônica conta que foi na ferraria.",
-		"Em guerra, o exército inimigo ataca as muralhas do criador perto dos lugares do universo, uma vez por semana no máximo: a muralha leva o golpe pela dureza do material, as peças que quebram viram ruína, e a crônica conta se a muralha aguentou ou foi rompida. Muralha de pé assusta pouco a população.",
-		"Ao sair do modo criador, as construções novas (com pelo menos seis peças e uma função) entram na crônica: \"Ergueu-se a Taverna perto de…\"."
+		"Mundos, fatia 5d: cidade desenhada pelo contorno (Etapa 9, CN-06).",
+		"No Construir do modo criador (F10, Tab), a tecla C liga o modo cidade: segure o botão e arraste o contorno da cidade no chão; ao soltar, o gerador de cidades de sempre preenche ruas, quadras, praças e prédios só dentro do contorno (também em formas como um L).",
+		"Antes de desenhar: R escolhe o tamanho (aldeia, vila, cidade, metrópole — quadras, andares e avenidas), N o estilo (do lugar, pedra, madeira, cal branca, pedra escura, cristal) e K a cultura (os nomes).",
+		"Depois, ajuste à mão: o botão direito num prédio da cidade apaga só ele; com uma planta escolhida (P), clicar num prédio troca o prédio pela planta. Tudo desfaz com Ctrl+Z e fica gravado.",
+		"A cidade nova entra na rede de estradas do mundo como qualquer outro lugar.",
+		"Mundo com cidade desenhada não troca mais de geografia."
 	]
 }

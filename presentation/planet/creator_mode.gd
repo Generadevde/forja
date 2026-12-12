@@ -544,6 +544,14 @@ func _draw_ring() -> void:
 func _refresh_bar() -> void:
 	if _bar_lbl == null:
 		return
+	if building() and city_mode:
+		var cc: Dictionary = WorldBuilds.cfg().get("cidades", {})
+		var tam := str(_city_sizes()[c_tam])
+		var est := str(_city_styles()[c_est])
+		var cul := "a do lugar" if c_cult == 0 else str(ProcLibrary.shared().section("culturas").get(_city_cultures()[c_cult - 1], {}).get("nome", _city_cultures()[c_cult - 1]))
+		_bar_lbl.text = "CIDADE — segure e arraste o contorno; ao soltar, o gerador preenche ruas e prédios dentro dele\nTamanho (R): %s • estilo (N): %s • cultura (K): %s\nDepois: botão direito num prédio apaga; com uma planta (P), clique num prédio para trocar\nC volta às peças • Ctrl+Z desfaz (%d) • %s sai" % [
+			str(cc.get("rotulos_tamanho", {}).get(tam, tam)), str(cc.get("estilos", {}).get(est, {}).get("rotulo", est)), cul, history.labels().size(), Forja.key_of("modo_criador")]
+		return
 	if building():
 		var bparts := []
 		var lst: Array = WorldBuilds.furniture_ids() if b_page == 1 else PECAS_ORDEM
@@ -557,7 +565,7 @@ func _refresh_bar() -> void:
 		var mat := "padrão" if str(MATERIAIS[b_mat]).is_empty() else str(MATERIAIS[b_mat]).get_slice(".", 1)
 		var tinta := _cor()
 		var head := ("PRANCHETA — %d peças %s: cada clique cola (1–0 ou P larga)" % [clip.size(), "levadas" if clip_move else "copiadas"]) if not clip.is_empty() else ("MÓVEIS — " if b_page == 1 else "CONSTRUIR — ") + " ".join(bparts)
-		var cmds := ("%d escolhidas: Ctrl+C copia • Ctrl+X move • Del apaga • Ctrl+G agrupa • Ctrl+L alinha" % sel.size()) if not sel.is_empty() else "Q escolhe (Shift: obra) • H/U modo e função • Ctrl+S guarda planta • Ctrl+R conserta • %s sai" % Forja.key_of("modo_criador")
+		var cmds := ("%d escolhidas: Ctrl+C copia • Ctrl+X move • Del apaga • Ctrl+G agrupa • Ctrl+L alinha" % sel.size()) if not sel.is_empty() else "Q escolhe (Shift: obra) • H/U modo e função • Ctrl+S guarda planta • Ctrl+R conserta • C cidade • %s sai" % Forja.key_of("modo_criador")
 		_bar_lbl.text = "%s\nPlanta (P): %s • giro %d° (R) • escala %s (roda) • espelho %s (X) • grade %s (G)\nMaterial (N): %s • tinta (K): %s • %s • Ctrl+Z desfaz (%d)\n%s" % [
 			head, pl, int(b_giro), String.num(b_escala.x, 2) + ("" if is_equal_approx(b_escala.y, b_escala.x) else "/" + String.num(b_escala.y, 2)), "sim" if b_espelho else "não", "sim" if b_grade else "livre",
 			mat, "nenhuma" if tinta.is_empty() else "#" + tinta, "1–0: estrutura" if b_page == 1 else "Shift+1–9: móveis", history.labels().size(), cmds]
@@ -601,6 +609,10 @@ var b_cor := 0                           # tinta da peça nova (K), índice em `
 var sel: Array = []                      # peças escolhidas [{obra, i}] (Q)
 var clip: Array = []                     # prancheta: peças copiadas ou levadas (Ctrl+C / Ctrl+X)
 var clip_move := false                   # a prancheta veio de Ctrl+X: cola uma vez e acaba
+var city_mode := false                   # C: desenhar o contorno de uma cidade (CN-06)
+var c_tam := 1                           # índice em cidades.tamanhos (vila)
+var c_est := 0                           # índice em cidades.estilos
+var c_cult := 0                          # 0 = a cultura da região; depois, as culturas da biblioteca
 var _b_start := {}
 var preview := true                      # mostra a peça transparente na mira (a captura de teste desliga)
 var _b_last := {}                        # último ponto da mira: {cf, pos (no referencial da obra), obra, dir}
@@ -610,6 +622,7 @@ func set_toolset(t: String) -> void:
 	toolset = t
 	sel = []
 	clip = []
+	city_mode = false
 	if pm != null and pm.build_view != null:
 		pm.build_view.set_selection([])
 	_end_stroke()
@@ -639,6 +652,22 @@ func _build_keys(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
 		var k := ke.keycode
+		if k == KEY_C and not ke.ctrl_pressed:
+			city_mode = not city_mode
+			_path = []
+			_draw_path()
+			_refresh_bar()
+			return true
+		if city_mode and k in [KEY_R, KEY_N, KEY_K]:
+			var back := ke.shift_pressed
+			if k == KEY_R:
+				c_tam = (c_tam + (-1 if back else 1) + _city_sizes().size()) % _city_sizes().size()
+			elif k == KEY_N:
+				c_est = (c_est + (-1 if back else 1) + _city_styles().size()) % _city_styles().size()
+			else:
+				c_cult = (c_cult + (-1 if back else 1) + _city_cultures().size() + 1) % (_city_cultures().size() + 1)
+			_refresh_bar()
+			return true
 		if (k >= KEY_1 and k <= KEY_9) or k == KEY_0:
 			var page := 1 if ke.shift_pressed else 0
 			var idx := 9 if k == KEY_0 else k - KEY_1
@@ -718,7 +747,7 @@ func _ray(origin: Vector3, dir: Vector3) -> Dictionary:
 			q.exclude = [(me.body as CollisionObject3D).get_rid()]
 		var r := vp.get_world_3d().direct_space_state.intersect_ray(q)
 		if not r.is_empty():
-			var out := {"pos": r.position, "obra": "", "peca": -1}
+			var out := {"pos": r.position, "obra": "", "peca": -1, "cidade": "", "edificio": ""}
 			var col: Object = r.collider
 			if col is CollisionObject3D:
 				var owner_id := (col as CollisionObject3D).shape_find_owner(int(r.shape))
@@ -726,16 +755,29 @@ func _ray(origin: Vector3, dir: Vector3) -> Dictionary:
 				if sn != null and (sn as Node).has_meta("obra"):
 					out.obra = str((sn as Node).get_meta("obra"))
 					out.peca = int((sn as Node).get_meta("peca"))
+				elif sn != null and (sn as Node).has_meta("edificio"):
+					out.cidade = str((sn as Node).get_meta("cidade"))
+					out.edificio = str((sn as Node).get_meta("edificio"))
 			return out
 	var hit: Dictionary = pm.world.raycast(origin, dir, REACH, null)
 	if hit.get("pos") is Vector3 and (hit.pos as Vector3).distance_to(origin) < REACH - 1.0:
-		return {"pos": hit.pos, "obra": "", "peca": -1}
+		return {"pos": hit.pos, "obra": "", "peca": -1, "cidade": "", "edificio": ""}
 	return {}
 
 
 func _gather_build(origin: Vector3, dir: Vector3, lmb: bool) -> void:
 	_ring.visible = false
 	var hit := _ray(origin, dir)
+	if city_mode:
+		pm.build_view.set_ghost(false)
+		if lmb and not hit.is_empty():
+			var cd := _dir_of(hit.pos)
+			if _path.is_empty() or (pm.terrain as PlanetTerrain).spec.radius() * PlanetMath.angle(PlanetMath.of(_path[_path.size() - 1]), cd) > 8.0:
+				_path.append(PlanetMath.to_array(cd))
+				_draw_path()
+		elif not lmb and _prev_lmb:
+			finish_city()
+		return
 	if hit.is_empty():
 		pm.build_view.set_ghost(false)
 		_b_last = {}
@@ -750,7 +792,7 @@ func _gather_build(origin: Vector3, dir: Vector3, lmb: bool) -> void:
 	var step := 0.25 if (b_page == 1 and b_planta.is_empty() and clip.is_empty()) else 1.0
 	if b_grade:
 		lp = Vector3(snappedf(lp.x, step), snappedf(lp.y, 0.1), snappedf(lp.z, step))
-	_b_last = {"cf": cf, "pos": lp, "obra": str(o.get("id", "")), "dir": gd, "peca": int(hit.peca), "obra_mira": str(hit.obra)}
+	_b_last = {"cf": cf, "pos": lp, "obra": str(o.get("id", "")), "dir": gd, "peca": int(hit.peca), "obra_mira": str(hit.obra), "cidade": str(hit.get("cidade", "")), "edificio": str(hit.get("edificio", ""))}
 	var pieces := _preview_pieces()
 	pm.build_view.set_ghost(preview, cf, pieces, JSON.stringify(pieces), lp)
 	if lmb and not _prev_lmb:
@@ -759,6 +801,9 @@ func _gather_build(origin: Vector3, dir: Vector3, lmb: bool) -> void:
 	elif not lmb and _prev_lmb and not _b_start.is_empty():
 		var start := _b_start
 		_b_start = {}
+		if not str(start.get("edificio", "")).is_empty() and not b_planta.is_empty() and clip.is_empty():
+			swap_city_building(str(start.cidade), str(start.edificio))     # trocar o prédio pela planta
+			return
 		var scf: LocalFrame = start.cf
 		var end_lp: Vector3 = scf.to_local(pm.frame.to_global(hit.pos))
 		if b_grade:
@@ -866,9 +911,12 @@ func delete_piece_here() -> void:
 		return
 	var c := vp.get_visible_rect().size * 0.5
 	var hit := _ray(cam.project_ray_origin(c), cam.project_ray_normal(c))
+	if not hit.is_empty() and str(hit.obra).is_empty() and not str(hit.get("edificio", "")).is_empty():
+		remove_city_building(str(hit.cidade), str(hit.edificio))
+		return
 	if hit.is_empty() or str(hit.obra).is_empty():
 		if pm.hud != null:
-			pm.hud.toast("Mire numa peça de construção para tirá-la.", Style.TEXT_DIM, 1.5)
+			pm.hud.toast("Mire numa peça de construção (ou num prédio de cidade) para tirá-la.", Style.TEXT_DIM, 1.5)
 		return
 	remove_piece(str(hit.obra), int(hit.peca))
 
@@ -1090,4 +1138,120 @@ func repair_obra(obra_id: String) -> int:
 func _toast(t: String) -> void:
 	if pm != null and pm.hud != null:
 		pm.hud.toast(t, Style.TEXT_DIM, 2.0)
+
+
+# ------------------------------------------------------------------ cidades pelo contorno (CN-06)
+
+static func _city_sizes() -> Array:
+	return WorldBuilds.cfg().get("cidades", {}).get("tamanhos", ["vila"])
+
+
+static func _city_styles() -> Array:
+	return (WorldBuilds.cfg().get("cidades", {}).get("estilos", {"do_lugar": {}}) as Dictionary).keys()
+
+
+static func _city_cultures() -> Array:
+	var ks: Array = ProcLibrary.shared().section("culturas").keys()
+	ks.sort()
+	return ks
+
+
+## Ao soltar o botão no modo cidade: o contorno vira uma cidade (o gerador preenche). Entra no desfazer.
+func finish_city() -> Dictionary:
+	var path := _path.duplicate()
+	_path = []
+	_draw_path()
+	var st: WorldStore = pm.store
+	var before := st.cities()
+	var cult := "" if c_cult == 0 else str(_city_cultures()[c_cult - 1])
+	var pl := st.make_city(path, str(_city_sizes()[c_tam]), str(_city_styles()[c_est]), cult)
+	if pl.has("erro"):
+		_toast(str(pl.erro))
+		return pl
+	var after := st.cities()
+	var me := self
+	var pid := str(pl.id)
+	history.push("Cidade %s" % str(pl.nome), func() -> void:
+		st.set_cities(before)
+		me.pm.refresh_places(pid), func() -> void:
+		st.set_cities(after)
+		me.pm.refresh_places(pid))
+	strokes += 1
+	pm.refresh_places(pid)
+	_refresh_bar()
+	_toast("%s (%s) desenhada: o gerador preenche ruas e prédios dentro do contorno." % [str(pl.nome), str(WorldBuilds.cfg().get("cidades", {}).get("rotulos_tamanho", {}).get(str(pl.tipo), pl.tipo))])
+	return pl
+
+
+## Botão direito num prédio de cidade: apaga (só ele; gravado na cidade). Entra no desfazer.
+func remove_city_building(pid: String, bid: String) -> bool:
+	var cr: Dictionary = pm.city_entry(pid)
+	if cr.is_empty():
+		return false
+	var v: CityView = cr.view
+	if v.state == null or v.state.removed(bid):
+		return false
+	var prev: Dictionary = v.state.state_of(bid).duplicate(true)
+	v.state.set_removed(bid, true)
+	v.state.save()
+	v.refresh_buildings([bid])
+	var me := self
+	history.push("Apagar prédio", func() -> void:
+		me._city_state_set(pid, bid, prev), func() -> void:
+		me._city_state_set(pid, bid, {"estado": "removido"}))
+	strokes += 1
+	_refresh_bar()
+	return true
+
+
+func _city_state_set(pid: String, bid: String, st: Dictionary) -> void:
+	var cr: Dictionary = pm.city_entry(pid)
+	var cs: CityState = (cr.view as CityView).state if not cr.is_empty() else CityState.open((pm.store as WorldStore).dir, pid)
+	if st.is_empty():
+		cs.edificios.erase(bid)
+	else:
+		cs.edificios[bid] = st.duplicate(true)
+	cs.save()
+	if not cr.is_empty():
+		(cr.view as CityView).refresh_buildings([bid])
+
+
+## Com uma planta escolhida, clicar num prédio de cidade troca: o prédio sai e a planta entra no
+## meio do lote dele. Um desfazer volta os dois.
+func swap_city_building(pid: String, bid: String) -> Dictionary:
+	var cr: Dictionary = pm.city_entry(pid)
+	if cr.is_empty() or b_planta.is_empty():
+		return {}
+	var v: CityView = cr.view
+	var bd := v.building_data(bid)
+	if bd.is_empty():
+		return {}
+	var bp: Dictionary = _builds().blueprints().get(b_planta, {})
+	if bp.is_empty():
+		return {}
+	var b := _builds()
+	var before := b.snapshot()
+	var prev: Dictionary = v.state.state_of(bid).duplicate(true)
+	v.state.set_removed(bid, true)
+	v.state.save()
+	v.refresh_buildings([bid])
+	var g := (cr.frame as LocalFrame).to_global(Vector3(float(bd.x), float(bd.base), float(bd.z)))
+	var o := b.place_blueprint(bp, PlanetMath.normalized(g), PlanetMath.length(g) - (pm.terrain as PlanetTerrain).spec.radius(), b_giro)
+	var st: WorldStore = pm.store
+	st.save_builds()
+	pm.build_view.changed(str(o.id))
+	var after := b.snapshot()
+	var me := self
+	history.push("Trocar prédio", func() -> void:
+		b.restore(before)
+		st.save_builds()
+		me.pm.build_view.changed()
+		me._city_state_set(pid, bid, prev), func() -> void:
+		b.restore(after)
+		st.save_builds()
+		me.pm.build_view.changed()
+		me._city_state_set(pid, bid, {"estado": "removido"}))
+	strokes += 1
+	_refresh_bar()
+	return o
 
