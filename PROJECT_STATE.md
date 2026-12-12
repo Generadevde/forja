@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 11/12/2026 • versão 0.9.23 • Godot 4.7.2
+Atualizado em 11/12/2026 • versão 0.9.24 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,8 +8,9 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 465 testes, 0 falhas (o número de verificações varia um pouco entre execuções: `test_descoberta_de_tecnicas`))
+### Funciona (com teste automatizado — 468 testes, 0 falhas (o número de verificações varia um pouco entre execuções: `test_descoberta_de_tecnicas`))
 - **Personagens low poly heroicos (0.9.16)**: todo humanoide usa corpo de artista (modelos CC0 do Quaternius em `assets/quaternius/`), montado por `HeroBody`: corpo base homem/mulher, traje em peças por região com cor por peça, cabelo, barba, capuz, ombreira; animações pela simulação (andar, correr, golpes, voo, queda), expressão por sobrancelhas e olhos, item preso ao osso da mão, armadura como peça do traje, corpo leve a mais de 55 m. Aba "Traje" na Forja de Personagens. Só apresentação. Falta: medir na máquina de referência (P-331) e o criador aprovar as capturas.
+- **Mundos, fatia M4b (0.9.24)**: rede de estradas gerada (vizinhança relativa entre os lugares), estradas e caminhos desenhados no modo criador, pontes sobre água, viajantes pela rede; busca em thread. Limites P-366, P-367. Próxima: análise de qualidade do mundo (seção 22).
 - **Mundos, fatia M4a (0.9.23)**: água do criador — lagos, rios que descem do alto para o baixo com leito cavado, cachoeiras, mar; nadar/afundar pelas leis do universo. FM-05 parcial. Limites P-364, P-365. Próxima: M4b (estradas e análise de qualidade do mundo).
 - **Mundos, fatia M3 (0.9.22)**: modo criador no Meu Universo (F10): voo, sem dano, tempo parado ou correndo, seis pincéis de terreno, pintura de bioma/chão/vegetação, restaurar o natural, travar áreas, desfazer/refazer; tudo gravado por cima da semente. Etapa 9: FM-01..04 feitos, FM-06 parcial. Limites P-360 a P-363. Próxima: M4 (água, estradas, análise de qualidade).
 - **Mundos, fatia M2 (0.9.21)**: pontos de interesse em quatro escalas (38 tipos, por seed), composições ambientais em dados (41 peças), zonas de influência dos lugares, ritmo de exploração medido, achados gravados e na crônica, vista de pontos na Forja de Mundos. Limites: P-357 a P-359. Próxima: M3 (modo criador).

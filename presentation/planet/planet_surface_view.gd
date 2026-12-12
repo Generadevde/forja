@@ -29,6 +29,7 @@ const ROCK_DENSITY := {"montanha": 0.05, "vulcanico": 0.05, "deserto": 0.018, "g
 var no_trees: Array = []
 var _city_zones: Array = []
 var _point_zones: Array = []
+var _road_segs: Array = []             # [[dir a, dir b, meia largura]]: sem árvore no caminho
 ## Transição de escala (§203–204): voando alto ou rápido, sem anel físico (min_ring) e, bem
 ## alto, sem chunks nenhum (o horizonte cobre). Quem decide é o PlanetMode.
 var min_ring := 0
@@ -369,6 +370,27 @@ func _apply(job: Dictionary) -> void:
 
 
 func _plant(node: Node3D, trees: Array, f: int, i: int, j: int) -> void:
+	if not _road_segs.is_empty():
+		var frr := PlanetCoord.chunk_frame(terrain.spec, f, i, j)
+		var Rr := terrain.spec.radius()
+		var Cr := PlanetMath.scale(frr.c, Rr)
+		var local := []
+		for sg in _road_segs:
+			if Rr * PlanetMath.angle(sg[0], frr.c) > 500.0:
+				continue
+			var ga := PlanetMath.sub(PlanetMath.scale(sg[0], Rr), Cr)
+			var gb := PlanetMath.sub(PlanetMath.scale(sg[1], Rr), Cr)
+			local.append([Vector2(PlanetMath.dot(ga, frr.ex), PlanetMath.dot(ga, frr.ez)), Vector2(PlanetMath.dot(gb, frr.ex), PlanetMath.dot(gb, frr.ez)), float(sg[2])])
+		if not local.is_empty():
+			trees = trees.filter(func(t: Dictionary) -> bool:
+				var q := Vector2((t.p as Vector3).x, (t.p as Vector3).z)
+				for sg2 in local:
+					var a: Vector2 = sg2[0]
+					var ab: Vector2 = (sg2[1] as Vector2) - a
+					var u := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+					if (a + ab * u).distance_to(q) < float(sg2[2]):
+						return false
+				return true)
 	if not no_trees.is_empty():
 		var fr := PlanetCoord.chunk_frame(terrain.spec, f, i, j)
 		var R := terrain.spec.radius()
@@ -407,6 +429,12 @@ func set_tree_exclusions(zones: Array) -> void:
 ## Idem para os pontos de interesse médios e maiores (uma fazenda não nasce dentro do mato).
 func set_point_exclusions(zones: Array) -> void:
 	_point_zones = zones
+	_replant()
+
+
+## Idem para as estradas perto (RoadView): nenhuma árvore, pedra ou mato em cima delas.
+func set_road_exclusions(segs: Array) -> void:
+	_road_segs = segs
 	_replant()
 
 

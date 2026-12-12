@@ -10,14 +10,14 @@ extends Node3D
 ## termina.
 
 const TOOLS := [["levantar", "Levantar"], ["abaixar", "Abaixar"], ["aplainar", "Aplainar"], ["suavizar", "Suavizar"], ["cavar", "Cavar"], ["ruido", "Textura natural"],
-	["pintar", "Pintar"], ["vegetacao", "Vegetação"], ["agua", "Água"], ["restaurar", "Restaurar o natural"]]
+	["pintar", "Pintar"], ["vegetacao", "Vegetação"], ["agua", "Água e estradas"], ["restaurar", "Restaurar o natural"]]
 const BIOMA_ROT := ["Campo", "Floresta", "Pântano", "Deserto", "Praia", "Neve", "Montanha", "Vulcânico"]
 const CHAO_ROT := ["Grama", "Terra", "Areia", "Pedra", "Neve"]
 const OPCOES := {
 	"pintar": ["Bioma: Campo", "Bioma: Floresta", "Bioma: Pântano", "Bioma: Deserto", "Bioma: Praia", "Bioma: Neve", "Bioma: Montanha", "Bioma: Vulcânico",
 		"Chão: Grama", "Chão: Terra", "Chão: Areia", "Chão: Pedra", "Chão: Neve", "Apagar a pintura (bioma e chão)"],
 	"vegetacao": ["Árvores", "Arbustos", "Capim", "Apagar toda a vegetação", "Natural (apagar a pintura)"],
-	"agua": ["Lago (enche até a altura)", "Rio (arraste o caminho)", "Apagar a água"],
+	"agua": ["Lago (enche até a altura)", "Rio (arraste o caminho)", "Apagar a água", "Estrada (arraste o caminho)", "Caminho de terra (arraste o caminho)", "Apagar a estrada"],
 }
 const RATE := 0.16                 # segundos entre passadas com o botão apertado
 const REACH := 600.0
@@ -239,20 +239,25 @@ func apply_at(d: PackedFloat64Array) -> void:
 ## Rio: segure e arraste; ao soltar, o rio nasce no ponto mais alto do caminho. Apagar: um clique.
 func _gather_water(lmb: bool) -> void:
 	var o := int(option.agua)
-	if o == 1:
+	if o in [1, 3, 4]:
 		if lmb and _has_hit:
 			var d := _dir_of(_hit)
 			if _path.is_empty() or pm.terrain.spec.radius() * PlanetMath.angle(PlanetMath.of(_path[_path.size() - 1]), d) > 6.0:
 				_path.append(PlanetMath.to_array(d))
 				_draw_path()
 		elif not lmb and _prev_lmb:
-			finish_river()
+			if o == 1:
+				finish_river()
+			else:
+				finish_road("estrada" if o == 3 else "caminho")
 		return
 	if lmb and not _prev_lmb and _has_hit:
 		if o == 0:
 			make_lake_at(_dir_of(_hit))
-		else:
+		elif o == 2:
 			erase_water_at(_dir_of(_hit))
+		else:
+			erase_road_at(_dir_of(_hit))
 
 
 func make_lake_at(d: PackedFloat64Array) -> void:
@@ -271,6 +276,70 @@ func finish_river() -> void:
 	var wd := clampf(radius * 0.5, 2.0, 60.0)
 	var pf := clampf(force, 0.5, 10.0)
 	_water_action("Rio", func() -> Dictionary: return pm.store.make_river(path, wd, pf))
+
+
+## Estrada ou caminho desenhado: o chão é assentado sob ela; sobre água vira ponte (FM-10).
+func finish_road(tipo: String) -> void:
+	var path := _path.duplicate()
+	_path = []
+	_draw_path()
+	if path.size() < 2:
+		if pm.hud != null:
+			pm.hud.toast("Arraste com o botão apertado para desenhar a estrada.", Style.TEXT_DIM, 2.0)
+		return
+	_road_action("Estrada" if tipo == "estrada" else "Caminho de terra", func() -> Dictionary: return pm.store.make_road(path, tipo))
+
+
+func erase_road_at(d: PackedFloat64Array) -> void:
+	var R: float = (pm.terrain as PlanetTerrain).spec.radius()
+	var found := ""
+	for rd in (pm.terrain as PlanetTerrain).drawn_roads:
+		for p in rd.pontos:
+			if R * PlanetMath.angle(PlanetMath.of(p), d) < float(rd.largura) * 0.5 + 4.0:
+				found = str(rd.id)
+				break
+		if not found.is_empty():
+			break
+	if found.is_empty():
+		if pm.hud != null:
+			pm.hud.toast("Não há estrada desenhada aqui (as geradas entre os lugares não se apagam).", Style.TEXT_DIM, 2.5)
+		return
+	_road_action("Apagar estrada", func() -> Dictionary:
+		pm.store.remove_road(found)
+		return {"chaves": [], "antes": {}})
+
+
+## Como `_water_action`, para as estradas desenhadas.
+func _road_action(lbl: String, op: Callable) -> void:
+	var st: WorldStore = pm.store
+	var r0 := st.roads()
+	var r: Dictionary = op.call()
+	if r.is_empty():
+		if pm.hud != null:
+			pm.hud.toast("Não deu para fazer a estrada aqui.", Style.WARN, 2.0)
+		return
+	var keys: Array = r.get("chaves", [])
+	var before: Dictionary = r.get("antes", {})
+	var after: Dictionary = pm.terrain.snapshot(keys)
+	var r1 := st.roads()
+	var me := self
+	history.push(lbl, func() -> void:
+		st.restore_snapshot(before)
+		st.set_roads(r0)
+		st.flush_grids()
+		me._refresh_ground(keys)
+		me._after_change(), func() -> void:
+		st.restore_snapshot(after)
+		st.set_roads(r1)
+		st.flush_grids()
+		me._refresh_ground(keys)
+		me._after_change())
+	strokes += 1
+	_refresh_ground(keys)
+	_after_change()
+	if pm.hud != null:
+		pm.hud.toast(lbl + " feita.", Style.GOLD, 2.0)
+	_refresh_bar()
 
 
 func erase_water_at(d: PackedFloat64Array) -> void:
@@ -386,6 +455,8 @@ func _end_stroke() -> void:
 func _after_change() -> void:
 	if pm.water_view != null:
 		pm.water_view.changed()
+	if pm.road_view != null:
+		pm.road_view.changed()
 	if pm.points_view != null and pm.points_view.points != null:
 		pm.points_view.reseat()
 

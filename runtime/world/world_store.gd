@@ -47,6 +47,8 @@ static func open(universe_id: String, root: String = "user://forja/universos", s
 		s.planet = PlanetTerrain.new(PlanetSpec.new(prof.apply_to_spec(s.meta.get("planeta", {}))), int(s.meta.seed))
 		s.planet.set_profile(prof)
 		s.planet.water.set_bodies(aguas if aguas is Array else [])
+		var rds: Variant = s.meta.get("estradas", [])
+		s.planet.drawn_roads = (rds as Array).filter(func(r: Variant) -> bool: return r is Dictionary and r.get("pontos") is Array and (r.pontos as Array).size() >= 2) if rds is Array else []
 	for k in s.meta.get("chunks_alterados", []):
 		var cr := AtomicFile.read_json(s.dir.path_join("chunks").path_join("%s.json" % k))
 		if cr.ok and typeof(cr.data) == TYPE_DICTIONARY:
@@ -263,6 +265,43 @@ func _water_id() -> String:
 	var n := int(meta.get("proxima_agua", 1))
 	meta.proxima_agua = n + 1
 	return "agua_%d" % n
+
+
+# ------------------------------------------------------------------ estradas desenhadas (FM-10)
+
+## Estrada ou caminho pelo caminho desenhado (direções). Fica por cima do chão (não mexe no
+## terreno: numa malha de 8 m, assentar o chão enterrava a fita); sobre água vira ponte. Grava.
+func make_road(caminho: Array, tipo: String = "estrada") -> Dictionary:
+	if planet == null:
+		return {}
+	var n := int(meta.get("proxima_estrada", 1))
+	meta.proxima_estrada = n + 1
+	var body := PlanetRoads.make_drawn(planet, "estrada_%d" % n, caminho, tipo)
+	if body.is_empty():
+		return {}
+	var list: Array = meta.get("estradas", [])
+	list.append(body)
+	set_roads(list)
+	return {"chaves": [], "antes": {}, "corpo": body}
+
+
+func roads() -> Array:
+	return (meta.get("estradas", []) as Array).duplicate(true)
+
+
+func set_roads(list: Array) -> void:
+	meta.estradas = list.duplicate(true)
+	if planet != null:
+		planet.drawn_roads = meta.estradas
+	save_meta()
+
+
+func remove_road(id: String) -> bool:
+	var list: Array = (meta.get("estradas", []) as Array).filter(func(b: Dictionary) -> bool: return str(b.get("id", "")) != id)
+	if list.size() == (meta.get("estradas", []) as Array).size():
+		return false
+	set_roads(list)
+	return true
 
 
 ## Áreas travadas (seção 18): nem pincel, nem pintura, nem restaurar mexem dentro delas.

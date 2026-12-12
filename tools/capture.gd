@@ -376,6 +376,23 @@ func _process(delta: float) -> bool:
 			current_scene.call("reset_bench")
 		for a in OS.get_environment("FORJA_BANCADA").split(","):
 			current_scene.call("bench", a.strip_edges())
+	# FORJA_IR_LUGAR=vila|aldeia|cidade: vai para perto (FORJA_LUGAR_LADO m, padrão 500) do lugar desse tipo mais perto.
+	if _scene.begins_with("meu_universo") and not OS.get_environment("FORJA_IR_LUGAR").is_empty() and _t > 4.0 and current_scene != null and current_scene.get("planet_mode") != null and not has_meta("plugar"):
+		set_meta("plugar", true)
+		var lpm: Node = current_scene.get("planet_mode")
+		var lter: PlanetTerrain = lpm.get("terrain")
+		var lfr: LocalFrame = lpm.get("frame")
+		var lpe: EntityState = current_scene.get("controlled")
+		var lpl := PlanetPlaces.new(lter)
+		var lst: WorldStore = lpm.get("store")
+		lpl.set_fixed(lst.meta.get("regioes_planeta", {}))
+		var lfd := PlanetMath.normalized(lfr.to_global(lpe.position))
+		for lp in lpl.near(lfd, 30000.0, 4000):
+			if str(lp.tipo) == OS.get_environment("FORJA_IR_LUGAR"):
+				var lado := float(OS.get_environment("FORJA_LUGAR_LADO")) if OS.get_environment("FORJA_LUGAR_LADO").is_valid_float() else 500.0
+				var lcf := LocalFrame.at_global(lter.spec, PlanetMath.of(lp.dir))
+				print("lugar: ", lp.nome, " ", lpm.call("go_dir", PlanetMath.normalized(lcf.to_global(Vector3(0, 0, lado))), str(lp.nome), false))
+				break
 	if _scene.begins_with("meu_universo") and not OS.get_environment("FORJA_IR_PONTO").is_empty() and _t > 4.0 and current_scene != null and current_scene.get("planet_mode") != null and not has_meta("pponto"):
 		set_meta("pponto", true)
 		var ppm: Node = current_scene.get("planet_mode")
@@ -419,11 +436,22 @@ func _process(delta: float) -> bool:
 			var cdir := PlanetMath.normalized(cfr.to_global(cpe.position + cfw * 34.0))
 			for step in OS.get_environment("FORJA_CRIADOR_PINCEL").split(","):
 				var kv := step.split(":")
+				if kv[0] == "olhar":
+					continue                     # só liga o modo criador (para olhar de cima)
 				if kv[0] == "travar":
 					ccr.call("toggle_lock", cdir)
 					continue
 				if kv[0] == "lago":
 					ccr.call("make_lake_at", cdir)
+					continue
+				if kv[0] == "estrada":
+					# Uma estrada vindo de perto de você e indo em frente (atravessa o rio, se houver).
+					var eside := Vector3(cfw.z, 0.0, -cfw.x)
+					var ep: Array = []
+					for ek in range(0, 16):
+						ep.append(PlanetMath.to_array(PlanetMath.normalized(cfr.to_global(cpe.position + cfw * (8.0 + float(ek) * 8.0) + eside * 6.0))))
+					ccr.set("_path", ep)
+					ccr.call("finish_road", "estrada")
 					continue
 				if kv[0] == "rio":
 					# Um rio atravessando a vista: de um lado ao outro, 40 m à frente (mais alto à esquerda).
@@ -459,7 +487,7 @@ func _process(delta: float) -> bool:
 				cpe.velocity = Vector3.ZERO
 				var crig = current_scene.get("rig")
 				if crig != null:
-					crig.set("pitch", -0.55)
+					crig.set("pitch", float(OS.get_environment("FORJA_CRIADOR_INCLINA")) if OS.get_environment("FORJA_CRIADOR_INCLINA").is_valid_float() else -0.55)
 	if _scene == "forja_mundos" and _t > 0.6 and current_scene != null and not current_scene.has_meta("pmundo"):
 		current_scene.set_meta("pmundo", true)
 		if not OS.get_environment("FORJA_PERFIL").is_empty():
@@ -1186,6 +1214,10 @@ func _process(delta: float) -> bool:
 		var img := root.get_viewport().get_texture().get_image()
 		var p := "res://%s_%d.png" % [_out, _shot]
 		img.save_png(ProjectSettings.globalize_path(p))
+		if current_scene != null and current_scene.get("planet_mode") != null:
+			var spm: Node = current_scene.get("planet_mode")
+			if spm.get("road_view") != null:
+				print("estradas: ", (spm.get("road_view") as RoadView).stats)
 		print("chamadas de desenho: %d • objetos: %d • primitivas: %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 		print("captura: ", ProjectSettings.globalize_path(p))

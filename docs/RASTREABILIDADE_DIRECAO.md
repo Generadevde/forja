@@ -165,7 +165,7 @@ Status revistos pela revisão independente (P-311, DECISIONS 318): FG-02, FG-03,
 | FM-07 | não feito |
 | FM-08 | não feito |
 | FM-09 | não feito |
-| FM-10 | não feito |
+| FM-10 | parcial (0.9.24): estradas e caminhos desenhados no chão pelo modo criador; pontes automáticas sobre água do criador (com colisão); rede gerada entre os lugares; viajantes do universo vão pelas estradas quando é mais rápido. Falta: desenhar no mapa, NPCs do mundo carregado seguirem as estradas (P-366) — runtime/planet/planet_roads.gd, presentation/planet/road_view.gd; tests/test_mundos_estradas.gd; capturas estradas_geradas.jpg, criador_ponte.jpg |
 | CN-01 | não feito |
 | CN-02 | não feito |
 | CN-03 | não feito |
@@ -258,7 +258,7 @@ Plano em seis fatias: DECISIONS 348. Testes em `tests/test_mundos.gd`; capturas 
 | 10 Ritmo de exploração | feito (0.9.21) para deslocamento a pé; em voo rápido não medido | world_points.gd `travel_rhythm`, tools/ritmo_mundo.gd | test_pontos_ritmo_de_exploracao |
 | 11 Composições ambientais | parcial (0.9.21): 38 composições reutilizáveis e parametrizadas, em dados. Falta: criar na Forja (P-358) | runtime/world/world_compositions.gd, content/procgen/composicoes.json, presentation/world/piece_meshes.gd | test_composicoes_ambientais |
 | 12 Cidades organizadas | não feito além do CityPlan que já existia | — | M5 |
-| 13 Rede de caminhos | não feito | — | M4 |
+| 13 Rede de caminhos | parcial (0.9.24): hierarquia estrada/caminho, liga destinos reais (vizinhança relativa), conexa dentro do alcance, desvia de ladeira e do mar; viagens usam. Falta: estradas da cidade emendadas, placas, pontes sobre rios da semente | runtime/planet/planet_roads.gd | test_estradas_rede_gerada_entre_lugares, test_estradas_rota_de_viagem |
 | 14 Acontecimentos do mundo | não feito além da vida social que já existia | — | M6 |
 | 15 História ambiental | não feito | — | M6 |
 | 16 Verticalidade | parcial (0.9.19): só o relevo (plano a extremo) | world_profile.gd | test_mundos_identidade… |
@@ -269,6 +269,6 @@ Plano em seis fatias: DECISIONS 348. Testes em `tests/test_mundos.gd`; capturas 
 | 21 Otimização | não medido; rochas e mato extra usam o mesmo instanciamento das árvores | — | medir no notebook |
 | 22 Análise de qualidade | não feito | — | M4 |
 | 23 Não só RPG | atendido pelo desenho (nada aqui exige campanha) | — | — |
-| 24 Critérios 1 a 12 | 1 parcial, 2 parcial (0.9.21), 5 parcial (0.9.21), 6 feito menos acontecimentos (0.9.21), 7 parcial (a pé medido; ar não), 8 parcial, 11 feito, 12 parcial; 3, 4, 9, 10 não feitos | — | — |
+| 24 Critérios 1 a 12 | 1 parcial, 2 parcial (0.9.21), 4 parcial (estradas, 0.9.24), 5 parcial (0.9.21), 6 feito menos acontecimentos (0.9.21), 7 parcial (a pé medido; ar não), 8 parcial (travas e grade por cima da semente, 0.9.22), 9 parcial (restaurar, 0.9.22), 11 feito, 12 parcial; 3 e 10 não feitos | — | — |
 
 Revisão independente da Etapa 8 (0.9.18): **"Sim, com ressalvas"** — 442 testes, 0 falhas; aceite confere; seis achados médios corrigidos na 0.9.20 (DECISIONS 353; `test_revisao_e8_pecas_tipos_validacao_ferrugem_e_exclusao`); baixos e 23 defeitos injetados sem teste em P-355/P-356. MT-06: a conversa de conserto foi exercitada à mão pelo revisor, sem teste automático.

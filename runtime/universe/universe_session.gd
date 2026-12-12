@@ -758,6 +758,7 @@ const MEIOS_PADRAO := [
 var planet: WorldStore = null      # universo no Mundo Principal planetário: lugares e rotas na esfera
 var _pplaces: PlanetPlaces = null
 var points: WorldPoints = null        # pontos de interesse do mundo (pedido de mundos, M2)
+var roads: PlanetRoads = null         # estradas geradas e desenhadas (seção 13, FM-10)
 var civs: Civilizations = null     # Estados do planeta (anexo II §52–55): o que muda fica em state.data.estados
 var _orgs: Organizations = null     # organizações (anexo III §69–72): em state.data.organizacoes
 
@@ -961,6 +962,7 @@ func attach_planet(ws: WorldStore, center: PackedFloat64Array = PackedFloat64Arr
 	var map := PlanetRegions.assign(ws, _pplaces, regions(), center)
 	_pplaces.set_fixed(map)
 	points = WorldPoints.new(ws.planet, _pplaces)
+	roads = PlanetRoads.new(ws.planet, _pplaces)
 	return map
 
 
@@ -1070,11 +1072,19 @@ func plan_planet_trip(rec: Dictionary, a: PackedFloat64Array, b: PackedFloat64Ar
 	for m in travel_means(rec):
 		var pr := PlanetRoute.new(planet.planet, str(m.get("meio", "terra")), blockades())
 		var r := pr.plan(a, b)
+		# A pé ou a cavalo: pela rede de estradas, quando sai mais rápido (FM-10).
+		if str(m.get("meio", "terra")) == "terra" and roads != null:
+			var rr := roads.route(a, b)
+			if bool(rr.ok):
+				var hr := float(rr.comprimento) / (float(m.velocidade_ms) * PlanetRoads.VELOCIDADE_MULT) / 3600.0
+				if not bool(r.ok) or hr < float(r.comprimento) / float(m.velocidade_ms) / 3600.0:
+					r = {"ok": true, "pontos": rr.pontos, "comprimento": float(rr.comprimento), "por_estrada": true}
 		if not bool(r.ok):
 			tried.append({"meio": str(m.id), "nome": str(m.get("nome", m.id)), "ok": false, "motivo": "sem caminho" if str(r.get("motivo", "")) == "sem_caminho" else "rota longa demais para planejar"})
 			continue
-		var hours := float(r.comprimento) / float(m.velocidade_ms) / 3600.0
-		tried.append({"meio": str(m.id), "nome": str(m.get("nome", m.id)), "ok": true, "horas": hours, "km": float(r.comprimento) / 1000.0})
+		var vel := float(m.velocidade_ms) * (PlanetRoads.VELOCIDADE_MULT if bool(r.get("por_estrada", false)) else 1.0)
+		var hours := float(r.comprimento) / vel / 3600.0
+		tried.append({"meio": str(m.id), "nome": str(m.get("nome", m.id)) + (" (pela estrada)" if bool(r.get("por_estrada", false)) else ""), "ok": true, "horas": hours, "km": float(r.comprimento) / 1000.0})
 		if best.is_empty() or hours < float(best.horas):
 			best = {"meio": m, "rota": r, "horas": hours}
 	best.avaliados = tried
@@ -1104,7 +1114,7 @@ func _start_planet_travel(iid: String, to_rid: String, motivo: String) -> Dictio
 	var m: Dictionary = plan.meio
 	var r: Dictionary = plan.rota
 	rec.viagem = {"planeta": true, "de": from, "para": to_rid, "rota": r.pontos, "progresso": 0.0, "comprimento": float(r.comprimento),
-		"velocidade": float(m.velocidade_ms), "meio": str(m.id), "meio_nome": str(m.get("nome", m.id)), "tipo_meio": str(m.get("meio", "terra")),
+		"velocidade": float(m.velocidade_ms) * (PlanetRoads.VELOCIDADE_MULT if bool(r.get("por_estrada", false)) else 1.0), "por_estrada": bool(r.get("por_estrada", false)), "meio": str(m.id), "meio_nome": str(m.get("nome", m.id)), "tipo_meio": str(m.get("meio", "terra")),
 		"inicio": now(), "planejada_em": now(), "motivo": motivo, "avaliados": plan.avaliados, "replanos": 0}
 	rec.regiao = ""
 	rec.erase("parado")
