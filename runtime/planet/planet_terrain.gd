@@ -37,6 +37,19 @@ var paints: Dictionary = {}        # chave do chunk -> {camada: PackedByteArray 
 var water: PlanetWater             # lagos e rios do criador (FM-05); o mar é o de sempre (altura < 0)
 var drawn_roads: Array = []        # estradas desenhadas no modo criador (FM-10); as geradas saem de PlanetRoads
 var custom_places: Dictionary = {}  # chave da célula de lugar -> cidade desenhada no modo criador (CN-06)
+var climates: Array = []           # FM-07: [{id, dir, raio, tempo, hora}] — clima e luz de um lugar, pelo criador
+
+
+## O clima do criador que vale em `d` (o de raio menor, se houver mais de um), ou vazio.
+func climate_at(d: PackedFloat64Array) -> Dictionary:
+	var best := {}
+	var br := INF
+	for c in climates:
+		var r := float(c.get("raio", 0.0))
+		if spec.radius() * PlanetMath.angle(d, PlanetMath.of(c.dir)) <= r and r < br:
+			br = r
+			best = c
+	return best
 var _gmutex := Mutex.new()
 var profile: WorldProfile          # identidade e densidades do mundo (padrão = geração de sempre)
 var hierarchy: WorldHierarchy      # continente → região → sub-região

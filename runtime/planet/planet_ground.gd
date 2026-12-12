@@ -136,8 +136,16 @@ func place_climate(lx: float, lz: float) -> Dictionary:
 	var e := terrain.gen.elevation(d)
 	var k := terrain.spec.radius() / 300000.0
 	var ll := PlanetMath.lat_lon(d)
-	return {"t": terrain.gen.temperature(d, e), "umidade": terrain.gen.humidity(d), "elev": maxf(e, 0.0),
+	var out := {"t": terrain.gen.temperature(d, e), "umidade": terrain.gen.humidity(d), "elev": maxf(e, 0.0),
 		"onde": Vector3(d[0], d[1], d[2]) * k, "lat": ll[0], "fuso_h": ll[1] / 15.0}
+	# FM-07: clima e luz que o criador fixou para o lugar.
+	var cl := terrain.climate_at(d)
+	if not cl.is_empty():
+		if not str(cl.get("tempo", "")).is_empty():
+			out["imposto"] = str(cl.tempo)
+		if float(cl.get("hora", -1.0)) >= 0.0:
+			out["hora_fixa"] = float(cl.hora)
+	return out
 
 
 func north_at(lx: float, lz: float) -> Vector3:

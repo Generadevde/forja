@@ -409,10 +409,82 @@ func _threads() -> void:
 
 # ------------------------------------------------------------------ Regiões
 
+var _edit_rid := ""
+
+
 func _regions() -> void:
+	if not _edit_rid.is_empty():
+		_place_editor(_edit_rid)
 	ForgeCommon.section(_box, "Regiões do universo (mais perto primeiro)")
 	for r in uw.region_rows(_focus()):
 		_region_row(r)
+
+
+## Editor de lugares (FM-09): nome, descrição, área, ligações; mover para onde você está.
+func _place_editor(rid: String) -> void:
+	var s := uw.session
+	var reg := s.region(rid)
+	var pl := s.region_planet(rid)
+	ForgeCommon.section(_box, "Editar lugar: %s" % str(reg.get("nome", rid)))
+	var g := GridContainer.new()
+	g.columns = 2
+	_box.add_child(g)
+	g.add_child(_lbl_node("Nome"))
+	var nome := LineEdit.new()
+	nome.text = str(reg.get("nome", ""))
+	nome.max_length = 60
+	nome.custom_minimum_size = Vector2(360, 0)
+	g.add_child(nome)
+	g.add_child(_lbl_node("Descrição"))
+	var desc := TextEdit.new()
+	desc.text = str(reg.get("descricao", ""))
+	desc.custom_minimum_size = Vector2(360, 70)
+	desc.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	g.add_child(desc)
+	g.add_child(_lbl_node("Área (raio, m)"))
+	var area := SpinBox.new()
+	area.min_value = 30.0
+	area.max_value = 20000.0
+	area.step = 10.0
+	area.value = float(reg.get("raio_m", pl.get("raio", 300.0)))
+	g.add_child(area)
+	_lbl("Ligações (caminho conhecido: viagem como por estrada; linha dourada no mapa):", 12, Style.TEXT_DIM)
+	var flow := HFlowContainer.new()
+	_box.add_child(flow)
+	var checks := {}
+	var have: Array = reg.get("ligacoes", [])
+	for r in s.regions():
+		var o := str(r.id)
+		if o == rid:
+			continue
+		var cb := CheckBox.new()
+		cb.text = str(r.get("nome", o))
+		cb.button_pressed = o in have
+		flow.add_child(cb)
+		checks[o] = cb
+	var h := HBoxContainer.new()
+	_box.add_child(h)
+	h.add_child(Style.button("Salvar o lugar", func() -> void:
+		var links := []
+		for o in checks:
+			if (checks[o] as CheckBox).button_pressed:
+				links.append(o)
+		var res := s.edit_place(rid, {"nome": nome.text, "descricao": desc.text, "raio_m": area.value, "ligacoes": links})
+		_say(("Lugar salvo%s." % ("" if (res.get("mudou", []) as Array).is_empty() else " (" + ", ".join(res.mudou) + ")")) if bool(res.ok) else "Não deu: %s" % str(res.get("erro", "")), Style.GOLD if bool(res.ok) else Style.WARN)
+		if bool(res.ok):
+			_build(), 30))
+	h.add_child(Style.button("Mover para onde estou", func() -> void:
+		var res: Dictionary = pm.move_region_here(rid)
+		_say(("%s agora fica aqui." % str(s.region(rid).get("nome", rid))) if bool(res.get("ok", false)) else "Não deu: %s" % str(res.get("erro", "")), Style.GOLD if bool(res.get("ok", false)) else Style.WARN)
+		if bool(res.get("ok", false)):
+			_build(), 30))
+	h.add_child(Style.button("Fechar o editor", func() -> void:
+		_edit_rid = ""
+		_build(), 30))
+
+
+func _lbl_node(t: String) -> Label:
+	return Style.label(t, 13, Style.TEXT)
 
 
 func _region_row(r: Dictionary, compact: bool = false) -> void:
@@ -420,6 +492,11 @@ func _region_row(r: Dictionary, compact: bool = false) -> void:
 	var km := float(r.km)
 	var line := "%s%s — %s%s" % ["● " if bool(r.aqui) else "", r.nome, (r.lugar + ", ") if not str(r.lugar).is_empty() else "", ("%.1f km" % km) if km >= 0.0 else "sem lugar no planeta"]
 	_lbl(line, 14, Style.GOLD if bool(r.aqui) else Style.TEXT)
+	var rd := uw.session.region(rid)
+	if not str(rd.get("descricao", "")).is_empty():
+		_lbl("   " + str(rd.descricao).left(160), 12, Style.TEXT_DIM)
+	if not (rd.get("ligacoes", []) as Array).is_empty():
+		_lbl("   ligado a: " + ", ".join((rd.ligacoes as Array).map(func(o: Variant) -> String: return str(uw.session.region(str(o)).get("nome", o)))), 12, Style.TEXT_DIM)
 	var who := (r.gente as Array).map(func(g: Dictionary) -> String: return str(g.nome) + ((" (%s)" % g.atividade) if not str(g.atividade).is_empty() else ""))
 	_lbl("   " + (", ".join(who) if not who.is_empty() else "ninguém do universo mora aqui agora"), 12, Style.TEXT_DIM)
 	var pop: Dictionary = uw.session.state.data.get("populacao", {}).get(rid, {})
@@ -428,6 +505,10 @@ func _region_row(r: Dictionary, compact: bool = false) -> void:
 	var hp := HBoxContainer.new()
 	if not compact:
 		_box.add_child(hp)
+	hp.add_child(Style.button("Editar lugar", func() -> void:
+		_edit_rid = rid
+		_scroll_top()
+		_build(), 28))
 	hp.add_child(Style.button("Povoar com gente comum (12)", func() -> void:
 		var res := uw.populate(rid, 12)
 		_say(("%d pessoas comuns (famílias e vizinhos) passaram a morar em %s — geradas, fora do seu cânone." % [(res.get("instancias", []) as Array).size(), r.nome]) if bool(res.ok) else "Não deu: %s" % str(res.get("erro", "")), Style.GOLD if bool(res.ok) else Style.WARN)
@@ -1666,3 +1747,10 @@ func _chronicle(n: int) -> void:
 	last.reverse()                       # mais recente primeiro
 	for c in last:
 		_lbl("dia %d — %s" % [int(c.get("dia", 0)), c.get("texto", "")], 12, Style.TEXT_DIM)
+
+
+func _scroll_top() -> void:
+	var sc := _box.get_parent() as ScrollContainer
+	if sc != null:
+		sc.scroll_vertical = 0
+

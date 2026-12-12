@@ -51,6 +51,8 @@ static func open(universe_id: String, root: String = "user://forja/universos", s
 		var rds: Variant = s.meta.get("estradas", [])
 		s.planet.drawn_roads = (rds as Array).filter(func(r: Variant) -> bool: return r is Dictionary and r.get("pontos") is Array and (r.pontos as Array).size() >= 2) if rds is Array else []
 		s._apply_cities()
+		var cls: Variant = s.meta.get("climas_lugar", [])
+		s.planet.climates = (cls as Array).filter(func(c: Variant) -> bool: return c is Dictionary and c.get("dir") is Array) if cls is Array else []
 	for k in s.meta.get("chunks_alterados", []):
 		var cr := AtomicFile.read_json(s.dir.path_join("chunks").path_join("%s.json" % k))
 		if cr.ok and typeof(cr.data) == TYPE_DICTIONARY:
@@ -287,6 +289,61 @@ func make_road(caminho: Array, tipo: String = "estrada") -> Dictionary:
 	list.append(body)
 	set_roads(list)
 	return {"chaves": [], "antes": {}, "corpo": body}
+
+
+# ------------------------------------------------------------------ clima e luz por lugar (FM-07)
+
+const TEMPOS_LUGAR := ["", "limpo", "nublado", "chuva", "tempestade", "neve", "neblina", "cinzas"]
+
+
+## Fixa clima e/ou hora num círculo (direção, raio em m). `tempo` "" = o natural; `hora` < 0 = o
+## ciclo do dia. Os dois naturais apagam o clima do lugar que contém o ponto. Devolve o registro.
+func set_place_climate(d: PackedFloat64Array, raio: float, tempo: String, hora: float) -> Dictionary:
+	if planet == null or not tempo in TEMPOS_LUGAR:
+		return {}
+	var list: Array = (meta.get("climas_lugar", []) as Array).duplicate(true)
+	var R := planet.spec.radius()
+	# O de raio menor que contém o ponto (para apagar) e, para trocar, só se o clique foi perto do
+	# meio dele (até um quarto do raio): fora disso, um clima novo dentro do outro (o menor vale).
+	var hit := -1
+	var hr := INF
+	for i in list.size():
+		var c: Dictionary = list[i]
+		if R * PlanetMath.angle(d, PlanetMath.of(c.dir)) <= float(c.raio) and float(c.raio) < hr:
+			hr = float(c.raio)
+			hit = i
+	if hit >= 0 and not (tempo.is_empty() and hora < 0.0) and R * PlanetMath.angle(d, PlanetMath.of(list[hit].dir)) > float(list[hit].raio) * 0.25:
+		hit = -1
+	if tempo.is_empty() and hora < 0.0:
+		if hit >= 0:
+			var gone: Dictionary = list[hit]
+			list.remove_at(hit)
+			set_place_climates(list)
+			return {"apagado": gone}
+		return {}
+	var n := int(meta.get("proximo_clima", 1))
+	var rec := {"id": "clima_%d" % n, "dir": PlanetMath.to_array(d), "raio": clampf(raio, 20.0, 20000.0), "tempo": tempo, "hora": clampf(hora, -1.0, 23.99) if hora >= 0.0 else -1.0}
+	if hit >= 0:
+		rec.id = str(list[hit].id)
+		rec.dir = list[hit].dir
+		rec.raio = list[hit].raio
+		list[hit] = rec
+	else:
+		meta.proximo_clima = n + 1
+		list.append(rec)
+	set_place_climates(list)
+	return rec
+
+
+func place_climates() -> Array:
+	return (meta.get("climas_lugar", []) as Array).duplicate(true)
+
+
+func set_place_climates(list: Array) -> void:
+	meta.climas_lugar = list.duplicate(true)
+	if planet != null:
+		planet.climates = meta.climas_lugar
+	save_meta()
 
 
 # ------------------------------------------------------------------ cidades do criador (CN-06)

@@ -21,6 +21,7 @@ const IMPOSTOS := {
 	"tempestade": {"nuvens": 1.0, "chuva": 16.0, "vento": 15.0, "trovoes": true},
 	"neve": {"nuvens": 0.9, "chuva": 2.5, "vento": 5.0, "neve": true},
 	"cinzas": {"nuvens": 0.85, "chuva": 0.0, "vento": 4.0, "cinzas": true},
+	"neblina": {"nuvens": 0.6, "chuva": 0.0, "vento": 1.0, "neblina": 0.9},
 }
 
 var seed_value := 1

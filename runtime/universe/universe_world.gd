@@ -541,14 +541,20 @@ func arrival_dir(rid: String) -> PackedFloat64Array:
 
 ## Quanto tempo levaria você até a região, pelos seus meios (planejado de verdade).
 func trip(rid: String, focus: Vector3) -> Dictionary:
-	return trip_to(arrival_dir(rid), focus)
+	# FM-09: saindo de um lugar ligado ao destino, o caminho é conhecido.
+	var here := ""
+	for r in region_rows(focus):
+		if float(r.km) >= 0.0 and float(r.km) < 2.0:
+			here = str(r.id)
+			break
+	return trip_to(arrival_dir(rid), focus, not here.is_empty() and session.linked(here, rid))
 
 
-func trip_to(dest: PackedFloat64Array, focus: Vector3) -> Dictionary:
+func trip_to(dest: PackedFloat64Array, focus: Vector3, ligado: bool = false) -> Dictionary:
 	if dest.is_empty() or player_iid.is_empty():
 		return {"ok": false, "motivo": "lugar sem ponto no planeta"}
 	sync_player()
-	var plan := session.plan_planet_trip(session.instances()[player_iid], dir_of(focus), dest)
+	var plan := session.plan_planet_trip(session.instances()[player_iid], dir_of(focus), dest, ligado)
 	if not plan.has("horas"):
 		return {"ok": false, "motivo": "não há caminho com os seus meios"}
 	return {"ok": true, "horas": float(plan.horas), "meio": str(plan.meio.get("nome", plan.meio.get("id", ""))), "km": float(plan.rota.comprimento) / 1000.0}

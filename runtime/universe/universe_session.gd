@@ -46,7 +46,23 @@ func universe_def() -> Dictionary:
 
 func regions() -> Array:
 	var r: Array = universe_def().get("regioes", [])
-	return r if not r.is_empty() else [{"id": "principal", "nome": "Região principal", "bioma": "ruinas"}]
+	if r.is_empty():
+		r = [{"id": "principal", "nome": "Região principal", "bioma": "ruinas"}]
+	# FM-09: o que o criador mudou nos lugares (nome, descrição, área, ligações) fica no estado deste
+	# universo — vale também para os universos que vêm com a FORJA (somente leitura na biblioteca).
+	var ed: Dictionary = state.data.get("lugares_editados", {}) if state != null else {}
+	if ed.is_empty():
+		return r
+	var out := []
+	for x in r:
+		var e: Dictionary = ed.get(str(x.get("id", "")), {})
+		if e.is_empty():
+			out.append(x)
+		else:
+			var m: Dictionary = (x as Dictionary).duplicate()
+			m.merge(e, true)
+			out.append(m)
+	return out
 
 
 func region(rid: String) -> Dictionary:
@@ -1214,6 +1230,132 @@ func record_new_builds() -> Array:
 	return out
 
 
+# ------------------------------------------------------------------ editor de lugares (FM-09)
+
+## Muda nome, descrição, área (raio em m) e ligações de um lugar do universo. As ligações valem
+## para os dois lados. Fica no estado do universo (e o nome também no lugar do planeta). Devolve
+## {ok, erro?, mudou: [campos]}.
+func edit_place(rid: String, changes: Dictionary) -> Dictionary:
+	if region(rid).is_empty():
+		return {"ok": false, "erro": "lugar desconhecido"}
+	if typeof(state.data.get("lugares_editados")) != TYPE_DICTIONARY:
+		state.data["lugares_editados"] = {}
+	var ed: Dictionary = state.data.lugares_editados
+	var e: Dictionary = (ed.get(rid, {}) as Dictionary).duplicate(true)
+	var old := region(rid)
+	var did := []
+	if changes.has("nome"):
+		var n := str(changes.nome).strip_edges()
+		if n.is_empty() or n.length() > 60:
+			return {"ok": false, "erro": "o nome precisa ter de 1 a 60 letras"}
+		if n != str(old.get("nome", "")):
+			e.nome = n
+			did.append("nome")
+	if changes.has("descricao"):
+		var dsc := str(changes.descricao).strip_edges()
+		if dsc.length() > 2000:
+			return {"ok": false, "erro": "descrição com mais de 2000 letras"}
+		if dsc != str(old.get("descricao", "")):
+			e.descricao = dsc
+			did.append("descricao")
+	if changes.has("raio_m"):
+		var rr := float(changes.raio_m)
+		if rr < 30.0 or rr > 20000.0:
+			return {"ok": false, "erro": "a área precisa ter raio de 30 m a 20 km"}
+		e.raio_m = rr
+		did.append("raio_m")
+	var links_change := {}
+	if changes.has("ligacoes"):
+		var want := {}
+		for x in changes.ligacoes:
+			var o := str(x)
+			if o == rid or region(o).is_empty():
+				return {"ok": false, "erro": "ligação com lugar que não existe: %s" % o}
+			want[o] = true
+		var had := {}
+		for x in old.get("ligacoes", []):
+			had[str(x)] = true
+		for o in want:
+			if not had.has(o):
+				links_change[o] = true
+		for o in had:
+			if not want.has(o):
+				links_change[o] = false
+		var lst: Array = want.keys()
+		lst.sort()
+		e.ligacoes = lst
+		if not links_change.is_empty():
+			did.append("ligacoes")
+	ed[rid] = e
+	# As ligações são dos dois lados.
+	for o in links_change:
+		var eo: Dictionary = (ed.get(o, {}) as Dictionary).duplicate(true)
+		var cur: Array = (eo.get("ligacoes", region(o).get("ligacoes", [])) as Array).duplicate()
+		if bool(links_change[o]) and not rid in cur:
+			cur.append(rid)
+		elif not bool(links_change[o]):
+			cur.erase(rid)
+		cur.sort()
+		eo.ligacoes = cur
+		ed[o] = eo
+	# O lugar do planeta mostra o nome novo e a área nova.
+	if planet != null and planet.meta.get("regioes_planeta", {}).has(rid):
+		var pl: Dictionary = planet.meta.regioes_planeta[rid]
+		if e.has("nome"):
+			pl.nome = str(e.nome)
+			pl.nome_lugar = str(e.nome)        # o planeta inteiro (mapa, pontos, cidade) usa o nome novo
+		if e.has("raio_m"):
+			pl.raio = float(e.raio_m)
+		planet.save_meta()
+	if "nome" in did:
+		state.add_chronicle({"dia": day(), "tipo": "lugar", "texto": "%s passou a se chamar %s." % [str(old.get("nome", rid)), str(e.nome)]})
+	for o in links_change:
+		if bool(links_change[o]):
+			state.add_chronicle({"dia": day(), "tipo": "lugar", "texto": "Abriu-se um caminho entre %s e %s." % [str(region(rid).get("nome", rid)), str(region(o).get("nome", o))]})
+	return {"ok": true, "mudou": did}
+
+
+## Muda o lugar do planeta de uma região (FM-09: mover). A região passa a ocupar a célula de lugar do
+## ponto novo; quem mora nela vai junto (as posições são relativas ao lugar). Não move a região que
+## está carregada de corpo inteiro (`live`). Devolve {ok, erro?, lugar}.
+func move_place(rid: String, d: PackedFloat64Array, live: Dictionary = {}) -> Dictionary:
+	if planet == null or planet.planet == null:
+		return {"ok": false, "erro": "este universo não está num planeta"}
+	if region(rid).is_empty():
+		return {"ok": false, "erro": "lugar desconhecido"}
+	if live.has(rid):
+		return {"ok": false, "erro": "afaste-se do lugar (mais de 1 km) antes de mudá-lo de posição"}
+	var map: Dictionary = planet.meta.get("regioes_planeta", {})
+	if not map.has(rid):
+		return {"ok": false, "erro": "o lugar ainda não tem posição no planeta"}
+	var k := PlanetPlaces.cell_key(d)
+	for o in map:
+		if str(o) != rid and str(map[o].get("id", "")) == "pl_%d" % k:
+			return {"ok": false, "erro": "já há outro lugar do universo ali (%s)" % str(region(str(o)).get("nome", o))}
+	var pl: Dictionary = (map[rid] as Dictionary).duplicate(true)
+	var h := planet.planet.height_dir(d)
+	if h < 0.0:
+		return {"ok": false, "erro": "o ponto novo fica no mar"}
+	pl.id = "pl_%d" % k
+	pl.dir = PlanetMath.to_array(d)
+	pl.altura = h
+	pl.planeta = PlanetCoord.from_global(planet.planet.spec, PlanetMath.scale(d, planet.planet.spec.radius() + h)).to_dict()
+	pl.bioma = planet.planet.gen.biome(d, h)
+	pl.movido = true
+	map[rid] = pl
+	planet.meta.regioes_planeta = map
+	planet.save_meta()
+	if _pplaces != null:
+		_pplaces.set_fixed(map)
+	state.add_chronicle({"dia": day(), "tipo": "lugar", "texto": "%s mudou de lugar." % str(region(rid).get("nome", rid))})
+	return {"ok": true, "lugar": pl}
+
+
+## As regiões ligadas entre si (FM-09) — para a viagem e o mapa.
+func linked(a: String, b: String) -> bool:
+	return b in (region(a).get("ligacoes", []) as Array)
+
+
 ## Uma construção do criador passou da metade em ruínas (CN-04): vai para a crônica. Devolve o texto.
 func record_ruin(nome: String, d: PackedFloat64Array) -> String:
 	var onde := "no mundo"
@@ -1329,12 +1471,16 @@ func planet_dir(iid: String) -> PackedFloat64Array:
 
 
 ## Planeja: avalia os meios (rota de cada um e quanto tempo leva) e fica com o mais rápido possível.
-func plan_planet_trip(rec: Dictionary, a: PackedFloat64Array, b: PackedFloat64Array) -> Dictionary:
+func plan_planet_trip(rec: Dictionary, a: PackedFloat64Array, b: PackedFloat64Array, ligado: bool = false) -> Dictionary:
 	var tried := []
 	var best := {}
 	for m in travel_means(rec):
 		var pr := PlanetRoute.new(planet.planet, str(m.get("meio", "terra")), blockades())
 		var r := pr.plan(a, b)
+		# FM-09: lugares ligados pelo criador têm caminho conhecido (anda como em estrada).
+		if ligado and str(m.get("meio", "terra")) == "terra" and bool(r.get("ok", false)):
+			r = r.duplicate()
+			r.por_estrada = true
 		# A pé ou a cavalo: pela rede de estradas, quando sai mais rápido (FM-10).
 		if str(m.get("meio", "terra")) == "terra" and roads != null:
 			var rr := roads.route(a, b)
@@ -1370,7 +1516,7 @@ func _start_planet_travel(iid: String, to_rid: String, motivo: String) -> Dictio
 	var dest := region_planet(to_rid)
 	if a.is_empty() or dest.is_empty():
 		return {"ok": false, "erro": "região sem lugar no planeta"}
-	var plan := plan_planet_trip(rec, a, PlanetMath.of(dest.dir))
+	var plan := plan_planet_trip(rec, a, PlanetMath.of(dest.dir), linked(from, to_rid))
 	if not plan.has("meio"):
 		var why := "não há caminho de %s até %s (%s)" % [region(from).get("nome", "onde está") if not from.is_empty() else "onde está", region(to_rid).get("nome", to_rid), _means_text(plan.avaliados)]
 		return {"ok": false, "erro": why, "avaliados": plan.avaliados}

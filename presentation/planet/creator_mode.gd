@@ -10,7 +10,9 @@ extends Node3D
 ## termina.
 
 const TOOLS := [["levantar", "Levantar"], ["abaixar", "Abaixar"], ["aplainar", "Aplainar"], ["suavizar", "Suavizar"], ["cavar", "Cavar"], ["ruido", "Textura natural"],
-	["pintar", "Pintar"], ["vegetacao", "Vegetação"], ["agua", "Água e estradas"], ["restaurar", "Restaurar o natural"]]
+	["pintar", "Pintar"], ["vegetacao", "Vegetação"], ["agua", "Água e estradas"], ["restaurar", "Restaurar o natural"], ["clima", "Clima e luz"]]
+const TEMPO_ROT := ["natural", "limpo", "nublado", "chuva", "tempestade", "neve", "neblina", "cinzas"]
+const HORAS := [-1.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 0.0]
 const BIOMA_ROT := ["Campo", "Floresta", "Pântano", "Deserto", "Praia", "Neve", "Montanha", "Vulcânico"]
 const CHAO_ROT := ["Grama", "Terra", "Areia", "Pedra", "Neve"]
 const OPCOES := {
@@ -29,6 +31,8 @@ var radius := 24.0
 var force := 3.0
 var density := 1.0                  # vegetação: 0 = nada, 1 = normal, até 5
 var option := {"pintar": 1, "vegetacao": 0, "agua": 0}
+var c_tempo := 3                  # Clima e luz: índice em TEMPO_ROT (chuva)
+var c_hora := 0                   # índice em HORAS (o ciclo do dia)
 var _path: Array = []                 # rio sendo desenhado (direções)
 var _path_mesh: MeshInstance3D
 var time_paused := true
@@ -142,8 +146,16 @@ func handle_input(event: InputEvent) -> bool:
 		return _build_keys(event)
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = (event as InputEventKey).keycode
-		if (k >= KEY_1 and k <= KEY_9) or k == KEY_0:
-			tool = 9 if k == KEY_0 else k - KEY_1
+		if (k >= KEY_1 and k <= KEY_9) or k == KEY_0 or k == KEY_MINUS:
+			tool = 10 if k == KEY_MINUS else (9 if k == KEY_0 else k - KEY_1)
+			_refresh_bar()
+			return true
+		if k == KEY_R and tool_id() == "clima":
+			c_tempo = (c_tempo + (TEMPO_ROT.size() - 1 if (event as InputEventKey).shift_pressed else 1)) % TEMPO_ROT.size()
+			_refresh_bar()
+			return true
+		if k == KEY_U and tool_id() == "clima":
+			c_hora = (c_hora + (HORAS.size() - 1 if (event as InputEventKey).shift_pressed else 1)) % HORAS.size()
 			_refresh_bar()
 			return true
 		if k == KEY_R and OPCOES.has(tool_id()):
@@ -200,6 +212,11 @@ func gather(origin: Vector3, dir: Vector3, lmb: bool, dt: float, ignore: EntityS
 	_cool -= dt
 	if tool_id() == "agua":
 		_gather_water(lmb)
+		_prev_lmb = lmb
+		return
+	if tool_id() == "clima":
+		if lmb and not _prev_lmb and _has_hit:
+			apply_climate_at(_dir_of(_hit))
 		_prev_lmb = lmb
 		return
 	if lmb and _has_hit:
@@ -574,10 +591,13 @@ func _refresh_bar() -> void:
 		return
 	var parts := []
 	for i in TOOLS.size():
-		parts.append(("[%d %s]" if i == tool else "%d %s") % [(i + 1) % 10, str(TOOLS[i][1])])
+		var kl := "−" if i == 10 else str((i + 1) % 10)
+		parts.append(("[%s %s]" if i == tool else "%s %s") % [kl, str(TOOLS[i][1])])
 	var extra := " • força %s" % String.num(force, 1)
 	if tool_id() == "aplainar":
 		extra += " • altura alvo: %s" % (("%.1f m" % target_h) if has_target else "a do primeiro toque (botão direito escolhe)")
+	elif tool_id() == "clima":
+		extra = " • R tempo: %s • U hora: %s • clique aplica no círculo (natural + ciclo apaga)" % [TEMPO_ROT[c_tempo], "ciclo do dia" if float(HORAS[c_hora]) < 0.0 else "%02d h fixa" % int(HORAS[c_hora])]
 	elif OPCOES.has(tool_id()):
 		extra = " • R: %s" % str(OPCOES[tool_id()][int(option[tool_id()])])
 		if tool_id() == "vegetacao" and int(option.vegetacao) <= 2:
@@ -1340,4 +1360,38 @@ func panel_rules(d: Dictionary) -> Dictionary:
 	strokes += 1
 	_refresh_bar()
 	return r
+
+
+# ------------------------------------------------------------------ clima e luz por lugar (FM-07)
+
+## Clique com a ferramenta Clima e luz: o círculo do pincel ganha o tempo e a hora escolhidos (R e
+## Shift+R trocam o tempo; U troca a hora: ciclo do dia ou fixa). "natural" + "ciclo" apaga.
+func apply_climate_at(d: PackedFloat64Array) -> Dictionary:
+	var st: WorldStore = pm.store
+	var before := st.place_climates()
+	var tempo := "" if c_tempo == 0 else str(TEMPO_ROT[c_tempo])
+	var r := st.set_place_climate(d, radius, tempo, float(HORAS[c_hora]))
+	if r.is_empty():
+		_toast("Aqui não há clima do criador para apagar.")
+		return r
+	var after := st.place_climates()
+	var me := self
+	history.push("Clima e luz", func() -> void:
+		st.set_place_climates(before)
+		me._climate_changed(), func() -> void:
+		st.set_place_climates(after)
+		me._climate_changed())
+	strokes += 1
+	_climate_changed()
+	if r.has("apagado"):
+		_toast("Clima do lugar apagado: volta o natural.")
+	else:
+		_toast("Clima do lugar: %s, %s (raio %.0f m)." % [TEMPO_ROT[c_tempo], "ciclo do dia" if float(HORAS[c_hora]) < 0.0 else "%02d h fixa" % int(HORAS[c_hora]), float(r.raio)])
+	return r
+
+
+func _climate_changed() -> void:
+	if pm != null and pm.world != null:
+		pm.world.refresh_weather()
+	_refresh_bar()
 

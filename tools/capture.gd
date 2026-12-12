@@ -167,6 +167,7 @@ func _process(delta: float) -> bool:
 				cws.meta.erase("estradas")
 				cws.meta.erase("construcoes")
 				cws.meta.erase("cidades_criador")
+				cws.meta.erase("climas_lugar")
 				for bsuf in ["", ".bak1", ".bak2", ".bak3"]:            # as cópias de segurança também (senão o arquivo volta)
 					DirAccess.remove_absolute(ProjectSettings.globalize_path(cws.dir.path_join(WorldBuilds.ARQUIVO + bsuf)))
 				var keep := []
@@ -553,6 +554,15 @@ func _process(delta: float) -> bool:
 					if pp != null and OS.get_environment("FORJA_PAINEL_ABA").is_valid_int():
 						(pp.get("_tabs") as TabContainer).current_tab = int(OS.get_environment("FORJA_PAINEL_ABA"))
 					continue
+				# clima=<tempo>:<hora (-1 = ciclo)>:<raio> — Clima e luz no lugar onde você está (FM-07).
+				if kv[0].begins_with("clima="):
+					ccr.call("set_toolset", "terreno")
+					ccr.set("tool", 10)
+					ccr.set("c_tempo", maxi((ccr.get("TEMPO_ROT") as Array).find(kv[0].split("=")[1]), 0))
+					ccr.set("c_hora", maxi((ccr.get("HORAS") as Array).find(float(kv[1]) if kv.size() > 1 else -1.0), 0))
+					ccr.set("radius", float(kv[2]) if kv.size() > 2 else 300.0)
+					print("clima: ", ccr.call("apply_climate_at", PlanetMath.normalized(cfr.to_global(cpe.position))))
+					continue
 				# explodir=<energia>:<raio>:<distância>:<lado> — uma explosão de verdade no mundo (o
 				# mesmo aviso que um poder manda), para ver as construções virarem ruína.
 				if kv[0].begins_with("explodir="):
@@ -924,6 +934,11 @@ func _process(delta: float) -> bool:
 				if OS.get_environment("FORJA_CAPITULOS") == "1":
 					up.set("_only_chapters", true)
 				up.set("_tab", OS.get_environment("FORJA_PAINEL"))
+				# FORJA_EDITAR_LUGAR=1 (aba regioes): abre o editor de lugares no lugar mais perto (FM-09).
+				if OS.get_environment("FORJA_EDITAR_LUGAR") == "1":
+					var rows: Array = (pmp.get("uw") as Object).call("region_rows", pmp.call("focus_pos"))
+					if not rows.is_empty():
+						up.set("_edit_rid", str(rows[0].id))
 				# FORJA_REL=1 (aba gente): abre as Relações de quem tem mais laços; FORJA_REL=sem: sem o olhar de criador.
 				if not OS.get_environment("FORJA_REL").is_empty():
 					var swr = pmp.get("session").social()
@@ -945,11 +960,21 @@ func _process(delta: float) -> bool:
 	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_MAPA") == "1" and _t > 4.0 and current_scene != null and not current_scene.has_meta("pmapa"):
 		current_scene.set_meta("pmapa", true)
 		var pmm = current_scene.get("planet_mode")
+		# FORJA_LIGAR=1: liga o primeiro lugar do universo aos outros (FM-09) antes de abrir o mapa.
+		if OS.get_environment("FORJA_LIGAR") == "1" and pmm != null and pmm.get("session") != null:
+			var lus: UniverseSession = pmm.get("session")
+			var lrs := lus.regions()
+			if lrs.size() > 1:
+				print("ligar: ", lus.edit_place(str(lrs[0].id), {"ligacoes": lrs.slice(1, 4).map(func(x: Dictionary) -> String: return str(x.id))}))
 		if pmm != null and pmm.get("uw") != null:
 			pmm.call("toggle_map", current_scene.get("controlled"))
 			var tg: Array = pmm.get("_map_targets")
 			if tg.size() > 1:
 				pmm.call("_map_select", tg[1])
+			# FORJA_MAPA_ALT=<km>: a câmera do mapa nessa altura (para ver lugares longe).
+			if OS.get_environment("FORJA_MAPA_ALT").is_valid_float():
+				pmm.set("_map_alt", float(OS.get_environment("FORJA_MAPA_ALT")) * 1000.0)
+				pmm.set("_map_t", 99.0)
 	# FORJA_MAPA=1: aos 7 s, clica no globo em cima de cada destino e confere qual foi escolhido.
 	# FORJA_MAPA=regiao: abre o mapa e escolhe a primeira região com gente (mostra "Encarnar alguém de…").
 	if _scene.begins_with("meu_universo") and OS.get_environment("FORJA_MAPA") == "regiao" and _t > 4.0 and current_scene != null and not current_scene.has_meta("pmapar"):

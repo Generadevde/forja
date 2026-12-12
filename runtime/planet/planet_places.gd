@@ -71,7 +71,7 @@ func in_cell(nd: Dictionary) -> Dictionary:
 		return _cells[k]
 	var made := _generate(nd, k)
 	# Lugar ancorado: vale o que a geração dá enquanto for o mesmo lugar; senão, o que foi gravado.
-	if _fixed.has(k) and (made.is_empty() or str(made.tipo) != str(_fixed[k].get("tipo", ""))):
+	if _fixed.has(k) and (made.is_empty() or str(made.tipo) != str(_fixed[k].get("tipo", "")) or bool(_fixed[k].get("movido", false))):
 		made = _fixed[k]
 	_cells[k] = made
 	return made

@@ -156,6 +156,12 @@ func refresh_weather() -> void:
 		base = WeatherSystem.imposed(str(_weather_over.tipo), base)
 	elif not _weather_over.is_empty():
 		_weather_over = {}
+	# FM-07: o lugar tem clima e luz do criador (um acontecimento ainda manda mais, por um tempo).
+	if place.has("imposto") and _weather_over.is_empty():
+		base = WeatherSystem.imposed(str(place.imposto), base)
+	if place.has("hora_fixa"):
+		base.hora = float(place.hora_fixa)
+		base.hora_fixa = true
 	var was := str(weather.get("descricao", ""))
 	weather = base
 	if not was.is_empty() and was != str(weather.descricao):

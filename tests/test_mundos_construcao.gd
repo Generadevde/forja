@@ -993,3 +993,134 @@ func test_construcao_tres_modos() -> void:
 	panel.close()
 	check(cm.panel == null, "fechar o painel")
 	_free_pm(k)
+
+
+## FM-07: clima e luz por lugar — tempo fixo (chuva, neblina, neve…) e hora fixa ou com ciclo; o de
+## raio menor vale; acontecimento manda mais por um tempo; grava; o criador aplica e desfaz.
+func test_mundos_clima_por_lugar() -> void:
+	wipe(ROOT)
+	var s := _store("teste:fm07")
+	var t := s.planet
+	var c := _land(t)
+	var fr := LocalFrame.at_global(t.spec, c, t.height_dir(c))
+	var g := PlanetGround.new(t, fr)
+	var nat := g.place_climate(0.0, 0.0)
+	check(not nat.has("imposto") and not nat.has("hora_fixa"), "sem clima do criador, o lugar é o natural")
+	var big := s.set_place_climate(c, 2000.0, "neve", 6.0)
+	eq(str(big.tempo), "neve", "clima grande: neve")
+	var far := PlanetMath.normalized(fr.to_global(Vector3(900, 0, 0)))
+	var small := s.set_place_climate(far, 300.0, "neblina", -1.0)
+	var pc := g.place_climate(0.0, 0.0)
+	eq(str(pc.get("imposto", "")), "neve", "no meio: neve")
+	near(float(pc.get("hora_fixa", -1.0)), 6.0, 0.001, "e seis da manhã fixas")
+	var pc2 := g.place_climate(900.0, 0.0)
+	eq(str(pc2.get("imposto", "")), "neblina", "dentro do pequeno (dentro do grande): vale o menor")
+	check(not pc2.has("hora_fixa"), "com o ciclo do dia")
+	check(not g.place_climate(5000.0, 0.0).has("imposto"), "fora dos dois: natural")
+	# A simulação usa: o tempo do lugar e a hora fixa (o sol do PlanetMode segue a hora).
+	var reg := make_registry("fm07")
+	var w := make_world(reg)
+	w.world_time = 0.0
+	w.set_terrain(g, Vector2.ZERO)
+	w.refresh_weather()
+	check(bool(w.weather.get("neve", false)) and str(w.weather.get("imposto", "")) == "neve", "a simulação está na neve (%s)" % str(w.weather.get("descricao", "")))
+	near(float(w.weather.get("hora", -1.0)), 6.0, 0.001, "às seis")
+	w.impose_weather("tempestade", 60.0)
+	eq(str(w.weather.get("imposto", "")), "tempestade", "um acontecimento manda mais, por um tempo")
+	w.dispose()
+	# Neblina imposta tem neblina.
+	var nb := WeatherSystem.imposed("neblina", WeatherSystem.new(1).at({"t": 15.0, "umidade": 0.5}, Vector3.ZERO, 0.0))
+	check(float(nb.get("neblina", 0.0)) > 0.5, "neblina imposta deixa o ar enevoado")
+	# Clicar dentro com tempo novo troca aquele; natural + ciclo apaga.
+	var rep := s.set_place_climate(far, 50.0, "chuva", 18.0)
+	eq(str(rep.id), str(small.id), "trocar o clima do lugar mantém o mesmo círculo")
+	near(float(rep.raio), 300.0, 0.001, "e o raio dele")
+	check(s.set_place_climate(far, 50.0, "", -1.0).has("apagado"), "natural + ciclo apaga o do lugar")
+	eq(s.place_climates().size(), 1, "sobra o grande")
+	check(s.set_place_climate(c, 50.0, "fogo_do_céu", -1.0).is_empty(), "tempo que não existe é recusado")
+	# Grava.
+	var s2 := WorldStore.open("teste:fm07", ROOT)
+	eq(str(s2.planet.climate_at(c).get("tempo", "")), "neve", "reabrindo, o clima do lugar continua")
+	# Pelo modo criador, com desfazer.
+	var k := _fake_pm(s2, c)
+	var cm: CreatorMode = k.cm
+	cm.set_toolset("terreno")
+	cm.tool = 10
+	eq(cm.tool_id(), "clima", "a tecla − escolhe Clima e luz")
+	cm.c_tempo = CreatorMode.TEMPO_ROT.find("tempestade")
+	cm.c_hora = CreatorMode.HORAS.find(21.0)
+	cm.radius = 150.0
+	var r := cm.apply_climate_at(far)
+	eq(str(r.get("tempo", "")), "tempestade", "aplicou a tempestade")
+	near(float(s2.planet.climate_at(far).get("hora", -1.0)), 21.0, 0.001, "com hora fixa às 21 h")
+	eq(cm.history.undo(), "Clima e luz", "desfazer")
+	check(str(s2.planet.climate_at(far).get("tempo", "")) == "neve", "volta ao que era (dentro do grande, neve)")
+	_free_pm(k)
+
+
+## FM-09: editor de lugares — nome, descrição, área, ligações (dos dois lados), mover; vale até no
+## universo que vem com a FORJA (fica no estado do universo); a viagem usa a ligação.
+func test_mundos_editor_de_lugares() -> void:
+	wipe(ROOT)
+	var k := _planet_session(941)
+	var us: UniverseSession = k.us
+	var ws: WorldStore = k.ws
+	var rid := str(k.rid)
+	check(bool(us.add_region("Porto Claro", "cidade").ok), "um segundo lugar")
+	us.attach_planet(ws)
+	var rid2 := ""
+	for r in us.regions():
+		if str(r.id) != rid:
+			rid2 = str(r.id)
+	check(not us.region_planet(rid2).is_empty(), "o segundo lugar está no planeta")
+	# Recusas.
+	check(not bool(us.edit_place(rid, {"nome": "  "}).ok), "nome vazio: recusa")
+	check(not bool(us.edit_place(rid, {"raio_m": 5.0}).ok), "área pequena demais: recusa")
+	check(not bool(us.edit_place(rid, {"ligacoes": ["nao_existe"]}).ok), "ligação com lugar que não existe: recusa")
+	check(not bool(us.edit_place(rid, {"ligacoes": [rid]}).ok), "ligar consigo mesmo: recusa")
+	# Editar.
+	var r1 := us.edit_place(rid, {"nome": "Vale Novo", "descricao": "Um vale de pedra com um rio no meio.", "raio_m": 800.0, "ligacoes": [rid2]})
+	check(bool(r1.ok) and "nome" in r1.mudou and "ligacoes" in r1.mudou, "lugar editado (%s)" % str(r1))
+	eq(str(us.region(rid).nome), "Vale Novo", "renomeado")
+	eq(str(us.region(rid).descricao), "Um vale de pedra com um rio no meio.", "com descrição")
+	check(rid2 in us.region(rid).ligacoes and rid in us.region(rid2).ligacoes, "a ligação vale dos dois lados")
+	check(us.linked(rid, rid2) and us.linked(rid2, rid), "ligados")
+	eq(str(us.region_planet(rid).nome), "Vale Novo", "o lugar do planeta mostra o nome novo")
+	near(float(us.region_planet(rid).raio), 800.0, 0.001, "e a área nova")
+	var cron := (us.state.data.cronologia as Array).filter(func(x: Dictionary) -> bool: return str(x.get("tipo", "")) == "lugar")
+	check(cron.any(func(x: Dictionary) -> bool: return str(x.texto).contains("Vale Novo")) and cron.any(func(x: Dictionary) -> bool: return str(x.texto).contains("caminho")), "a crônica conta o nome novo e o caminho")
+	# A viagem por terra entre lugares ligados anda como em estrada.
+	var rec: Dictionary = us.instances()[str(k.people[0])]
+	var a := PlanetMath.of(us.region_planet(rid).dir)
+	var b := PlanetMath.of(us.region_planet(rid2).dir)
+	var p0 := us.plan_planet_trip(rec, a, b, false)
+	var p1 := us.plan_planet_trip(rec, a, b, true)
+	check(p0.has("horas") and p1.has("horas"), "há caminho entre os dois")
+	if p0.has("horas") and p1.has("horas"):
+		check(float(p1.horas) <= float(p0.horas) + 1e-6, "ligados, a viagem não demora mais (%.2f h × %.2f h)" % [float(p1.horas), float(p0.horas)])
+		check((p1.avaliados as Array).any(func(t: Dictionary) -> bool: return str(t.nome).contains("estrada")), "a pé, pelo caminho conhecido")
+	# Desligar tira dos dois lados.
+	check(bool(us.edit_place(rid2, {"ligacoes": []}).ok), "desligar")
+	check(not us.linked(rid, rid2), "desligado dos dois lados")
+	# Mover: para uns 3 km dali; quem mora vai junto (posições relativas); não move lugar carregado.
+	var fr := LocalFrame.at_global(ws.planet.spec, a)
+	var dn := PlanetMath.normalized(fr.to_global(Vector3(3000, 0, 0)))
+	if ws.planet.height_dir(dn) < 0.0:
+		dn = PlanetMath.normalized(fr.to_global(Vector3(-3000, 0, 0)))
+	check(not bool(us.move_place(rid, dn, {rid: true}).ok), "lugar carregado de corpo inteiro não muda de posição")
+	var mv := us.move_place(rid, dn)
+	check(bool(mv.get("ok", false)), "mudou de lugar (%s)" % str(mv.get("erro", "")))
+	if bool(mv.get("ok", false)):
+		check(PlanetMath.angle(PlanetMath.of(us.region_planet(rid).dir), dn) < 1e-9, "o lugar agora é o ponto novo")
+		eq(str(us.region_planet(rid).id), "pl_%d" % PlanetPlaces.cell_key(dn), "na célula de lugar do ponto novo")
+		var pp := PlanetPlaces.new(ws.planet)
+		pp.set_fixed(ws.meta.regioes_planeta)
+		var found := pp.near(dn, 2000.0).filter(func(x: Dictionary) -> bool: return str(x.id) == str(us.region_planet(rid).id))
+		check(found.size() == 1 and str(found[0].nome) == "Vale Novo", "o planeta tem o lugar no ponto novo, com o nome novo")
+		check(not bool(us.move_place(rid2, dn).ok), "outro lugar não vai para a mesma célula")
+	# Grava (no estado do universo e no mundo).
+	us.save()
+	var us2 := UniverseSession.open(k.reg, str(k.uid), ROOT)
+	eq(str(us2.region(rid).nome), "Vale Novo", "reabrindo, o nome editado continua")
+	var ws2 := WorldStore.open(str(k.uid), ROOT)
+	eq(str(ws2.meta.regioes_planeta[rid].nome), "Vale Novo", "e o lugar do planeta também")

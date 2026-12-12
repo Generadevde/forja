@@ -1,6 +1,6 @@
 # FORJA — Estado do projeto
 
-Atualizado em 12/12/2026 • versão 0.9.30 • Godot 4.7.2
+Atualizado em 12/12/2026 • versão 0.9.31 • Godot 4.7.2
 
 ## Repositório e atualização
 Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** procura a versão nova (`versao.json`), baixa, guarda cópia de segurança, instala e reinicia. Só acessa a internet quando o botão é apertado.
@@ -8,8 +8,9 @@ Código em **github.com/Generadevde/forja** (branch `main`). No menu, **⟳** pr
 ## Onde estamos
 **Fases 1 e 2 entregues** (operações novas, dez arquétipos só em dados, IA genérica por dicas, confrontos ricos, arquétipos gerados, **editor de grafo avançado com bancada** e **troca de teclas**) **+ fundações da Forja de Eventos (cap. 30)**. Erros e pendências ficam em `PROBLEMAS.md`.
 
-### Funciona (com teste automatizado — 488 testes, 0 falhas (o número de verificações varia um pouco entre execuções: `test_descoberta_de_tecnicas`))
+### Funciona (com teste automatizado — 490 testes, 0 falhas (o número de verificações varia um pouco entre execuções: `test_descoberta_de_tecnicas`))
 - **Personagens low poly heroicos (0.9.16)**: todo humanoide usa corpo de artista (modelos CC0 do Quaternius em `assets/quaternius/`), montado por `HeroBody`: corpo base homem/mulher, traje em peças por região com cor por peça, cabelo, barba, capuz, ombreira; animações pela simulação (andar, correr, golpes, voo, queda), expressão por sobrancelhas e olhos, item preso ao osso da mão, armadura como peça do traje, corpo leve a mais de 55 m. Aba "Traje" na Forja de Personagens. Só apresentação. Falta: medir na máquina de referência (P-331) e o criador aprovar as capturas.
+- **Mundos, fatia M6a (0.9.31)**: clima e luz por lugar no modo criador (tecla −); editor de lugares no painel do universo (nome, descrição, área, ligações, mover). FM-07 e FM-09 feitos. Limite P-376. Próxima: acontecimentos com condições locais e história ambiental (seções 14–15), verticalidade (FM-08) e o aceite da Etapa 9.
 - **Mundos, fatia M5e (0.9.30)**: modelos .glb/.gltf da pasta viram peças (I); painel da obra (O) com os modos simples, avançado e especialista (JSON) nos mesmos dados. CN-08 e CN-10 feitos: construção da Etapa 9 (CN-01..10) completa. Limite P-375. Próxima: M6 (eventos, história ambiental, verticalidade e cavernas FM-08, clima por lugar FM-07, editor de lugares FM-09) e o aceite da Etapa 9.
 - **Mundos, fatia M5d (0.9.29)**: cidade desenhada pelo contorno no modo criador (C): tamanho, estilo e cultura; o gerador de cidades preenche só dentro; apagar ou trocar prédios gerados por plantas. CN-06 feito. Limites P-373, P-374. Próxima: M5e (importar glTF CN-08; modos simples/avançado/especialista CN-10).
 - **Mundos, fatia M5c (0.9.28)**: as obras do criador valem para a simulação — paredes bloqueiam tiros e a IA desvia; gente do lugar mora nas casas e sai pela porta; o ferreiro usa a ferraria; exércitos em guerra atacam as muralhas; crônica de construções, mudanças, ataques e ruínas. CN-04, CN-05, CN-07 e CN-09 feitos. Limite P-372. Próxima: M5d (cidade por contorno CN-06, importar glTF CN-08, modos simples/avançado/especialista CN-10).

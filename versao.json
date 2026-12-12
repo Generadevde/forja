@@ -1,10 +1,10 @@
 {
-	"versao": "0.9.30",
+	"versao": "0.9.31",
 	"data": "2026-12-12",
 	"notas": [
-		"Mundos, fatia 5e: modelos importados e o painel da obra com os três modos (Etapa 9, CN-08 e CN-10). Com isso a parte de construção da Etapa 9 está completa.",
-		"Modelos: ponha arquivos .glb ou .gltf na pasta modelos da Forja (no Linux, ~/.local/share/godot/app_userdata/FORJA/forja/modelos). No Construir, a tecla I lê a pasta e passa de um modelo para o outro; o modelo vira peça como as outras (prévia, girar, escalar, linha, copiar, plantas), com colisão de caixa do tamanho dele. Arquivo quebrado, grande demais (mais de 40 MB ou 300 mil triângulos) ou que não seja glTF é recusado com o motivo; cenas e recursos do Godot nunca são lidos (podem trazer código).",
-		"Painel da obra: mire numa obra no Construir e aperte O. O mundo para enquanto o painel está aberto. Aba Simples: o resumo da obra e o que cada tecla faz. Aba Avançado: nome, modo e função da obra, e as regras de construção do mundo (encaixe da grade, distância para as peças formarem uma obra, moradores por cama, resistência das obras). Aba Especialista: o JSON da obra e das regras — conferido antes de valer (tipo de peça que não existe, escala zero, regra fora do limite: nada muda e o painel diz por quê).",
-		"Os três modos mexem nos mesmos dados: o que você muda com as teclas aparece no painel, e o que muda no painel aparece no mundo. Tudo desfaz com Ctrl+Z."
+		"Mundos, fatia 6a: clima e luz por lugar, e o editor de lugares (Etapa 9, FM-07 e FM-09).",
+		"Clima e luz: no modo criador (F10), a tecla − (menos) escolhe a ferramenta Clima e luz. R troca o tempo (natural, limpo, nublado, chuva, tempestade, neve, neblina, cinzas) e U a hora (ciclo do dia, ou fixa às 6, 9, 12, 15, 18, 21 ou 0 h). Clique aplica no círculo do pincel (a roda muda o tamanho). Climas podem ficar um dentro do outro: vale o menor. Clicar perto do meio de um troca aquele; natural com ciclo apaga. Um acontecimento (tempestade de um poder, por exemplo) ainda manda mais, por um tempo.",
+		"Editor de lugares: no painel do universo (J), aba Regiões, cada lugar tem \"Editar lugar\": nome, descrição, área (raio), ligações com outros lugares e \"Mover para onde estou\". Funciona também no universo de exemplos (as mudanças ficam no seu save). Lugares ligados têm caminho conhecido (a viagem a pé anda como por estrada) e aparecem ligados no mapa (M) por uma linha dourada. Renomear e ligar vão para a crônica.",
+		"Mover um lugar leva junto quem mora nele. Não dá para mover o lugar em que você está (afaste-se mais de 1 km)."
 	]
 }

@@ -1127,6 +1127,22 @@ func focus_entity() -> EntityState:
 
 ## Ir até uma região / um ponto do planeta (painel e mapa): grava, e o mundo recarrega lá.
 ## Sem corpo (criador), vai direto: é um olhar, não uma viagem.
+## FM-09: muda o lugar da região para onde você está; os lugares do planeta e as estradas refazem.
+func move_region_here(rid: String) -> Dictionary:
+	if session == null:
+		return {"ok": false, "erro": "este mundo não está ligado a um universo"}
+	var r := session.move_place(rid, PlanetMath.normalized(frame.to_global(focus_pos())), presence.live if presence != null else {})
+	if bool(r.get("ok", false)):
+		var map: Dictionary = store.meta.get("regioes_planeta", {})
+		if _places != null:
+			_places.set_fixed(map)
+		if road_view != null:
+			road_view.anchors = map
+			road_view.changed()
+		refresh_places()
+	return r
+
+
 func go_region(rid: String, travel: bool) -> Dictionary:
 	if uw == null:
 		return {"ok": false, "motivo": "sem universo"}
@@ -1320,6 +1336,24 @@ func _draw_universe_on_map() -> void:
 		mk.position = _globe_point(PlanetMath.of(pl.dir), _lift(0.03))
 		mk.scale = Vector3.ONE * _mark_size(0.018)
 		_map_marks.add_child(mk)
+	# FM-09: as ligações entre lugares (do criador), em linha dourada.
+	var seen := {}
+	for r2 in session.regions():
+		for o in r2.get("ligacoes", []):
+			var key := "|".join([str(r2.id), str(o)] if str(r2.id) < str(o) else [str(o), str(r2.id)])
+			var pa := session.region_planet(str(r2.id))
+			var pb := session.region_planet(str(o))
+			if seen.has(key) or pa.is_empty() or pb.is_empty():
+				continue
+			seen[key] = true
+			var iml := ImmediateMesh.new()
+			iml.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, gold)
+			for q in 25:
+				iml.surface_add_vertex(_globe_point(PlanetMath.slerp(PlanetMath.of(pa.dir), PlanetMath.of(pb.dir), q / 24.0), _lift(0.02)))
+			iml.surface_end()
+			var mil := MeshInstance3D.new()
+			mil.mesh = iml
+			_map_marks.add_child(mil)
 	var white := Style.glow_mat(Color(0.9, 0.9, 0.95), 1.2)
 	for t in _map_targets:
 		if str(t.tipo) != "lugar":
