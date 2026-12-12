@@ -27,6 +27,15 @@ static func pieces_def() -> Dictionary:
 	return cfg().get("pecas", {})
 
 
+## Os móveis (CN-05): cama, mesa, banco, bigorna, baú, altar, lareira, barril, estante.
+static func furniture_ids() -> Array:
+	return cfg().get("moveis", [])
+
+
+static func is_furniture(tipo: String) -> bool:
+	return bool(pieces_def().get(tipo, {}).get("movel", false))
+
+
 static func open(world_dir: String, p_spec: PlanetSpec) -> WorldBuilds:
 	var b := WorldBuilds.new()
 	b.spec = p_spec
@@ -123,6 +132,258 @@ func remove_piece(o: Dictionary, i: int) -> bool:
 	return true
 
 
+## O centro de uma peça no referencial da obra e o tamanho dela (maior medida já com escala).
+static func piece_center(p: Dictionary) -> Vector3:
+	var sz: Array = pieces_def().get(str(p.get("tipo", "")), {}).get("tamanho", [1, 1, 1])
+	return piece_transform(p) * Vector3(0.0, float(sz[1]) * 0.5, 0.0)
+
+
+static func piece_size(p: Dictionary) -> float:
+	var sz: Array = pieces_def().get(str(p.get("tipo", "")), {}).get("tamanho", [1, 1, 1])
+	var sc := _v3(p.get("escala", [1, 1, 1])).abs()
+	return maxf(float(sz[0]) * sc.x, maxf(float(sz[1]) * sc.y, float(sz[2]) * sc.z))
+
+
+# ------------------------------------------------------------------ móveis e função (CN-05)
+
+## A função que os móveis dão à obra (a primeira regra de `inferir_funcao` que bate); "" se nenhuma.
+static func infer_function(o: Dictionary) -> String:
+	var count := {}
+	for p in o.get("pecas", []):
+		if not bool(p.get("ruina", false)):
+			count[str(p.get("tipo", ""))] = int(count.get(str(p.get("tipo", "")), 0)) + 1
+	for rule in cfg().get("inferir_funcao", []):
+		var ok := true
+		for t in (rule.get("precisa", {}) as Dictionary):
+			if int(count.get(t, 0)) < int(rule.precisa[t]):
+				ok = false
+				break
+		if ok:
+			return str(rule.get("funcao", ""))
+	return ""
+
+
+## Função valendo: a escolhida pelo jogador (U) ou, sem escolha, a que os móveis dão.
+static func function_of(o: Dictionary) -> String:
+	var f := str(o.get("funcao", ""))
+	return f if not f.is_empty() else infer_function(o)
+
+
+# ------------------------------------------------------------------ dano e ruínas (CN-04)
+
+## Fração das peças da obra que viraram ruína (0..1).
+static func ruin_fraction(o: Dictionary) -> float:
+	var pcs: Array = o.get("pecas", [])
+	if pcs.is_empty():
+		return 0.0
+	var n := 0
+	for p in pcs:
+		if bool(p.get("ruina", false)):
+			n += 1
+	return float(n) / float(pcs.size())
+
+
+## Impacto no mundo (explosão etc.) em `g` (posição global), raio `radius` e energia `energy`:
+## peças de obras físicas e habitáveis ao alcance acumulam dano (energia × queda / (dureza do
+## material × energia_por_dureza)); a que chega a 1 vira ruína. `hardness(material) -> float`
+## dá a dureza (0–100) — sem ela, a padrão. Decorativa não quebra.
+## Devolve {obras: [ids mudados], quebradas, danificadas, arruinadas: [ids que passaram da metade]}.
+func damage_at(g: PackedFloat64Array, radius: float, energy: float, hardness: Callable = Callable()) -> Dictionary:
+	var out := {"obras": [], "quebradas": 0, "danificadas": 0, "arruinadas": []}
+	if radius <= 0.0 or energy <= 0.0:
+		return out
+	var dn: Dictionary = cfg().get("dano", {})
+	var per := float(dn.get("energia_por_dureza", 4.0))
+	var dflt := float(dn.get("dureza_padrao", 50.0))
+	var limit := float(dn.get("obra_em_ruinas", 0.5))
+	var gd := PlanetMath.normalized(g)
+	var R := spec.radius()
+	for o in obras:
+		if str(o.get("modo", "fisica")) == "decorativa":
+			continue
+		if R * PlanetMath.angle(PlanetMath.of(o.dir), gd) > radius + RAIO_OBRA + 20.0:
+			continue
+		var lp := frame_of(o).to_local(g)
+		var before := ruin_fraction(o)
+		var touched := false
+		for p in o.pecas:
+			if bool(p.get("ruina", false)):
+				continue
+			var d := maxf(0.0, piece_center(p).distance_to(lp) - piece_size(p) * 0.5)
+			if d > radius:
+				continue
+			var fall := clampf(1.0 - d / radius * 0.6, 0.35, 1.0)
+			var mat := str(p.get("material", pieces_def().get(str(p.tipo), {}).get("material", "")))
+			var hd := dflt
+			if hardness.is_valid() and not mat.is_empty():
+				hd = maxf(float(hardness.call(mat)), 1.0)
+			p["dano"] = minf(1.0, float(p.get("dano", 0.0)) + energy * fall / (hd * per))
+			touched = true
+			if float(p.dano) >= 1.0:
+				p["ruina"] = true
+				out.quebradas += 1
+			else:
+				out.danificadas += 1
+		if touched:
+			(out.obras as Array).append(str(o.id))
+			if before < limit and ruin_fraction(o) >= limit:
+				(out.arruinadas as Array).append(str(o.id))
+	return out
+
+
+## Conserta a obra: tira as ruínas e o dano. Devolve quantas peças mudaram.
+static func repair(o: Dictionary) -> int:
+	var n := 0
+	for p in o.get("pecas", []):
+		if bool(p.get("ruina", false)) or p.has("dano"):
+			n += 1
+			p.erase("ruina")
+			p.erase("dano")
+	return n
+
+
+# ------------------------------------------------------------------ seleção e cópia (CN-02)
+
+## Peças escolhidas [{obra, i}] viram uma "prancheta": peças com posição relativa ao centro
+## delas, no referencial da primeira obra (obras perto têm eixos quase iguais).
+func copy_pieces(sel: Array) -> Array:
+	if sel.is_empty():
+		return []
+	var first := get_obra(str(sel[0].obra))
+	if first.is_empty():
+		return []
+	var cf := frame_of(first)
+	var items := []
+	var centre := Vector3.ZERO
+	for s in sel:
+		var o := get_obra(str(s.obra))
+		if o.is_empty() or int(s.i) < 0 or int(s.i) >= (o.pecas as Array).size():
+			continue
+		var p: Dictionary = (o.pecas[int(s.i)] as Dictionary).duplicate(true)
+		var lp: Vector3 = _v3(p.pos) if str(o.id) == str(first.id) else cf.to_local(frame_of(o).to_global(_v3(p.pos)))
+		p.pos = [lp.x, lp.y, lp.z]
+		items.append(p)
+		centre += lp
+	if items.is_empty():
+		return []
+	centre /= float(items.size())
+	var base_y := INF
+	for p in items:
+		base_y = minf(base_y, float(p.pos[1]))
+	for p in items:
+		p.pos = [float(p.pos[0]) - centre.x, float(p.pos[1]) - base_y, float(p.pos[2]) - centre.z]
+		p.erase("ruina")
+		p.erase("dano")
+	return items
+
+
+## Tira várias peças de uma vez (índices de trás para a frente em cada obra). Devolve quantas.
+func remove_pieces(sel: Array) -> int:
+	var by := {}
+	for s in sel:
+		if not by.has(str(s.obra)):
+			by[str(s.obra)] = []
+		(by[str(s.obra)] as Array).append(int(s.i))
+	var n := 0
+	for id in by:
+		var o := get_obra(id)
+		if o.is_empty():
+			continue
+		var idx: Array = by[id]
+		idx.sort()
+		idx.reverse()
+		var last := -1
+		for i in idx:
+			if i == last:
+				continue
+			last = i
+			if i >= 0 and i < (o.pecas as Array).size():
+				(o.pecas as Array).remove_at(i)
+				n += 1
+		if (o.pecas as Array).is_empty():
+			remove_obra(id)
+	return n
+
+
+## Agrupa: as peças escolhidas saem das obras delas e formam uma obra nova (ancorada no centro).
+func group_pieces(sel: Array, nome: String = "") -> Dictionary:
+	var items := copy_pieces(sel)
+	if items.is_empty():
+		return {}
+	var first := get_obra(str(sel[0].obra))
+	var cf := frame_of(first)
+	# centro (no chão da obra de origem) = onde fica a âncora nova
+	var centre := Vector3.ZERO
+	var base_y := INF
+	for s in sel:
+		var o := get_obra(str(s.obra))
+		if o.is_empty() or int(s.i) >= (o.pecas as Array).size():
+			continue
+		var lp: Vector3 = _v3(o.pecas[int(s.i)].pos) if str(o.id) == str(first.id) else cf.to_local(frame_of(o).to_global(_v3(o.pecas[int(s.i)].pos)))
+		centre += lp
+		base_y = minf(base_y, lp.y)
+	centre /= float(items.size())
+	var g := cf.to_global(Vector3(centre.x, base_y, centre.z))
+	var modo := str(first.get("modo", "fisica"))
+	remove_pieces(sel)
+	var no := new_obra(PlanetMath.normalized(g), PlanetMath.length(g) - spec.radius(), nome)
+	no.modo = modo
+	for p in items:
+		add_piece(no, p)
+	return no
+
+
+## Alinha as peças escolhidas pela primeira: mesma base (altura) e mesmo giro; x e z na grade de
+## `grid` m (0 = não encaixa). Devolve quantas mudaram.
+func align_pieces(sel: Array, grid: float = 1.0) -> int:
+	if sel.size() < 2:
+		return 0
+	var o0 := get_obra(str(sel[0].obra))
+	if o0.is_empty():
+		return 0
+	var ref: Dictionary = o0.pecas[int(sel[0].i)]
+	var ry := float(ref.pos[1])
+	var rg := float(ref.get("giro", 0.0))
+	var n := 0
+	for k in range(1, sel.size()):
+		var o := get_obra(str(sel[k].obra))
+		if o.is_empty() or int(sel[k].i) >= (o.pecas as Array).size():
+			continue
+		var p: Dictionary = o.pecas[int(sel[k].i)]
+		var v := _v3(p.pos)
+		if str(o.id) == str(o0.id):
+			v.y = ry
+		if grid > 0.0:
+			v.x = snappedf(v.x, grid)
+			v.z = snappedf(v.z, grid)
+		p.pos = [v.x, v.y, v.z]
+		p.giro = rg
+		n += 1
+	return n
+
+
+## Troca material e/ou cor das peças escolhidas ("" no material = o da peça; cor "" = sem tinta).
+func restyle_pieces(sel: Array, material: Variant = null, cor: Variant = null) -> int:
+	var n := 0
+	for s in sel:
+		var o := get_obra(str(s.obra))
+		if o.is_empty() or int(s.i) >= (o.pecas as Array).size():
+			continue
+		var p: Dictionary = o.pecas[int(s.i)]
+		if material != null:
+			if str(material).is_empty():
+				p.erase("material")
+			else:
+				p["material"] = str(material)
+		if cor != null:
+			if str(cor).is_empty():
+				p.erase("cor")
+			else:
+				p["cor"] = str(cor)
+		n += 1
+	return n
+
+
 # ------------------------------------------------------------------ plantas (CN-03)
 
 ## Plantas da FORJA e as suas: {id: {nome, modo, funcao, pecas}}.
@@ -176,7 +437,18 @@ static func piece_transform(p: Dictionary) -> Transform3D:
 	var sc := _v3(p.get("escala", [1, 1, 1]))
 	if bool(p.get("espelho", false)):
 		sc.x = -sc.x
-	return Transform3D(Basis(Vector3.UP, deg_to_rad(float(p.get("giro", 0.0)))).scaled(sc), _v3(p.get("pos", [0, 0, 0])))
+	var pos := _v3(p.get("pos", [0, 0, 0]))
+	var basis := Basis(Vector3.UP, deg_to_rad(float(p.get("giro", 0.0))))
+	if bool(p.get("ruina", false)):
+		# Ruína: achatada, um pouco tombada, e o que estava no alto caiu no chão da obra.
+		var dn: Dictionary = cfg().get("dano", {})
+		sc.y *= float(dn.get("ruina_altura", 0.3))
+		var hh := absi(hash(str(p.get("pos", []))))
+		basis = basis * Basis(Vector3.RIGHT, deg_to_rad(float(hh % 13) - 6.0)) * Basis(Vector3.FORWARD, deg_to_rad(float((hh / 13) % 13) - 6.0))
+		if pos.y > 0.5:
+			pos.y = 0.0
+	# Escala no eixo da própria peça (girada e depois esticada no comprimento dela).
+	return Transform3D(basis * Basis.from_scale(sc), pos)
 
 
 ## Caixas de uma peça no referencial da obra: [[Transform3D, meia-medida Vector3]].

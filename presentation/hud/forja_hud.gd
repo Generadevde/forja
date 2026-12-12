@@ -199,7 +199,7 @@ func _draw_actions() -> void:
 		verb_name = str(p.verbs[p.active_verb].nome)
 	var items := [["Golpe / lançar massa", "LMB"], [verb_name, "RMB"], ["Esquivar", "CTRL"], ["Saltar", "ESPAÇO"], ["Travar alvo", "R"], ["Verbos", "Q"]]
 	if creator_hints and creator_build:
-		items = [["Pôr (arraste: linha; Ctrl: área)", "LMB"], ["Tirar a peça", "RMB"], ["Escala (Shift: altura)", "RODA"], ["Peça / planta", "1–0 / P"], ["Girar / espelhar / grade", "R / X / G"], ["Terreno", "TAB"]]
+		items = [["Pôr (arraste: linha; Ctrl: área)", "LMB"], ["Tirar a peça", "RMB"], ["Peça / móvel / planta", "1–0 / SHIFT / P"], ["Escolher (Shift: obra)", "Q"], ["Copiar / mover / apagar", "CTRL+C / X / DEL"], ["Terreno", "TAB"]]
 	elif creator_hints:
 		items = [["Aplicar o pincel (segure)", "LMB"], ["Pegar a altura (Aplainar)", "RMB"], ["Tamanho / força", "RODA / SHIFT"], ["Ferramenta / opção / travar", "1–0 / R / L"], ["Desfazer / refazer", "CTRL+Z / Y"], ["Subir / descer", "ESPAÇO / CTRL"]]
 	var r := Rect2(16, size.y - 22 - items.size() * 26, 250, items.size() * 26 + 8)

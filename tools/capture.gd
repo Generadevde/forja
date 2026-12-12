@@ -450,6 +450,13 @@ func _process(delta: float) -> bool:
 						bdir = PlanetMath.normalized(cfr.to_global(cpe.position + cfw * float(kv[2]) + blat))
 					var bstart := {"cf": LocalFrame.at_global(bspec, bdir, bter.height_dir(bdir)), "pos": Vector3.ZERO, "obra": "", "dir": bdir}
 					var what := kv[0].split("=")[1]
+					# Peça solta perto de uma obra entra nela (como no jogo, pela mira).
+					var bnear: Dictionary = (cpm.get("store") as WorldStore).builds().obra_near(bdir)
+					if not kv[0].begins_with("planta=") and not bnear.is_empty():
+						var bcf: LocalFrame = (cpm.get("store") as WorldStore).builds().frame_of(bnear)
+						bstart = {"cf": bcf, "pos": bcf.to_local(PlanetMath.scale(bdir, bspec.radius() + bter.height_dir(bdir))), "obra": str(bnear.id), "dir": bdir}
+						var bp0: Vector3 = bstart.pos
+						bstart.pos = Vector3(snappedf(bp0.x, 0.25), snappedf(bp0.y, 0.1), snappedf(bp0.z, 0.25))
 					ccr.call("set_toolset", "construir")
 					var bend := Vector3.ZERO
 					if kv[0].begins_with("planta="):
@@ -458,14 +465,40 @@ func _process(delta: float) -> bool:
 					else:
 						ccr.set("b_planta", "")
 						var order: Array = ccr.get("PECAS_ORDEM")
-						ccr.set("b_piece", maxi(order.find(what), 0))
+						var mov: Array = WorldBuilds.furniture_ids()
+						ccr.set("b_page", 1 if mov.has(what) else 0)
+						if mov.has(what) and not str(bstart.obra).is_empty() and kv.size() > 4 and kv[4] == "piso":
+							bstart.pos = (bstart.pos as Vector3) + Vector3(0, 0.2, 0)      # em cima do piso
+						ccr.set("b_piece", mov.find(what) if mov.has(what) else maxi(order.find(what), 0))
 						if kv[0].begins_with("peca="):
 							ccr.set("b_giro", float(kv[1]) if kv.size() > 1 else 0.0)
+						elif kv[0].begins_with("area="):
+							# área quadrada centrada no ponto
+							bstart.pos = (bstart.pos as Vector3) - Vector3(float(kv[1]), 0.0, float(kv[1])) * 0.5
+							bend = Vector3(float(kv[1]), 0.0, float(kv[1]))
 						else:
-							bend = Vector3(float(kv[1]), 0.0, float(kv[1]) * (0.6 if kv[0].begins_with("area=") else 0.0))
-					print("construiu: ", ccr.call("place_from", bstart, bend, kv[0].begins_with("area=")), " peças")
+							bend = Vector3(float(kv[1]), 0.0, 0.0)
+					print("construiu: ", ccr.call("place_from", bstart, (bstart.pos as Vector3) + bend, kv[0].begins_with("area=")), " peças")
 					continue
 				if kv[0] == "olhar":
+					continue
+				# explodir=<energia>:<raio>:<distância>:<lado> — uma explosão de verdade no mundo (o
+				# mesmo aviso que um poder manda), para ver as construções virarem ruína.
+				if kv[0].begins_with("explodir="):
+					var xlat := Vector3(cfw.z, 0.0, -cfw.x) * (float(kv[3]) if kv.size() > 3 else 0.0)
+					var xp := cpe.position + cfw * (float(kv[2]) if kv.size() > 2 else 20.0) + xlat
+					var xw: SimWorld = cpm.get("world")
+					xp.y = xw.ground_at(xp.x, xp.z) + 1.5
+					xw.bus.fx.emit("explosao", xp, float(kv[1]) if kv.size() > 1 else 6.0, Color("#ff8a3a"), {"energia": float(kv[0].split("=")[1])})
+					continue
+				# escolher=<distância>:<lado> — Shift+Q na obra perto desse ponto (destaque amarelo).
+				if kv[0].begins_with("escolher="):
+					var slat := Vector3(cfw.z, 0.0, -cfw.x) * (float(kv[1]) if kv.size() > 1 else 0.0)
+					var sdir := PlanetMath.normalized(cfr.to_global(cpe.position + cfw * float(kv[0].split("=")[1]) + slat))
+					var so: Dictionary = (cpm.get("store") as WorldStore).builds().obra_near(sdir)
+					if not so.is_empty():
+						ccr.call("set_toolset", "construir")
+						ccr.call("select_piece", str(so.id), 0, true)
 					continue
 				if kv[0].begins_with("previa="):
 					# Só mira com a planta (ou peça) escolhida: a prévia transparente aparece.

@@ -81,8 +81,8 @@ func setup(planet_mode: Node, ui_layer: CanvasLayer) -> void:
 	_bar = PanelContainer.new()
 	_bar.add_theme_stylebox_override("panel", Style.box(Color("#0f0c12e6"), Color("#ffd84a"), 1, 6, 8))
 	_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_bar.position = Vector2(-360, 150)
-	_bar.custom_minimum_size = Vector2(720, 0)
+	_bar.position = Vector2(-370, 150)
+	_bar.custom_minimum_size = Vector2(740, 0)
 	_bar.visible = false
 	_bar_lbl = Style.label("", 13, Style.TEXT)
 	_bar_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -111,8 +111,10 @@ func set_active(on: bool, e: EntityState) -> void:
 				e.flying = false
 	if not on:
 		_end_stroke()
+		sel = []
 		if pm != null and pm.build_view != null:
 			pm.build_view.set_ghost(false)
+			pm.build_view.set_selection([])
 	if pm != null and pm.hud != null:
 		pm.hud.creator_hints = on
 		pm.hud.creator_build = on and building()
@@ -544,15 +546,21 @@ func _refresh_bar() -> void:
 		return
 	if building():
 		var bparts := []
-		for q in PECAS_ORDEM.size():
-			var lbl := str(WorldBuilds.pieces_def().get(PECAS_ORDEM[q], {}).get("rotulo", PECAS_ORDEM[q]))
-			bparts.append(("[%d %s]" if q == b_piece and b_planta.is_empty() else "%d %s") % [(q + 1) % 10, lbl])
+		var lst: Array = WorldBuilds.furniture_ids() if b_page == 1 else PECAS_ORDEM
+		for q in lst.size():
+			var pd: Dictionary = WorldBuilds.pieces_def().get(lst[q], {})
+			var lbl := str(pd.get("curto", pd.get("rotulo", lst[q])))
+			bparts.append(("[%d %s]" if q == b_piece and b_planta.is_empty() and clip.is_empty() else "%d %s") % [(q + 1) % 10, lbl])
 		var pl := "—"
 		if not b_planta.is_empty():
 			pl = str((pm.store as WorldStore).builds().blueprints().get(b_planta, {}).get("nome", b_planta))
 		var mat := "padrão" if str(MATERIAIS[b_mat]).is_empty() else str(MATERIAIS[b_mat]).get_slice(".", 1)
-		_bar_lbl.text = "CONSTRUIR — %s\nPlanta (P): %s • giro %d° (R) • escala %s (roda) • espelho %s (X) • grade %s (G) • material %s (N) • H modo e U função da obra • Ctrl+S guarda planta • arraste = linha, Ctrl+arraste = área • botão direito tira • %d para desfazer • Tab: terreno • %s sai" % [
-			"  ".join(bparts), pl, int(b_giro), String.num(b_escala.x, 2) + ("" if is_equal_approx(b_escala.y, b_escala.x) else "/" + String.num(b_escala.y, 2)), "sim" if b_espelho else "não", "sim" if b_grade else "livre", mat, history.labels().size(), Forja.key_of("modo_criador")]
+		var tinta := _cor()
+		var head := ("PRANCHETA — %d peças %s: cada clique cola (1–0 ou P larga)" % [clip.size(), "levadas" if clip_move else "copiadas"]) if not clip.is_empty() else ("MÓVEIS — " if b_page == 1 else "CONSTRUIR — ") + " ".join(bparts)
+		var cmds := ("%d escolhidas: Ctrl+C copia • Ctrl+X move • Del apaga • Ctrl+G agrupa • Ctrl+L alinha" % sel.size()) if not sel.is_empty() else "Q escolhe (Shift: obra) • H/U modo e função • Ctrl+S guarda planta • Ctrl+R conserta • %s sai" % Forja.key_of("modo_criador")
+		_bar_lbl.text = "%s\nPlanta (P): %s • giro %d° (R) • escala %s (roda) • espelho %s (X) • grade %s (G)\nMaterial (N): %s • tinta (K): %s • %s • Ctrl+Z desfaz (%d)\n%s" % [
+			head, pl, int(b_giro), String.num(b_escala.x, 2) + ("" if is_equal_approx(b_escala.y, b_escala.x) else "/" + String.num(b_escala.y, 2)), "sim" if b_espelho else "não", "sim" if b_grade else "livre",
+			mat, "nenhuma" if tinta.is_empty() else "#" + tinta, "1–0: estrutura" if b_page == 1 else "Shift+1–9: móveis", history.labels().size(), cmds]
 		return
 	var parts := []
 	for i in TOOLS.size():
@@ -588,6 +596,11 @@ var b_espelho := false
 var b_grade := true
 var b_mat := 0
 var b_planta := ""                       # planta escolhida ("" = peça solta)
+var b_page := 0                          # 0 = estrutura (1–0), 1 = móveis (Shift + 1–9)
+var b_cor := 0                           # tinta da peça nova (K), índice em `cores`
+var sel: Array = []                      # peças escolhidas [{obra, i}] (Q)
+var clip: Array = []                     # prancheta: peças copiadas ou levadas (Ctrl+C / Ctrl+X)
+var clip_move := false                   # a prancheta veio de Ctrl+X: cola uma vez e acaba
 var _b_start := {}
 var preview := true                      # mostra a peça transparente na mira (a captura de teste desliga)
 var _b_last := {}                        # último ponto da mira: {cf, pos (no referencial da obra), obra, dir}
@@ -595,6 +608,10 @@ var _b_last := {}                        # último ponto da mira: {cf, pos (no r
 
 func set_toolset(t: String) -> void:
 	toolset = t
+	sel = []
+	clip = []
+	if pm != null and pm.build_view != null:
+		pm.build_view.set_selection([])
 	_end_stroke()
 	_path = []
 	_draw_path()
@@ -603,6 +620,11 @@ func set_toolset(t: String) -> void:
 	if pm.hud != null:
 		pm.hud.creator_build = building()
 	_refresh_bar()
+
+
+func b_tipo() -> String:
+	var lst: Array = WorldBuilds.furniture_ids() if b_page == 1 else PECAS_ORDEM
+	return str(lst[clampi(b_piece, 0, lst.size() - 1)]) if not lst.is_empty() else "parede"
 
 
 func building() -> bool:
@@ -618,21 +640,49 @@ func _build_keys(event: InputEvent) -> bool:
 		var ke := event as InputEventKey
 		var k := ke.keycode
 		if (k >= KEY_1 and k <= KEY_9) or k == KEY_0:
-			b_piece = 9 if k == KEY_0 else k - KEY_1
+			var page := 1 if ke.shift_pressed else 0
+			var idx := 9 if k == KEY_0 else k - KEY_1
+			if page == 1 and idx >= WorldBuilds.furniture_ids().size():
+				return true
+			b_page = page
+			b_piece = idx
 			b_planta = ""
-		elif k == KEY_R:
+			clip = []
+		elif k == KEY_R and not ke.ctrl_pressed:
 			b_giro = fposmod(b_giro + (15.0 if ke.shift_pressed else 90.0), 360.0)
+		elif k == KEY_Q:
+			_select_here(ke.shift_pressed)
+		elif k == KEY_C and ke.ctrl_pressed:
+			copy_selection(false)
+		elif k == KEY_X and ke.ctrl_pressed:
+			copy_selection(true)
+		elif k == KEY_DELETE or k == KEY_BACKSPACE:
+			delete_selection()
+		elif k == KEY_G and ke.ctrl_pressed:
+			group_selection()
+		elif k == KEY_L and ke.ctrl_pressed:
+			align_selection()
+		elif k == KEY_R and ke.ctrl_pressed:
+			repair_here()
+		elif k == KEY_K:
+			var cores: Array = WorldBuilds.cfg().get("cores", [""])
+			b_cor = (b_cor + (cores.size() - 1 if ke.shift_pressed else 1)) % cores.size()
+			if not sel.is_empty():
+				_restyle(null, str(cores[b_cor]), "Pintar")
 		elif k == KEY_P:
+			clip = []
 			var ids: Array = _builds().blueprints().keys()
 			ids.sort()
 			ids.push_front("")
 			b_planta = str(ids[(ids.find(b_planta) + (ids.size() - 1 if ke.shift_pressed else 1)) % ids.size()])
-		elif k == KEY_G:
+		elif k == KEY_G and not ke.ctrl_pressed:
 			b_grade = not b_grade
-		elif k == KEY_X:
+		elif k == KEY_X and not ke.ctrl_pressed:
 			b_espelho = not b_espelho
 		elif k == KEY_N:
 			b_mat = (b_mat + (MATERIAIS.size() - 1 if ke.shift_pressed else 1)) % MATERIAIS.size()
+			if not sel.is_empty():
+				_restyle(str(MATERIAIS[b_mat]), null, "Trocar material")
 		elif k == KEY_H or k == KEY_U:
 			_cycle_obra(k == KEY_H)
 		elif k == KEY_S and ke.ctrl_pressed:
@@ -697,9 +747,10 @@ func _gather_build(origin: Vector3, dir: Vector3, lmb: bool) -> void:
 	var o: Dictionary = b.get_obra(str(hit.obra)) if not str(hit.obra).is_empty() else b.obra_near(gd)
 	var cf: LocalFrame = b.frame_of(o) if not o.is_empty() else LocalFrame.at_global((pm.terrain as PlanetTerrain).spec, gd, (pm.terrain as PlanetTerrain).height_dir(gd))
 	var lp: Vector3 = cf.to_local(pm.frame.to_global(hit.pos))
+	var step := 0.25 if (b_page == 1 and b_planta.is_empty() and clip.is_empty()) else 1.0
 	if b_grade:
-		lp = Vector3(roundf(lp.x), snappedf(lp.y, 0.1), roundf(lp.z))
-	_b_last = {"cf": cf, "pos": lp, "obra": str(o.get("id", "")), "dir": gd}
+		lp = Vector3(snappedf(lp.x, step), snappedf(lp.y, 0.1), snappedf(lp.z, step))
+	_b_last = {"cf": cf, "pos": lp, "obra": str(o.get("id", "")), "dir": gd, "peca": int(hit.peca), "obra_mira": str(hit.obra)}
 	var pieces := _preview_pieces()
 	pm.build_view.set_ghost(preview, cf, pieces, JSON.stringify(pieces), lp)
 	if lmb and not _prev_lmb:
@@ -711,12 +762,14 @@ func _gather_build(origin: Vector3, dir: Vector3, lmb: bool) -> void:
 		var scf: LocalFrame = start.cf
 		var end_lp: Vector3 = scf.to_local(pm.frame.to_global(hit.pos))
 		if b_grade:
-			end_lp = Vector3(roundf(end_lp.x), snappedf(end_lp.y, 0.1), roundf(end_lp.z))
+			end_lp = Vector3(snappedf(end_lp.x, step), snappedf(end_lp.y, 0.1), snappedf(end_lp.z, step))
 		place_from(start, end_lp, bool(start.get("ctrl", false)))
 
 
 ## As peças da prévia (relativas ao ponto da mira): a planta escolhida ou a peça solta.
 func _preview_pieces() -> Array:
+	if not clip.is_empty():
+		return _rotated(clip, b_giro)
 	if not b_planta.is_empty():
 		var bp: Dictionary = _builds().blueprints().get(b_planta, {})
 		var out := []
@@ -728,7 +781,24 @@ func _preview_pieces() -> Array:
 			p.giro = float(p.get("giro", 0.0)) + b_giro
 			out.append(p)
 		return out
-	return [WorldBuilds.make_piece(str(PECAS_ORDEM[b_piece]), Vector3.ZERO, b_giro, b_escala, b_espelho, str(MATERIAIS[b_mat]))]
+	return [WorldBuilds.make_piece(b_tipo(), Vector3.ZERO, b_giro, b_escala, b_espelho, str(MATERIAIS[b_mat]), _cor())]
+
+
+func _cor() -> String:
+	var cores: Array = WorldBuilds.cfg().get("cores", [""])
+	return str(cores[b_cor % cores.size()]) if not cores.is_empty() else ""
+
+
+static func _rotated(pieces: Array, giro: float) -> Array:
+	var out := []
+	var basis := Basis(Vector3.UP, deg_to_rad(giro))
+	for pc in pieces:
+		var p: Dictionary = (pc as Dictionary).duplicate(true)
+		var v := basis * WorldBuilds._v3(p.get("pos", [0, 0, 0]))
+		p.pos = [v.x, v.y, v.z]
+		p.giro = float(p.get("giro", 0.0)) + giro
+		out.append(p)
+	return out
 
 
 ## Põe a peça (ou a planta) do ponto `start` até `end_lp`: um ponto só = uma peça; arrastando =
@@ -740,7 +810,21 @@ func place_from(start: Dictionary, end_lp: Vector3, fill: bool) -> int:
 	var sp: Vector3 = start.pos
 	var n := 0
 	var touched := ""
-	if not b_planta.is_empty():
+	if not clip.is_empty():
+		var o3: Dictionary = b.get_obra(str(start.obra))
+		if o3.is_empty():
+			var origin3 := cf.to_global(Vector3.ZERO)
+			o3 = b.new_obra(PlanetMath.normalized(origin3), PlanetMath.length(origin3) - (pm.terrain as PlanetTerrain).spec.radius())
+		for p in _rotated(clip, b_giro):
+			var v := WorldBuilds._v3(p.pos) + sp
+			p.pos = [v.x, v.y, v.z]
+			if b.add_piece(o3, p) >= 0:
+				n += 1
+		touched = str(o3.id)
+		if clip_move:
+			clip = []
+			clip_move = false
+	elif not b_planta.is_empty():
 		var bp: Dictionary = b.blueprints().get(b_planta, {})
 		if bp.is_empty():
 			return 0
@@ -750,7 +834,7 @@ func place_from(start: Dictionary, end_lp: Vector3, fill: bool) -> int:
 		touched = str(o.id)
 		n = (o.pecas as Array).size()
 	else:
-		var tipo := str(PECAS_ORDEM[b_piece])
+		var tipo := b_tipo()
 		var o2: Dictionary = b.get_obra(str(start.obra))
 		if o2.is_empty():
 			# Obra nova com o mesmo referencial da prévia (âncora no ponto da mira).
@@ -763,7 +847,7 @@ func place_from(start: Dictionary, end_lp: Vector3, fill: bool) -> int:
 			if not fill:
 				giro = WorldBuilds.line_giro(sp, end_lp, b_giro)     # arrastando, a peça segue a linha
 		for q in spots:
-			if b.add_piece(o2, WorldBuilds.make_piece(tipo, q, giro, b_escala, b_espelho, str(MATERIAIS[b_mat]))) >= 0:
+			if b.add_piece(o2, WorldBuilds.make_piece(tipo, q, giro, b_escala, b_espelho, str(MATERIAIS[b_mat]), _cor())) >= 0:
 				n += 1
 		touched = str(o2.id)
 	if n == 0:
@@ -847,10 +931,163 @@ func _build_history(lbl: String, before: Array) -> void:
 	history.push(lbl, func() -> void:
 		b.restore(before)
 		st.save_builds()
+		me.set_selection([])
 		me.pm.build_view.changed(), func() -> void:
 		b.restore(after)
 		st.save_builds()
+		me.set_selection([])
 		me.pm.build_view.changed())
 	st.save_builds()
 	strokes += 1
 	_refresh_bar()
+
+
+# ------------------------------------------------------------------ escolher, copiar, mover (CN-02)
+
+func set_selection(list: Array) -> void:
+	sel = list
+	if pm != null and pm.build_view != null:
+		pm.build_view.set_selection(sel)
+	_refresh_bar()
+
+
+## Q: escolhe (ou tira da escolha) a peça sob a mira; Shift + Q: a obra inteira; Q no vazio limpa.
+func _select_here(whole: bool) -> void:
+	if _b_last.is_empty() or str(_b_last.get("obra_mira", "")).is_empty():
+		set_selection([])
+		return
+	select_piece(str(_b_last.obra_mira), int(_b_last.peca), whole)
+
+
+func select_piece(obra_id: String, idx: int, whole: bool = false) -> void:
+	var o := _builds().get_obra(obra_id)
+	if o.is_empty():
+		return
+	var list := sel.duplicate(true)
+	if whole:
+		var all_in := true
+		for i in (o.pecas as Array).size():
+			if not _has_sel(list, obra_id, i):
+				all_in = false
+				list.append({"obra": obra_id, "i": i})
+		if all_in:
+			list = list.filter(func(s: Dictionary) -> bool: return str(s.obra) != obra_id)
+	else:
+		var found := -1
+		for k in list.size():
+			if str(list[k].obra) == obra_id and int(list[k].i) == idx:
+				found = k
+		if found >= 0:
+			list.remove_at(found)
+		else:
+			list.append({"obra": obra_id, "i": idx})
+	set_selection(list)
+
+
+static func _has_sel(list: Array, obra_id: String, i: int) -> bool:
+	for s in list:
+		if str(s.obra) == obra_id and int(s.i) == i:
+			return true
+	return false
+
+
+## Ctrl+C copia as escolhidas para a prancheta (a prévia vira elas; cada clique cola uma cópia).
+## Ctrl+X leva: tira do lugar e a próxima colagem põe onde você mirar (mover).
+func copy_selection(cut: bool) -> int:
+	if sel.is_empty():
+		_toast("Escolha peças com Q primeiro.")
+		return 0
+	var b := _builds()
+	clip = b.copy_pieces(sel)
+	clip_move = cut
+	b_planta = ""
+	b_giro = 0.0
+	if cut:
+		var before := b.snapshot()
+		b.remove_pieces(sel)
+		sel = []
+		_build_history("Mover (%d peças)" % clip.size(), before)
+		pm.build_view.changed()
+	set_selection([])
+	_toast(("Levando %d peças: clique onde pôr." if cut else "%d peças copiadas: cada clique cola uma cópia.") % clip.size())
+	return clip.size()
+
+
+func delete_selection() -> int:
+	if sel.is_empty():
+		return 0
+	var b := _builds()
+	var before := b.snapshot()
+	var n := b.remove_pieces(sel)
+	_build_history("Apagar (%d peças)" % n, before)
+	set_selection([])
+	pm.build_view.changed()
+	return n
+
+
+## Ctrl+G: as escolhidas viram uma obra só delas (para mover, guardar como planta, mudar o modo).
+func group_selection() -> Dictionary:
+	if sel.is_empty():
+		return {}
+	var b := _builds()
+	var before := b.snapshot()
+	var o := b.group_pieces(sel, "Grupo %d" % b.next_id)
+	_build_history("Agrupar", before)
+	set_selection([])
+	pm.build_view.changed()
+	_toast("%s: %d peças." % [str(o.get("nome", "Grupo")), (o.get("pecas", []) as Array).size()])
+	return o
+
+
+## Ctrl+L: alinha as escolhidas pela primeira (mesma base, mesmo giro, na grade).
+func align_selection() -> int:
+	var b := _builds()
+	var before := b.snapshot()
+	var n := b.align_pieces(sel, 1.0 if b_grade else 0.0)
+	if n == 0:
+		_toast("Escolha duas ou mais peças com Q.")
+		return 0
+	_build_history("Alinhar", before)
+	set_selection(sel)
+	pm.build_view.changed()
+	return n
+
+
+func _restyle(material: Variant, cor: Variant, lbl: String) -> void:
+	var b := _builds()
+	var before := b.snapshot()
+	if b.restyle_pieces(sel, material, cor) > 0:
+		var keep := sel.duplicate(true)
+		_build_history(lbl, before)
+		set_selection(keep)
+		pm.build_view.changed()
+
+
+## Ctrl+R: conserta a obra sob a mira (as ruínas voltam a ser peças inteiras).
+func repair_here() -> int:
+	if _b_last.is_empty() or str(_b_last.get("obra_mira", "")).is_empty():
+		_toast("Mire numa obra para consertar.")
+		return 0
+	return repair_obra(str(_b_last.obra_mira))
+
+
+func repair_obra(obra_id: String) -> int:
+	var b := _builds()
+	var o := b.get_obra(obra_id)
+	if o.is_empty():
+		return 0
+	var before := b.snapshot()
+	var n := WorldBuilds.repair(o)
+	if n == 0:
+		_toast("Nada para consertar aqui.")
+		return 0
+	_build_history("Consertar", before)
+	pm.build_view.changed(obra_id)
+	_toast("%s consertada (%d peças)." % [str(o.get("nome", "Obra")), n])
+	return n
+
+
+func _toast(t: String) -> void:
+	if pm != null and pm.hud != null:
+		pm.hud.toast(t, Style.TEXT_DIM, 2.0)
+

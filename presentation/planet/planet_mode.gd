@@ -150,6 +150,7 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	world.set_terrain(ground, Vector2.ZERO)
 	world.terrain_impact.connect(_on_terrain_impact)
 	world.bus.fx.connect(_on_city_fx)
+	world.bus.fx.connect(_on_build_fx)
 	view = PlanetSurfaceView.new()
 	view.name = "SuperficiePlaneta"
 	get_parent().add_child(view)
@@ -542,6 +543,31 @@ func _on_city_fx(kind: String, pos: Vector3, scale: float, _color: Color, extra:
 				session.civs.incident(session.state.data, pid2, "super", 1.0, session.now())
 			if fallen > 0:
 				world.bus.record("cidade", (cr.plano as CityPlan).nome, ("1 prédio desabou em %s" % (cr.plano as CityPlan).nome) if fallen == 1 else ("%d prédios desabaram em %s" % [fallen, (cr.plano as CityPlan).nome]), {})
+
+
+## Explosão perto das construções do criador (CN-04): peças de obras físicas e habitáveis levam
+## dano pela dureza do material; quebradas viram ruína e ficam gravadas. Obra que passa da metade
+## em ruínas vai para a crônica do universo.
+func _on_build_fx(kind: String, pos: Vector3, scale: float, _color: Color, extra: Dictionary) -> void:
+	if kind != "explosao" or store == null or build_view == null:
+		return
+	var b := store.builds()
+	if b.is_empty():
+		return
+	var energy := float(extra.get("energia", scale * 40.0))
+	var res := b.damage_at(frame.to_global(pos), scale * 1.5, energy, func(mat: String) -> float: return Materials.prop(Materials.get_def(Forja.registry, mat), "dureza"))
+	if (res.obras as Array).is_empty():
+		return
+	store.save_builds()
+	for id in res.obras:
+		build_view.changed(str(id))
+	for id2 in res.arruinadas:
+		var o := b.get_obra(str(id2))
+		var text := session.record_ruin(str(o.get("nome", "Uma construção")), PlanetMath.of(o.dir)) if session != null else ""
+		if not text.is_empty():
+			world.bus.record("cidade", str(o.get("nome", "")), text, {})
+			if hud != null:
+				hud.toast(text, Style.TEXT_DIM, 3.0)
 
 
 func cities_debug() -> String:

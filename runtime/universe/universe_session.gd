@@ -967,6 +967,21 @@ func attach_planet(ws: WorldStore, center: PackedFloat64Array = PackedFloat64Arr
 	return map
 
 
+## Uma construção do criador passou da metade em ruínas (CN-04): vai para a crônica. Devolve o texto.
+func record_ruin(nome: String, d: PackedFloat64Array) -> String:
+	var onde := "no mundo"
+	if planet != null and planet.planet != null:
+		onde = "em %s" % str(planet.planet.hierarchy.subregion_of(d).nome)
+	var moldes: Array = WorldBuilds.cfg().get("ruinas_cronica", ["{obra} {onde} ficou em ruínas."])
+	var rng := ProcRng.new(absi(hash(nome + str(d))))
+	var text := str(rng.pick(moldes)).replace("{obra}", nome).replace("{onde}", onde)
+	var sw := social()
+	sw.begin_now()
+	sw.chron("destruicao", text, [], "", {"obra": nome})
+	sw.end_now()
+	return text
+
+
 ## Quem joga achou um ponto de interesse. Fica gravado no universo (`achados`); os grandes e os
 ## extraordinários vão para a crônica. Devolve {novo, texto}.
 func discover(p: Dictionary, who_name: String, who_iid: String = "") -> Dictionary:

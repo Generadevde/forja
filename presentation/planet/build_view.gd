@@ -17,6 +17,8 @@ var _mat: StandardMaterial3D
 var ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_key := ""
+var sel_mesh: MeshInstance3D          # destaque das peças escolhidas (CN-02)
+var _sel: Array = []
 static var _mat_colors := {}
 
 
@@ -38,6 +40,15 @@ func setup(t: PlanetTerrain, fr: LocalFrame, b: WorldBuilds) -> void:
 	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ghost.visible = false
 	add_child(ghost)
+	sel_mesh = MeshInstance3D.new()
+	sel_mesh.name = "Selecao"
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.albedo_color = Color(1.0, 0.85, 0.25, 0.4)      # tinta amarela por cima (um pouco maior que a peça)
+	sel_mesh.material_override = sm
+	sel_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sel_mesh)
 
 
 ## Uma obra mudou (vazio = todas): refaz na próxima atualização.
@@ -97,6 +108,39 @@ func rebase(nf: LocalFrame) -> void:
 	frame = nf
 	for id in _nodes:
 		(_nodes[id].node as Node3D).transform = (_nodes[id].frame as LocalFrame).rebase_transform(nf)
+	set_selection(_sel)
+
+
+## Destaca as peças escolhidas [{obra, i}] (amarelo transparente por cima delas).
+func set_selection(sel: Array) -> void:
+	_sel = sel.duplicate(true)
+	if sel_mesh == null:
+		return
+	if _sel.is_empty() or builds == null:
+		sel_mesh.mesh = null
+		return
+	var first := builds.get_obra(str(_sel[0].obra))
+	if first.is_empty():
+		sel_mesh.mesh = null
+		return
+	var cf := builds.frame_of(first)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for s in _sel:
+		var o := builds.get_obra(str(s.obra))
+		if o.is_empty() or int(s.i) >= (o.pecas as Array).size():
+			continue
+		var p: Dictionary = (o.pecas[int(s.i)] as Dictionary).duplicate(true)
+		if str(o.id) != str(first.id):
+			var lp := cf.to_local(builds.frame_of(o).to_global(WorldBuilds._v3(p.pos)))
+			p.pos = [lp.x, lp.y, lp.z]
+		p.erase("cor")
+		p.erase("material")
+		var sc := WorldBuilds._v3(p.get("escala", [1, 1, 1])) * 1.04      # um pouco maior, por cima
+		p.escala = [sc.x, sc.y, sc.z]
+		append_piece(st, p)
+	sel_mesh.mesh = st.commit()
+	sel_mesh.transform = cf.rebase_transform(frame)
 
 
 static func piece_color(p: Dictionary, base_hex: String) -> Color:
@@ -120,16 +164,18 @@ static func piece_color(p: Dictionary, base_hex: String) -> Color:
 static func append_piece(st: SurfaceTool, p: Dictionary) -> void:
 	var def: Dictionary = WorldBuilds.pieces_def().get(str(p.get("tipo", "")), {})
 	var xf := WorldBuilds.piece_transform(p)
+	# Ruína: escura; peça machucada: um pouco escura (dano 0..1).
+	var dark := float(WorldBuilds.cfg().get("dano", {}).get("escurece", 0.55)) if bool(p.get("ruina", false)) else 1.0 - 0.25 * float(p.get("dano", 0.0))
 	for pr in def.get("prims", []):
 		var kind := str(pr[0])
 		if kind == "b":
 			var local := Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(float(pr[8])), deg_to_rad(float(pr[9])))), Vector3(pr[1], pr[2], pr[3]))
-			PieceMeshes._box(st, xf * local, Vector3(pr[4], pr[5], pr[6]) * 0.5, piece_color(p, str(pr[7])))
+			PieceMeshes._box(st, xf * local, Vector3(pr[4], pr[5], pr[6]) * 0.5, piece_color(p, str(pr[7])) * Color(dark, dark, dark))
 		elif kind == "bx":
 			var local2 := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(float(pr[8]))), Vector3(pr[1], pr[2], pr[3]))
-			PieceMeshes._box(st, xf * local2, Vector3(pr[4], pr[5], pr[6]) * 0.5, piece_color(p, str(pr[7])))
+			PieceMeshes._box(st, xf * local2, Vector3(pr[4], pr[5], pr[6]) * 0.5, piece_color(p, str(pr[7])) * Color(dark, dark, dark))
 		elif kind == "c":
-			PieceMeshes._cone(st, xf, Vector3(pr[1], pr[2], pr[3]), float(pr[4]), float(pr[5]), float(pr[6]), int(pr[7]), piece_color(p, str(pr[8])))
+			PieceMeshes._cone(st, xf, Vector3(pr[1], pr[2], pr[3]), float(pr[4]), float(pr[5]), float(pr[6]), int(pr[7]), piece_color(p, str(pr[8])) * Color(dark, dark, dark))
 
 
 static func obra_mesh(o: Dictionary) -> ArrayMesh:

@@ -249,3 +249,228 @@ func test_construcao_no_modo_criador() -> void:
 	bv.free()
 	ui.free()
 	pm.free()
+
+
+func _fake_pm(s: WorldStore, c: PackedFloat64Array) -> Dictionary:
+	var t := s.planet
+	var fr := LocalFrame.at_global(t.spec, c, t.height_dir(c))
+	var gs := GDScript.new()
+	gs.source_code = "extends Node\nvar store\nvar terrain\nvar frame\nvar build_view\nvar hud\nvar world\nvar player\n"
+	gs.reload()
+	var pm: Node = gs.new()
+	pm.set("store", s)
+	pm.set("terrain", t)
+	pm.set("frame", fr)
+	var bv := BuildView.new()
+	bv.setup(t, fr, s.builds())
+	pm.set("build_view", bv)
+	var ui := CanvasLayer.new()
+	var cm := CreatorMode.new()
+	cm.setup(pm, ui)
+	cm.set_active(true, null)
+	cm.set_toolset("construir")
+	return {"pm": pm, "bv": bv, "ui": ui, "cm": cm, "fr": fr}
+
+
+func _free_pm(k: Dictionary) -> void:
+	(k.cm as CreatorMode).set_active(false, null)
+	(k.cm as Node).free()
+	(k.bv as Node).free()
+	(k.ui as Node).free()
+	(k.pm as Node).free()
+
+
+func _gpos(b: WorldBuilds, o: Dictionary, i: int) -> PackedFloat64Array:
+	return b.frame_of(o).to_global(WorldBuilds._v3(o.pecas[i].pos))
+
+
+## CN-02: escolher várias peças, copiar, mover, apagar, agrupar, alinhar, trocar material e pintar.
+func test_construcao_escolher_copiar_mover() -> void:
+	wipe(ROOT)
+	var s := _store("teste:cn_sel")
+	var t := s.planet
+	var c := _land(t)
+	var b := s.builds()
+	var o := b.new_obra(c, t.height_dir(c))
+	for x in [0.0, 4.0, 8.0]:
+		b.add_piece(o, WorldBuilds.make_piece("parede", Vector3(x, 0, 0)))
+	var clip := b.copy_pieces([{"obra": o.id, "i": 0}, {"obra": o.id, "i": 2}])
+	eq(clip.size(), 2, "copiou duas")
+	near(float(clip[0].pos[0]), -4.0, 0.001, "posições relativas ao centro das escolhidas")
+	near(float(clip[1].pos[0]), 4.0, 0.001, "…dos dois lados")
+	eq((o.pecas as Array).size(), 3, "copiar não tira do lugar")
+	# Agrupar: duas peças viram uma obra nova, sem sair do lugar no mundo.
+	var g0 := _gpos(b, o, 0)
+	var g1 := _gpos(b, o, 1)
+	var grp := b.group_pieces([{"obra": o.id, "i": 0}, {"obra": o.id, "i": 1}], "Grupo")
+	eq((grp.pecas as Array).size(), 2, "grupo com duas peças")
+	eq((b.get_obra(str(o.id)).pecas as Array).size(), 1, "a obra de origem ficou com uma")
+	check(PlanetMath.length(PlanetMath.sub(_gpos(b, grp, 0), g0)) < 0.05 and PlanetMath.length(PlanetMath.sub(_gpos(b, grp, 1), g1)) < 0.05, "as peças agrupadas não se mexeram no mundo")
+	# Alinhar: a segunda vai para a base e o giro da primeira, na grade.
+	grp.pecas[1].pos = [4.3, 0.7, 0.4]
+	grp.pecas[1].giro = 33.0
+	eq(b.align_pieces([{"obra": grp.id, "i": 0}, {"obra": grp.id, "i": 1}]), 1, "alinhou uma")
+	near(float(grp.pecas[1].pos[1]), float(grp.pecas[0].pos[1]), 0.001, "mesma base")
+	near(float(grp.pecas[1].giro), float(grp.pecas[0].get("giro", 0.0)), 0.001, "mesmo giro")
+	near(float(grp.pecas[1].pos[0]), roundf(4.3), 0.001, "na grade")
+	# Material e tinta.
+	eq(b.restyle_pieces([{"obra": grp.id, "i": 0}], "base:material.madeira", "a33a2a"), 1, "trocou material e tinta")
+	eq(str(grp.pecas[0].material), "base:material.madeira", "material novo")
+	eq(str(grp.pecas[0].cor), "a33a2a", "tinta nova")
+	b.restyle_pieces([{"obra": grp.id, "i": 0}], "", "")
+	check(not grp.pecas[0].has("material") and not grp.pecas[0].has("cor"), "e volta ao da peça")
+	# Apagar várias.
+	eq(b.remove_pieces([{"obra": grp.id, "i": 1}, {"obra": grp.id, "i": 0}, {"obra": grp.id, "i": 0}]), 2, "apaga sem repetir")
+	check(b.get_obra(str(grp.id)).is_empty(), "obra vazia some")
+	# No modo criador, com desfazer.
+	wipe(ROOT)
+	var s2 := _store("teste:cn_sel2")
+	var k := _fake_pm(s2, c)
+	var cm: CreatorMode = k.cm
+	var b2 := s2.builds()
+	var start := {"cf": LocalFrame.at_global(t.spec, c, t.height_dir(c)), "pos": Vector3.ZERO, "obra": "", "dir": c}
+	cm.b_piece = 0
+	cm.place_from(start, Vector3(12, 0, 0), false)
+	var oid := str(b2.obras[0].id)
+	var n0 := (b2.get_obra(oid).pecas as Array).size()
+	eq(n0, 4, "quatro paredes em linha")
+	cm.select_piece(oid, 0)
+	cm.select_piece(oid, 1)
+	eq(cm.sel.size(), 2, "Q escolhe duas")
+	cm.select_piece(oid, 1)
+	eq(cm.sel.size(), 1, "Q de novo tira da escolha")
+	cm.select_piece(oid, 0, true)
+	eq(cm.sel.size(), n0, "Shift+Q escolhe a obra inteira")
+	check(cm.pm.build_view.sel_mesh.mesh != null, "as escolhidas aparecem destacadas")
+	cm.set_selection([{"obra": oid, "i": 0}, {"obra": oid, "i": 1}])
+	eq(cm.copy_selection(false), 2, "Ctrl+C: duas na prancheta")
+	var start2 := start.duplicate()
+	start2.obra = oid
+	start2.pos = Vector3(0, 0, 10)
+	eq(cm.place_from(start2, Vector3(0, 0, 10), false), 2, "cada clique cola as duas")
+	eq(cm.place_from(start2, Vector3(0, 0, 10), false), 2, "e cola de novo")
+	eq((b2.get_obra(oid).pecas as Array).size(), n0 + 4, "as quatro coladas entraram na obra")
+	cm.set_selection([{"obra": oid, "i": 3}])
+	eq(cm.copy_selection(true), 1, "Ctrl+X leva uma")
+	eq((b2.get_obra(oid).pecas as Array).size(), n0 + 3, "saiu do lugar")
+	start2.pos = Vector3(20, 0, 20)
+	eq(cm.place_from(start2, Vector3(20, 0, 20), false), 1, "e foi posta no lugar novo")
+	check(cm.clip.is_empty(), "mover cola uma vez só")
+	eq(cm.history.undo(), "Construir", "desfazer tira a colagem")
+	eq(cm.history.undo(), "Mover (1 peças)", "desfazer devolve a peça levada")
+	eq((b2.get_obra(oid).pecas as Array).size(), n0 + 4, "a peça voltou")
+	cm.set_selection([{"obra": oid, "i": 0}, {"obra": oid, "i": 1}])
+	eq(cm.delete_selection(), 2, "Del apaga as escolhidas")
+	check(cm.sel.is_empty(), "e limpa a escolha")
+	cm.set_selection([{"obra": oid, "i": 0}, {"obra": oid, "i": 1}])
+	var g := cm.group_selection()
+	eq((g.pecas as Array).size(), 2, "Ctrl+G faz um grupo")
+	var s3 := WorldStore.open("teste:cn_sel2", ROOT)
+	eq(s3.builds().obras.size(), b2.obras.size(), "tudo gravado")
+	_free_pm(k)
+
+
+## CN-05: móveis com malha e colisão; a função do cômodo vem dos móveis.
+func test_construcao_moveis_e_funcao() -> void:
+	var ids := WorldBuilds.furniture_ids()
+	for m in ["cama", "mesa", "bigorna", "bau", "altar"]:
+		check(m in ids, "%s é móvel" % m)
+	for m in ids:
+		check(WorldBuilds.is_furniture(m), "%s marcado como móvel" % m)
+		check(WorldBuilds.piece_boxes(WorldBuilds.make_piece(m, Vector3.ZERO)).size() >= 1, "%s tem colisão" % m)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		BuildView.append_piece(st, WorldBuilds.make_piece(m, Vector3.ZERO))
+		check(st.commit().get_surface_count() == 1, "%s tem malha" % m)
+	var o := {"id": "x", "pecas": [WorldBuilds.make_piece("parede", Vector3.ZERO)], "funcao": ""}
+	eq(WorldBuilds.infer_function(o), "", "sem móveis, sem função")
+	o.pecas.append(WorldBuilds.make_piece("cama", Vector3(1, 0, 1)))
+	eq(WorldBuilds.infer_function(o), "casa", "uma cama: casa")
+	o.pecas.append(WorldBuilds.make_piece("bigorna", Vector3(2, 0, 1)))
+	eq(WorldBuilds.infer_function(o), "ferraria", "bigorna: ferraria (vem antes da casa)")
+	var o2 := {"id": "y", "pecas": [], "funcao": ""}
+	for i in 4:
+		o2.pecas.append(WorldBuilds.make_piece("cama", Vector3(i * 2, 0, 0)))
+	eq(WorldBuilds.infer_function(o2), "quartel", "quatro camas: quartel")
+	var o3 := {"id": "z", "pecas": [WorldBuilds.make_piece("mesa", Vector3.ZERO), WorldBuilds.make_piece("mesa", Vector3(3, 0, 0)), WorldBuilds.make_piece("barril", Vector3(5, 0, 0))], "funcao": ""}
+	eq(WorldBuilds.infer_function(o3), "taverna", "mesas e barril: taverna")
+	o3.funcao = "templo"
+	eq(WorldBuilds.function_of(o3), "templo", "a função escolhida (U) vale mais que a dos móveis")
+	var o4 := {"id": "w", "pecas": [WorldBuilds.make_piece("altar", Vector3.ZERO)], "funcao": ""}
+	eq(WorldBuilds.function_of(o4), "templo", "altar: templo")
+	o4.pecas[0]["ruina"] = true
+	eq(WorldBuilds.infer_function(o4), "", "móvel em ruínas não conta")
+	# A porta da lareira (fogo) não bloqueia; a lareira sim.
+	var lar := WorldBuilds.piece_boxes(WorldBuilds.make_piece("lareira", Vector3.ZERO))
+	eq(lar.size(), 4, "lareira: 4 caixas (o fogo não tem colisão)")
+
+
+## CN-04: impacto quebra peças pela dureza; ruína fica gravada; decorativa não quebra; consertar.
+func test_construcao_destruir_e_ruinas() -> void:
+	wipe(ROOT)
+	var s := _store("teste:cn_ruina")
+	var t := s.planet
+	var c := _land(t)
+	var b := s.builds()
+	var o := b.new_obra(c, t.height_dir(c), "Casa de teste")
+	b.add_piece(o, WorldBuilds.make_piece("parede", Vector3(0, 0, 0), 0.0, Vector3.ONE, false, "base:material.pedra"))
+	b.add_piece(o, WorldBuilds.make_piece("parede", Vector3(0, 0, 3), 0.0, Vector3.ONE, false, "base:material.madeira"))
+	b.add_piece(o, WorldBuilds.make_piece("telhado", Vector3(0, 3, 1.5), 0.0, Vector3.ONE, false, "base:material.madeira"))
+	var deco := b.new_obra(PlanetMath.normalized(b.frame_of(o).to_global(Vector3(30, 0, 0))), t.height_dir(c), "Enfeite")
+	deco.modo = "decorativa"
+	b.add_piece(deco, WorldBuilds.make_piece("cubo", Vector3.ZERO, 0.0, Vector3.ONE, false, "base:material.vidro"))
+	var hard := func(m: String) -> float: return {"base:material.pedra": 70.0, "base:material.madeira": 35.0, "base:material.vidro": 30.0}.get(m, 50.0)
+	var roof_y := WorldBuilds.piece_center(o.pecas[2]).y
+	# Explosão no meio da casa: madeira quebra, pedra só racha; o enfeite longe não é tocado.
+	var at := b.frame_of(o).to_global(Vector3(0, 1.5, 1.5))
+	var r := b.damage_at(at, 6.0, 200.0, hard)
+	eq(r.quebradas, 2, "a parede e o telhado de madeira viraram ruína (%s)" % str(r))
+	eq(r.danificadas, 1, "a de pedra só rachou")
+	check(bool(o.pecas[1].get("ruina", false)) and bool(o.pecas[2].get("ruina", false)) and not bool(o.pecas[0].get("ruina", false)), "quem quebrou é a madeira")
+	check(float(o.pecas[0].dano) > 0.5 and float(o.pecas[0].dano) < 1.0, "pedra com dano (%.2f)" % float(o.pecas[0].dano))
+	eq((r.arruinadas as Array), [str(o.id)], "a casa passou da metade em ruínas (vai para a crônica)")
+	check(WorldBuilds.piece_center(o.pecas[2]).y < roof_y - 2.0, "o telhado caiu no chão")
+	var wall_h: float = (WorldBuilds.piece_boxes(o.pecas[1])[0][0] as Transform3D).basis.y.length()
+	check(wall_h < 0.5, "ruína é baixa (%.2f)" % wall_h)
+	# A explosão perto do enfeite decorativo não faz nada.
+	var r2 := b.damage_at(b.frame_of(deco).to_global(Vector3(0, 0.5, 0)), 6.0, 5000.0, hard)
+	check(not (r2.obras as Array).has(str(deco.id)), "decorativa não quebra")
+	# Segunda explosão termina a pedra.
+	b.damage_at(at, 6.0, 200.0, hard)
+	check(bool(o.pecas[0].get("ruina", false)), "a pedra cai na segunda")
+	near(WorldBuilds.ruin_fraction(o), 1.0, 0.001, "casa toda em ruínas")
+	# Gravado: reabrindo, as ruínas continuam (P-024 para as obras do criador).
+	eq(s.save_builds(), OK, "grava")
+	var s2 := WorldStore.open("teste:cn_ruina", ROOT)
+	var o2 := s2.builds().get_obra(str(o.id))
+	near(WorldBuilds.ruin_fraction(o2), 1.0, 0.001, "reabrindo, as ruínas estão lá")
+	# Ruína desenhada mais escura e com colisão baixa.
+	var bv := BuildView.new()
+	var fr := LocalFrame.at_global(t.spec, c, t.height_dir(c))
+	bv.setup(t, fr, s2.builds())
+	bv.flush(Vector3.ZERO)
+	eq(bv.body_count(), 1, "a casa em ruínas ainda tem colisão (os restos)")
+	bv.free()
+	# Consertar.
+	eq(WorldBuilds.repair(o2), 3, "conserta as três")
+	near(WorldBuilds.ruin_fraction(o2), 0.0, 0.001, "nada em ruínas")
+	check(not o2.pecas[0].has("dano"), "e sem dano")
+
+
+## CN-04: a crônica do universo registra a construção que caiu.
+func test_construcao_ruina_na_cronica() -> void:
+	wipe(ROOT)
+	var reg := make_registry("mundos_construcao")
+	ForjaUUID.set_test_seed(43)
+	var r := UniverseSession.create_empty(reg, "Mundo das ruínas", "user://teste_mundos_construcao_lib", "Vila", "cidade")
+	var us := UniverseSession.open(reg, str(r.id), ROOT)
+	var ws := WorldStore.open(str(r.id), ROOT, SEED, "epico", "planeta")
+	ws.save_meta()
+	us.attach_planet(ws)
+	var c := _land(ws.planet)
+	var text := us.record_ruin("A torre de vigia", c)
+	var lugar := str(ws.planet.hierarchy.subregion_of(c).nome)
+	check(text.contains("A torre de vigia") and not text.contains("{") and text.contains("em " + lugar), "frase da ruína com o lugar (%s)" % text)
+	var cron := (us.state.data.cronologia as Array).filter(func(x: Dictionary) -> bool: return str(x.get("tipo", "")) == "destruicao")
+	eq(cron.size(), 1, "foi para a crônica")
+	eq(us.record_ruin("A torre de vigia", c), text, "mesma obra, mesmo lugar: mesma frase (determinístico)")

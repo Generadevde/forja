@@ -1,6 +1,6 @@
 {
 	"construcao": {
-		"descricao": "Peças de construção (CN-01). prims: b = caixa [x,y,z, largura, altura, fundo, cor, giro_y°, tombo_z°]; bx = caixa inclinada em torno do eixo x [x,y,z, largura, altura, fundo, cor, graus]; c = tronco de cone [x,y,z, raio_base, raio_topo, altura, lados, cor]. Origem: meio da base. sem_colisao: índices das primitivas que não entram na colisão (a folha da porta).",
+		"descricao": "Peças de construção (CN-01). prims: b = caixa [x,y,z, largura, altura, fundo, cor, giro_y°, tombo_z°]; bx = caixa inclinada em torno do eixo x [x,y,z, largura, altura, fundo, cor, graus]; c = tronco de cone [x,y,z, raio_base, raio_topo, altura, lados, cor]. Origem: meio da base. sem_colisao: índices das primitivas que não entram na colisão (a folha da porta). Móveis (CN-05): peças com movel = true e uma função sugerida; inferir_funcao diz a função do cômodo pelos móveis (a primeira regra que bate vale). dano: as obras físicas e habitáveis quebram com impacto (energia × queda / (dureza do material × energia_por_dureza)); peça quebrada vira ruína e continua ao recarregar.",
 		"pecas": {
 			"parede": {
 				"rotulo": "Parede",
@@ -162,7 +162,8 @@
 				"passagem": true,
 				"sem_colisao": [
 					3
-				]
+				],
+				"curto": "Porta"
 			},
 			"janela": {
 				"rotulo": "Parede com janela",
@@ -238,7 +239,8 @@
 						0
 					]
 				],
-				"material": "base:material.pedra"
+				"material": "base:material.pedra",
+				"curto": "Janela"
 			},
 			"escada": {
 				"rotulo": "Escada",
@@ -496,6 +498,573 @@
 					]
 				],
 				"material": "base:material.pedra"
+			},
+			"cama": {
+				"rotulo": "Cama",
+				"tamanho": [
+					1.0,
+					0.9,
+					2.0
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"movel": true,
+				"funcao": "casa",
+				"prims": [
+					[
+						"b",
+						0,
+						0.22,
+						0,
+						1.0,
+						0.44,
+						2.0,
+						"6b4a2e",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.5,
+						0.15,
+						0.92,
+						0.12,
+						1.65,
+						"a33a2a",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.53,
+						-0.76,
+						0.8,
+						0.12,
+						0.34,
+						"e0d8c0",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.55,
+						-0.97,
+						1.0,
+						1.1,
+						0.08,
+						"6b4a2e",
+						0,
+						0
+					]
+				],
+				"material": "base:material.madeira"
+			},
+			"mesa": {
+				"rotulo": "Mesa",
+				"tamanho": [
+					1.6,
+					0.8,
+					0.9
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"movel": true,
+				"funcao": "taverna",
+				"prims": [
+					[
+						"b",
+						0,
+						0.75,
+						0,
+						1.6,
+						0.08,
+						0.9,
+						"7a5232",
+						0,
+						0
+					],
+					[
+						"b",
+						-0.7,
+						0.36,
+						-0.36,
+						0.08,
+						0.72,
+						0.08,
+						"6b4a2e",
+						0,
+						0
+					],
+					[
+						"b",
+						-0.7,
+						0.36,
+						0.36,
+						0.08,
+						0.72,
+						0.08,
+						"6b4a2e",
+						0,
+						0
+					],
+					[
+						"b",
+						0.7,
+						0.36,
+						-0.36,
+						0.08,
+						0.72,
+						0.08,
+						"6b4a2e",
+						0,
+						0
+					],
+					[
+						"b",
+						0.7,
+						0.36,
+						0.36,
+						0.08,
+						0.72,
+						0.08,
+						"6b4a2e",
+						0,
+						0
+					]
+				],
+				"material": "base:material.madeira"
+			},
+			"banco": {
+				"rotulo": "Banco",
+				"tamanho": [
+					1.2,
+					0.5,
+					0.35
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"movel": true,
+				"prims": [
+					[
+						"b",
+						0,
+						0.44,
+						0,
+						1.2,
+						0.06,
+						0.35,
+						"7a5232",
+						0,
+						0
+					],
+					[
+						"b",
+						-0.5,
+						0.21,
+						0,
+						0.08,
+						0.42,
+						0.3,
+						"6b4a2e",
+						0,
+						0
+					],
+					[
+						"b",
+						0.5,
+						0.21,
+						0,
+						0.08,
+						0.42,
+						0.3,
+						"6b4a2e",
+						0,
+						0
+					]
+				],
+				"material": "base:material.madeira"
+			},
+			"bigorna": {
+				"rotulo": "Bigorna",
+				"tamanho": [
+					0.8,
+					0.8,
+					0.35
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"movel": true,
+				"funcao": "ferraria",
+				"prims": [
+					[
+						"b",
+						0,
+						0.18,
+						0,
+						0.5,
+						0.36,
+						0.4,
+						"6b4a2e",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.47,
+						0,
+						0.3,
+						0.22,
+						0.2,
+						"3a3a3e",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.66,
+						0,
+						0.75,
+						0.16,
+						0.3,
+						"4a4a50",
+						0,
+						0
+					],
+					[
+						"b",
+						0.45,
+						0.68,
+						0,
+						0.2,
+						0.1,
+						0.14,
+						"4a4a50",
+						0,
+						0
+					]
+				],
+				"material": "base:material.ferro"
+			},
+			"bau": {
+				"rotulo": "Baú",
+				"tamanho": [
+					0.9,
+					0.7,
+					0.55
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"movel": true,
+				"funcao": "armazem",
+				"prims": [
+					[
+						"b",
+						0,
+						0.3,
+						0,
+						0.9,
+						0.6,
+						0.55,
+						"6b4a2e",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.63,
+						0,
+						0.92,
+						0.08,
+						0.57,
+						"8a6a3a",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.42,
+						0.285,
+						0.12,
+						0.14,
+						0.03,
+						"d8a830",
+						0,
+						0
+					]
+				],
+				"material": "base:material.madeira"
+			},
+			"altar": {
+				"rotulo": "Altar",
+				"tamanho": [
+					1.8,
+					1.25,
+					0.95
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"movel": true,
+				"funcao": "templo",
+				"prims": [
+					[
+						"b",
+						0,
+						0.45,
+						0,
+						1.6,
+						0.9,
+						0.8,
+						"b8b0a0",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.95,
+						0,
+						1.8,
+						0.1,
+						0.95,
+						"d8d0c0",
+						0,
+						0
+					],
+					[
+						"c",
+						-0.6,
+						1.0,
+						0,
+						0.04,
+						0.04,
+						0.25,
+						6,
+						"f0e8d0"
+					],
+					[
+						"c",
+						0.6,
+						1.0,
+						0,
+						0.04,
+						0.04,
+						0.25,
+						6,
+						"f0e8d0"
+					]
+				],
+				"material": "base:material.pedra"
+			},
+			"lareira": {
+				"rotulo": "Lareira",
+				"tamanho": [
+					1.6,
+					2.2,
+					0.8
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"movel": true,
+				"funcao": "casa",
+				"prims": [
+					[
+						"b",
+						0,
+						1.1,
+						-0.25,
+						1.6,
+						2.2,
+						0.4,
+						"6a645a",
+						0,
+						0
+					],
+					[
+						"b",
+						-0.65,
+						0.5,
+						0.15,
+						0.3,
+						1.0,
+						0.4,
+						"6a645a",
+						0,
+						0
+					],
+					[
+						"b",
+						0.65,
+						0.5,
+						0.15,
+						0.3,
+						1.0,
+						0.4,
+						"6a645a",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						1.06,
+						0.15,
+						1.6,
+						0.14,
+						0.45,
+						"5a544a",
+						0,
+						0
+					],
+					[
+						"b",
+						0,
+						0.12,
+						0.08,
+						0.6,
+						0.18,
+						0.3,
+						"e07a2a",
+						0,
+						0
+					]
+				],
+				"sem_colisao": [
+					4
+				],
+				"material": "base:material.pedra"
+			},
+			"barril": {
+				"rotulo": "Barril",
+				"tamanho": [
+					0.65,
+					0.9,
+					0.65
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"movel": true,
+				"funcao": "taverna",
+				"prims": [
+					[
+						"c",
+						0,
+						0,
+						0,
+						0.3,
+						0.3,
+						0.9,
+						8,
+						"7a5232"
+					],
+					[
+						"c",
+						0,
+						0.2,
+						0,
+						0.32,
+						0.32,
+						0.06,
+						8,
+						"3a3a3a"
+					],
+					[
+						"c",
+						0,
+						0.66,
+						0,
+						0.32,
+						0.32,
+						0.06,
+						8,
+						"3a3a3a"
+					]
+				],
+				"material": "base:material.madeira"
+			},
+			"estante": {
+				"rotulo": "Estante",
+				"tamanho": [
+					1.2,
+					2.0,
+					0.35
+				],
+				"grade": [
+					1,
+					1,
+					1
+				],
+				"movel": true,
+				"funcao": "casa",
+				"prims": [
+					[
+						"b",
+						0,
+						1.0,
+						0,
+						1.2,
+						2.0,
+						0.35,
+						"6b4a2e",
+						0,
+						0
+					],
+					[
+						"b",
+						-0.2,
+						1.35,
+						0.06,
+						0.6,
+						0.3,
+						0.26,
+						"a33a2a",
+						0,
+						0
+					],
+					[
+						"b",
+						0.25,
+						0.75,
+						0.06,
+						0.55,
+						0.3,
+						0.26,
+						"3a5aa3",
+						0,
+						0
+					]
+				],
+				"material": "base:material.madeira"
 			}
 		},
 		"modos": {
@@ -510,6 +1079,84 @@
 			"templo": "Templo",
 			"quartel": "Quartel",
 			"armazem": "Armazém"
-		}
+		},
+		"moveis": [
+			"cama",
+			"mesa",
+			"banco",
+			"bigorna",
+			"bau",
+			"altar",
+			"lareira",
+			"barril",
+			"estante"
+		],
+		"inferir_funcao": [
+			{
+				"funcao": "ferraria",
+				"precisa": {
+					"bigorna": 1
+				}
+			},
+			{
+				"funcao": "templo",
+				"precisa": {
+					"altar": 1
+				}
+			},
+			{
+				"funcao": "quartel",
+				"precisa": {
+					"cama": 4
+				}
+			},
+			{
+				"funcao": "taverna",
+				"precisa": {
+					"mesa": 2,
+					"barril": 1
+				}
+			},
+			{
+				"funcao": "armazem",
+				"precisa": {
+					"bau": 2
+				}
+			},
+			{
+				"funcao": "armazem",
+				"precisa": {
+					"barril": 3
+				}
+			},
+			{
+				"funcao": "casa",
+				"precisa": {
+					"cama": 1
+				}
+			}
+		],
+		"dano": {
+			"dureza_padrao": 50,
+			"energia_por_dureza": 4.0,
+			"ruina_altura": 0.3,
+			"escurece": 0.55,
+			"obra_em_ruinas": 0.5
+		},
+		"cores": [
+			"",
+			"a33a2a",
+			"3a5aa3",
+			"e0d8c0",
+			"3a3a3a",
+			"d8a830",
+			"4a7a3a",
+			"7a4a8a"
+		],
+		"ruinas_cronica": [
+			"{obra} {onde} ficou em ruínas.",
+			"Sobrou pouco de {obra} {onde}.",
+			"{obra} {onde} veio abaixo."
+		]
 	}
 }

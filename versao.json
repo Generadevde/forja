@@ -1,14 +1,13 @@
 {
-	"versao": "0.9.26",
+	"versao": "0.9.27",
 	"data": "2026-12-12",
 	"notas": [
-		"Mundos, fatia 5a: construção por peças no modo criador (Etapa 9, CN-01 e CN-03).",
-		"No modo criador (F10), Tab troca do terreno para Construir. As teclas 1 a 0 escolhem a peça: parede, piso, telhado, parede com porta, parede com janela, escada, coluna, cerca, cubo e rampa. A peça aparece transparente na mira antes de pôr.",
-		"Clique põe uma peça. Segurando e arrastando, repete a peça em linha (paredes e cercas ficam emendadas ao longo do arrasto). Com Ctrl, preenche a área (pisos, por exemplo). O botão direito tira a peça sob a mira.",
-		"R gira 90° (Shift + R gira 15°), a roda muda a escala (Shift + roda muda só a altura), X espelha, G liga e desliga o encaixe na grade de 1 m, N troca o material (pedra, madeira, ferro, bronze, ouro, cristal, gelo, osso, vidro).",
-		"P escolhe uma planta pronta e põe a construção inteira: casa de pedra, torre de vigia, muralha, ponte, templo e taverna. Ctrl + S guarda a obra sob a mira como planta sua (fica em plantas.json na pasta da Forja, um JSON simples que dá para editar).",
-		"Peças perto umas das outras formam uma obra. H troca o modo da obra (decorativa não bloqueia; física e habitável bloqueiam e dá para pisar no piso e subir a escada) e U troca a função (casa, ferraria, taverna, templo, quartel, armazém). Os moradores e o uso das funções vêm na próxima fatia.",
-		"Tudo desfaz com Ctrl+Z e refaz com Ctrl+Y, fica gravado no mundo (construcoes.json) e continua lá ao reabrir. Mundo com construções não troca mais de geografia.",
-		"Correção: o perfil de mundo guardado na Forja de Mundos (\"Guardar como meu perfil\") era gravado num formato que a própria Forja não lia de volta; agora é JSON simples."
+		"Mundos, fatia 5b: escolher, copiar e mover construções, móveis, e construções que viram ruína (Etapa 9, CN-02, CN-04 e CN-05).",
+		"No Construir do modo criador (F10, Tab): Q escolhe a peça sob a mira (Shift + Q, a obra inteira; Q no vazio limpa). As escolhidas ficam destacadas em amarelo.",
+		"Com peças escolhidas: Ctrl + C copia (a prévia vira as peças copiadas e cada clique cola uma cópia), Ctrl + X leva (tira do lugar e o próximo clique põe onde você mirar), Del apaga, Ctrl + G agrupa numa obra própria, Ctrl + L alinha pela primeira (mesma base, mesmo giro, na grade), N troca o material e K pinta (vermelho, azul, branco, escuro, dourado, verde, roxo ou sem tinta).",
+		"Móveis em Shift + 1 a 9: cama, mesa, banco, bigorna, baú, altar, lareira, barril e estante (encaixe de 25 cm). Os móveis dão a função da obra quando você não escolheu uma: bigorna faz ferraria, altar faz templo, quatro camas fazem quartel, duas mesas e um barril fazem taverna, baús ou barris fazem armazém, uma cama faz casa.",
+		"Explosões agora quebram as construções do criador (as físicas e as habitáveis; as decorativas não): madeira cai antes de pedra, ferro aguenta mais. A peça quebrada vira ruína — baixa, tombada, escura; o telhado cai no chão — e continua lá ao salvar e reabrir. Construção que passa da metade em ruínas entra na crônica do universo.",
+		"Ctrl + R conserta a obra sob a mira (as ruínas voltam a ser peças inteiras). Tudo desfaz com Ctrl + Z.",
+		"Correção: peça girada com escala diferente na largura e no fundo esticava para o lado errado."
 	]
 }
