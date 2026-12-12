@@ -270,3 +270,5 @@ Plano em seis fatias: DECISIONS 348. Testes em `tests/test_mundos.gd`; capturas 
 | 22 Análise de qualidade | não feito | — | M4 |
 | 23 Não só RPG | atendido pelo desenho (nada aqui exige campanha) | — | — |
 | 24 Critérios 1 a 12 | 1 parcial, 6 parcial, 8 parcial, 11 feito, 12 parcial; os outros não feitos | — | — |
+
+Revisão independente da Etapa 8 (0.9.18): **"Sim, com ressalvas"** — 442 testes, 0 falhas; aceite confere; seis achados médios corrigidos na 0.9.20 (DECISIONS 353; `test_revisao_e8_pecas_tipos_validacao_ferrugem_e_exclusao`); baixos e 23 defeitos injetados sem teste em P-355/P-356. MT-06: a conversa de conserto foi exercitada à mão pelo revisor, sem teste automático.

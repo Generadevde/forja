@@ -134,6 +134,36 @@
 					"impacto",
 					4.0
 				]
+			],
+			"queda": [
+				[
+					"impacto",
+					1.0
+				]
+			],
+			"fisico": [
+				[
+					"impacto",
+					1.0
+				]
+			],
+			"esmagamento": [
+				[
+					"impacto",
+					1.0
+				]
+			],
+			"arremesso": [
+				[
+					"impacto",
+					1.0
+				]
+			],
+			"colisao": [
+				[
+					"impacto",
+					1.0
+				]
 			]
 		},
 		"familias": {
@@ -363,7 +393,7 @@
 		"estados": {
 			"entortado": {
 				"rotulo": "entortado",
-				"frase": "{item} entortou",
+				"frase": "O material de {item} entortou",
 				"efeitos": {
 					"dano": 0.6,
 					"erro": 0.35
@@ -373,7 +403,7 @@
 			},
 			"amassado": {
 				"rotulo": "amassado",
-				"frase": "{item} amassou",
+				"frase": "O material de {item} amassou",
 				"efeitos": {
 					"defesa": 0.5,
 					"velocidade": 0.85,
@@ -384,7 +414,7 @@
 			},
 			"amolecido": {
 				"rotulo": "amolecido pelo calor",
-				"frase": "{item} amoleceu com o calor",
+				"frase": "O material de {item} amoleceu com o calor",
 				"efeitos": {
 					"dano": 0.7,
 					"defesa": 0.6,
@@ -396,7 +426,7 @@
 			},
 			"quebradico": {
 				"rotulo": "quebradiço de frio",
-				"frase": "{item} ficou quebradiço",
+				"frase": "O material de {item} ficou quebradiço",
 				"efeitos": {
 					"fragil": 0.5
 				},
@@ -406,7 +436,7 @@
 			},
 			"enferrujado": {
 				"rotulo": "enferrujado",
-				"frase": "{item} enferrujou",
+				"frase": "O material de {item} enferrujou",
 				"efeitos": {
 					"dano": 0.75,
 					"defesa": 0.8,
@@ -417,7 +447,7 @@
 			},
 			"rachado": {
 				"rotulo": "rachado",
-				"frase": "{item} rachou",
+				"frase": "O material de {item} rachou",
 				"efeitos": {
 					"dano": 0.7,
 					"defesa": 0.7,
@@ -429,7 +459,7 @@
 			},
 			"trincado": {
 				"rotulo": "trincado",
-				"frase": "{item} trincou",
+				"frase": "O material de {item} trincou",
 				"efeitos": {
 					"defesa": 0.6,
 					"bloqueio": 0.5,
@@ -441,7 +471,7 @@
 			},
 			"esfarelado": {
 				"rotulo": "esfarelando",
-				"frase": "{item} começou a esfarelar",
+				"frase": "O material de {item} começou a esfarelar",
 				"efeitos": {
 					"defesa": 0.4,
 					"bloqueio": 0.3,
@@ -453,7 +483,7 @@
 			},
 			"estilhacado": {
 				"rotulo": "estilhaçado",
-				"frase": "{item} estilhaçou",
+				"frase": "O material de {item} estilhaçou",
 				"efeitos": {},
 				"visual": "rachaduras",
 				"som": "vidro_quebra",
@@ -461,7 +491,7 @@
 			},
 			"queimado": {
 				"rotulo": "chamuscado",
-				"frase": "{item} pegou fogo",
+				"frase": "O material de {item} pegou fogo",
 				"efeitos": {
 					"defesa": 0.5,
 					"dano": 0.7,
@@ -473,7 +503,7 @@
 			},
 			"derretido": {
 				"rotulo": "derretendo",
-				"frase": "{item} está derretendo",
+				"frase": "O material de {item} está derretendo",
 				"efeitos": {
 					"defesa": 0.3,
 					"dano": 0.5,
@@ -485,7 +515,7 @@
 			},
 			"rasgado": {
 				"rotulo": "rasgado",
-				"frase": "{item} rasgou",
+				"frase": "O material de {item} rasgou",
 				"efeitos": {
 					"defesa": 0.4
 				},
@@ -529,11 +559,11 @@
 			"dias_espera_npc": 2,
 			"frases": {
 				"consertou": [
-					"{quem} levou {item} a {artesao}, {oficio} de {lugar}, e o trouxe de volta inteiro.",
+					"{quem} levou {item} a {artesao}, {oficio} de {lugar}, e voltou com o conserto feito.",
 					"{artesao}, {oficio} de {lugar}, consertou {item} de {quem}."
 				],
 				"proprio": [
-					"{quem}, que é {oficio}, consertou o próprio {item}."
+					"{quem}, que é {oficio}, consertou por conta própria: {item}."
 				],
 				"sem_artesao": [
 					"{quem} procurou quem consertasse {item} em {lugar} e não achou."
@@ -590,6 +620,7 @@
 				"construcao",
 				"parede"
 			]
-		}
+		},
+		"tipos_sem_reacao_nota": "Tipo de dano fora de tipos_dano (veneno, dreno, psíquico, treino…) não mexe em material nenhum."
 	}
 }

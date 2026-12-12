@@ -1,14 +1,13 @@
 {
-	"versao": "0.9.19",
-	"data": "2026-12-11",
+	"versao": "0.9.20",
+	"data": "2026-12-12",
 	"notas": [
-		"Mundos, fatia 1 de 6 (pedido novo de geração, organização e vida dos mundos): identidade e densidade do mundo.",
-		"Forja de Mundos (menu Criar): escolha um perfil inicial (medieval, selvagem, urbano moderno, pós-apocalíptico, alienígena, sobrenatural, cósmico, fantasia, super-heróis ou o padrão de sempre) e ajuste tamanho do planeta, densidade geral, civilização, natureza, perigo, verticalidade. O mapa do mundo e uma amostra de 60 km redesenham na hora.",
-		"Densidade de verdade, por categoria: construções (quantos lugares habitados existem e de que tamanho), habitantes (gente em cada lugar), vegetação, rochas (pedras soltas, novas no terreno) e criaturas (chance de ninho). 'Nada' deixa vazio de propósito. Exploração, Atividade, recursos, decoração e anomalias ficam guardadas e passam a valer nas próximas fatias (a tela avisa).",
-		"O mundo agora tem hierarquia com nomes: continente (terras antigas, novas ou bravias) → região (coração povoado, fronteira, terra selvagem, ermo, terra de ruínas) → sub-região (aberta, fechada, pedregosa). Com 'Regiões com caráter próprio' ligado, cada nível muda o que nasce abaixo dele. O nome da sub-região e da região aparece em 'onde você está'.",
-		"Identidade: relevo (plano a extremo), temperatura, umidade, parte de mar, gravidade e cores próprias de vegetação e de chão. Modo avançado: cada categoria, clima, cores e vistas da amostra (densidade de construções, de vegetação, regiões). Modo especialista: o JSON do perfil (exportar e importar).",
-		"'Guardar como perfil' põe o seu perfil na lista para usar em outros universos.",
-		"Nada muda em mundo antigo enquanto você não salvar um perfil nele. O que foi feito à mão fica: terreno alterado, posições e os lugares das suas regiões continuam existindo mesmo com construções em 'nada'. Num mundo já pisado, tamanho, relevo e mar ficam como estão (para nada sair do lugar); densidades, clima e cores trocam à vontade.",
-		"Correções: item de cristal que estilhaça volta a registrar 'destruído' na história do exemplar; um teste de rumor que falhava de vez em quando ganhou semente fixa."
+		"Correções da revisão independente da Etapa 8 (veredito: sim, com ressalvas).",
+		"Veneno, dreno, dano psíquico, treino e rejeição não amassam mais armadura nem pesam em corpo feito de material: só tipos de dano físicos, de calor, frio, choque e vibração mexem em material.",
+		"Item montado na Oficina com peças de materiais diferentes reparte o estrago pelo volume de cada material (uma pontinha de vidro não estilhaça a lança inteira).",
+		"Ferrugem de item carregado agora soma dia a dia (antes o passo diário era pequeno demais e era descartado).",
+		"O modo especialista da Forja de Materiais recusa reação malformada, família desconhecida, aparência que não é objeto e peso absurdo, em vez de salvar e dar erro na pancada.",
+		"Material seu citado em peça desenhada na Oficina ou no 'corpo feito de' de um personagem não pode mais ser apagado por engano.",
+		"Textos: frases de estado e de conserto não erram mais gênero e número ('O material de Luvas de couro rasgou'); ficha do item sem maiúscula no meio."
 	]
 }

@@ -139,7 +139,7 @@ static func has_material(item_def: Dictionary) -> bool:
 ## Item encantado (`"encantado": true`): o encanto segura a forma — tem material, mas não reage.
 ## Os artefatos que vêm com a FORJA são assim, para continuarem funcionando como sempre.
 static func reacts(item_def: Dictionary) -> bool:
-	return has_material(item_def) and not bool(item_def.get("encantado", false))
+	return has_material(item_def) and not (item_def.get("encantado", false) is bool and item_def.get("encantado", false))
 
 
 ## O material principal (a peça maior).
@@ -214,17 +214,23 @@ static func threshold(mat: Dictionary, r: Dictionary) -> Array:
 ## Gatilhos que um tipo de dano dispara: [[gatilho, fator], …].
 static func triggers_of(tipo: String) -> Array:
 	var t: Dictionary = rules().get("tipos_dano", {})
-	return t.get(tipo, t.get("impacto", [["impacto", 1.0]]))
+	# Tipo fora da tabela (veneno, dreno, psíquico, treino…) não mexe em material nenhum.
+	return t.get(tipo, [])
 
 
 ## Nível de um estado no item (0 a 1). `props` é PropertySet ou o dicionário de propriedades gravado.
 static func level(props: Variant, estado: String) -> float:
 	var key := PREFIX + estado
 	if props is PropertySet:
-		return (props as PropertySet).num(key) if (props as PropertySet).has(key) else 0.0
+		return _unit((props as PropertySet).num(key)) if (props as PropertySet).has(key) else 0.0
 	if props is Dictionary:
-		return float((props as Dictionary).get("base", {}).get(key, 0.0))
+		return _unit(float((props as Dictionary).get("base", {}).get(key, 0.0)))
 	return 0.0
+
+
+## Nível sempre entre 0 e 1 (save mexido à mão ou conta estragada não vira "375% menos").
+static func _unit(v: float) -> float:
+	return 0.0 if is_nan(v) else clampf(v, 0.0, 1.0)
 
 
 static func set_level(props: Variant, estado: String, v: float) -> void:
@@ -271,12 +277,14 @@ static func react(reg: ContentRegistry, item_def: Dictionary, props: Variant, ga
 	var fragile := 1.0
 	for e in state_of(props):
 		fragile *= lerpf(1.0, float(states().get(e, {}).get("efeitos", {}).get("fragil", 1.0)), float(level(props, str(e))))
-	for p in pieces(item_def):
+	var ps := pieces(item_def)
+	var multi := ps.size() > 1          # várias peças (declaradas ou desenhadas na Oficina): cada uma pesa a sua parte
+	for p in ps:
 		var mat := get_def(reg, str(p.material))
 		if mat.is_empty() or (not only.is_empty() and not matches(mat, only)):
 			continue
 		for r in reactions(mat):
-			if str(r.get("gatilho", "")) != gatilho:
+			if typeof(r) != TYPE_DICTIONARY or str(r.get("gatilho", "")) != gatilho:
 				continue
 			if r.has("categorias") and not cat in (r.categorias as Array):
 				continue
@@ -290,11 +298,15 @@ static func react(reg: ContentRegistry, item_def: Dictionary, props: Variant, ga
 				continue
 			var st := str(r.get("estado", ""))
 			var before := level(props, st)
-			var after := clampf(before + (intensidade - lim) / float(th[1]) * float(p.parte if (item_def.get("pecas", []) as Array).size() > 1 else 1.0) * float(opts.get("mult", 1.0)), 0.0, 1.0)
-			if after <= before + 0.0005:
+			var after := clampf(before + (intensidade - lim) / float(th[1]) * (float(p.parte) if multi else 1.0) * float(opts.get("mult", 1.0)), 0.0, 1.0)
+			if after <= before:
 				continue
 			set_level(props, st, after)
 			var qe := float(states().get(st, {}).get("quebra_em", 99.0))
+			# Mudança miúda (ferrugem de um dia, um instante de fogo) soma em silêncio; só avisa
+			# quando o nível cruza um ponto percentual ou o item quebra.
+			if int(floor(after * 100.0 + 0.0001)) == int(floor(before * 100.0 + 0.0001)) and after < qe:
+				continue
 			out.append({"estado": st, "peca": str(p.id), "material": str(mat.get("id", "")), "antes": before, "depois": after, "quebrou": after >= qe})
 	return out
 
@@ -399,8 +411,12 @@ static func describe(reg: ContentRegistry, item_def: Dictionary, props: Variant)
 				pct = int(round((1.0 - lerpf(1.0, float(ef[k]), float(sts[e]))) * 100.0))
 			if pct > 0 and labels.has(k):
 				costs.append(str(labels[k]).replace("{pct}", str(pct)))
-		out.append("%s (%d%%)%s" % [str(spec.get("rotulo", e)).capitalize(), int(round(float(sts[e]) * 100.0)), ": " + ", ".join(costs) if not costs.is_empty() else ""])
+		out.append("%s (%d%%)%s" % [_cap(str(spec.get("rotulo", e))), int(round(float(sts[e]) * 100.0)), ": " + ", ".join(costs) if not costs.is_empty() else ""])
 	return out
+
+
+static func _cap(s: String) -> String:
+	return s.left(1).to_upper() + s.substr(1)
 
 
 # ------------------------------------------------------------------ conserto

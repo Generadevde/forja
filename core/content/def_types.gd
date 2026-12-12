@@ -93,6 +93,28 @@ static func validate(def: Variant) -> PackedStringArray:
 						e.append("propriedade '%s' do material fora de 0 a 100" % str(k))
 			if d.has("densidade") and (not (typeof(d.densidade) in [TYPE_FLOAT, TYPE_INT]) or float(d.densidade) <= 0.0):
 				e.append("peso por volume tem de ser maior que zero")
+			_check_type(d, "aparencia", TYPE_DICTIONARY, e)
+			if d.has("densidade") and typeof(d.densidade) in [TYPE_FLOAT, TYPE_INT] and float(d.densidade) > 100000.0:
+				e.append("peso por volume grande demais (máximo 100000)")
+			if d.has("encantado") and typeof(d.encantado) != TYPE_BOOL:
+				e.append("'encantado' tem de ser verdadeiro ou falso")
+			var mrules: Dictionary = ProcLibrary.shared().section("materiais")
+			if d.has("familia") and not mrules.get("familias", {}).is_empty() and not (mrules.familias as Dictionary).has(str(d.familia)):
+				e.append("família de material desconhecida: '%s'" % str(d.familia))
+			if d.get("reacoes") is Array:
+				for r in d.reacoes:
+					if typeof(r) != TYPE_DICTIONARY:
+						e.append("cada reação do material tem de ser um objeto {gatilho, estado, limiar, escala}")
+						continue
+					if not (mrules.get("gatilhos", {}) as Dictionary).has(str(r.get("gatilho", ""))):
+						e.append("reação com gatilho desconhecido: '%s'" % str(r.get("gatilho", "")))
+					if not (mrules.get("estados", {}) as Dictionary).has(str(r.get("estado", ""))):
+						e.append("reação com estado desconhecido: '%s'" % str(r.get("estado", "")))
+					for nk in ["limiar", "escala"]:
+						if r.has(nk) and (not (typeof(r[nk]) in [TYPE_FLOAT, TYPE_INT]) or float(r[nk]) < 0.0 or (nk == "escala" and float(r[nk]) <= 0.0)):
+							e.append("'%s' da reação tem de ser um número %s" % [nk, "maior que zero" if nk == "escala" else "de zero para cima"])
+					if r.has("categorias") and typeof(r.categorias) != TYPE_ARRAY:
+						e.append("'categorias' da reação tem de ser uma lista")
 			if d.has("aparencia") and typeof(d.aparencia) == TYPE_DICTIONARY and d.aparencia.has("cor") and not Color.html_is_valid(str(d.aparencia.cor)):
 				e.append("cor do material inválida: %s" % str(d.aparencia.cor))
 		"estilo_visual":
@@ -122,6 +144,14 @@ static func material_ids(def: Dictionary) -> PackedStringArray:
 	for p in def.get("pecas", []):
 		if typeof(p) == TYPE_DICTIONARY and typeof(p.get("material")) == TYPE_STRING and not str(p.material).is_empty() and not str(p.material) in out:
 			out.append(str(p.material))
+	# Peças desenhadas na Oficina de Objetos e o "corpo feito de" de um personagem.
+	var body: Variant = def.get("corpo", {})
+	if body is Dictionary:
+		if typeof(body.get("material")) == TYPE_STRING and not str(body.material).is_empty() and not str(body.material) in out:
+			out.append(str(body.material))
+		for vp in body.get("pecas", []):
+			if typeof(vp) == TYPE_DICTIONARY and typeof(vp.get("material")) == TYPE_STRING and not str(vp.material).is_empty() and not str(vp.material) in out:
+				out.append(str(vp.material))
 	return out
 
 
@@ -140,6 +170,9 @@ static func references(def: Dictionary) -> PackedStringArray:
 			# Espécie (Etapa 7): só as que você criou seguram a exclusão; humano é o padrão implícito.
 			if typeof(def.get("especie")) == TYPE_STRING and not str(def.especie).is_empty() and not str(def.especie).begins_with("base:"):
 				r.append(def.especie)
+			for mid in material_ids(def):
+				if not mid.begins_with("base:"):
+					r.append(mid)
 		"especie":
 			for p in def.get("poderes", []):
 				if typeof(p) == TYPE_STRING:

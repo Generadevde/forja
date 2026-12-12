@@ -458,7 +458,7 @@ func resolve_strike(e: EntityState) -> void:
 			e.memory["golpes_arma"] = k
 			if fmod(float(k) * 0.6180339887, 1.0) < miss:
 				world.bus.fx.emit("golpe_vazio", e.socket("frente"), 1.0, _strike_color(e), {"dono": e.uid, "errou": true})
-				world.bus.record("item", e.nome, "%s errou o golpe: %s está torta" % [e.nome, held.nome()], {"item": held.uid})
+				world.bus.record("item", e.nome, "%s errou o golpe: o material de %s está torto" % [e.nome, held.nome()], {"item": held.uid})
 				return
 	var sweep := bool(nat.get("varre", false))
 	# Corpo grande bate em quem está no chão: o golpe sai da altura dos pés, não do centro lá em cima

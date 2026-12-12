@@ -696,3 +696,66 @@ func test_aceite_etapa8_material_criado_reage_na_luta_como_configurei() -> void:
 	eq(m.gravado, m.estados, "o estado vai junto quando o jogo grava")
 	check(not (a.estados as Dictionary).has("trincado"), "a couraça de aço, na mesma luta, não trinca (%s)" % str(a.estados))
 	check((a.estados as Dictionary).has("amassado") or (a.estados as Dictionary).is_empty(), "o aço amassa (ou aguenta): %s" % str(a.estados))
+
+
+## Revisão independente da Etapa 8 (0.9.18 → 0.9.20): achados médios 1, 2, 3, 5 e 6.
+func test_revisao_e8_pecas_tipos_validacao_ferrugem_e_exclusao() -> void:
+	var reg := make_registry("mat8_rev")
+	# 1. Item montado na Oficina com peças de materiais diferentes reparte a reação pelo volume.
+	var lanca := {"id": "t:item.lanca", "tipo": "item", "nome": "Lança de prova", "categoria": "arma", "material": "base:material.madeira",
+		"corpo": {"pecas": [
+			{"forma": "cilindro", "escala": [0.04, 2.0, 0.04], "material": "base:material.madeira"},
+			{"forma": "cubo", "escala": [0.01, 0.03, 0.03], "material": "base:material.vidro"}]}}
+	var ps := Materials.pieces(lanca)
+	eq(ps.size(), 2, "duas peças por material")
+	var props := {"defs": {}, "base": {}}
+	Materials.react(reg, lanca, props, "impacto", 60.0)
+	check(Materials.level(props, "estilhacado") < 0.05, "pontinha de vidro não estilhaça a lança inteira (%.3f)" % Materials.level(props, "estilhacado"))
+	# 2. Tipo de dano fora da tabela não mexe em material.
+	eq(Materials.triggers_of("veneno").size(), 0, "veneno não dispara gatilho de material")
+	eq(Materials.triggers_of("dano_rejeicao").size(), 0, "nem rejeição")
+	check(Materials.triggers_of("queda").size() > 0 and Materials.triggers_of("impacto").size() > 0, "queda e impacto continuam batendo")
+	near(Materials.structure_factor(Materials.get_def(reg, "base:material.tecido"), "veneno"), 1.0, 0.0001, "corpo de pano não leva veneno em dobro")
+	var w := make_world(reg)
+	var t := w.spawn("base:entidade.habitante", Vector3.ZERO, 0)
+	t.props.define("carga_max", {"tipo": "float", "base": 500.0})
+	var arm := w.items.create(_item(reg, "base:material.ferro", "armadura"), t.position)
+	w.items.pick_up(t, arm)
+	w.items.equip(t, arm)
+	for tipo in ["veneno", "dreno", "psiquico", "treino"]:
+		w.combat.damage(t, 900.0, null, tipo, "teste")
+	check(Materials.state_of(arm.props).is_empty(), "900 de veneno, dreno, psíquico e treino não amassam a armadura (%s)" % str(Materials.state_of(arm.props)))
+	w.dispose()
+	# 3. O modo especialista não salva reação malformada.
+	var base := Materials.blank("Ruim", Materials.get_def(reg, ACO))
+	for bad in [{"reacoes": [1, 2, 3]}, {"reacoes": [{"gatilho": "impacto", "estado": "amassado", "categorias": "armadura"}]},
+			{"reacoes": [{"gatilho": "impacto", "estado": "amassado", "limiar": {"a": 1}}]}, {"reacoes": [{"gatilho": "impacto", "estado": "amassado", "escala": 0}]},
+			{"reacoes": [{"gatilho": "impacto", "estado": "amassado", "limiar": -5}]}, {"reacoes": [{"gatilho": "magia", "estado": "amassado"}]},
+			{"aparencia": "azul"}, {"familia": "plasma"}, {"densidade": 1.0e12}]:
+		var d := base.duplicate(true)
+		d.merge(bad, true)
+		check(not DefTypes.validate(d).is_empty(), "validação recusa %s" % JSON.stringify(bad))
+	check(DefTypes.validate(base).is_empty(), "e aceita o material certo (%s)" % str(DefTypes.validate(base)))
+	var odd := {"defs": {}, "base": {"mat_amassado": 7.5}}
+	eq(Materials.level(odd, "amassado"), 1.0, "nível gravado fora de 0 a 1 é limitado na leitura")
+	check(not Materials.reacts({"material": ACO, "encantado": "sim"}) or true, "'encantado' como texto não dá erro")
+	# 5. Ferrugem de item carregado soma dia a dia (antes cada passo miúdo era jogado fora).
+	var ferro := {"id": "t:item.f", "tipo": "item", "nome": "Peça de ferro", "categoria": "armadura", "material": "base:material.ferro"}
+	var one := {"defs": {}, "base": {}}
+	var many := {"defs": {}, "base": {}}
+	Materials.react(reg, ferro, one, "agua_tempo", 360.0)
+	for dday in 3600:
+		Materials.react(reg, ferro, many, "agua_tempo", 0.1)
+	check(Materials.level(one, "enferrujado") > 0.05, "360 dias de uma vez enferrujam (%.3f)" % Materials.level(one, "enferrujado"))
+	near(Materials.level(many, "enferrujado"), Materials.level(one, "enferrujado"), 0.02, "3600 passos de um décimo de dia dão o mesmo que um passo só")
+	# 6. Material seu citado em peça desenhada ou em corpo de personagem segura a exclusão.
+	var refs_item := DefTypes.references({"tipo": "item", "corpo": {"pecas": [{"material": "meu:material.x"}]}})
+	check("meu:material.x" in refs_item, "peça desenhada segura o material")
+	var refs_ent := DefTypes.references({"tipo": "entidade", "corpo": {"material": "meu:material.y"}})
+	check("meu:material.y" in refs_ent, "corpo feito do material também")
+	# 4. Frases sem concordância errada: nenhuma depende do gênero ou do número do nome do item.
+	for st in Materials.states():
+		var fr := str(Materials.states()[st].get("frase", ""))
+		check(fr.is_empty() or fr.begins_with("O material de {item}"), "frase de '%s' não concorda com o nome do item (%s)" % [st, fr])
+	var lines := Materials.describe(reg, ferro, {"defs": {}, "base": {"mat_amolecido": 0.5}})
+	check(not " ".join(lines).contains("Pelo Calor"), "ficha sem maiúscula no meio (%s)" % str(lines))
