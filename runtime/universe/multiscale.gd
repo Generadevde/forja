@@ -134,6 +134,7 @@ static func advance_aggregates(s: UniverseSession, live: Dictionary = {}) -> Arr
 			s.state.add_chronicle({"dia": s.day(), "tipo": "populacao", "texto": "%s: %s → %s" % [nome, before, p.estado]})
 			out.append({"tipo": "populacao", "regiao": rid, "antes": before, "agora": p.estado})
 	out.append_array(advance_states(s))
+	out.append_array(s.war_raids())                  # CN-09: exércitos atacam as muralhas do criador
 	out.append_array(advance_orgs(s))
 	out.append_array(s.social().advance(s.now(), live))
 	var fios := s.threads()               # fios: o que ficou em aberto, o que se resolveu (GP-08) — uma vez por dia

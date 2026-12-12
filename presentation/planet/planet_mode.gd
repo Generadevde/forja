@@ -169,7 +169,7 @@ func prepare(s: WorldStore, w: SimWorld, enc: Dictionary) -> void:
 	build_view = BuildView.new()
 	build_view.name = "Construcoes"
 	get_parent().add_child(build_view)
-	build_view.setup(terrain, frame, store.builds() if store != null else WorldBuilds.new())
+	build_view.setup(terrain, frame, store.builds() if store != null else WorldBuilds.new(), world)
 	horizon = HorizonView.new()
 	horizon.name = "HorizontePlaneta"
 	get_parent().add_child(horizon)
@@ -383,6 +383,11 @@ func toggle_creator(e: EntityState) -> void:
 	creator.toggle(e)
 	if hud != null:
 		hud.toast("Modo criador LIGADO: você voa, não leva dano e a mira é o pincel." if creator.active else "Modo criador desligado.", Style.GOLD, 2.5)
+	if not creator.active and session != null:
+		for txt in session.record_new_builds():     # CN-09: o que você ergueu entra na crônica
+			world.bus.record("cidade", "", str(txt), {})
+			if hud != null:
+				hud.toast(str(txt), Style.TEXT_DIM, 3.0)
 
 
 func creator_active() -> bool:

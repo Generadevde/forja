@@ -967,6 +967,252 @@ func attach_planet(ws: WorldStore, center: PackedFloat64Array = PackedFloat64Arr
 	return map
 
 
+## Obras do criador perto do lugar de uma região (CN-09), inteiras (menos da metade em ruínas) e
+## não decorativas; `funcs` filtra pela função (a escolhida ou a dos móveis).
+func builds_near_region(rid: String, funcs: Array = [], raio_m: float = 0.0) -> Array:
+	if planet == null or planet.planet == null:
+		return []
+	var b := planet.builds()
+	if b.is_empty():
+		return []
+	var pl := region_planet(rid)
+	if pl.is_empty():
+		return []
+	var d := PlanetMath.of(pl.dir)
+	var R := planet.planet.spec.radius()
+	var lim := raio_m if raio_m > 0.0 else float(WorldBuilds.cfg().get("vida", {}).get("raio_lugar_m", 2500.0)) + float(pl.get("raio", 100.0))
+	var out := []
+	for o in b.obras:
+		if str(o.get("modo", "fisica")) == "decorativa" or WorldBuilds.ruin_fraction(o) >= 0.5:
+			continue
+		if not funcs.is_empty() and not (WorldBuilds.function_of(o) in funcs):
+			continue
+		if PlanetMath.angle(d, PlanetMath.of(o.dir)) * R <= lim:
+			out.append(o)
+	return out
+
+
+## Quem mora nas casas (e dorme nos quartéis) do criador perto do lugar (CN-09): gente adulta da
+## região, sem casa ainda, em ordem fixa; cada casa cabe 2 por cama (ou 2 sem cama). Gravado em
+## `moradias` {obra: {regiao, moradores}}; quem muda vai para a crônica. Devolve {inst: obra}.
+func assign_homes(rid: String) -> Dictionary:
+	if typeof(state.data.get("moradias")) != TYPE_DICTIONARY:
+		state.data["moradias"] = {}
+	var mor: Dictionary = state.data.moradias
+	var b := planet.builds() if planet != null else null
+	var vc: Dictionary = WorldBuilds.cfg().get("vida", {})
+	# Casas que caíram ou sumiram e gente que morreu ou saiu: a moradia acaba.
+	var alive := {}
+	for x in instances_in(rid):
+		alive[str(x)] = true
+	for oid in mor.keys():
+		var o: Dictionary = b.get_obra(str(oid)) if b != null else {}
+		if o.is_empty() or WorldBuilds.ruin_fraction(o) >= 0.5:
+			mor.erase(oid)
+			continue
+		if str(mor[oid].get("regiao", "")) == rid:
+			mor[oid].moradores = (mor[oid].moradores as Array).filter(func(x: Variant) -> bool: return alive.has(str(x)))
+	var housed := {}
+	for oid in mor:
+		for x in mor[oid].moradores:
+			housed[str(x)] = str(oid)
+	var houses := builds_near_region(rid, ["casa", "quartel"])
+	if houses.is_empty():
+		return _homes_of(rid)
+	var people := []
+	var sw := social()
+	for x in instances_in(rid):
+		var iid := str(x)
+		var rec: Dictionary = instances().get(iid, {})
+		if housed.has(iid) or iid == player_iid() or bool(rec.get("bicho", false)) or str(rec.get("estado", "ativo")) == "morto" or sw.age(iid) < 16.0:
+			continue
+		people.append(iid)
+	people.sort()
+	var lugar := str(region(rid).get("nome", rid))
+	for o in houses:
+		var oid2 := str(o.id)
+		if mor.has(oid2) and str(mor[oid2].get("regiao", "")) != rid:
+			continue                                # a casa já é de gente de outro lugar
+		if not mor.has(oid2):
+			mor[oid2] = {"regiao": rid, "moradores": []}
+		var beds := 0
+		for p in o.pecas:
+			if str(p.get("tipo", "")) == "cama" and not bool(p.get("ruina", false)):
+				beds += 1
+		var cap := beds * int(vc.get("moradores_por_cama", 2)) if beds > 0 else int(vc.get("moradores_sem_cama", 2))
+		if WorldBuilds.function_of(o) == "quartel":
+			cap = maxi(beds, 1)
+		var f := WorldBuilds.function_of(o)
+		while (mor[oid2].moradores as Array).size() < cap and not people.is_empty():
+			var who := str(people.pop_front())
+			(mor[oid2].moradores as Array).append(who)
+			var moldes: Array = vc.get("moradia_cronica", {}).get(f, vc.get("moradia_cronica", {}).get("casa", ["{quem} foi morar perto de {lugar}."]))
+			var txt := str(moldes[absi(hash(who + oid2)) % moldes.size()]).replace("{quem}", str(instances()[who].get("def", {}).get("nome", who))).replace("{lugar}", lugar)
+			sw.begin_now()
+			sw.chron("mudanca", txt, [who], rid, {"obra": oid2})
+			sw.end_now()
+	return _homes_of(rid)
+
+
+func _homes_of(rid: String) -> Dictionary:
+	var out := {}
+	for oid in state.data.get("moradias", {}):
+		var m: Dictionary = state.data.moradias[oid]
+		if str(m.get("regiao", "")) == rid:
+			for x in m.moradores:
+				out[str(x)] = str(oid)
+	return out
+
+
+## Onde quem mora na obra sai de casa: em frente à porta (do lado de fora), ou na âncora da obra.
+func home_door(oid: String) -> PackedFloat64Array:
+	if planet == null:
+		return PackedFloat64Array()
+	var b := planet.builds()
+	var o := b.get_obra(oid)
+	if o.is_empty():
+		return PackedFloat64Array()
+	var cf := b.frame_of(o)
+	var centre := Vector3.ZERO
+	for p in o.pecas:
+		centre += WorldBuilds._v3(p.pos)
+	centre /= float(maxi(1, (o.pecas as Array).size()))
+	for p in o.pecas:
+		if str(p.get("tipo", "")) == "porta" and not bool(p.get("ruina", false)):
+			var xf := WorldBuilds.piece_transform(p)
+			var a := xf * Vector3(0, 0, 1.3)
+			var bb := xf * Vector3(0, 0, -1.3)
+			var out := a if Vector2(a.x - centre.x, a.z - centre.z).length() > Vector2(bb.x - centre.x, bb.z - centre.z).length() else bb
+			return cf.to_global(Vector3(out.x, 0.0, out.z))
+	return cf.to_global(Vector3.ZERO)
+
+
+## A oficina do ofício perto do lugar (CN-09: o ferreiro usa a ferraria): o nome da obra ou "".
+func workshop_near(rid: String, oficio: String) -> String:
+	var kind := str(WorldBuilds.cfg().get("vida", {}).get("oficinas", {}).get(oficio, ""))
+	if kind.is_empty():
+		return ""
+	var list := builds_near_region(rid, [kind])
+	return str(list[0].get("nome", kind)) if not list.is_empty() else ""
+
+
+## CN-09: exércitos atacam muralhas. Uma vez por semana, cada lugar do universo que tem muralha do
+## criador perto e cujo Estado está em guerra pode ser atacado pelo inimigo (chance por semente). As
+## peças de muralha (paredes, colunas, portas e cubos das obras físicas perto do lugar) levam o golpe
+## pela dureza do material; muralha que aguenta assusta pouco a população, muralha que cai assusta
+## muito. Lugar sem obra do criador não muda (a guerra dos Estados segue como antes). Tudo na
+## crônica. Devolve [{tipo: "ataque", regiao, texto, quebradas, obra}].
+func war_raids() -> Array:
+	var out := []
+	if planet == null or planet.planet == null or civs == null or planet.builds().is_empty():
+		return out
+	var week := int(floor(now() / (7.0 * 86400.0)))
+	if int(state.data.get("ataques_semana", -1)) >= week:
+		return out
+	state.data["ataques_semana"] = week
+	var vc: Dictionary = WorldBuilds.cfg().get("vida", {})
+	var ac: Dictionary = vc.get("ataque_muralha", {})
+	var wall_types: Array = vc.get("pecas_de_muralha", ["parede"])
+	var b := planet.builds()
+	var reg := registry
+	var hard := func(mat: String) -> float: return Materials.prop(Materials.get_def(reg, mat), "dureza")
+	var changed := false
+	for r in regions():
+		var rid := str(r.id)
+		var st := Multiscale.state_of_region(self, rid)
+		if st.is_empty() or (st.get("guerras", {}) as Dictionary).is_empty():
+			continue
+		var rng := ProcRng.new(absi(hash(rid + "|ataque|" + str(week))))
+		if not rng.chance(float(ac.get("chance_semana", 0.35))):
+			continue
+		var foes: Array = (st.guerras as Dictionary).keys()
+		foes.sort()
+		var inimigo := str(civs.base(str(foes[0])).get("nome", foes[0]))
+		var lugar := str(r.get("nome", rid))
+		# A obra com mais peças de muralha perto do lugar recebe o ataque.
+		var best: Dictionary = {}
+		var best_n := 0
+		for o in builds_near_region(rid):
+			var n := 0
+			for p in o.pecas:
+				if str(p.get("tipo", "")) in wall_types and not bool(p.get("ruina", false)):
+					n += 1
+			if n > best_n:
+				best_n = n
+				best = o
+		if best.is_empty():
+			continue
+		var key := "frases_resistiu"
+		var broken := 0
+		var targets := []
+		for p in best.pecas:
+			if str(p.get("tipo", "")) in wall_types and not bool(p.get("ruina", false)):
+				targets.append(p)
+		var hit: Dictionary = targets[rng.range_i(0, targets.size() - 1)]
+		var g := b.frame_of(best).to_global(WorldBuilds.piece_center(hit))
+		var res := b.damage_at(g, float(ac.get("raio", 6.0)), float(ac.get("energia", 320.0)), hard)
+		broken = int(res.quebradas)
+		changed = true
+		if (res.arruinadas as Array).has(str(best.id)) or WorldBuilds.ruin_fraction(best) >= 0.5:
+			key = "frases_caiu"
+			Multiscale.note_violence(self, rid, 0.25)
+		else:
+			key = "frases_resistiu"
+			Multiscale.note_violence(self, rid, maxf(0.02, 0.25 - minf(float(ac.get("protecao_max", 0.6)), float(best_n) * float(ac.get("protecao_por_peca", 0.02)))))
+		var moldes: Array = ac.get(key, ["O exército de {inimigo} atacou {lugar}."])
+		var txt := str(moldes[rng.range_i(0, moldes.size() - 1)]).replace("{inimigo}", inimigo).replace("{lugar}", lugar).replace("{quebradas}", str(broken))
+		var sw := social()
+		sw.begin_now()
+		sw.chron("ataque", txt, [], rid, {"obra": str(best.get("id", "")), "quebradas": broken})
+		sw.end_now()
+		out.append({"tipo": "ataque", "regiao": rid, "texto": txt, "quebradas": broken, "obra": str(best.get("id", ""))})
+	if changed:
+		planet.save_builds()
+	return out
+
+
+## Obras novas do criador (com peças bastantes e função, ou postas por planta) entram na crônica
+## uma vez: "Ergueu-se a Taverna perto de X." Devolve os textos.
+func record_new_builds() -> Array:
+	var out := []
+	if planet == null or planet.planet == null:
+		return out
+	var b := planet.builds()
+	var vc: Dictionary = WorldBuilds.cfg().get("vida", {})
+	if typeof(state.data.get("obras_na_cronica")) != TYPE_DICTIONARY:
+		state.data["obras_na_cronica"] = {}
+	var seen: Dictionary = state.data.obras_na_cronica
+	var R := planet.planet.spec.radius()
+	for o in b.obras:
+		var oid := str(o.id)
+		if seen.has(oid) or str(o.get("modo", "fisica")) == "decorativa":
+			continue
+		if (o.pecas as Array).size() < int(vc.get("construcao_minimo_pecas", 6)) or WorldBuilds.function_of(o).is_empty():
+			continue
+		seen[oid] = day()
+		var d := PlanetMath.of(o.dir)
+		var lugar := "do nada"
+		var best := INF
+		for r in regions():
+			var pl := region_planet(str(r.id))
+			if pl.is_empty():
+				continue
+			var dist := PlanetMath.angle(d, PlanetMath.of(pl.dir)) * R
+			if dist < best:
+				best = dist
+				lugar = str(r.get("nome", r.id))
+		if best > 20000.0:
+			lugar = str(planet.planet.hierarchy.subregion_of(d).nome)
+		var moldes: Array = vc.get("construcao_cronica", ["Ergueu-se {obra} perto de {lugar}."])
+		var txt := str(moldes[absi(hash(oid)) % moldes.size()]).replace("{obra}", str(o.get("nome", "uma construção"))).replace("{lugar}", lugar)
+		var sw := social()
+		sw.begin_now()
+		sw.chron("construcao", txt, [], "", {"obra": oid})
+		sw.end_now()
+		out.append(txt)
+	return out
+
+
 ## Uma construção do criador passou da metade em ruínas (CN-04): vai para a crônica. Devolve o texto.
 func record_ruin(nome: String, d: PackedFloat64Array) -> String:
 	var onde := "no mundo"

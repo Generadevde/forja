@@ -17,6 +17,7 @@ var spec: PlanetSpec
 var obras: Array = []
 var next_id := 1
 var user_plants_path := PLANTAS_USUARIO
+var rev := 0                         # sobe quando dano/conserto/desfazer mexem nas obras (o desenho refaz)
 
 
 static func cfg() -> Dictionary:
@@ -65,6 +66,7 @@ func snapshot() -> Array:
 
 func restore(list: Array) -> void:
 	obras = list.duplicate(true)
+	rev += 1
 
 
 func get_obra(id: String) -> Dictionary:
@@ -225,6 +227,7 @@ func damage_at(g: PackedFloat64Array, radius: float, energy: float, hardness: Ca
 			else:
 				out.danificadas += 1
 		if touched:
+			rev += 1
 			(out.obras as Array).append(str(o.id))
 			if before < limit and ruin_fraction(o) >= limit:
 				(out.arruinadas as Array).append(str(o.id))

@@ -1157,6 +1157,48 @@
 			"{obra} {onde} ficou em ruínas.",
 			"Sobrou pouco de {obra} {onde}.",
 			"{obra} {onde} veio abaixo."
-		]
+		],
+		"vida": {
+			"raio_lugar_m": 2500.0,
+			"moradores_por_cama": 2,
+			"moradores_sem_cama": 2,
+			"oficinas": {
+				"ferreiro": "ferraria"
+			},
+			"oficina_divide_espera": 2,
+			"moradia_cronica": {
+				"casa": [
+					"{quem} foi morar na casa nova perto de {lugar}.",
+					"{quem} se mudou para a casa nova perto de {lugar}."
+				],
+				"quartel": [
+					"{quem} passou a dormir no quartel novo perto de {lugar}."
+				]
+			},
+			"construcao_cronica": [
+				"Ergueu-se {obra} perto de {lugar}.",
+				"{obra} ficou de pé perto de {lugar}."
+			],
+			"construcao_minimo_pecas": 6,
+			"ataque_muralha": {
+				"chance_semana": 0.35,
+				"energia": 320.0,
+				"raio": 6.0,
+				"protecao_por_peca": 0.02,
+				"protecao_max": 0.6,
+				"frases_resistiu": [
+					"O exército de {inimigo} atacou {lugar}, mas a muralha aguentou ({quebradas} peças caíram)."
+				],
+				"frases_caiu": [
+					"O exército de {inimigo} rompeu a muralha de {lugar}."
+				]
+			},
+			"pecas_de_muralha": [
+				"parede",
+				"coluna",
+				"cubo",
+				"porta"
+			]
+		}
 	}
 }

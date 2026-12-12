@@ -474,3 +474,275 @@ func test_construcao_ruina_na_cronica() -> void:
 	var cron := (us.state.data.cronologia as Array).filter(func(x: Dictionary) -> bool: return str(x.get("tipo", "")) == "destruicao")
 	eq(cron.size(), 1, "foi para a crônica")
 	eq(us.record_ruin("A torre de vigia", c), text, "mesma obra, mesmo lugar: mesma frase (determinístico)")
+
+
+## CN-07: as caixas das obras entram na simulação (tiros, mira, desvio da IA) e só a obra mexida muda.
+func test_construcao_colisao_na_simulacao() -> void:
+	wipe(ROOT)
+	var reg := make_registry("mundos_construcao_sim")
+	var w := make_world(reg)
+	var s := _store("teste:cn_sim")
+	var t := s.planet
+	var c := _land(t)
+	var b := s.builds()
+	var fr := LocalFrame.at_global(t.spec, c, t.height_dir(c))
+	var o1 := b.new_obra(c, t.height_dir(c), "Muro")
+	b.add_piece(o1, WorldBuilds.make_piece("parede", Vector3(0, 0, 0)))
+	b.add_piece(o1, WorldBuilds.make_piece("parede", Vector3(4, 0, 0)))
+	var far := PlanetMath.normalized(fr.to_global(Vector3(0, 0, 60)))
+	var o2 := b.new_obra(far, t.height_dir(far), "Outro")
+	b.add_piece(o2, WorldBuilds.make_piece("cubo", Vector3.ZERO))
+	var o3 := b.new_obra(PlanetMath.normalized(fr.to_global(Vector3(-60, 0, 0))), t.height_dir(c), "Enfeite")
+	o3.modo = "decorativa"
+	b.add_piece(o3, WorldBuilds.make_piece("cubo", Vector3.ZERO))
+	var bv := BuildView.new()
+	bv.setup(t, fr, b, w)
+	bv.flush(Vector3.ZERO)
+	var by_key := func() -> Dictionary:
+		var out := {}
+		for st in w.statics:
+			var k := str(st.get("chave", ""))
+			out[k] = int(out.get(k, 0)) + 1
+		return out
+	var n0: Dictionary = by_key.call()
+	check(int(n0.get(BuildView.static_key(str(o1.id)), 0)) >= 2, "o muro entrou na simulação (%s)" % str(n0))
+	check(int(n0.get(BuildView.static_key(str(o2.id)), 0)) >= 1, "o cubo também")
+	eq(int(n0.get(BuildView.static_key(str(o3.id)), 0)), 0, "a decorativa não")
+	# Um tiro que atravessa o muro vê as caixas dele; um que passa longe, não.
+	var wall_p := fr.to_local(b.frame_of(o1).to_global(Vector3(0, 1.5, 0)))
+	var hits := w.statics_on_segment(wall_p + Vector3(0, 0, -5), wall_p + Vector3(0, 0, 5), 0.2).filter(func(st: Dictionary) -> bool: return str(st.get("chave", "")) == BuildView.static_key(str(o1.id)))
+	check(not hits.is_empty(), "o tiro que cruza o muro acha a caixa dele")
+	var box: AABB = hits[0].aabb
+	check(box.grow(0.3).has_point(wall_p), "a caixa está onde a parede está")
+	# Mexer só no muro: o cubo continua com as mesmas caixas.
+	b.remove_piece(o1, 1)
+	bv.changed(str(o1.id))
+	bv.flush(Vector3.ZERO)
+	var n1: Dictionary = by_key.call()
+	check(int(n1.get(BuildView.static_key(str(o1.id)), 0)) < int(n0.get(BuildView.static_key(str(o1.id)), 0)), "tirar uma parede tira as caixas dela")
+	eq(int(n1.get(BuildView.static_key(str(o2.id)), 0)), int(n0.get(BuildView.static_key(str(o2.id)), 0)), "o resto não muda")
+	# Origem nova: as caixas acompanham.
+	var nf := LocalFrame.at_global(t.spec, PlanetMath.normalized(fr.to_global(Vector3(200, 0, 0))), t.height_dir(c))
+	bv.rebase(nf)
+	var wall_p2 := nf.to_local(b.frame_of(o1).to_global(Vector3(0, 1.5, 0)))
+	var hits2 := w.statics_on_segment(wall_p2 + Vector3(0, 0, -5), wall_p2 + Vector3(0, 0, 5), 0.2).filter(func(st: Dictionary) -> bool: return str(st.get("chave", "")) == BuildView.static_key(str(o1.id)))
+	check(not hits2.is_empty() and (hits2[0].aabb as AABB).grow(0.3).has_point(wall_p2), "trocando a origem, as caixas vão junto")
+	bv.clear_statics()
+	eq(int((by_key.call() as Dictionary).size()), 0, "e saem todas ao sair")
+	bv.free()
+	w.dispose()
+
+
+func _planet_session(seed_uuid: int) -> Dictionary:
+	var reg := make_registry("mundos_construcao_vida")
+	ForjaUUID.set_test_seed(seed_uuid)
+	var r := UniverseSession.create_empty(reg, "Vale das Obras", "user://teste_mundos_construcao_lib", "Vila do Vale", "cidade")
+	var us := UniverseSession.open(reg, str(r.id), ROOT)
+	var ws := WorldStore.open(str(r.id), ROOT, SEED, "epico", "planeta")
+	ws.save_meta()
+	us.attach_planet(ws)
+	var rid := str(us.regions()[0].id)
+	var people := []
+	for i in 30:
+		people.append(us.add_instance("base:entidade.habitante", rid, Vector3(i * 2.0, 0, 0)))
+	var sw := us.social()
+	sw.set_rule("titas", "nunca")
+	sw.set_rule("fios_por_regiao", 0)
+	sw.set_rule("surgimento", "nunca")
+	us.loaded_region = ""
+	us.advance(1.0, 1)
+	sw.begin_now()
+	for x in people:
+		sw.d.idade[x] = 30.0
+	sw.end_now()
+	return {"reg": reg, "us": us, "ws": ws, "rid": rid, "people": people, "uid": str(r.id)}
+
+
+## Uma obra perto do lugar da região, com as peças dadas.
+func _near_place(k: Dictionary, nome: String, pieces: Array, ahead: float = 60.0) -> Dictionary:
+	var us: UniverseSession = k.us
+	var ws: WorldStore = k.ws
+	var pl := us.region_planet(str(k.rid))
+	var fr := LocalFrame.at_global(ws.planet.spec, PlanetMath.of(pl.dir))
+	var d := PlanetMath.normalized(fr.to_global(Vector3(ahead, 0, 0)))
+	var b := ws.builds()
+	var o := b.new_obra(d, ws.planet.height_dir(d), nome)
+	for p in pieces:
+		b.add_piece(o, p)
+	return o
+
+
+## CN-09: gente do lugar mora nas casas do criador (2 por cama), sai pela porta; a crônica conta.
+func test_construcao_moradores() -> void:
+	wipe(ROOT)
+	var k := _planet_session(931)
+	var us: UniverseSession = k.us
+	var rid := str(k.rid)
+	eq(us.assign_homes(rid), {}, "sem casa do criador, ninguém muda")
+	var casa := _near_place(k, "Casa nova", [WorldBuilds.make_piece("piso", Vector3.ZERO), WorldBuilds.make_piece("porta", Vector3(0, 0, 2)),
+		WorldBuilds.make_piece("parede", Vector3(0, 0, -2)), WorldBuilds.make_piece("cama", Vector3(-1, 0.2, 0)), WorldBuilds.make_piece("cama", Vector3(1, 0.2, 0))])
+	eq(WorldBuilds.function_of(casa), "casa", "camas fazem casa")
+	var homes := us.assign_homes(rid)
+	eq(homes.size(), 4, "duas camas: quatro moradores")
+	check(homes.values().all(func(v: Variant) -> bool: return str(v) == str(casa.id)), "todos nessa casa")
+	var cron := (us.state.data.cronologia as Array).filter(func(x: Dictionary) -> bool: return str(x.get("tipo", "")) == "mudanca" and str(x.get("obra", "")) == str(casa.id))
+	eq(cron.size(), 4, "quatro mudanças na crônica")
+	check(not str(cron[0].texto).contains("{") and str(cron[0].texto).contains("Vila do Vale"), "frase da mudança (%s)" % str(cron[0].texto))
+	eq(us.assign_homes(rid), homes, "chamar de novo não muda ninguém")
+	eq((us.state.data.cronologia as Array).filter(func(x: Dictionary) -> bool: return str(x.get("tipo", "")) == "mudanca").size(), 4, "nem repete na crônica")
+	# A porta: do lado de fora da casa.
+	var door := us.home_door(str(casa.id))
+	var b := (k.ws as WorldStore).builds()
+	var lp := b.frame_of(casa).to_local(door)
+	check(lp.z > 2.5, "quem mora sai do lado de fora da porta (%.1f m)" % lp.z)
+	# A presença do planeta põe quem mora em frente à porta.
+	var w := make_world(k.reg)
+	var fr := LocalFrame.at_global((k.ws as WorldStore).planet.spec, door)
+	var pres := PlanetPresence.new(us, w, fr)
+	var by := {}
+	for iid in homes:
+		by[iid] = w.spawn("base:entidade.habitante", Vector3(500, 0, 500), 0)
+	pres._place_residents(rid, by)
+	for iid in by:
+		var e: EntityState = by[iid]
+		check(Vector2(e.position.x, e.position.z).length() < 2.5, "%s apareceu na porta (%.1f m)" % [iid, Vector2(e.position.x, e.position.z).length()])
+		eq(str(e.memory.get("casa", "")), str(casa.id), "e sabe onde mora")
+	w.dispose()
+	# Casa em ruínas: a moradia acaba.
+	for p in casa.pecas:
+		p["ruina"] = true
+	eq(us.assign_homes(rid), {}, "casa caída, ninguém mora mais")
+	# Grava com o universo.
+	us.save()
+	var us2 := UniverseSession.open(k.reg, str(k.uid), ROOT)
+	check(us2.state.data.has("moradias"), "as moradias são gravadas")
+
+
+## CN-09: o ferreiro usa a ferraria do criador — o conserto demora menos e a crônica diz onde foi.
+func test_construcao_ferreiro_usa_a_ferraria() -> void:
+	wipe(ROOT)
+	var k := _planet_session(932)
+	var us: UniverseSession = k.us
+	var reg: ContentRegistry = k.reg
+	var rid := str(k.rid)
+	var sw := us.social()
+	sw.begin_now()
+	var ferreiros := sw.crafts.crafters(rid, "ferreiro")
+	var dono := ""
+	for x in k.people:
+		if sw.crafts.craft_of(str(x)) != "ferreiro":
+			dono = str(x)
+			break
+	sw.end_now()
+	check(not ferreiros.is_empty(), "há ferreiro no lugar")
+	if ferreiros.is_empty():
+		return
+	var it_def := Materials.sample_item(reg.get_def("base:material.ferro"), "armadura")
+	it_def.id = ForjaUUID.v4()
+	reg.save_def(it_def)
+	var uid := us.place_item(str(it_def.id), rid, Vector3.ZERO)
+	sw.begin_now()
+	sw.items._give(dono, uid)
+	sw.end_now()
+	var rec: Dictionary = us.items()[uid]
+	if not rec.has("props") or (rec.props as Dictionary).is_empty():
+		rec.props = {"defs": {}, "base": {}}
+	Materials.react(reg, it_def, rec.props, "impacto", 900.0)
+	sw.begin_now()
+	sw.crafts.step(1)
+	var wait0 := int(rec.conserto_em) - int(sw._dia)
+	sw.end_now()
+	check(wait0 >= 2, "sem ferraria, espera %d dias" % wait0)
+	check(not rec.has("conserto_oficina"), "e não foi em oficina")
+	rec.erase("conserto_em")
+	rec.erase("conserto_por")
+	var fer := _near_place(k, "Ferraria do vale", [WorldBuilds.make_piece("piso", Vector3.ZERO), WorldBuilds.make_piece("parede", Vector3(0, 0, -2)), WorldBuilds.make_piece("bigorna", Vector3(0, 0.2, 0)), WorldBuilds.make_piece("lareira", Vector3(1.5, 0.2, -1.5))])
+	eq(WorldBuilds.function_of(fer), "ferraria", "a bigorna faz a ferraria")
+	eq(us.workshop_near(rid, "ferreiro"), "Ferraria do vale", "o ferreiro do lugar acha a ferraria")
+	eq(us.workshop_near(rid, "costureiro"), "", "costureiro não usa ferraria")
+	sw.begin_now()
+	sw.crafts._shops_day = -1
+	sw.crafts.step(1)
+	var wait1 := int(rec.conserto_em) - int(sw._dia)
+	sw.end_now()
+	check(wait1 < wait0, "com a ferraria, espera menos (%d < %d dias)" % [wait1, wait0])
+	eq(str(rec.get("conserto_oficina", "")), "Ferraria do vale", "o conserto é feito na ferraria")
+	us.advance(24.0 * 4.0, 9320)
+	check(not Materials.damaged(us.items()[uid].props), "consertada")
+	var cron := (us.state.data.cronologia as Array).filter(func(c2: Dictionary) -> bool: return str(c2.get("tipo", "")) == "conserto")
+	check(not cron.is_empty() and str(cron[-1].texto).contains("ferraria") and not str(cron[-1].texto).contains("{"), "a crônica diz que foi na ferraria (%s)" % (str(cron[-1].texto) if not cron.is_empty() else "—"))
+
+
+## CN-09: exércitos atacam muralhas; a crônica registra construções e destruições.
+func test_construcao_exercito_ataca_muralha() -> void:
+	wipe(ROOT)
+	var k := _planet_session(933)
+	var us: UniverseSession = k.us
+	var rid := str(k.rid)
+	check(us.civs != null, "o universo no planeta tem Estados")
+	var pl := us.region_planet(rid)
+	var pid := us.civs.id_at(PlanetMath.of(pl.dir))
+	var st := us.civs.touch(us.state.data, pid, us.now())
+	var nbs := us.civs.neighbors(pid)
+	check(not nbs.is_empty(), "o Estado tem vizinho")
+	if nbs.is_empty():
+		return
+	us.civs.touch(us.state.data, str(nbs[0]), us.now())
+	st.guerras = {str(nbs[0]): {"desde": us.now(), "cansaco": 0.0}}
+	var pieces := []
+	for i in 10:
+		pieces.append(WorldBuilds.make_piece("parede", Vector3(i * 4.0, 0, 0), 0.0, Vector3.ONE, false, "base:material.pedra"))
+	var muro := _near_place(k, "Muralha do vale", pieces, 120.0)
+	var inimigo := str(us.civs.base(str(nbs[0])).get("nome", ""))
+	var ev := []
+	for wk in 30:
+		us._advance_clock(7.0 * 86400.0)
+		ev = us.war_raids()
+		if not ev.is_empty():
+			break
+	check(not ev.is_empty(), "em algumas semanas de guerra, o inimigo ataca")
+	if ev.is_empty():
+		return
+	check(str(ev[0].texto).contains(inimigo) and str(ev[0].texto).contains("Vila do Vale") and not str(ev[0].texto).contains("{"), "frase do ataque (%s)" % str(ev[0].texto))
+	eq(str(ev[0].obra), str(muro.id), "quem levou o golpe foi a muralha")
+	var hurt := (muro.pecas as Array).filter(func(p: Dictionary) -> bool: return float(p.get("dano", 0.0)) > 0.0).size()
+	check(hurt >= 1, "peças da muralha levaram dano (%d)" % hurt)
+	var cron := (us.state.data.cronologia as Array).filter(func(x: Dictionary) -> bool: return str(x.get("tipo", "")) == "ataque")
+	eq(cron.size(), 1, "o ataque está na crônica")
+	eq(us.war_raids(), [], "a mesma semana não ataca duas vezes")
+	var pop: Dictionary = Multiscale.ensure_population(us)[rid]
+	check(float(pop.seguranca) > 0.75, "muralha que aguenta: a população se assusta pouco (%.2f)" % float(pop.seguranca))
+	# Ataques até a muralha cair: a frase muda e o susto é grande.
+	var fell := ""
+	for wk in 200:
+		us._advance_clock(7.0 * 86400.0)
+		pop.seguranca = 1.0
+		var e3 := us.war_raids()
+		if not e3.is_empty() and str(e3[0].texto).contains("rompeu"):
+			fell = str(e3[0].texto)
+			break
+	check(not fell.is_empty() and not fell.contains("{"), "uma hora a muralha cai (%s)" % fell)
+	check(float(pop.seguranca) <= 0.76, "e a população se assusta (%.2f)" % float(pop.seguranca))
+	check(WorldBuilds.ruin_fraction(muro) >= 0.5, "metade ou mais da muralha em ruínas")
+	# Muralha caída: não há mais o que atacar (lugar sem obra do criador segue como antes).
+	var none := true
+	for wk in 20:
+		us._advance_clock(7.0 * 86400.0)
+		if not us.war_raids().is_empty():
+			none = false
+	check(none, "sem muralha de pé, nenhum ataque registrado")
+	# Paz: ninguém ataca.
+	st.guerras = {}
+	var quiet := true
+	for wk in 10:
+		us._advance_clock(7.0 * 86400.0)
+		if not us.war_raids().is_empty():
+			quiet = false
+	check(quiet, "sem guerra, sem ataque")
+	# Construção nova na crônica, uma vez.
+	var casa := _near_place(k, "Casa da colina", [WorldBuilds.make_piece("parede", Vector3.ZERO), WorldBuilds.make_piece("parede", Vector3(4, 0, 0)),
+		WorldBuilds.make_piece("parede", Vector3(0, 0, 4)), WorldBuilds.make_piece("parede", Vector3(4, 0, 4)), WorldBuilds.make_piece("piso", Vector3(2, 0, 2)), WorldBuilds.make_piece("cama", Vector3(2, 0.2, 2))], 200.0)
+	var txt := us.record_new_builds()
+	check(txt.size() == 1 and str(txt[0]).contains("Casa da colina") and str(txt[0]).contains("Vila do Vale"), "a casa nova entra na crônica (%s)" % str(txt))
+	eq(us.record_new_builds(), [], "uma vez só")
+	check(str(casa.id) in (us.state.data.obras_na_cronica as Dictionary), "e fica lembrado")

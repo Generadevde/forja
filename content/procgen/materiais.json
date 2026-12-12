@@ -567,6 +567,10 @@
 				],
 				"sem_artesao": [
 					"{quem} procurou quem consertasse {item} em {lugar} e não achou."
+				],
+				"consertou_oficina": [
+					"{artesao}, {oficio} de {lugar}, consertou {item} de {quem} na {oficina} nova.",
+					"{quem} levou {item} à {oficina} de {lugar}; {artesao} consertou em menos tempo."
 				]
 			}
 		},

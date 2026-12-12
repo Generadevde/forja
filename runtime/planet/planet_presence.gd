@@ -71,7 +71,8 @@ func stream(focus: Vector3) -> Array:
 		var off := local_of(PlanetMath.of(pl.dir))
 		var d := Vector2(off.x - focus.x, off.z - focus.z).length()
 		if not live.has(rid) and d < REGION_IN and absf(off.y - focus.y) < 3000.0:
-			session.load_region_at(world, rid, off)
+			var by := session.load_region_at(world, rid, off)
+			_place_residents(rid, by)
 			live[rid] = off
 			out.append({"tipo": "regiao", "regiao": rid, "quantos": session.instances_in(rid).size()})
 		elif live.has(rid) and d > REGION_OUT:
@@ -99,6 +100,25 @@ func stream(focus: Vector3) -> Array:
 		if e2 != null:
 			out.append({"tipo": "viajante", "inst": iid, "nome": e2.nome})
 	return out
+
+
+## CN-09: quem mora nas casas do criador aparece saindo de casa (em frente à porta).
+func _place_residents(rid: String, by: Dictionary) -> void:
+	var homes := session.assign_homes(rid)
+	for iid in homes:
+		if not by.has(iid):
+			continue
+		var door := session.home_door(str(homes[iid]))
+		if door.size() != 3:
+			continue
+		var e: EntityState = by[iid]
+		var h := absi(hash(str(iid)))
+		var p := frame.to_local(door) + Vector3(float(h % 5) * 0.4 - 0.8, 0.0, float((h / 5) % 5) * 0.4 - 0.8)
+		p.y = world.ground_at(p.x, p.z) + 0.05
+		e.position = p
+		e.memory["casa"] = str(homes[iid])
+		if e.body != null and is_instance_valid(e.body):
+			(e.body as Node3D).global_position = p
 
 
 func _materialize(iid: String, p: Vector3, flying: bool) -> EntityState:

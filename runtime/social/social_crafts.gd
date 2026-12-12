@@ -39,6 +39,21 @@ func craft_of(iid: String) -> String:
 	return str(keys[(h / 7) % keys.size()])
 
 
+## A oficina do ofício perto do lugar (cache por dia: o passo do dia olha muitos itens).
+var _shops := {}
+var _shops_day := -1
+
+
+func _workshop(rid: String, oficio: String) -> String:
+	if sw._dia != _shops_day:
+		_shops.clear()
+		_shops_day = sw._dia
+	var k := rid + "|" + oficio
+	if not _shops.has(k):
+		_shops[k] = sw.s.workshop_near(rid, oficio) if sw.s.has_method("workshop_near") else ""
+	return str(_shops[k])
+
+
 func craft_label(iid: String) -> String:
 	return str(crafts().get(craft_of(iid), {}).get("rotulo", ""))
 
@@ -114,7 +129,13 @@ func step(days: int) -> void:
 			rec.erase("conserto_em")
 			continue                               # ninguém no lugar sabe consertar: fica estragado
 		if not rec.has("conserto_em"):
-			rec.conserto_em = sw._dia + maxi(int(cfg().get("dias_espera_npc", 2)), int(ceil(float(c.horas) / 8.0)))
+			var wait := maxi(int(cfg().get("dias_espera_npc", 2)), int(ceil(float(c.horas) / 8.0)))
+			# CN-09: com a oficina do ofício perto (a ferraria do criador para o ferreiro), demora menos.
+			var shop := _workshop(str(sw._region_of.get(who, rid)), of)
+			if not shop.is_empty():
+				wait = maxi(1, int(ceil(float(wait) / maxf(1.0, float(WorldBuilds.cfg().get("vida", {}).get("oficina_divide_espera", 2))))))
+				rec.conserto_oficina = shop
+			rec.conserto_em = sw._dia + wait
 			rec.conserto_por = who
 			continue
 		if sw._dia < int(rec.conserto_em):
@@ -127,6 +148,7 @@ func step(days: int) -> void:
 		rec.erase("conserto_em")
 		rec.erase("conserto_por")
 		_done(holder, who, rec, of)
+		rec.erase("conserto_oficina")
 
 
 func _done(owner: String, crafter: String, rec: Dictionary, oficio: String) -> void:
@@ -134,6 +156,10 @@ func _done(owner: String, crafter: String, rec: Dictionary, oficio: String) -> v
 	var rid := str(sw._region_of.get(owner, str(rec.get("regiao", ""))))
 	var vars := {"quem": sw.nome(owner), "artesao": sw.nome(crafter), "item": _item_name(rec), "oficio": str(crafts().get(oficio, {}).get("rotulo", oficio)), "lugar": sw.place_name(rid)}
 	var key := "proprio" if owner == crafter else "consertou"
+	var shop := str(rec.get("conserto_oficina", ""))
+	if not shop.is_empty() and owner != crafter and fr.has("consertou_oficina"):
+		key = "consertou_oficina"
+		vars["oficina"] = str(WorldBuilds.cfg().get("funcoes", {}).get(WorldBuilds.cfg().get("vida", {}).get("oficinas", {}).get(oficio, ""), shop)).to_lower()
 	var opts: Array = fr.get(key, ["{artesao} consertou {item}."])
 	var txt := sw._fill(str(opts[absi(hash(str(rec.get("uid", "")) + str(sw._dia))) % opts.size()]), vars)
 	sw.chron("conserto", txt, [owner, crafter] if owner != crafter else [owner], rid, {"item": str(rec.get("uid", "")), "oficio": oficio})

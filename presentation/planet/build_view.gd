@@ -10,9 +10,11 @@ const DESENHAR_M := 1500.0
 var terrain: PlanetTerrain
 var frame: LocalFrame
 var builds: WorldBuilds
+var world: SimWorld                     # CN-07: a simulação recebe as caixas das obras (tiros, desvio da IA)
 var _nodes := {}              # id -> {node, frame, rev}
 var _rev := {}                # id -> número da versão (mudou = refaz)
 var _t := 99.0
+var _seen_rev := 0
 var _mat: StandardMaterial3D
 var ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
@@ -22,10 +24,11 @@ var _sel: Array = []
 static var _mat_colors := {}
 
 
-func setup(t: PlanetTerrain, fr: LocalFrame, b: WorldBuilds) -> void:
+func setup(t: PlanetTerrain, fr: LocalFrame, b: WorldBuilds, w: SimWorld = null) -> void:
 	terrain = t
 	frame = fr
 	builds = b
+	world = w
 	_mat = StandardMaterial3D.new()
 	_mat.vertex_color_use_as_albedo = true
 	_mat.roughness = 0.9
@@ -63,6 +66,9 @@ func changed(id: String = "") -> void:
 
 func update(focus: Vector3, dt: float) -> void:
 	_t += dt
+	if builds != null and builds.rev != _seen_rev:
+		_seen_rev = builds.rev
+		changed()
 	if _t < 1.0 or builds == null:
 		return
 	_t = 0.0
@@ -76,6 +82,8 @@ func update(focus: Vector3, dt: float) -> void:
 		if not want.has(id) or int(_nodes[id].rev) != int(_rev.get(id, 0)):
 			(_nodes[id].node as Node).queue_free()
 			_nodes.erase(id)
+			if world != null:
+				world.remove_statics(static_key(id))     # só a obra mexida (CN-07)
 	for id2 in want:
 		if not _nodes.has(id2):
 			_build(want[id2])
@@ -102,13 +110,45 @@ func _build(o: Dictionary) -> void:
 	holder.transform = cf.rebase_transform(frame)
 	add_child(holder)
 	_nodes[str(o.id)] = {"node": holder, "frame": cf, "rev": int(_rev.get(str(o.id), 0))}
+	_add_statics(o, cf)
 
 
 func rebase(nf: LocalFrame) -> void:
 	frame = nf
 	for id in _nodes:
 		(_nodes[id].node as Node3D).transform = (_nodes[id].frame as LocalFrame).rebase_transform(nf)
+		if world != null:
+			world.remove_statics(static_key(id))
+			var o := builds.get_obra(str(id))
+			if not o.is_empty():
+				_add_statics(o, _nodes[id].frame)
 	set_selection(_sel)
+
+
+static func static_key(id: String) -> String:
+	return "obra:" + id
+
+
+## As caixas da obra na simulação (no referencial do mundo carregado), com a chave da obra: tiros,
+## mira, desvio da IA e o empurrão de quem não tem corpo físico passam a vê-las. Decorativa não tem.
+func _add_statics(o: Dictionary, cf: LocalFrame) -> void:
+	if world == null or str(o.get("modo", "fisica")) == "decorativa":
+		return
+	var xo := cf.rebase_transform(frame)
+	var key := static_key(str(o.id))
+	for p in o.get("pecas", []):
+		for bx in WorldBuilds.piece_boxes(p):
+			var xf: Transform3D = xo * (bx[0] as Transform3D)
+			var half: Vector3 = bx[1]
+			world.add_static_box(xf * AABB(-half, half * 2.0), key)
+
+
+## Tira todas as caixas das obras da simulação (ao sair do planeta).
+func clear_statics() -> void:
+	if world == null:
+		return
+	for id in _nodes:
+		world.remove_statics(static_key(id))
 
 
 ## Destaca as peças escolhidas [{obra, i}] (amarelo transparente por cima delas).

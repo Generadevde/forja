@@ -1,13 +1,12 @@
 {
-	"versao": "0.9.27",
+	"versao": "0.9.28",
 	"data": "2026-12-12",
 	"notas": [
-		"Mundos, fatia 5b: escolher, copiar e mover construções, móveis, e construções que viram ruína (Etapa 9, CN-02, CN-04 e CN-05).",
-		"No Construir do modo criador (F10, Tab): Q escolhe a peça sob a mira (Shift + Q, a obra inteira; Q no vazio limpa). As escolhidas ficam destacadas em amarelo.",
-		"Com peças escolhidas: Ctrl + C copia (a prévia vira as peças copiadas e cada clique cola uma cópia), Ctrl + X leva (tira do lugar e o próximo clique põe onde você mirar), Del apaga, Ctrl + G agrupa numa obra própria, Ctrl + L alinha pela primeira (mesma base, mesmo giro, na grade), N troca o material e K pinta (vermelho, azul, branco, escuro, dourado, verde, roxo ou sem tinta).",
-		"Móveis em Shift + 1 a 9: cama, mesa, banco, bigorna, baú, altar, lareira, barril e estante (encaixe de 25 cm). Os móveis dão a função da obra quando você não escolheu uma: bigorna faz ferraria, altar faz templo, quatro camas fazem quartel, duas mesas e um barril fazem taverna, baús ou barris fazem armazém, uma cama faz casa.",
-		"Explosões agora quebram as construções do criador (as físicas e as habitáveis; as decorativas não): madeira cai antes de pedra, ferro aguenta mais. A peça quebrada vira ruína — baixa, tombada, escura; o telhado cai no chão — e continua lá ao salvar e reabrir. Construção que passa da metade em ruínas entra na crônica do universo.",
-		"Ctrl + R conserta a obra sob a mira (as ruínas voltam a ser peças inteiras). Tudo desfaz com Ctrl + Z.",
-		"Correção: peça girada com escala diferente na largura e no fundo esticava para o lado errado."
+		"Mundos, fatia 5c: o que você constrói vale para a simulação (Etapa 9, CN-07 e CN-09).",
+		"As paredes do criador agora bloqueiam tiros, magias e a mira, e os NPCs desviam delas. Quando você mexe numa obra, só ela é refeita.",
+		"Gente do lugar vai morar nas casas que você constrói perto (duas pessoas por cama; casa sem cama, duas). Quando você chega, quem mora ali aparece saindo pela porta. A mudança vai para a crônica.",
+		"O ferreiro do lugar usa a ferraria que você construiu (uma bigorna faz a ferraria): os consertos ficam prontos na metade do tempo, e a crônica conta que foi na ferraria.",
+		"Em guerra, o exército inimigo ataca as muralhas do criador perto dos lugares do universo, uma vez por semana no máximo: a muralha leva o golpe pela dureza do material, as peças que quebram viram ruína, e a crônica conta se a muralha aguentou ou foi rompida. Muralha de pé assusta pouco a população.",
+		"Ao sair do modo criador, as construções novas (com pelo menos seis peças e uma função) entram na crônica: \"Ergueu-se a Taverna perto de…\"."
 	]
 }
