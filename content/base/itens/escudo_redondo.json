@@ -53,5 +53,20 @@
 				"valor": 10
 			}
 		]
-	}
+	},
+	"material": "base:material.madeira",
+	"pecas": [
+		{
+			"id": "tabuas",
+			"rotulo": "tábuas",
+			"material": "base:material.madeira",
+			"parte": 0.8
+		},
+		{
+			"id": "aro",
+			"rotulo": "aro",
+			"material": "base:material.ferro",
+			"parte": 0.2
+		}
+	]
 }

@@ -9,11 +9,11 @@ extends RefCounted
 ##   snapshot = SaveSnapshot
 
 const SCHEMA_VERSION := 1
-const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote", "estilo_visual", "cinematica", "grupo", "especie"]
+const TIPOS := ["universo", "entidade", "poder", "grafo", "evento", "item", "snapshot", "pacote", "estilo_visual", "cinematica", "grupo", "especie", "material"]
 const TIPO_PASTA := {
 	"universo": "universos", "entidade": "entidades", "poder": "poderes",
 	"grafo": "grafos", "evento": "eventos", "item": "itens", "snapshot": "snapshots", "pacote": "pacotes",
-	"estilo_visual": "estilos", "cinematica": "cinema", "grupo": "grupos", "especie": "especies",
+	"estilo_visual": "estilos", "cinematica": "cinema", "grupo": "grupos", "especie": "especies", "material": "materiais",
 }
 ## Origem de uma definição (anexo 04.1). Quem a fez — não a situação na história ("canon").
 ##   autoral   — feita ou importada por você (inclui cópias suas de exemplos)
@@ -82,6 +82,19 @@ static func validate(def: Variant) -> PackedStringArray:
 				e.append("anatomia desconhecida: '%s'" % str(d.get("anatomia")))
 			_check_type(d, "tamanho", TYPE_DICTIONARY, e)
 			_check_type(d, "vida", TYPE_DICTIONARY, e)
+		"material":
+			# Etapa 8 (MT-01): família conhecida, propriedades de 0 a 100, peso por volume positivo.
+			_check_type(d, "propriedades", TYPE_DICTIONARY, e)
+			_check_type(d, "reacoes", TYPE_ARRAY, e)
+			var mp: Variant = d.get("propriedades", {})
+			if mp is Dictionary:
+				for k in mp:
+					if not (typeof(mp[k]) in [TYPE_FLOAT, TYPE_INT]) or float(mp[k]) < 0.0 or float(mp[k]) > 100.0:
+						e.append("propriedade '%s' do material fora de 0 a 100" % str(k))
+			if d.has("densidade") and (not (typeof(d.densidade) in [TYPE_FLOAT, TYPE_INT]) or float(d.densidade) <= 0.0):
+				e.append("peso por volume tem de ser maior que zero")
+			if d.has("aparencia") and typeof(d.aparencia) == TYPE_DICTIONARY and d.aparencia.has("cor") and not Color.html_is_valid(str(d.aparencia.cor)):
+				e.append("cor do material inválida: %s" % str(d.aparencia.cor))
 		"estilo_visual":
 			_check_type(d, "paleta", TYPE_DICTIONARY, e)
 			_check_type(d, "luz", TYPE_DICTIONARY, e)
@@ -99,6 +112,17 @@ static func validate(def: Variant) -> PackedStringArray:
 static func _check_type(d: Dictionary, key: String, t: int, e: PackedStringArray) -> void:
 	if d.has(key) and typeof(d[key]) != t:
 		e.append("'%s' tem tipo errado" % key)
+
+
+## Materiais citados por um item: o principal (`material`) e os das peças (`pecas[].material`).
+static func material_ids(def: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if typeof(def.get("material")) == TYPE_STRING and not str(def.material).is_empty():
+		out.append(str(def.material))
+	for p in def.get("pecas", []):
+		if typeof(p) == TYPE_DICTIONARY and typeof(p.get("material")) == TYPE_STRING and not str(p.material).is_empty() and not str(p.material) in out:
+			out.append(str(p.material))
+	return out
 
 
 ## IDs que esta definição referencia (para dependências e exclusão segura).
@@ -120,6 +144,11 @@ static func references(def: Dictionary) -> PackedStringArray:
 			for p in def.get("poderes", []):
 				if typeof(p) == TYPE_STRING:
 					r.append(p)
+		"item":
+			# Materiais criados por você seguram a exclusão (os que vêm com a FORJA não precisam).
+			for mid in material_ids(def):
+				if not mid.begins_with("base:"):
+					r.append(mid)
 		"poder":
 			for v in def.get("verbos", []):
 				if typeof(v) == TYPE_DICTIONARY and typeof(v.get("grafo")) == TYPE_STRING:

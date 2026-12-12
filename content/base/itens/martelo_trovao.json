@@ -118,5 +118,21 @@
 				}
 			]
 		}
-	]
+	],
+	"material": "base:material.ferro",
+	"pecas": [
+		{
+			"id": "cabeca",
+			"rotulo": "cabeça",
+			"material": "base:material.ferro",
+			"parte": 0.8
+		},
+		{
+			"id": "cabo",
+			"rotulo": "cabo",
+			"material": "base:material.madeira",
+			"parte": 0.2
+		}
+	],
+	"encantado": true
 }

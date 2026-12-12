@@ -38,5 +38,6 @@
 	"recipiente": {
 		"espacos": 12,
 		"peso_max": 200
-	}
+	},
+	"material": "base:material.madeira"
 }

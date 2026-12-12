@@ -1,0 +1,76 @@
+{
+	"id": "base:poder.brasa_da_mata",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Brasa da mata",
+	"descricao": "Um fogo que só queima madeira, pano e couro: armadura de metal e gente não sentem.",
+	"tags": [
+		"exemplo",
+		"material"
+	],
+	"cor": "#ff8a3c",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 22,
+			"rotulo": "Energia",
+			"cor": "#5fd38a",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "brasa",
+	"verbo_primario": "",
+	"verbo_impacto": "",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "brasa",
+			"nome": "Brasa",
+			"icone": "expandir",
+			"grafo": "base:grafo.onda_material",
+			"params": {
+				"gatilho": "calor",
+				"materiais": "familia:madeira,familia:tecido",
+				"forca": 260
+			}
+		}
+	],
+	"aplicacoes": []
+}

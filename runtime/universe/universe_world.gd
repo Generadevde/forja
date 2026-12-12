@@ -1000,7 +1000,7 @@ func talk_begin(iid: String) -> Dictionary:
 	talk_with = iid
 	talking = true
 	var sw := session.social()
-	return {"ok": true, "nome": sw.nome(iid), "abertura": sw.talk.greeting(player_iid, iid), "opcoes": sw.talk.options(player_iid, iid)}
+	return {"ok": true, "nome": sw.nome(iid), "abertura": sw.talk.greeting(player_iid, iid), "opcoes": sw.talk.options(player_iid, iid) + _repair_options(iid)}
 
 
 func talk_end() -> void:
@@ -1017,6 +1017,8 @@ func talk_say(opt: String, arg: String = "") -> Dictionary:
 		return {"ok": false, "resposta": "A pessoa já não está aqui."}
 	var sw := session.social()
 	sync_player()
+	if opt == "consertar":
+		return _talk_repair(arg)
 	var live_item: ItemInstance = null
 	if opt == "presentear":
 		live_item = world.items.get_item(arg)
@@ -1033,10 +1035,59 @@ func talk_say(opt: String, arg: String = "") -> Dictionary:
 		presence.sync(talk_with)
 	mark_followers()
 	if bool(r.get("ok", false)):
-		r.opcoes = sw.talk.options(player_iid, talk_with)
+		r.opcoes = sw.talk.options(player_iid, talk_with) + _repair_options(talk_with)
 		if str(r.get("opcao", "")) == "ameacar" and str(r.get("resultado", "")) == "desafia" and sw.bond(player_iid, talk_with) == "rivais":
 			r.efeito = str(r.get("efeito", "")) + " Vocês agora são rivais."
 	return r
+
+
+## Conserto pedido na conversa (Etapa 8, MT-06): se a pessoa tem o ofício certo, a opção aparece com
+## os seus itens estragados; sem ofício, a opção não aparece.
+func _repair_options(iid: String) -> Array:
+	var sw := session.social()
+	if player == null or sw.crafts.craft_of(iid).is_empty():
+		return []
+	var choices := []
+	var why := ""
+	for it in world.items.carried_by(player):
+		if it.props == null or not Materials.damaged(it.props):
+			continue
+		var c := sw.crafts.can_serve(iid, it.def, it.props)
+		if bool(c.get("ok", false)):
+			choices.append({"id": it.uid, "rotulo": "%s (%s)" % [it.nome(), _hours_text(float(c.horas))]})
+		else:
+			why = str(c.get("erro", ""))
+	if choices.is_empty() and why.is_empty():
+		why = "Você não carrega nada que precise de conserto."
+	return [{"id": "consertar", "rotulo": "Pedir conserto (%s)" % sw.crafts.craft_label(iid), "escolhas": choices, "motivo": why if choices.is_empty() else ""}]
+
+
+static func _hours_text(h: float) -> String:
+	return "%d h" % int(ceil(h)) if h < 24.0 else "%d dia%s" % [int(ceil(h / 24.0)), "" if int(ceil(h / 24.0)) == 1 else "s"]
+
+
+## O artesão conserta o seu item. O custo é o tempo: as horas passam no universo enquanto você espera.
+func _talk_repair(uid: String) -> Dictionary:
+	var sw := session.social()
+	var it := world.items.get_item(uid)
+	if it == null or it.portador != player:
+		return {"ok": false, "resposta": "Você não tem isso."}
+	var c := sw.crafts.can_serve(talk_with, it.def, it.props)
+	if not bool(c.get("ok", false)):
+		return {"ok": false, "resposta": str(c.get("erro", "Não dá."))}
+	var who := sw.nome(talk_with)
+	world.items.material_repair(it, who)
+	sw.begin_now()
+	sw.deed(talk_with, "consertou", {"b": it.nome()})
+	sw.change(player_iid, talk_with, {"confianca": 3.0, "admiracao": 1.0})
+	sw.end_now()
+	var crafter := talk_with
+	var hours := float(c.horas)
+	talk_end()
+	advance_hours(hours)
+	return {"ok": true, "opcao": "consertar", "resultado": "feito", "fala": "Dá para consertar isto?",
+		"resposta": "%s pega %s, olha de perto e põe mãos à obra." % [who, it.nome()],
+		"efeito": "%s consertou %s. Levou %s." % [who, it.nome(), _hours_text(hours)], "horas": hours, "artesao": crafter, "fim": true, "opcoes": []}
 
 
 ## Manda alguém viajar (painel). Quem está de corpo inteiro volta a ser dado antes de partir.

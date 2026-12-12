@@ -83,5 +83,7 @@
 				"valor": 40
 			}
 		]
-	}
+	},
+	"material": "base:material.cristal",
+	"encantado": true
 }

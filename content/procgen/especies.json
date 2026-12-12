@@ -40,31 +40,36 @@
 				"rotulo": "Pedra pesada",
 				"parede": "#7a7468",
 				"telhado": "#4a463e",
-				"altura": 0.85
+				"altura": 0.85,
+				"material": "base:material.pedra"
 			},
 			"madeira": {
 				"rotulo": "Madeira e palha",
 				"parede": "#8a6a42",
 				"telhado": "#b89a52",
-				"altura": 0.9
+				"altura": 0.9,
+				"material": "base:material.madeira"
 			},
 			"torres": {
 				"rotulo": "Torres finas",
 				"parede": "#c8c4d8",
 				"telhado": "#5a4a8a",
-				"altura": 1.45
+				"altura": 1.45,
+				"material": "base:material.pedra"
 			},
 			"tocas": {
 				"rotulo": "Tocas baixas",
 				"parede": "#6a5a44",
 				"telhado": "#4a6a3a",
-				"altura": 0.6
+				"altura": 0.6,
+				"material": "base:material.madeira"
 			},
 			"cristal": {
 				"rotulo": "Cristal",
 				"parede": "#9ad0d8",
 				"telhado": "#4a8a9a",
-				"altura": 1.2
+				"altura": 1.2,
+				"material": "base:material.cristal"
 			}
 		},
 		"anatomias": {
@@ -429,15 +434,15 @@
 			"domar_minimo": 45,
 			"frases": {
 				"ninho_surge": [
-					"Um {ninho} de {plural} apareceu perto de {lugar}.",
+					"{Um_ninho} de {plural} apareceu perto de {lugar}.",
 					"{plural_cap} fizeram {ninho} nos arredores de {lugar}."
 				],
 				"cresce": [
-					"O {ninho} de {plural} perto de {lugar} cresceu: já são uns {n}."
+					"{O_ninho} de {plural} perto de {lugar} cresceu: já são uns {n}."
 				],
 				"ataque": [
-					"{plural_cap} do {ninho} atacaram {lugar}: {resultado}.",
-					"Fome no {ninho}: {plural} desceram sobre {lugar} — {resultado}."
+					"{plural_cap} {do_ninho} atacaram {lugar}: {resultado}.",
+					"Fome {no_ninho}: {plural} desceram sobre {lugar} — {resultado}."
 				],
 				"ataque_mando": [
 					"A mando de {senhor}, {plural} atacaram {lugar}: {resultado}."
@@ -452,18 +457,18 @@
 					"{vitimas} {nao_resistiu} aos ferimentos{baixas}"
 				],
 				"migra": [
-					"O {ninho} de {plural} perto de {lugar} se dividiu: uma parte migrou para {destino} e fez {ninho} lá."
+					"{O_ninho} de {plural} perto de {lugar} se dividiu: uma parte migrou para {destino} e fez {ninho} lá."
 				],
 				"cacada": [
-					"{heroi} foi ao {ninho} de {plural} perto de {lugar} e matou {n}.",
+					"{heroi} foi {ao_ninho} de {plural} perto de {lugar} e matou {n}.",
 					"{heroi} caçou {plural} nos arredores de {lugar}: {n} a menos."
 				],
 				"limpo": [
-					"O {ninho} de {plural} perto de {lugar} acabou: {heroi} deu fim ao último.",
-					"Não há mais {plural} perto de {lugar}: {heroi} limpou o {ninho}."
+					"{O_ninho} de {plural} perto de {lugar} acabou: {heroi} deu fim ao último.",
+					"Não há mais {plural} perto de {lugar}: {heroi} limpou {o_ninho}."
 				],
 				"definha": [
-					"O {ninho} de {plural} perto de {lugar} definhou e sumiu."
+					"{O_ninho} de {plural} perto de {lugar} definhou e sumiu."
 				],
 				"domou": [
 					"{quem} domou {um} {especie} perto de {lugar}: agora anda com {ele}.",
@@ -473,7 +478,7 @@
 					"{quem} tentou domar {um} {especie} e saiu ferid{o}."
 				],
 				"senhor": [
-					"{senhor} dobrou os {plural} do {ninho} perto de {lugar}: agora eles obedecem."
+					"{senhor} dobrou {os_plural} {do_ninho} perto de {lugar}: agora eles obedecem."
 				],
 				"bestiario": [
 					"{quem} viu {plural} pela primeira vez, perto de {lugar}."
@@ -484,7 +489,7 @@
 				],
 				"ninho_natural": [
 					"{plural_cap} vieram de longe e fizeram {ninho} perto de {lugar}.",
-					"Apareceu um {ninho} de {plural} nos arredores de {lugar}."
+					"Apareceu {um_ninho} de {plural} nos arredores de {lugar}."
 				]
 			},
 			"fora_do_habitat": 0.7,
@@ -725,7 +730,7 @@
 					"{nome} parou em {lugar}, deitou-se e voltou a dormir."
 				],
 				"destroi_fim": [
-					"{nome} deixou {lugar} com {pct}% do lugar no chão."
+					"{nome} foi embora de {lugar} e deixou {estrago}."
 				]
 			}
 		}

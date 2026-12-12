@@ -742,6 +742,8 @@ func arrive(iid: String) -> void:
 	state.add_chronicle({"dia": day(), "tipo": "chegada", "texto": txt, "quem": iid})
 	_life_note(rec, "chegada", txt)
 	rec.erase("viagem")
+	if state.data.has("social"):
+		social().monsters.follow_owner(iid, to)      # o bicho domado chega junto com quem viaja
 
 
 # ------------------------------------------------------------------ viagens no planeta (Júpiter 4)

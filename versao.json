@@ -1,15 +1,16 @@
 {
-	"versao": "0.9.17",
+	"versao": "0.9.18",
 	"data": "2026-12-11",
 	"notas": [
-		"Correções da revisão independente da Etapa 7 (espécies, monstros e titãs).",
-		"Bicho domado continua bicho: antes, depois de um dia de universo ele virava 'gente' (namorava, recebia convite, morria de velhice). Agora mantém a marca, acompanha o dono quando ele se muda, e universos já gravados com o defeito se consertam sozinhos.",
-		"Luta com titã de verdade: o soco de quem está encostado agora fere e pega a perna; do chão ninguém alcança cabeça nem peito. De longe, o disparo pega a parte que está na linha do tiro (mire na cabeça para acertar a cabeça). Heróis de IA miram nos pontos fracos.",
-		"Titã grande enxerga: titãs de 120 m ou mais não percebiam ninguém. Agora medem a distância a partir da pele, e o golpe deles acerta quem está no chão (antes só o pisão pegava).",
-		"Bichos alternam os golpes do corpo (o lobo não fica só na mordida) e quem não tem mãos não empunha arma — no máximo carrega.",
-		"Ninhos podem nascer sozinhos: regra nova 'Ninhos aparecem sozinhos' na aba Criaturas (Nunca, Raro, Normal, Frequente). Universos novos já vêm em Normal; os que você já tem continuam em Nunca até você trocar.",
-		"Titã que dormiu ferido se recupera (meio corpo por ano de sono) e pode ser enfrentado de novo; antes ficava para sempre com 5% de vida.",
-		"Textos da crônica concordando: '1 morador voltou', 'uma aranha-das-grutas', 'quebrou a cabeça da criatura'. A destruição de um lugar é contada com o número real quando o titã vai embora.",
-		"Testes novos para as proteções: criança, personagem AUTORAL e quem você encarna não morrem em ataque de ninho nem enfrentando titã."
+		"Etapa 8 — Materiais que reagem. Itens agora são feitos de alguma coisa, e isso muda como funcionam.",
+		"Doze materiais na biblioteca (aço, ferro, bronze, ouro, madeira, couro, tecido, pedra, vidro, cristal, osso, gelo), cada um com dureza, elasticidade, resistência ao calor, ao frio e ao corte, condutividade e peso por volume.",
+		"Cada material reage do seu jeito: metal entorta e amassa com pancada ou vibração forte; madeira racha e queima; pedra trinca e esfarela; vidro e cristal estilhaçam; gelo derrete; pano e couro rasgam e queimam; ferro e aço enferrujam (regra do universo, desligada por padrão: painel → Geral).",
+		"O estado muda o item: espada entortada bate menos e erra parte dos golpes; armadura amassada defende menos e pesa no movimento; escudo trincado bloqueia menos e pode partir. Aparece no desenho (lâmina torta, covas, rachaduras, chamuscado, ferrugem), no som e na ficha do item (inventário).",
+		"Conserto: converse com quem tem ofício (ferreiro, carpinteiro, costureiro, pedreiro — uma em cada sete pessoas adultas) e peça; custa tempo. Há também o poder Reparo. Fora da tela, os moradores levam os próprios itens para consertar.",
+		"Poderes que miram materiais: 'Ressonância do aço' (entorta e amassa metal sem ferir ninguém) e 'Brasa da mata' (só queima madeira, pano e couro). O ataque absoluto continua cortando tudo.",
+		"Forja de Materiais (menu Criar): parta de um material que existe, ajuste propriedades, peso, cor, som; no modo avançado edite as regras de reação; no especialista, o JSON. A bancada testa na hora (bater, cortar, queimar, congelar, vibrar, consertar) e 'Testar ▶' leva espada, escudo e armadura do material para o Laboratório.",
+		"Oficina de Objetos: material do item (aba Propriedades) e de cada peça (aba Peças), com o peso calculado pelo material. Na Forja de Personagem: 'Corpo feito de' (um golem de pedra sente menos a pancada). Construções de pedra aguentam mais; de madeira, menos.",
+		"Os artefatos que vêm com a FORJA (a armadura de Vilg, o escudo-espelho…) são encantados: têm material mas não reagem, para continuarem como sempre.",
+		"Conferência independente da Etapa 7: aprovada com ressalvas. Corrigidos os achados dela: bicho domado agora chega junto com o dono que viaja; herói de povo sem mãos não nasce de arma na mão; artigos concordam ('a pedreira', 'as serpes'); golpe ao nível do chão pega colossos de 5 a 6 m."
 	]
 }

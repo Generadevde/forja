@@ -1,0 +1,25 @@
+{
+	"id": "base:material.ouro",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Ouro",
+	"descricao": "Pesado e mole: amassa com quase nada; não enferruja e conduz muito.",
+	"familia": "metal",
+	"propriedades": {
+		"dureza": 22,
+		"elasticidade": 70,
+		"res_calor": 45,
+		"res_frio": 80,
+		"res_corte": 25,
+		"condutividade": 90
+	},
+	"densidade": 19.3,
+	"aparencia": {
+		"cor": "#e8c040"
+	}
+}

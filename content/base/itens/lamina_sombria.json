@@ -125,5 +125,7 @@
 				}
 			]
 		}
-	]
+	],
+	"material": "base:material.aco",
+	"encantado": true
 }

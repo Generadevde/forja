@@ -768,6 +768,20 @@
 		"falar": [
 			"fala",
 			"anunciar"
+		],
+		"consertar": [
+			"op.consertar",
+			"conserto"
+		],
+		"reparar": [
+			"op.consertar"
+		],
+		"entortar": [
+			"op.reagir_material"
+		],
+		"material": [
+			"op.reagir_material",
+			"op.consertar"
 		]
 	},
 	"como_corrigir": [
@@ -936,6 +950,10 @@
 		"forja_especies": {
 			"titulo": "Forja de Espécies",
 			"texto": "Aqui você cria raças e monstros sem mexer em arquivo. Escolha o nível (fera: bicho que vive em ninho; social: bando com laços; civilizada: povo com nomes, cultura e cidades) e a anatomia — ela decide o corpo, a colisão, como anda e os golpes (mordida, garra, cauda, investida) e onde equipa (sela só no dorso do quadrúpede; capacete só em quem tem cabeça de gente). No modo simples bastam nome, nível, anatomia, tamanho, cores e tempo de vida; o modo avançado abre reprodução, dieta, habitat, traços, propriedades, poderes inatos, cultura (nomes e construções) e ninho. Salvar grava na sua biblioteca. À direita: um povo vira povoado num lugar novo do universo; uma fera vira ninho perto de um lugar — cresce, passa fome, ataca a vila, migra. Testar abre o Laboratório: contra a fera, ou jogando com alguém do povo."
+		},
+		"forja_materiais": {
+			"titulo": "Forja de Materiais",
+			"texto": "Aqui você cria os materiais do seu universo sem mexer em arquivo. Abra um que já existe, clique em “+ Novo a partir deste” e ajuste: a família decide o jeito de reagir (metal entorta e amassa, madeira racha e queima, pedra trinca, vidro estilhaça, pano rasga, gelo derrete); as propriedades (dureza, resistência ao calor, ao frio e ao corte) decidem a partir de que força isso acontece; o peso por volume decide quanto pesa um item daquele tamanho. À direita fica a bancada: bata, corte, queime, congele e vibre uma peça de amostra e veja o estado que fica e o que ele custa (espada entortada bate menos e erra mais; armadura amassada defende menos e pesa; escudo trincado bloqueia menos e pode partir). No modo avançado você edita cada regra de reação; no especialista, o JSON. “Testar ▶” leva uma espada, um escudo e uma armadura do material para o Laboratório. Depois de salvar, o material aparece na Oficina de Objetos (aba Propriedades → Material, e em cada peça). Conserto: ferreiro, carpinteiro, costureiro ou pedreiro (converse com quem tem o ofício), ou um poder de reparo."
 		}
 	},
 	"essenciais_grafo": [

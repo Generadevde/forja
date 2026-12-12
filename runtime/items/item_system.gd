@@ -29,6 +29,7 @@ var _trig: Dictionary = {}          # uid do item -> estado dos gatilhos {usos, 
 var _ground_t: Dictionary = {}      # uid -> segundos no chão (retorno ao dono)
 var _reject_t: Dictionary = {}      # uid -> acumulador de rejeição
 var _saved_powers: Dictionary = {}  # durante o carregamento
+var _mat_cooling: Dictionary = {}   # uid -> true: itens com estado de material que passa com o tempo
 
 
 func _init(world: SimWorld) -> void:
@@ -489,10 +490,7 @@ func equip(actor: EntityState, it: ItemInstance) -> String:
 	if not cond.is_empty() and not w.combat.condition_ok(actor, cond):
 		return "%s não pode usar %s (%s)" % [actor.nome, it.nome(), w.combat.describe_condition(cond)]
 	var from := it.estado
-	actor.props.remove_modifiers_from("item:" + it.uid)
-	for m in spec.get("modificadores", []):
-		if actor.props.has(str(m.get("chave", ""))):
-			actor.props.add_modifier({"chave": str(m.chave), "op": str(m.get("op", "somar")), "valor": float(m.get("valor", 0.0)), "fonte": "item:" + it.uid})
+	_apply_equip_mods(actor, it)
 	it.estado = "equipado"
 	it.mao = ""
 	it.regioes = need.duplicate()
@@ -500,6 +498,116 @@ func equip(actor: EntityState, it: ItemInstance) -> String:
 	w.bus.record("item", actor.nome, "%s equipou %s" % [actor.nome, it.nome()], {"item": it.uid})
 	changed.emit(it, from, "equipado")
 	return ""
+
+
+## Modificadores do item equipado, já contando o estado do material (Etapa 8, MT-04): armadura
+## amassada defende menos e pesa no movimento. Sem marca nenhuma, é a conta de sempre.
+func _apply_equip_mods(actor: EntityState, it: ItemInstance) -> void:
+	var spec: Dictionary = it.def.get("equipavel", {})
+	actor.props.remove_modifiers_from("item:" + it.uid)
+	var fdef := Materials.factor(it.props, "defesa") if it.props != null else 1.0
+	var fvel := Materials.factor(it.props, "velocidade") if it.props != null else 1.0
+	var rk := w.combat.resist_key()
+	for m in spec.get("modificadores", []):
+		if actor.props.has(str(m.get("chave", ""))):
+			var v := float(m.get("valor", 0.0))
+			if fdef < 0.999 and str(m.get("op", "somar")) == "somar" and v > 0.0 and str(m.chave).begins_with(rk):
+				v *= fdef
+			actor.props.add_modifier({"chave": str(m.chave), "op": str(m.get("op", "somar")), "valor": v, "fonte": "item:" + it.uid})
+	if fvel < 0.999 and actor.props.has("velocidade"):
+		actor.props.add_modifier({"chave": "velocidade", "op": "multiplicar", "valor": fvel, "fonte": "item:" + it.uid, "id": "material_peso"})
+
+
+# ------------------------------------------------------------------ materiais que reagem (Etapa 8)
+
+signal material_changed(it: ItemInstance, changes: Array)
+
+
+## Um gatilho (impacto, corte, calor, frio, vibracao, agua_tempo) bate no item: o material reage,
+## o estado fica gravado nas propriedades dele e os efeitos passam a valer. Devolve o que mudou.
+func material_react(it: ItemInstance, gatilho: String, intensidade: float, opts: Dictionary = {}) -> Array:
+	if it == null or it.props == null or it.estado in ["destruido", "consumido"] or indestructible(it) or not Materials.reacts(it.def):
+		return []
+	var ch := Materials.react(w.registry, it.def, it.props, gatilho, intensidade, opts)
+	if ch.is_empty():
+		return ch
+	_apply_material(it)
+	_mat_cooling[it.uid] = true
+	var pos: Variant = world_position(it)
+	for c in ch:
+		var spec: Dictionary = Materials.states().get(str(c.estado), {})
+		# Avisa na primeira marca, ao passar da metade e ao quebrar (não a cada pancada).
+		if float(c.antes) < 0.02 or (float(c.antes) < 0.5 and float(c.depois) >= 0.5) or bool(c.quebrou):
+			var txt := str(spec.get("frase", "{item} mudou")).replace("{item}", it.nome())
+			it.log_event(w.clock.time, str(spec.get("rotulo", c.estado)), it.portador.nome if it.portador != null else "")
+			w.bus.record("item", it.portador.nome if it.portador != null else "FORJA", txt, {"item": it.uid, "material": str(c.material), "estado": str(c.estado), "nivel": float(c.depois)})
+			if pos != null:
+				w.bus.fx.emit("material", pos as Vector3, float(c.depois), Color(1, 1, 1), {"item": it.uid, "estado": str(c.estado), "visual": str(spec.get("visual", "")), "som": str(spec.get("som", "")),
+					"familia": _sound_of(Materials.get_def(w.registry, str(c.material)))})
+	material_changed.emit(it, ch)
+	for c2 in ch:
+		if bool(c2.quebrou):
+			break_item(it, "material:" + str(c2.estado))
+			it.log_event(w.clock.time, "destruido", "material:" + str(c2.estado))
+			break
+	return ch
+
+
+## Que som o material faz ao ceder: o escolhido na Forja de Materiais, ou o da família.
+static func _sound_of(mat: Dictionary) -> String:
+	var s := str(mat.get("som", ""))
+	return s if SoundProfiles.MATERIAL.has(s) else Materials.family(mat)
+
+
+## Um dano de certo tipo chega ao item: dispara os gatilhos daquele tipo (regras: materiais.tipos_dano).
+func material_hit(it: ItemInstance, tipo: String, amount: float, opts: Dictionary = {}) -> Array:
+	var out := []
+	if it == null or amount <= 0.0 or not Materials.reacts(it.def):
+		return out
+	for pair in Materials.triggers_of(tipo):
+		out.append_array(material_react(it, str(pair[0]), amount * float(pair[1]), opts))
+	return out
+
+
+## Passa o estado do material para os números do item (e para quem o veste).
+func _apply_material(it: ItemInstance) -> void:
+	it.props.remove_modifiers_from("material")
+	var fd := Materials.factor(it.props, "dano")
+	if fd < 0.999 and it.props.has("dano"):
+		it.props.add_modifier({"chave": "dano", "op": "multiplicar", "valor": fd, "fonte": "material"})
+	var fi := Materials.factor(it.props, "integridade")
+	if fi < 0.999 and it.props.has("integridade_max"):
+		it.props.add_modifier({"chave": "integridade_max", "op": "multiplicar", "valor": fi, "fonte": "material"})
+	if it.estado == "equipado" and it.portador != null:
+		_apply_equip_mods(it.portador, it)
+
+
+## Linhas da ficha do item sobre o material (MT-05): de que é feito, em que estado está, o que
+## isso está custando e quem conserta.
+func sheet_lines(it: ItemInstance) -> PackedStringArray:
+	var out := Materials.describe(w.registry, it.def, it.props)
+	var c := Materials.repair_cost(w.registry, it.def, it.props)
+	if not c.is_empty():
+		if str(c.oficio).is_empty():
+			out.append("Sem conserto.")
+		else:
+			out.append("Conserto: %s, cerca de %d h (ou um poder de reparo)." % [str(c.oficio_rotulo), int(ceil(float(c.horas)))])
+	return out
+
+
+## Conserto (MT-06): devolve o item ao normal. Quem chama cuida do custo e do tempo.
+func material_repair(it: ItemInstance, by: String = "") -> bool:
+	if it == null or it.props == null or not Materials.damaged(it.props):
+		return false
+	Materials.repair(it.props)
+	_apply_material(it)
+	it.log_event(w.clock.time, "consertado", by)
+	w.bus.record("item", by if not by.is_empty() else "FORJA", "%s foi consertado" % it.nome(), {"item": it.uid})
+	var pos: Variant = world_position(it)
+	if pos != null:
+		w.bus.fx.emit("material", pos as Vector3, 0.0, Color(1, 1, 1), {"item": it.uid, "estado": "", "visual": "", "som": "conserto"})
+	material_changed.emit(it, [])
+	return true
 
 
 func unequip(actor: EntityState, it: ItemInstance) -> String:
@@ -843,6 +951,11 @@ func tick(dt: float) -> void:
 			continue
 		if it.entidade == null and it.props != null:
 			it.props.tick(dt)
+		# Estados que passam sozinhos (metal amolecido esfria, quebradiço de frio esquenta).
+		if it.props != null and _mat_cooling.has(uid):
+			if not Materials.cool(it.props, dt):
+				_mat_cooling.erase(uid)
+			_apply_material(it)
 		if it.def.has("gatilhos"):
 			_tick_triggers(it, dt)
 		# Depois dos gatilhos: um gatilho que muda o item (despertar) já vale neste mesmo passo.
@@ -1110,6 +1223,17 @@ func from_dict(list: Array, uid_map: Dictionary) -> PackedStringArray:
 
 ## Acrescenta exemplares sem apagar os que já existem (carregar uma região do universo).
 func add_from_list(list: Array, uid_map: Dictionary) -> PackedStringArray:
+	var problems := _add_from_list(list, uid_map)
+	# Itens que chegam já marcados (amassados, tortos…): os efeitos do material voltam a valer.
+	for d in list:
+		var it: ItemInstance = items.get(str(d.get("uid", "")))
+		if it != null and it.props != null and Materials.damaged(it.props):
+			_apply_material(it)
+			_mat_cooling[it.uid] = true
+	return problems
+
+
+func _add_from_list(list: Array, uid_map: Dictionary) -> PackedStringArray:
 	var problems := PackedStringArray()
 	for d in list:
 		if items.has(str(d.get("uid", ""))):
@@ -1162,11 +1286,7 @@ func add_from_list(list: Array, uid_map: Dictionary) -> PackedStringArray:
 					it.portador = who
 					if it.estado == "equipado":
 						# Os modificadores vieram no snapshot do portador; reaplicar garante a fonte certa sem duplicar.
-						var spec: Dictionary = it.def.get("equipavel", {})
-						who.props.remove_modifiers_from("item:" + it.uid)
-						for m in spec.get("modificadores", []):
-							if who.props.has(str(m.get("chave", ""))):
-								who.props.add_modifier({"chave": str(m.chave), "op": str(m.get("op", "somar")), "valor": float(m.get("valor", 0.0)), "fonte": "item:" + it.uid})
+						_apply_equip_mods(who, it)
 	# Poderes concedidos voltam do estado do exemplar (verbo, intensidade, memória), sem duplicar.
 	for uid in items:
 		if not _saved_powers.has(uid) and not (items[uid] as ItemInstance).def.has("poderes"):

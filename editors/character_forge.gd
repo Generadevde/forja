@@ -463,6 +463,23 @@ func _refresh_left() -> void:
 					cur.corpo.forma = an
 				_change())
 			ForgeCommon.row(left, "Espécie", sp_ob, 128)
+			# Corpo feito de um material (Etapa 8): um golem de pedra, uma estátua de bronze viva, um ser de
+			# cristal. Sente cada tipo de dano conforme o material; carne e osso é o padrão.
+			var bm_ob := OptionButton.new()
+			var bm_ids := [""]
+			bm_ob.add_item("Carne e osso (padrão)")
+			for md in Materials.all(Forja.registry):
+				bm_ob.add_item(Materials.nome(md))
+				bm_ids.append(str(md.id))
+				if str(md.id) == str((cur.corpo as Dictionary).get("material", "")):
+					bm_ob.select(bm_ob.item_count - 1)
+			bm_ob.item_selected.connect(func(i2: int) -> void:
+				if str(bm_ids[i2]).is_empty():
+					(cur.corpo as Dictionary).erase("material")
+				else:
+					cur.corpo.material = str(bm_ids[i2])
+				_change())
+			ForgeCommon.row(left, "Corpo feito de", bm_ob, 128)
 			_text_row("Linhagem", str(idn.get("linhagem", "")), _set_ident.bind("linhagem"))
 			_text_row("Origem", str(idn.get("origem", "")), _set_ident.bind("origem"))
 			_text_row("Objetivos", str(idn.get("objetivos", "")), _set_ident.bind("objetivos"))

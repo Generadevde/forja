@@ -378,6 +378,33 @@ func _exec(ins: Dictionary, ctx: PowerContext) -> void:
 				total += w.combat.heal(t, _num(_a(ins, "quantidade", ctx)), me, "poder:%s/%s" % [ctx.power.def.get("nome", "?"), ctx.verb_id])
 			_out(ins, "total", ctx, total)
 			_tr(ctx, ins, {"curado": total}, null)
+		"op.consertar":
+			# Etapa 8 (MT-06): poder de reparo. Vale para o que os alvos carregam e para itens soltos.
+			var fixed := 0
+			for t in _entities(_a(ins, "alvos", ctx)):
+				var own: ItemInstance = w.items.of_entity(t) if t.memory.has("item_uid") else null
+				var list: Array = [own] if own != null else w.items.carried_by(t)
+				for it in list:
+					if it != null and w.items.material_repair(it, me.nome):
+						fixed += 1
+			_out(ins, "consertados", ctx, float(fixed))
+			_tr(ctx, ins, {"consertados": fixed}, null if fixed > 0 else "nada para consertar")
+		"op.reagir_material":
+			# Etapa 8 (MT-07): o poder mira o material, não o corpo.
+			var hit := 0
+			var g := str(_p(ins, "gatilho", ctx))
+			var mats: Array = Array(str(_p(ins, "materiais", ctx)).split(",", false)).map(func(x: String) -> String: return x.strip_edges())
+			if mats.is_empty():
+				mats = ["*"]
+			var power := _num(_a(ins, "intensidade", ctx), 200.0)
+			for t in _entities(_a(ins, "alvos", ctx)):
+				var own2: ItemInstance = w.items.of_entity(t) if t.memory.has("item_uid") else null
+				var list2: Array = [own2] if own2 != null else w.items.carried_by(t)
+				for it2 in list2:
+					if it2 != null and (own2 != null or it2.estado in ["mao", "equipado"]) and not w.items.material_react(it2, g, power, {"materiais": mats}).is_empty():
+						hit += 1
+			_out(ins, "afetados", ctx, float(hit))
+			_tr(ctx, ins, {"afetados": hit, "gatilho": g}, null if hit > 0 else "nenhum item desse material")
 		"op.drenar":
 			var total := 0.0
 			for t in _entities(_a(ins, "alvos", ctx)):

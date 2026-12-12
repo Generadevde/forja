@@ -103,6 +103,14 @@ func heard(e: EntityState, min_level: float = HEAR_DB) -> Dictionary:
 # ------------------------------------------------------------------ fontes
 
 func _on_fx(kind: String, pos: Vector3, scale: float, _color: Color, extra: Dictionary) -> void:
+	if kind == "material":
+		# O material reagiu: soa conforme a família (metal range, vidro estilhaça, pano rasga).
+		var mk := "conserto" if str(extra.get("som", "")) == "conserto" else str(extra.get("familia", "metal"))
+		var mb: Dictionary = SoundProfiles.MATERIAL.get(mk, SoundProfiles.MATERIAL.metal)
+		var mp := SoundProfiles.profile(str(mb.natureza), mb, world.rules)
+		mp.db = float(mp.db) + 6.0 * clampf(scale, 0.0, 1.0)
+		emit(str(mb.natureza), pos, mp, null, {"causa": kind, "estado": str(extra.get("estado", ""))})
+		return
 	if not SoundProfiles.DE_FX.has(kind):
 		return
 	var base: Dictionary = SoundProfiles.DE_FX[kind]

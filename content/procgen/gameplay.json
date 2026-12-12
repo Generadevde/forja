@@ -337,10 +337,10 @@
 			},
 			"ninho": {
 				"titulo": [
-					"{plural} ameaçam {lugar}",
-					"Há um {ninho} de {plural} perto de {lugar}"
+					"{plural_cap} ameaçam {lugar}",
+					"Há {um_ninho} de {plural} perto de {lugar}"
 				],
-				"muda": "O bando pode atacar de novo, migrar ou ser caçado; alguém pode limpar o {ninho} — ou domar um deles.",
+				"muda": "O bando pode atacar de novo, migrar ou ser caçado; alguém pode limpar {o_ninho} — ou domar um deles.",
 				"expira_dias": 400
 			},
 			"tita": {

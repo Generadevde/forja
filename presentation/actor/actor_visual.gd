@@ -165,7 +165,11 @@ func build(entity: EntityState, p_corpo: Dictionary = {}) -> void:
 				_old_built = true
 	var s := 1.0 if real_size else (float(corpo.get("altura", 1.0)) if creature else float(corpo.get("altura", 1.8)) / 1.8)
 	_body_root.scale = Vector3.ONE * s
+	_body_scale = s
 	baked = BodyBaker.bake(self, _body_root, glow_mats) if bake_body and hero == null else {}
+	# Item que já chega marcado (amassado, torto, rachado) aparece assim desde o primeiro quadro.
+	if entity != null and entity.memory.has("item_uid") and entity.props != null and Materials.damaged(entity.props):
+		set_material_look(Materials.state_of(entity.props))
 	# Titã (Etapa 7, TI-03): os pontos fracos brilham no corpo; parte quebrada apaga.
 	_weak.clear()
 	if entity != null and entity.def.has("tita"):
@@ -369,6 +373,165 @@ const OBJECT_FORMS := ["rocha", "caixote", "torre", "espada", "pocao", "cristal"
 
 
 ## Objetos e itens (provisório, cap. 29): formas simples em METROS reais (altura/largura do corpo).
+## O estado do material aparece no objeto (Etapa 8, MT-05): lâmina dobrada, peça amassada, rachaduras,
+## chamuscado, ferrugem, geada, metal em brasa, gelo derretendo. `states` = {estado: nível 0..1}.
+## Chamar com {} devolve o objeto ao normal. Guarda o que mostrou em `material_look` (para teste).
+var material_look: Dictionary = {}
+var _body_scale := 1.0
+
+
+func set_material_look(states: Dictionary) -> void:
+	if _body_root == null:
+		return
+	material_look = {}
+	_body_root.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * _body_scale), _body_root.position)
+	var meshes: Array = _body_root.find_children("*", "MeshInstance3D", true, false)
+	if baked.has("mesh_instance") and is_instance_valid(baked.mesh_instance):
+		meshes.append(baked.mesh_instance)        # corpo fundido numa malha só (armadura, boneco)
+	for mi in meshes:
+		(mi as MeshInstance3D).material_overlay = null
+		if (mi as MeshInstance3D).has_meta("t0"):
+			(mi as MeshInstance3D).transform = (mi as MeshInstance3D).get_meta("t0")      # desfaz a dobra anterior
+	if states.is_empty():
+		return
+	var spec: Dictionary = Materials.states()
+	var look := {}
+	for e in states:
+		var v := str(spec.get(e, {}).get("visual", ""))
+		if not v.is_empty():
+			look[v] = maxf(float(look.get(v, 0.0)), float(states[e]))
+	material_look = look
+	# Forma: dobrado (a ponta sai do eixo), amassado (achata e entorta), derretendo (encolhe e escorre).
+	var b := Basis.IDENTITY
+	if look.has("dobrado"):
+		# A peça mais comprida (a lâmina) dobra a partir da ponta que encosta no resto (o cabo): fica
+		# torta em relação ao punho, que é como se vê uma espada entortada.
+		var longest: MeshInstance3D = null
+		var best_len := 0.0
+		var centre := Vector3.ZERO
+		var count := 0
+		for mx in meshes:
+			var nm := mx as MeshInstance3D
+			if nm == baked.get("mesh_instance", null):
+				continue
+			var gb: AABB = nm.transform * nm.get_aabb()
+			centre += gb.get_center()
+			count += 1
+			if gb.get_longest_axis_size() > best_len:
+				best_len = gb.get_longest_axis_size()
+				longest = nm
+		if longest != null and count > 1:
+			centre /= float(count)
+			if not longest.has_meta("t0"):
+				longest.set_meta("t0", longest.transform)
+			var t0: Transform3D = longest.get_meta("t0")
+			var lb: AABB = t0 * longest.get_aabb()
+			var axis := Vector3.ZERO
+			axis[lb.get_longest_axis_index()] = 1.0
+			var end_a := lb.get_center() - axis * best_len * 0.5
+			var end_b := lb.get_center() + axis * best_len * 0.5
+			var pivot := end_a if end_a.distance_to(centre) < end_b.distance_to(centre) else end_b
+			var perp := Vector3.UP if absf(axis.y) < 0.5 else Vector3.RIGHT
+			var bend := Transform3D(Basis(perp, float(look.dobrado) * 0.85), Vector3.ZERO)
+			longest.transform = Transform3D(Basis.IDENTITY, pivot) * bend * Transform3D(Basis.IDENTITY, -pivot) * t0
+		else:
+			var k := float(look.dobrado) * 0.55
+			b = Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(k, k * 0.35, 1.0)) * b
+	if look.has("amassado"):
+		var a := float(look.amassado)
+		b = Basis(Vector3(1.0 - 0.14 * a, 0.06 * a, 0), Vector3(-0.09 * a, 1.0 - 0.08 * a, 0.05 * a), Vector3(0, 0, 1.0 + 0.05 * a)) * b
+	if look.has("derretendo"):
+		var m := float(look.derretendo)
+		b = Basis(Vector3(1.0 + 0.3 * m, 0, 0), Vector3(0, 1.0 - 0.6 * m, 0), Vector3(0, 0, 1.0 + 0.3 * m)) * b
+	_body_root.transform = Transform3D(b.scaled(Vector3.ONE * _body_scale), _body_root.position)
+	# Marcas por cima da própria superfície (um material sobreposto): cor (chamuscado, ferrugem, geada,
+	# em brasa), rachaduras/rasgos e covas de amassado. Seguem a forma da peça, qualquer que seja.
+	var tint := Color(0, 0, 0, 0)
+	var glow := Color(0, 0, 0)
+	if look.has("chamuscado"):
+		tint = Color(0.05, 0.04, 0.03, 0.75 * float(look.chamuscado))
+	elif look.has("ferrugem"):
+		tint = Color(0.55, 0.25, 0.08, 0.7 * float(look.ferrugem))
+	elif look.has("geada"):
+		tint = Color(0.85, 0.93, 1.0, 0.55 * float(look.geada))
+	if look.has("incandescente"):
+		tint = Color(1.0, 0.35, 0.05, 0.5 * float(look.incandescente))
+		glow = Color(1.0, 0.4, 0.1) * 2.0 * float(look.incandescente)
+	var lines := maxf(float(look.get("rachaduras", 0.0)), float(look.get("rasgos", 0.0)))
+	var dents := float(look.get("amassado", 0.0))
+	if tint.a <= 0.01 and lines <= 0.01 and dents <= 0.01:
+		return
+	for mi2 in meshes:
+		var node := mi2 as MeshInstance3D
+		var om := ShaderMaterial.new()
+		om.shader = _marks_shader()
+		om.set_shader_parameter("tint", tint)
+		om.set_shader_parameter("glow", Vector3(glow.r, glow.g, glow.b))
+		om.set_shader_parameter("cracks", lines)
+		om.set_shader_parameter("dents", dents)
+		om.set_shader_parameter("grain", 4.0 / maxf(0.12, node.get_aabb().get_longest_axis_size()))
+		node.material_overlay = om
+	if lines > 0.01:
+		material_look["riscos"] = lines
+	if dents > 0.01:
+		material_look["covas"] = dents
+
+
+static var _marks: Shader = null
+
+
+## Rachaduras (bordas de células), covas (manchas escuras) e cor por cima, no espaço da própria peça.
+static func _marks_shader() -> Shader:
+	if _marks == null:
+		_marks = Shader.new()
+		_marks.code = """shader_type spatial;
+render_mode blend_mix, unshaded, depth_draw_never, cull_back;
+uniform vec4 tint : source_color = vec4(0.0);
+uniform vec3 glow = vec3(0.0);
+uniform float cracks = 0.0;
+uniform float dents = 0.0;
+uniform float grain = 6.0;
+varying vec3 lp;
+void vertex() { lp = VERTEX; }
+vec3 h3(vec3 p) {
+	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
+	return fract(sin(p) * 43758.5453);
+}
+vec3 cells(vec3 x) {
+	vec3 p = floor(x);
+	vec3 f = fract(x);
+	float f1 = 8.0;
+	float f2 = 8.0;
+	float id = 0.0;
+	for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec3 g = vec3(float(i), float(j), float(k));
+		vec3 o = h3(p + g);
+		vec3 r = g + o - f;
+		float d = dot(r, r);
+		if (d < f1) { f2 = f1; f1 = d; id = o.x; } else if (d < f2) { f2 = d; }
+	}
+	return vec3(sqrt(f1), sqrt(f2), id);
+}
+void fragment() {
+	float mark = 0.0;
+	if (cracks > 0.0) {
+		vec3 c = cells(lp * grain * mix(0.8, 1.6, cracks));
+		float line = 1.0 - smoothstep(0.0, 0.03 + 0.07 * cracks, c.y - c.x);
+		mark = max(mark, line * smoothstep(0.0, 0.25, cracks));
+	}
+	if (dents > 0.0) {
+		vec3 d = cells(lp * grain * 0.9 + vec3(7.3));
+		float spot = (1.0 - smoothstep(0.12, 0.42 + 0.2 * dents, d.x)) * step(d.z, 0.25 + 0.6 * dents);
+		mark = max(mark, spot * 0.8 * smoothstep(0.0, 0.2, dents));
+	}
+	vec3 col = mix(tint.rgb, vec3(0.03, 0.028, 0.025), mark);
+	ALBEDO = col + glow * (1.0 - mark);
+	ALPHA = max(tint.a, mark * 0.9);
+}
+"""
+	return _marks
+
+
 func _build_object(form: String, corpo: Dictionary, cores: Dictionary) -> void:
 	var h := float(corpo.get("altura", 0.5))
 	var wd := float(corpo.get("largura", 0.5))

@@ -165,6 +165,10 @@ func _show(it: ItemInstance) -> void:
 	for k in ["dano", "alcance", "resistencia"]:
 		if it.props.has(k):
 			t += "[b]%s:[/b] %s\n" % [k.capitalize(), PropertySet.fmt(it.props.num(k))]
+	# Material e estado (Etapa 8): amassado, torto, rachado… e o que isso custa.
+	var ml := world.items.sheet_lines(it)
+	for li in ml.size():
+		t += ("[b]%s[/b]\n" if li == 0 else "[color=#ffb86b]%s[/color]\n") % ml[li]
 	var eq: Dictionary = it.def.get("equipavel", {})
 	if not eq.is_empty():
 		t += "[b]Equipa em:[/b] %s\n" % ", ".join(eq.get("regioes", []))

@@ -1,0 +1,25 @@
+{
+	"id": "base:material.couro",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Couro",
+	"descricao": "Flexível: não amassa, mas rasga e queima.",
+	"familia": "tecido",
+	"propriedades": {
+		"dureza": 25,
+		"elasticidade": 75,
+		"res_calor": 25,
+		"res_frio": 55,
+		"res_corte": 40,
+		"condutividade": 2
+	},
+	"densidade": 0.9,
+	"aparencia": {
+		"cor": "#5a3a22"
+	}
+}

@@ -1,0 +1,25 @@
+{
+	"id": "base:material.gelo",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Gelo",
+	"descricao": "Derrete com qualquer calor.",
+	"familia": "gelo",
+	"propriedades": {
+		"dureza": 30,
+		"elasticidade": 3,
+		"res_calor": 2,
+		"res_frio": 100,
+		"res_corte": 35,
+		"condutividade": 5
+	},
+	"densidade": 0.92,
+	"aparencia": {
+		"cor": "#cfeeff"
+	}
+}

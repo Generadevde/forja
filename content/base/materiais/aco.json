@@ -1,0 +1,26 @@
+{
+	"id": "base:material.aco",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Aço",
+	"descricao": "Duro e firme. Entorta e amassa só com pancada muito forte; enferruja.",
+	"familia": "metal",
+	"propriedades": {
+		"dureza": 80,
+		"elasticidade": 45,
+		"res_calor": 75,
+		"res_frio": 60,
+		"res_corte": 85,
+		"condutividade": 60
+	},
+	"densidade": 7.8,
+	"aparencia": {
+		"cor": "#b8c0cc"
+	},
+	"enferruja": true
+}

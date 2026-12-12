@@ -441,6 +441,13 @@ func validate(reg: ContentRegistry) -> PackedStringArray:
 	var m := float(prop_value("massa", "base", 1.0))
 	if m <= 0.0:
 		out.append("Massa precisa ser maior que zero")
+	for mid in DefTypes.material_ids(def):
+		if not reg.has(Materials.id_of(mid)):
+			out.append("Material '%s' não existe na biblioteca" % mid)
+	for i2 in pieces().size():
+		var pm := str((pieces()[i2] as Dictionary).get("material", ""))
+		if not pm.is_empty() and not reg.has(Materials.id_of(pm)):
+			out.append("Peça %d: material '%s' não existe na biblioteca" % [i2 + 1, pm])
 	for k in def.propriedades:
 		var spec: Variant = def.propriedades[k]
 		if typeof(spec) == TYPE_DICTIONARY:

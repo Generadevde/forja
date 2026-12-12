@@ -139,5 +139,21 @@
 				}
 			]
 		}
-	]
+	],
+	"material": "base:material.vidro",
+	"pecas": [
+		{
+			"id": "espelho",
+			"rotulo": "espelho",
+			"material": "base:material.vidro",
+			"parte": 0.6
+		},
+		{
+			"id": "aro",
+			"rotulo": "aro",
+			"material": "base:material.aco",
+			"parte": 0.4
+		}
+	],
+	"encantado": true
 }

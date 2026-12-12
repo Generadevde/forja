@@ -39,6 +39,16 @@ func _process(delta: float) -> bool:
 			path = "res://scenes/cinema.tscn"
 		elif _scene == "arena_lab":
 			forja.nav = {"modo": "laboratorio", "jogador": "base:entidade.jhon_black", "oponentes": ["base:entidade.vilg_bronze"], "captura": true}
+			# FORJA_MATERIAL_LAB=id: as amostras do material (espada, escudo, armadura) no Laboratório,
+			# como o botão "Testar ▶" da Forja de Materiais; FORJA_MATERIAL_BATER=1 já as mostra marcadas.
+			if not OS.get_environment("FORJA_MATERIAL_LAB").is_empty():
+				var mdef: Dictionary = forja.registry.get_def(OS.get_environment("FORJA_MATERIAL_LAB"))
+				var tests := []
+				for sk in ["arma", "escudo", "armadura"]:
+					var sd := Materials.sample_item(mdef, sk)
+					sd.id = ForjaUUID.v4()
+					tests.append(sd)
+				forja.nav["teste_itens"] = tests
 			path = "res://scenes/arena.tscn"
 		elif _scene.begins_with("arena_batalha"):
 			var seed_value := int(_scene.split(":")[1]) if _scene.contains(":") else 77
@@ -271,6 +281,11 @@ func _process(delta: float) -> bool:
 				forja.nav["nova"] = OS.get_environment("FORJA_NOVA")
 			forja.settings["modo_edicao"] = "avancado" if OS.get_environment("FORJA_MODO") == "avancado" else "simples"
 			path = "res://scenes/forja_especies.tscn"
+		elif _scene == "forja_materiais":
+			# FORJA_MATERIAL=id (padrão: aço); FORJA_MODO=avancado|especialista; FORJA_BANCADA="bater,bater,queimar" aplica na amostra.
+			forja.nav = {"material": OS.get_environment("FORJA_MATERIAL") if not OS.get_environment("FORJA_MATERIAL").is_empty() else "base:material.aco"}
+			forja.settings["modo_edicao"] = OS.get_environment("FORJA_MODO") if OS.get_environment("FORJA_MODO") in ["avancado", "especialista"] else "simples"
+			path = "res://scenes/forja_materiais.tscn"
 		elif _scene == "forja_personagem":
 			# FORJA_ENTIDADE=id e FORJA_ABA=traje|cabelo|… escolhem o que a Forja abre.
 			if not OS.get_environment("FORJA_ENTIDADE").is_empty():
@@ -283,6 +298,21 @@ func _process(delta: float) -> bool:
 	_t += delta
 	# FORJA_HEROI=espada|voo|costas|lado|golpe (laboratório): põe uma espada na mão, levanta voo, ou vira a câmera,
 	# para conferir o corpo novo dos personagens.
+	if _scene == "arena_lab" and OS.get_environment("FORJA_MATERIAL_BATER") == "1" and _t > 1.5 and current_scene != null and not current_scene.has_meta("pmat"):
+		current_scene.set_meta("pmat", true)
+		var mw: SimWorld = current_scene.get("world")
+		var mp: EntityState = current_scene.get("controlled")
+		if mw != null:
+			for uid in mw.items.items:
+				var mit: ItemInstance = mw.items.items[uid]
+				if "amostra" in (mit.def.get("tags", []) as Array):
+					mw.items.material_hit(mit, "impacto", 700.0)
+					mw.items.material_hit(mit, "vibracao", 250.0)
+					print("amostra ", mit.nome(), " -> ", Materials.state_of(mit.props) if mit.props != null else {}, " ", mit.estado)
+			var mrig = current_scene.get("rig")
+			if mrig != null and mp != null:
+				mrig.set("distance", 4.2)
+				mrig.set("pitch", -0.5)
 	if _scene == "arena_lab" and not OS.get_environment("FORJA_HEROI").is_empty() and _t > 1.5 and current_scene != null:
 		var hw: SimWorld = current_scene.get("world")
 		var hp: EntityState = current_scene.get("controlled")
@@ -313,6 +343,13 @@ func _process(delta: float) -> bool:
 			if modo == "voo":
 				hp.intent.jump_held = _t < 3.0
 				hp.intent.move = Vector2(0, 1)
+	if _scene == "forja_materiais" and not OS.get_environment("FORJA_BANCADA").is_empty() and _t > 0.6 and current_scene != null and not current_scene.has_meta("pbanc"):
+		current_scene.set_meta("pbanc", true)
+		if not OS.get_environment("FORJA_AMOSTRA").is_empty():
+			current_scene.set("sample", OS.get_environment("FORJA_AMOSTRA"))
+			current_scene.call("reset_bench")
+		for a in OS.get_environment("FORJA_BANCADA").split(","):
+			current_scene.call("bench", a.strip_edges())
 	if _scene == "forja_personagem" and not OS.get_environment("FORJA_ABA").is_empty() and _t > 0.6 and current_scene != null and not current_scene.has_meta("paba"):
 		current_scene.set_meta("paba", true)
 		current_scene.call("_set_tab", OS.get_environment("FORJA_ABA"))

@@ -278,7 +278,8 @@ func _depart(t: Dictionary) -> void:
 		if not t.has("contou_ruina"):
 			t.contou_ruina = {}
 		t.contou_ruina[from] = true
-		sw.chron("tita", _line("destroi_fim", _vars(t, {"lugar": sw.place_name(from), "pct": int(round(left * 100.0))}), str(t.id) + from + "df"), [], from, {"tita": str(t.id), "destruicao": left})
+		sw.chron("tita", _line("destroi_fim", _vars(t, {"lugar": sw.place_name(from), "pct": int(round(left * 100.0)),
+			"estrago": "alguns estragos" if left < 0.3 else ("metade do lugar no chão" if left < 0.7 else "quase tudo em ruínas")}), str(t.id) + from + "df"), [], from, {"tita": str(t.id), "destruicao": left})
 	_return_people(t, from)
 	if int(t.passo) + 1 >= rota.size():
 		t.estado = "dormindo"
@@ -396,9 +397,14 @@ func _stay(t: Dictionary, days: int) -> void:
 	var rid := str(t.regiao)
 	t.dias_aqui = int(t.get("dias_aqui", 0)) + days
 	var has_town := (t.evacuados as Dictionary).has(rid) or not (sw._by_region.get(rid, []) as Array).is_empty()
+	# Lugar sem povoado nenhum (só gente de passagem numa geleira) não tem o que derrubar.
+	if has_town and sw.s.region(rid).has("bioma") and not str(sw.s.region(rid).get("bioma", "")) in ["cidade", "vila", "bosque", "ruinas", "deserto", "litoral", "planicie"] \
+			and (t.evacuados.get(rid, {}).get("quem", []) as Array).size() + (sw._by_region.get(rid, []) as Array).size() < 4:
+		has_town = false
 	if has_town:
 		var before := float(t.destruicao.get(rid, 0.0))
-		var now := clampf(before + float(c.get("destruicao_por_dia", 0.12)) * float(days), 0.0, 0.95)
+		# Titã maior derruba mais depressa (o de 40 m é a referência).
+		var now := clampf(before + float(c.get("destruicao_por_dia", 0.12)) * float(days) * clampf(float(t.get("altura", 60.0)) / 60.0, 0.5, 2.5), 0.0, 0.95)
 		t.destruicao[rid] = now
 		if before < 0.3 and now >= 0.3:
 			sw.chron("tita", _line("destroi", _vars(t, {"pct": int(now * 100.0)}), str(t.id) + rid + "d"), [], rid, {"tita": str(t.id), "destruicao": now})

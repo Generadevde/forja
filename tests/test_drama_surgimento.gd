@@ -217,6 +217,7 @@ func test_aceite_arma_largada_na_vila() -> void:
 func test_mao_rumor_segredo_encontro_e_dom() -> void:
 	wipe(ROOT)
 	var reg := make_registry("surge_mao2")
+	ForjaUUID.set_test_seed(2202)       # sem semente o teste falhava de vez em quando (quem ouve o rumor é sorteado)
 	var s := _vila(reg, "Mão 2", 2)
 	var vila := str(s.regions()[0].id)
 	var porto := str(s.regions()[1].id)

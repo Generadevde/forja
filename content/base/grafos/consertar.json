@@ -1,0 +1,125 @@
+{
+	"id": "base:grafo.consertar",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Consertar",
+	"descricao": "Gasta energia para devolver ao normal os itens estragados de quem está perto (e os seus).",
+	"ia": {
+		"papel": "suporte",
+		"alcance": [
+			0,
+			8
+		],
+		"alvo": "proprio",
+		"quando": "sempre"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 40,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"raio": {
+			"padrao": 6,
+			"min": 1,
+			"max": 60,
+			"rotulo": "Alcance (m)"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "conserta"
+		},
+		{
+			"id": "pos",
+			"tipo": "ctx.posicao",
+			"entradas": {
+				"entidade": "eu.saida"
+			}
+		},
+		{
+			"id": "perto",
+			"tipo": "selecao.esfera",
+			"entradas": {
+				"centro": "pos.saida",
+				"raio": {
+					"param": "raio"
+				}
+			},
+			"params": {
+				"filtro": "todos"
+			}
+		},
+		{
+			"id": "conserta",
+			"tipo": "op.consertar",
+			"entradas": {
+				"alvos": "perto.saida"
+			}
+		}
+	]
+}

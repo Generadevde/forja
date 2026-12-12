@@ -49,5 +49,6 @@
 			"estilo": "legenda",
 			"duracao": 2
 		}
-	]
+	],
+	"material": "base:material.vidro"
 }

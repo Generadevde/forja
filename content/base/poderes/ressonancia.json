@@ -1,0 +1,76 @@
+{
+	"id": "base:poder.ressonancia",
+	"tipo": "poder",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Ressonância do aço",
+	"descricao": "Uma onda que entorta e amassa o metal de quem está perto — e não toca no corpo de ninguém.",
+	"tags": [
+		"exemplo",
+		"material"
+	],
+	"cor": "#c0c8d8",
+	"reserva": "energia",
+	"propriedades_concedidas": {
+		"energia_max": {
+			"tipo": "float",
+			"base": 260,
+			"min": 1,
+			"teto": "sem_teto",
+			"rotulo": "Energia máxima"
+		},
+		"energia": {
+			"tipo": "float",
+			"base": 260,
+			"min": 0,
+			"max_de": "energia_max",
+			"regen": 22,
+			"rotulo": "Energia",
+			"cor": "#5fd38a",
+			"barra": true,
+			"ordem": 1
+		}
+	},
+	"intensidade_min": 0.15,
+	"intensidade_max": 1.0,
+	"intensidade_inicial": 0.7,
+	"energia_referencia": 25,
+	"massa_max": 400,
+	"vida_projetil": 3.5,
+	"lentidao_canalizando": 0.75,
+	"verbo_padrao": "onda",
+	"verbo_primario": "",
+	"verbo_impacto": "",
+	"colisao_cenario": {
+		"acao": "dissipar"
+	},
+	"formas": {
+		"esfera": {
+			"rotulo": "Esfera",
+			"raio_base": 0.24,
+			"raio_mult": 1.0,
+			"dano_mult": 1.0,
+			"velocidade_mult": 1.0,
+			"visual": "esfera"
+		}
+	},
+	"parametros": {
+		"potencia": 1.0,
+		"velocidade": 34,
+		"duracao": 7
+	},
+	"verbos": [
+		{
+			"id": "onda",
+			"nome": "Onda que entorta",
+			"icone": "expandir",
+			"grafo": "base:grafo.onda_material",
+			"params": {
+				"gatilho": "vibracao",
+				"materiais": "familia:metal",
+				"forca": 320
+			}
+		}
+	],
+	"aplicacoes": []
+}

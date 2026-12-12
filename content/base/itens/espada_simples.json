@@ -52,5 +52,20 @@
 	},
 	"dano_arremesso": 1.4,
 	"tipo_dano": "corte",
-	"desgaste_por_golpe": 1.0
+	"desgaste_por_golpe": 1.0,
+	"material": "base:material.aco",
+	"pecas": [
+		{
+			"id": "lamina",
+			"rotulo": "lâmina",
+			"material": "base:material.aco",
+			"parte": 0.85
+		},
+		{
+			"id": "cabo",
+			"rotulo": "cabo",
+			"material": "base:material.madeira",
+			"parte": 0.15
+		}
+	]
 }

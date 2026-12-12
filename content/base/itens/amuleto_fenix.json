@@ -95,5 +95,7 @@
 				}
 			]
 		}
-	]
+	],
+	"material": "base:material.ouro",
+	"encantado": true
 }

@@ -1,0 +1,152 @@
+{
+	"id": "base:grafo.onda_material",
+	"tipo": "grafo",
+	"schema_version": 1,
+	"revision": 1,
+	"nome": "Onda no material",
+	"descricao": "Uma onda que só age no material escolhido: entorta o aço, estilhaça o vidro, queima a madeira — sem ferir o corpo.",
+	"ia": {
+		"papel": "controle",
+		"alcance": [
+			0,
+			10
+		],
+		"alvo": "inimigo",
+		"quando": "sempre"
+	},
+	"parametros": {
+		"custo": {
+			"padrao": 40,
+			"min": 0,
+			"max": 10000,
+			"rotulo": "Custo (energia)"
+		},
+		"chave_reserva": {
+			"padrao": "energia",
+			"rotulo": "Reserva usada"
+		},
+		"raio": {
+			"padrao": 9,
+			"min": 1,
+			"max": 80,
+			"rotulo": "Alcance (m)"
+		},
+		"forca": {
+			"padrao": 320,
+			"min": 0,
+			"max": 100000,
+			"rotulo": "Força da onda"
+		},
+		"gatilho": {
+			"padrao": "vibracao",
+			"rotulo": "O que a onda faz (impacto, vibracao, corte, calor, frio)"
+		},
+		"materiais": {
+			"padrao": "familia:metal",
+			"rotulo": "Materiais atingidos (ex.: familia:metal, familia:madeira, *)"
+		}
+	},
+	"nos": [
+		{
+			"id": "ini",
+			"tipo": "evento.pressionar",
+			"proximo": "se_pode"
+		},
+		{
+			"id": "se_pode",
+			"tipo": "fluxo.se",
+			"entradas": {
+				"condicao": "pode.saida"
+			},
+			"verdadeiro": "pagar"
+		},
+		{
+			"id": "eu",
+			"tipo": "ctx.conjurador"
+		},
+		{
+			"id": "reserva",
+			"tipo": "consulta.propriedade",
+			"entradas": {
+				"entidade": "eu.saida"
+			},
+			"params": {
+				"chave": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				}
+			}
+		},
+		{
+			"id": "pode",
+			"tipo": "mat.comparar",
+			"entradas": {
+				"a": "reserva.saida",
+				"b": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"op": ">="
+			}
+		},
+		{
+			"id": "pagar",
+			"tipo": "op.transferir",
+			"entradas": {
+				"quantidade": {
+					"param": "custo"
+				}
+			},
+			"params": {
+				"de": "propriedade",
+				"chave_de": {
+					"param": "chave_reserva",
+					"padrao": "energia"
+				},
+				"para": "vazio"
+			},
+			"proximo": "onda"
+		},
+		{
+			"id": "pos",
+			"tipo": "ctx.posicao",
+			"entradas": {
+				"entidade": "eu.saida"
+			}
+		},
+		{
+			"id": "perto",
+			"tipo": "selecao.esfera",
+			"entradas": {
+				"centro": "pos.saida",
+				"raio": {
+					"param": "raio"
+				}
+			},
+			"params": {
+				"filtro": "outros"
+			}
+		},
+		{
+			"id": "onda",
+			"tipo": "op.reagir_material",
+			"entradas": {
+				"alvos": "perto.saida",
+				"intensidade": {
+					"param": "forca"
+				}
+			},
+			"params": {
+				"gatilho": {
+					"param": "gatilho",
+					"padrao": "vibracao"
+				},
+				"materiais": {
+					"param": "materiais",
+					"padrao": "familia:metal"
+				}
+			}
+		}
+	]
+}

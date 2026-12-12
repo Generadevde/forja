@@ -595,6 +595,25 @@ func _tab_pieces(v: VBoxContainer) -> void:
 	ForgeCommon.row(v, "Brilho", ForgeCommon.slider(0.0, 4.0, 0.1, float(p.get("emissao", 0.0)), func(x: float) -> void:
 		model.set_piece(i, "emissao", x)
 		_draw_item()))
+	# Material desta peça (Etapa 8, MT-02): decide como ela reage — não a aparência.
+	var mats: Array = [""]
+	var mlabels := {"": "(o do item)"}
+	for md in Materials.all(Forja.registry):
+		mats.append(str(md.id))
+		mlabels[str(md.id)] = Materials.nome(md)
+	ForgeCommon.row(v, "Material", _options(mats, str(p.get("material", "")), func(x: String) -> void:
+		model.set_piece(i, "material", x)
+		if x.is_empty():
+			p.erase("material")
+		_changed(), mlabels))
+	if not str(p.get("material", "")).is_empty():
+		v.add_child(Style.button("Usar a cor e o brilho deste material", func() -> void:
+			var md2 := Materials.get_def(Forja.registry, str(p.get("material", "")))
+			var ap: Dictionary = Materials.families().get(Materials.family(md2), {}).get("aparencia", {})
+			model.set_piece(i, "cor", str(md2.get("aparencia", {}).get("cor", "#9a9aa2")))
+			model.set_piece(i, "metal", float(md2.get("aparencia", {}).get("metal", ap.get("metal", 0.0))), 0.0, false)
+			model.set_piece(i, "rugosidade", float(md2.get("aparencia", {}).get("rugosidade", ap.get("rugosidade", 0.8))), 0.0, false)
+			_changed(), 28))
 	var mirror := CheckBox.new()
 	mirror.text = "Espelhar no outro lado (simetria em X)"
 	mirror.button_pressed = bool(p.get("espelhar_x", false))
@@ -682,6 +701,7 @@ func _tab_props(v: VBoxContainer) -> void:
 		model.set_field("categorias", Array(t.split(",", false)).map(func(x: String) -> String: return x.strip_edges()))
 		_touch())
 	ForgeCommon.row(v, "Categorias", cats)
+	_material_section(v)
 	ForgeCommon.section(v, "Propriedades")
 	_hint(v, "Nenhuma é obrigatória. A aparência (aba Peças) não decide nada disto: parecer madeira não torna inflamável.")
 	for k in model.def.propriedades.keys():
@@ -781,6 +801,58 @@ func _tab_props(v: VBoxContainer) -> void:
 
 
 # ------------------------------------------------------------------ aba Uso
+
+## Material do item (Etapa 8): de que ele é feito decide como reage a pancada, corte, fogo, frio e
+## vibração. Cada peça pode ter o seu (aba Peças); aqui fica o material geral.
+func _material_section(v: VBoxContainer) -> void:
+	ForgeCommon.section(v, "Material")
+	var mats: Array = [""]
+	var mlabels := {"": "(sem material: não reage)"}
+	for md in Materials.all(Forja.registry):
+		mats.append(str(md.id))
+		mlabels[str(md.id)] = "%s — %s" % [Materials.nome(md), str(Materials.families().get(Materials.family(md), {}).get("rotulo", ""))]
+	ForgeCommon.row(v, "Feito de", _options(mats, str(model.def.get("material", "")), func(x: String) -> void:
+		model.set_field("material", x if not x.is_empty() else null)
+		_changed(), mlabels))
+	var cur_def := model.to_def()
+	var pcs := Materials.pieces(cur_def)
+	if pcs.is_empty():
+		_hint(v, "Sem material o item só gasta e quebra, como antes. Com material ele amassa, entorta, racha, queima…")
+		return
+	var parts := PackedStringArray()
+	for pc in pcs:
+		parts.append("%d%% %s" % [int(round(float(pc.parte) * 100.0)), Materials.nome(Materials.get_def(Forja.registry, str(pc.material))).to_lower()])
+	_hint(v, "Composição (pelo volume das peças): " + ", ".join(parts) + ". Categoria para as reações: " + Materials.category(cur_def) + ".")
+	var lit := Materials.liters(cur_def)
+	var kg := Materials.mass_for(Forja.registry, cur_def, lit)
+	var hb := HBoxContainer.new()
+	hb.add_child(Style.label("Pelo material pesaria %.2f kg (%.2f litros). " % [kg, lit], 12, Style.TEXT_DIM))
+	hb.add_child(Style.button("Usar esse peso", func() -> void:
+		model.set_prop_field("massa", "base", snappedf(maxf(0.01, kg), 0.01))
+		_changed(), 26))
+	v.add_child(hb)
+	var enc := CheckBox.new()
+	enc.text = "Encantado: tem material, mas não amassa, não entorta, não queima"
+	enc.button_pressed = bool(model.def.get("encantado", false))
+	enc.toggled.connect(func(on: bool) -> void:
+		model.set_field("encantado", true if on else null)
+		_touch())
+	v.add_child(enc)
+	var reac := PackedStringArray()
+	for pc2 in pcs:
+		var md3 := Materials.get_def(Forja.registry, str(pc2.material))
+		for r in Materials.reactions(md3):
+			if r.has("categorias") and not Materials.category(cur_def) in (r.categorias as Array):
+				continue
+			if r.has("so_se") and not bool(md3.get(str(r.so_se), false)):
+				continue
+			var line := "%s: %s com %s acima de %d" % [Materials.nome(md3).to_lower(), str(Materials.states().get(str(r.estado), {}).get("rotulo", r.estado)),
+				str(Materials.rules().get("gatilhos", {}).get(str(r.gatilho), {}).get("rotulo", r.gatilho)).to_lower(), int(round(float(Materials.threshold(md3, r)[0])))]
+			if not line in reac:
+				reac.append(line)
+	if not reac.is_empty() and not bool(model.def.get("encantado", false)):
+		_hint(v, "Como reage: " + "; ".join(reac) + ".")
+
 
 func _section_toggle(v: VBoxContainer, name: String, label: String, explain: String) -> bool:
 	var cb := CheckBox.new()

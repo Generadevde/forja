@@ -385,3 +385,82 @@ func test_protecoes_crianca_autoral_e_encarnado() -> void:
 	check(hn.is_empty() or int(hn.get("ataques", 0)) == 0 or _cron(s, "ataque_monstros").size() == ataques0, "e não ataca por fome")
 	for nn in sw.monsters.nests():
 		check(float(nn.n) <= sw.monsters.capacity(nn) * 1.35, "ninho não passa do teto do lugar (%.1f de %.0f)" % [float(nn.n), sw.monsters.capacity(nn)])
+
+
+## Conferência da 0.9.17 (achados A, B, C, D): o bicho chega junto com o dono que VIAJA; herói de
+## povo sem mãos não nasce de arma na mão; artigos concordam com o ninho e a espécie; colosso de
+## 5 a 6 m também é pego pelo golpe ao nível do chão.
+func test_conferencia_viagem_maos_artigos_e_limiar() -> void:
+	wipe(ROOT)
+	var reg := make_registry("rv7_conf")
+	ForjaUUID.set_test_seed(771)
+	var s := _vila(reg, "Vale da Viagem")
+	var vila := str(s.regions()[0].id)
+	var mata := str(s.regions()[1].id)
+	var p := _folk(s, vila, 4)
+	var sw := s.social()
+	sw.set_rule("titas", "nunca")
+	sw.set_rule("fios_por_regiao", 0)
+	sw.set_rule("surgimento", "nunca")
+	s.loaded_region = ""
+	s.advance(1.0, 1)
+	var nid := str(sw.hand.place_nest(LOBO, vila).id)
+	var dono := str(p[0])
+	sw.begin_now()
+	sw.d.idade[dono] = 30.0
+	s.instances()[dono].def = (s.instances()[dono].def as Dictionary).duplicate(true)
+	s.instances()[dono].def.personalidade = {"agressividade": 0.0, "cautela": 0.5, "paciencia": 1.0}
+	sw._tr_cache = {}
+	sw.end_now()
+	var tr := {}
+	for k in 40:
+		tr = sw.hand.tame(dono, nid)
+		if bool(tr.get("ok", false)):
+			break
+		sw.begin_now()
+		sw._dia += 1
+		sw.end_now()
+	check(bool(tr.get("ok", false)), "domou")
+	if bool(tr.get("ok", false)):
+		var cid := str(tr.bicho)
+		s.instances()[dono].viagem = {"para": mata, "de": vila, "inicio": s.now(), "chega": s.now(), "km": 3.0, "comprimento": 3000.0, "velocidade": 1.4, "meio": "a_pe", "horas": 1.0, "custo_horas": 1.0, "com": []}
+		s.arrive(dono)
+		eq(str(s.instances()[dono].regiao), mata, "o dono chegou de viagem")
+		eq(str(s.instances()[cid].regiao), mata, "e o bicho domado chegou junto (antes ficava para trás)")
+	# B: quadrúpede com item "na mão" na ficha nasce com ele na bolsa.
+	var w := make_world(reg)
+	var qd := Species.creature_def(reg.get_def(LOBO), 3)
+	qd.itens_iniciais = [{"item": "base:item.espada_simples", "local": "mao"}]
+	qd.propriedades.carga_max = {"tipo": "float", "base": 100.0}
+	var q := w.spawn(qd, Vector3.ZERO, 0)
+	check(w.items.in_hand(q, "mao_d") == null and w.items.in_hand(q, "mao_e") == null, "quem não tem mãos não nasce de arma na mão")
+	eq(w.items.carried_by(q).size(), 1, "o item fica na bolsa")
+	var hd := reg.get_def("base:entidade.habitante").duplicate(true)
+	hd.itens_iniciais = [{"item": "base:item.espada_simples", "local": "mao"}]
+	var h := w.spawn(hd, Vector3(5, 0, 0), 0)
+	check(w.items.in_hand(h, "mao_d") != null, "gente continua nascendo com a arma na mão")
+	# D: golpe ao nível do chão pega colosso de 5,5 m e de 6 m.
+	for alt in [5.5, 6.0, 6.5]:
+		var cd := Species.creature_def(reg.get_def("base:especie.gigante_pedra"), 7)
+		cd.corpo.altura = alt
+		var col := w.spawn(cd, Vector3(40, 0, 0), 1)
+		col.controller = "nenhum"
+		w.step(w.clock.step(1.0 / 60.0))
+		var found := w.select_cone(Vector3(40, 1.0, -(col.radius + 3.0)), Vector3(0, 0, 1), 6.0 + col.radius, 40.0, "todos", null)
+		check(col in found, "cone ao nível do chão pega o colosso de %.1f m" % alt)
+		col.state = "morto"
+	w.dispose()
+	# C: artigos.
+	sw.begin_now()
+	var gp := sw.monsters.place("base:especie.gigante_pedra", vila, 2)
+	var nv: Dictionary = sw.monsters._vars(sw.monsters.nest(str(gp.id)))
+	var rot := str(nv.ninho)
+	var fem := rot.split(" ")[0].ends_with("a")
+	check(str(nv.um_ninho).begins_with("uma " if fem else "um "), "artigo do ninho concorda: %s" % str(nv.um_ninho))
+	check(str(nv.no_ninho).begins_with("na " if fem else "no ") and str(nv.do_ninho).begins_with("da " if fem else "do "), "%s, %s" % [str(nv.no_ninho), str(nv.do_ninho)])
+	var sv: Dictionary = sw.monsters._vars(sw.monsters.nest(str(sw.monsters.place("base:especie.serpe_brejo", vila, 2).id)))
+	check(str(sv.os_plural).begins_with("as "), "espécie feminina: %s" % str(sv.os_plural))
+	sw.end_now()
+	var all := JSON.stringify(SocialMonsters.cfg().get("frases", {})) + JSON.stringify(SocialTitans.cfg().get("frases", {}))
+	for bad in ["Um {ninho}", "no {ninho}", "do {ninho}", "os {plural}", "{pct}% do lugar"]:
+		check(not all.contains(bad), "nenhuma frase com '%s'" % bad)

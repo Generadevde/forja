@@ -32,6 +32,8 @@ func setup(world: SimWorld) -> void:
 			HAND_PALM_L = HAND_PALM_R
 	w = world
 	w.bus.fx.connect(_on_fx)
+	if w.items != null:
+		w.items.material_changed.connect(func(it: ItemInstance, _ch: Array) -> void: _show_material(it))
 
 
 func _process(delta: float) -> void:
@@ -233,6 +235,8 @@ func _sync_held_items() -> void:
 			node.scale = Vector3.ONE * 0.8
 			add_child(node)
 			_held_items[uid] = node
+			if it.props != null and Materials.damaged(it.props):
+				vis.set_material_look(Materials.state_of(it.props))
 		var p := it.portador
 		var av := ActorVisual.of(p)
 		if av != null and it.props.has("dano") and (it.mao.is_empty() or it.mao == "mao_d"):
@@ -263,6 +267,20 @@ func _sync_held_items() -> void:
 			if is_instance_valid(_held_items[uid]):
 				(_held_items[uid] as Node).queue_free()
 			_held_items.erase(uid)
+
+
+## O estado do material aparece no item, esteja ele no chão ou na mão (MT-05).
+func _show_material(it: ItemInstance) -> void:
+	if it == null or it.props == null:
+		return
+	var st := Materials.state_of(it.props)
+	if it.entidade != null:
+		var av := ActorVisual.of(it.entidade)
+		if av != null:
+			av.set_material_look(st)
+	var held: Node3D = _held_items.get(it.uid)
+	if held != null and is_instance_valid(held) and held.get_child_count() > 0 and held.get_child(0) is ActorVisual:
+		(held.get_child(0) as ActorVisual).set_material_look(st)
 
 
 ## O nó (ou algum pai dele, até aqui) já foi ou vai ser apagado?

@@ -58,5 +58,7 @@
 				"valor": 0.9
 			}
 		]
-	}
+	},
+	"material": "base:material.bronze",
+	"encantado": true
 }

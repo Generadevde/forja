@@ -41,5 +41,6 @@
 	"recipiente": {
 		"espacos": 6,
 		"peso_max": 25
-	}
+	},
+	"material": "base:material.couro"
 }

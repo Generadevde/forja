@@ -37,6 +37,8 @@ var last_defense: Dictionary = {}       # último diagnóstico de defesa (para o
 func damage_from_power(t: EntityState, amount: float, src: EntityState, pdef: Dictionary, tipo: String, cause: String) -> float:
 	var flags := {"natureza": str(pdef.get("natureza", "")), "elemento": str(pdef.get("elemento", "")), "etiquetas": pdef.get("tags", []),
 		"poder": str(pdef.get("id", "")), "absoluto": bool(pdef.get("absoluto", false))}
+	if pdef.get("material", null) is Dictionary and not (pdef.material as Dictionary).is_empty():
+		flags["material"] = pdef.material          # poder que mira materiais (Etapa 8, MT-07)
 	var parts: Dictionary = pdef.get("componentes_dano", {})
 	if parts.is_empty() or not tipo.is_empty() and tipo != str(pdef.get("tipo_dano", tipo)):
 		return damage(t, amount, src, tipo if not tipo.is_empty() else str(pdef.get("tipo_dano", "energia")), cause, 0.0, flags)
@@ -82,7 +84,13 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 		tipo = str(dr.tipo)
 		if amount <= 0.0:
 			return 0.0
+	if t.memory.has("material_corpo") and not bool(flags.get("absoluto", false)):
+		amount *= Materials.structure_factor(t.memory.material_corpo, tipo)     # corpo de pedra, de metal, de cristal…
 	var body_item: ItemInstance = world.items.of_entity(t) if world.items != null and t.memory.has("item_uid") else null
+	# Materiais que reagem (Etapa 8): a armadura vestida, o próprio item (se o alvo é um item) e, se o
+	# poder mira materiais, tudo o que o alvo carrega daquele material.
+	if world.items != null and _materials_take(t, amount, tipo, cause, flags, body_item):
+		return 0.0                          # poder que só afeta material: o corpo não sente
 	if body_item != null:
 		world.items.fire(body_item, "ao_receber_impacto", {"alvo": src, "quantidade": amount})
 		if world.items.indestructible(body_item):
@@ -95,7 +103,7 @@ func damage(t: EntityState, amount: float, src: EntityState, tipo: String, cause
 	resist *= 1.0 - clampf(penetration, 0.0, 1.0)
 	var k := float(rule("dano.k_resistencia", 100.0))
 	var dealt := amount * k / (k + resist)
-	dealt = _shield_block(t, dealt, src)
+	dealt = _shield_block(t, dealt, src, tipo)
 	if t.memory.has("tita_partes"):
 		dealt = _titan_part(t, dealt, src, cause)
 	var applied := -t.props.add_base(ik, -dealt)
@@ -193,7 +201,36 @@ static func titan_part_position(t: EntityState, p: Dictionary) -> Vector3:
 
 ## Escudo em qualquer mão bloqueia parte do dano que vem pela frente (golpes e projéteis com dono).
 ## O escudo absorve e se desgasta; quebrado, sai da mão.
-func _shield_block(t: EntityState, dealt: float, src: EntityState) -> float:
+## Os itens do alvo reagem ao que chegou. Devolve true quando o poder só afeta material (o dano ao
+## corpo não acontece). Itens encantados e indestrutíveis não reagem.
+func _materials_take(t: EntityState, amount: float, tipo: String, cause: String, flags: Dictionary, body_item: ItemInstance) -> bool:
+	var spec: Dictionary = flags.get("material", {})
+	var opts := {}
+	if cause.begins_with("estado:"):
+		opts["acumula"] = true              # fogo que dura: cada instante soma
+	if spec.is_empty():
+		if body_item != null:
+			world.items.material_hit(body_item, tipo, amount, opts)
+		elif not "objeto" in t.tags:
+			for it in world.items.equipped(t):
+				world.items.material_hit(it, tipo, amount, opts)
+		return false
+	# Poder que mira materiais: só o material alvo reage, com o gatilho que o poder diz.
+	opts["materiais"] = spec.get("alvos", ["*"])
+	opts["mult"] = float(spec.get("mult", 1.0))
+	var g := str(spec.get("gatilho", ""))
+	var list: Array = [body_item] if body_item != null else world.items.carried_by(t)
+	for it2 in list:
+		if it2 == null or (body_item == null and not it2.estado in ["equipado", "mao"]):
+			continue
+		if g.is_empty():
+			world.items.material_hit(it2, tipo, amount, opts)
+		else:
+			world.items.material_react(it2, g, amount, opts)
+	return bool(spec.get("so_material", false)) and not bool(flags.get("absoluto", false))
+
+
+func _shield_block(t: EntityState, dealt: float, src: EntityState, tipo: String = "impacto") -> float:
 	if world.items == null or src == null or src == t:
 		return dealt
 	for hand in ["mao_e", "mao_d"]:
@@ -208,9 +245,13 @@ func _shield_block(t: EntityState, dealt: float, src: EntityState) -> float:
 		var cosang := cos(deg_to_rad(float(spec.get("angulo", 70.0))))
 		if Vector3(t.facing.x, 0, t.facing.z).normalized().dot(to.normalized()) < cosang:
 			continue
-		var absorbed := dealt * clampf(float(spec.get("absorcao", 0.6)), 0.0, 1.0)
+		# Escudo trincado ou amassado bloqueia menos (MT-04); sem marca, a conta de sempre.
+		var absorbed := dealt * clampf(float(spec.get("absorcao", 0.6)), 0.0, 1.0) * Materials.factor(sh.props, "bloqueio")
 		if not world.items.indestructible(sh):
 			sh.props.add_base("integridade", -absorbed * float(spec.get("desgaste", 0.5)))
+		world.items.material_hit(sh, tipo, absorbed)
+		if sh.estado == "destruido":
+			return dealt - absorbed            # partiu neste golpe: ainda segurou este
 		world.bus.fx.emit("choque", t.socket(hand), 1.0, Color(0.85, 0.9, 1.0), {"dono": t.uid})
 		world.items.fire(sh, "ao_bloquear", {"alvo": src, "quantidade": absorbed})
 		if world.evolution != null:
@@ -408,6 +449,17 @@ func resolve_strike(e: EntityState) -> void:
 		e.memory["ultimo_golpe"] = str(nat.get("id", ""))
 		if nat.has("avanco") and e.on_ground:
 			e.velocity += f * float(nat.avanco)
+	# Arma entortada erra mais (MT-04). Sem sorteio: uma sequência fixa por arma decide quais golpes
+	# saem tortos, na proporção do estado — a mesma luta dá sempre o mesmo resultado.
+	if held != null and held.props != null:
+		var miss := Materials.miss_chance(held.props)
+		if miss > 0.0:
+			var k := int(e.memory.get("golpes_arma", 0)) + 1
+			e.memory["golpes_arma"] = k
+			if fmod(float(k) * 0.6180339887, 1.0) < miss:
+				world.bus.fx.emit("golpe_vazio", e.socket("frente"), 1.0, _strike_color(e), {"dono": e.uid, "errou": true})
+				world.bus.record("item", e.nome, "%s errou o golpe: %s está torta" % [e.nome, held.nome()], {"item": held.uid})
+				return
 	var sweep := bool(nat.get("varre", false))
 	# Corpo grande bate em quem está no chão: o golpe sai da altura dos pés, não do centro lá em cima
 	# (o punho de um titã passava 20 m acima de todo mundo).
@@ -435,7 +487,10 @@ func resolve_strike(e: EntityState) -> void:
 			if was_active and not t.is_active():
 				# quantidade = energia máxima de quem caiu (espadas que absorvem energia dos derrotados)
 				world.items.fire(weapon, "ao_matar", {"alvo": t, "quantidade": t.props.num("energia_max") if t.props.has("energia_max") else 0.0})
-			if weapon.props.has("dano") and not world.items.indestructible(weapon):
+			if weapon.estado != "destruido":
+				# A pancada volta para a arma: quanto mais forte o golpe e mais duro o alvo, mais ela sofre.
+				world.items.material_react(weapon, "impacto", force * (1.0 + (maxf(0.0, t.props.num(resist_key())) if t.props.has(resist_key()) else 0.0) / 100.0))
+			if weapon.estado != "destruido" and weapon.props.has("dano") and not world.items.indestructible(weapon):
 				weapon.props.add_base("integridade", -float(weapon.def.get("desgaste_por_golpe", 1.0)))
 				if weapon.props.has("integridade") and weapon.props.num("integridade") <= 0.0:
 					world.items.break_item(weapon, "desgaste")

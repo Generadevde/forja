@@ -1,0 +1,25 @@
+{
+	"id": "base:material.pedra",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Pedra",
+	"descricao": "Dura e rígida: trinca com pancada e esfarela com vibração; não queima.",
+	"familia": "pedra",
+	"propriedades": {
+		"dureza": 70,
+		"elasticidade": 5,
+		"res_calor": 90,
+		"res_frio": 70,
+		"res_corte": 80,
+		"condutividade": 2
+	},
+	"densidade": 2.6,
+	"aparencia": {
+		"cor": "#8a8a86"
+	}
+}

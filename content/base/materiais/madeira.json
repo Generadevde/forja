@@ -1,0 +1,25 @@
+{
+	"id": "base:material.madeira",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Madeira",
+	"descricao": "Leve. Racha com pancada e queima.",
+	"familia": "madeira",
+	"propriedades": {
+		"dureza": 35,
+		"elasticidade": 55,
+		"res_calor": 15,
+		"res_frio": 60,
+		"res_corte": 30,
+		"condutividade": 3
+	},
+	"densidade": 0.7,
+	"aparencia": {
+		"cor": "#8a5a32"
+	}
+}

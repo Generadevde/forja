@@ -190,10 +190,31 @@ Status revistos pela revisão independente (P-311, DECISIONS 318): FG-02, FG-03,
 
 | Pedido | Documento | Status | Ordem (DECISIONS 320) |
 |---|---|---|---|
+| Mundos: geração, organização e vida (25 seções, 12 critérios de conclusão) | docs/PEDIDO_MUNDOS.md | não feito — entra junto com a Etapa 9 (DECISIONS 347) | — |
 | Personagens low poly heroicos (10 itens + critério de aceite) | docs/PEDIDO_PERSONAGENS_LOW_POLY.md | feito na 0.9.16, com limites declarados — ver a tabela "Personagens low poly heroicos" abaixo; falta o criador ver as capturas e a medida na máquina de referência | — |
 | Aventuras, Campanhas e Vida (9 fases) | docs/PEDIDO_AVENTURAS.md | não começado | fases 1 a 5 depois dos personagens; 6 a 9 depois das Etapas 8 e 9 |
 
-## Etapa 7 — correções na 0.9.17 (aguardando a conferência do revisor)
+## Etapa 8 — Materiais que reagem (0.9.18)
+
+Testes: `tests/test_materiais_etapa8.gd` (9 testes). Capturas: `docs/capturas/etapa8/`.
+
+| Código | Situação | Arquivos | Prova | Limite declarado |
+|---|---|---|---|---|
+| MT-01 | feito | core/content/def_types.gd, content/base/materiais/*.json (12), content/procgen/materiais.json, runtime/materials/materials.gd | test_mt01_tipo_material_e_os_doze | — |
+| MT-02 | parcial | materials.gd (`pieces`, `liters`, `mass_for`), content/base/itens/*.json, editors/object_workshop.gd, editors/objects/object_model.gd, editors/character_forge.gd, runtime/city/city_state.gd | test_mt02_material_por_peca, test_mt02_construcoes_corpos_e_oficina | estado por item, não por peça; um material por povoado e por corpo (P-347) |
+| MT-03 | feito | materials.gd (`reactions`, `threshold`, `react`), materiais.json (famílias), runtime/social/social_crafts.gd (ferrugem), presentation/ui/universe_panel.gd (regra) | test_mt03_reacoes_por_material, test_mt07… (ferrugem) | fogo não se espalha (P-348) |
+| MT-04 | feito | runtime/items/item_system.gd (`material_react`, `_apply_material`, `_apply_equip_mods`), runtime/combat/combat_resolver.gd | test_mt04_estado_muda_o_item_na_luta | — |
+| MT-05 | parcial | presentation/actor/actor_visual.gd (`set_material_look`), presentation/vfx/world_effects_view.gd, runtime/audio/sound_profiles.gd, sound_world.gd, presentation/ui/inventory_panel.gd | test_mt05_estado_no_visual_no_som_e_na_ficha; capturas forja_espada_entortada, forja_armadura_amassada, forja_avancado_escudo_rachado | armadura vestida no corpo novo não muda de desenho (P-346) |
+| MT-06 | parcial | social_crafts.gd, runtime/universe/universe_world.gd (`_talk_repair`), runtime/powers (op.consertar), content/base/poderes/reparo.json | test_mt06_conserto | custo é tempo, não dinheiro (P-345) |
+| MT-07 | feito | runtime/powers/node_catalog.gd, power_vm.gd (op.reagir_material), combat_resolver.gd (`_materials_take`), content/base/poderes/ressonancia.json, brasa_da_mata.json | test_mt07_poderes_miram_materiais_e_ferrugem | — |
+| MT-08 | feito | editors/material_forge.gd, scenes/forja_materiais.tscn, editors/main_menu.gd, presentation/arena/arena.gd (teste_itens), content/ajuda/ajuda.json | capturas forja_simples, forja_avancado…, forja_especialista, laboratorio_amostras; bancada: test_aceite_etapa8… | telas conferidas por captura (P-349) |
+| Aceite | feito | — | test_aceite_etapa8_material_criado_reage_na_luta_como_configurei | as telas são exercidas pelas mesmas chamadas, não por clique |
+
+## Etapa 7 — conferência do revisor na 0.9.17: "sim, com ressalvas"
+
+Achados altos resolvidos. Corrigidos na 0.9.18 os novos A, B, C, D (test_conferencia_viagem_maos_artigos_e_limiar). Pendentes: P-350, TI-05 (P-323), P-343.
+
+## Etapa 7 — correções na 0.9.17
 
 MO-04: corrigido (test_bicho_domado_continua_bicho_e_segue_o_dono). TI-03: corrigido no que a revisão apontou (test_soco_e_tiro_ferem_o_tita_por_partes, test_tita_grande_enxerga_e_acerta), com o limite P-343. CO-02 e CO-04: corrigidos (test_ia_alterna_golpes_e_sem_maos_nao_empunha). MO-01/MO-02: ninhos naturais por regra (test_ninhos_naturais_e_tita_descansa). TI-02: titã descansa. Textos: test_textos_de_monstros_e_titas_concordam. Proteções: test_protecoes_crianca_autoral_e_encarnado. Arquivo: tests/test_revisao_etapa7.gd (7 testes). TI-05 continua não medido (P-323). O texto abaixo é o veredito sobre a 0.9.15, mantido como registro.
 

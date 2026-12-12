@@ -1,0 +1,25 @@
+{
+	"id": "base:material.vidro",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Vidro",
+	"descricao": "Estilhaça com pancada ou vibração.",
+	"familia": "vidro",
+	"propriedades": {
+		"dureza": 30,
+		"elasticidade": 2,
+		"res_calor": 55,
+		"res_frio": 35,
+		"res_corte": 60,
+		"condutividade": 1
+	},
+	"densidade": 2.5,
+	"aparencia": {
+		"cor": "#bfe0e8"
+	}
+}

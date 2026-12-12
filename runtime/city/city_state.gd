@@ -50,8 +50,11 @@ static func structure(b: Dictionary) -> float:
 
 ## Explosão no referencial da cidade: dano pela energia, caindo com a distância até a parede mais
 ## perto. Devolve os ids que mudaram.
-func apply_blast(plan: CityPlan, center: Vector3, radius: float, energy: float) -> Array:
+## `material`: de que as construções do lugar são feitas (arquitetura do povo, Etapa 8) — pedra
+## aguenta mais a pancada, madeira e palha queimam e caem mais fácil. Vazio = como sempre foi.
+func apply_blast(plan: CityPlan, center: Vector3, radius: float, energy: float, material: Dictionary = {}, tipo: String = "explosao") -> Array:
 	var changed := []
+	var mfac := Materials.structure_factor(material, tipo)
 	if radius <= 0.0 or energy <= 0.0:
 		return changed
 	var t0 := plan.tile_of(center.x - radius - CityPlan.TILE * 0.5, center.z - radius - CityPlan.TILE * 0.5)
@@ -70,7 +73,7 @@ func apply_blast(plan: CityPlan, center: Vector3, radius: float, energy: float) 
 				var dist := Vector3(q.x, qy, q.y).distance_to(center)
 				if dist > radius:
 					continue
-				var dmg := energy * (1.0 - dist / radius * 0.7) / structure(b)
+				var dmg := energy * (1.0 - dist / radius * 0.7) / structure(b) * mfac
 				var integ := maxf(integrity(bid) - dmg, 0.0)
 				var st := "intacto" if integ > 0.8 else ("danificado" if integ > 0.0 else "destruido")
 				if integ < integrity(bid) - 0.001:

@@ -1,0 +1,25 @@
+{
+	"id": "base:material.bronze",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Bronze",
+	"descricao": "Liga antiga: amassa antes do aço, mas não enferruja.",
+	"familia": "metal",
+	"propriedades": {
+		"dureza": 55,
+		"elasticidade": 50,
+		"res_calor": 60,
+		"res_frio": 70,
+		"res_corte": 60,
+		"condutividade": 55
+	},
+	"densidade": 8.7,
+	"aparencia": {
+		"cor": "#b07a3a"
+	}
+}

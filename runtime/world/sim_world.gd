@@ -88,7 +88,7 @@ func _initial_items(e: EntityState, d: Dictionary) -> void:
 		remove_entity(body)
 		it.portador = e
 		it.estado = "inventario"
-		if where == "mao":
+		if where == "mao" and Species.has_hands(e.anatomy):      # quem não tem mãos carrega na bolsa
 			it.estado = "mao"
 			it.mao = "mao_d"
 		elif where == "equipado":
@@ -314,6 +314,12 @@ func _apply_body_and_props(e: EntityState, d: Dictionary) -> Array[Dictionary]:
 	# Etapa 7: a anatomia (da forma do corpo ou da espécie) decide o tamanho da colisão, os golpes
 	# naturais e parte do movimento. Humanoide fica exatamente como sempre foi.
 	var sp := Species.of(registry, d)
+	# Corpo feito de um material (Etapa 8): pedra, metal, cristal… — sente cada tipo de dano conforme o material.
+	var body_mat := Materials.get_def(registry, str(corpo.get("material", "")))
+	if body_mat.is_empty():
+		e.memory.erase("material_corpo")
+	else:
+		e.memory["material_corpo"] = body_mat
 	e.anatomy = Species.anatomy_of(registry, d)
 	var an := Species.anatomy(e.anatomy)
 	var living := e.anatomy in Species.ANATOMIAS

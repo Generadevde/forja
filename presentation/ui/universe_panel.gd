@@ -823,6 +823,14 @@ func _drama() -> void:
 		sw.set_rule("mortes", not mortes)
 		_build(), 30))
 	_box.add_child(h2)
+	# Etapa 8 (MT-03): a ferrugem é ligável por universo.
+	var hrust := HBoxContainer.new()
+	var rust := bool(sw.rule("ferrugem"))
+	hrust.add_child(Style.button("Ferro e aço enferrujam com água e tempo: %s" % ("sim" if rust else "não"), func() -> void:
+		sw.set_rule("ferrugem", not rust)
+		_say("Regra do universo: %s." % ("o metal não enferruja mais" if rust else "ferro e aço largados ao tempo enferrujam (bronze e ouro, não)"))
+		_build(), 28))
+	_box.add_child(hrust)
 	var hs := HBoxContainer.new()
 	hs.add_child(Style.label("Gente comum ganha poder sozinha: ", 13, Style.TEXT))
 	var rn := sw.rise.rate_name()

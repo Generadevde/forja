@@ -126,5 +126,7 @@
 			"quando": "mao",
 			"energia": "item"
 		}
-	]
+	],
+	"material": "base:material.madeira",
+	"encantado": true
 }

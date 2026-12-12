@@ -1,0 +1,26 @@
+{
+	"id": "base:material.ferro",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Ferro",
+	"descricao": "Mais mole que o aço: amassa mais fácil e enferruja depressa.",
+	"familia": "metal",
+	"propriedades": {
+		"dureza": 62,
+		"elasticidade": 40,
+		"res_calor": 70,
+		"res_frio": 55,
+		"res_corte": 70,
+		"condutividade": 65
+	},
+	"densidade": 7.8,
+	"aparencia": {
+		"cor": "#7d8088"
+	},
+	"enferruja": true
+}

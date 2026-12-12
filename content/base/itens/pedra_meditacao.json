@@ -66,5 +66,6 @@
 	},
 	"regras": {
 		"indestrutivel": true
-	}
+	},
+	"material": "base:material.pedra"
 }

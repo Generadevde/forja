@@ -448,7 +448,8 @@ func _on_city_fx(kind: String, pos: Vector3, scale: float, _color: Color, extra:
 		var local := v.transform.affine_inverse() * pos
 		if Vector2(local.x, local.z).length() > (cr.plano as CityPlan).raio + scale * 2.0:
 			continue
-		var changed := v.state.apply_blast(cr.plano, local, scale * 1.5, energy)
+		var arq: Dictionary = session.architecture_at(str(pid)) if session != null else {}
+		var changed := v.state.apply_blast(cr.plano, local, scale * 1.5, energy, Materials.get_def(Forja.registry, str(arq.get("material", ""))), str(extra.get("tipo_dano", "explosao")))
 		if not changed.is_empty():
 			v.state.save()
 			v.refresh_buildings(changed)

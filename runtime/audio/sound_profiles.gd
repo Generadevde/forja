@@ -41,6 +41,19 @@ const DE_FX := {
 	"copiar": {"natureza": "copia", "db": 58.0, "freq": 1600.0, "dur": 0.6, "canal": "combate", "prio": 2, "preset": "deslocamento"},
 }
 
+## Som do material que reage (Etapa 8, MT-05): cada família soa do seu jeito. O efeito "material"
+## da simulação traz a família; "conserto" é o som de quem arruma.
+const MATERIAL := {
+	"metal": {"natureza": "material_metal", "db": 80.0, "freq": 1900.0, "dur": 0.5, "canal": "combate", "prio": 3, "preset": "sino"},
+	"madeira": {"natureza": "material_madeira", "db": 72.0, "freq": 420.0, "dur": 0.3, "canal": "combate", "prio": 2, "preset": "golpe"},
+	"pedra": {"natureza": "material_pedra", "db": 78.0, "freq": 160.0, "dur": 0.5, "canal": "combate", "prio": 3, "preset": "queda"},
+	"vidro": {"natureza": "material_vidro", "db": 76.0, "freq": 3200.0, "dur": 0.4, "canal": "combate", "prio": 3, "preset": "choque"},
+	"tecido": {"natureza": "material_pano", "db": 50.0, "freq": 1200.0, "dur": 0.3, "canal": "combate", "prio": 1, "preset": "sopro"},
+	"osso": {"natureza": "material_osso", "db": 66.0, "freq": 700.0, "dur": 0.25, "canal": "combate", "prio": 2, "preset": "golpe"},
+	"gelo": {"natureza": "material_gelo", "db": 64.0, "freq": 2600.0, "dur": 0.4, "canal": "combate", "prio": 2, "preset": "choque"},
+	"conserto": {"natureza": "conserto", "db": 62.0, "freq": 1500.0, "dur": 0.4, "canal": "mundo", "prio": 1, "preset": "sino"},
+}
+
 ## Sons do corpo (não vêm de efeito visual).
 const CORPO := {
 	"passo": {"db": 46.0, "freq": 500.0, "dur": 0.08, "canal": "mundo", "prio": 0, "preset": "passo"},
@@ -57,6 +70,8 @@ const ROTULO := {
 	"confronto": "confronto de energia", "cura": "cura", "retorno": "alguém se levanta", "invocacao": "invocação",
 	"transformacao": "transformação", "campo": "campo de força", "passo": "passos", "queda": "queda", "derrota": "alguém cai",
 	"trovao": "trovão",
+	"material_metal": "metal cedendo", "material_madeira": "madeira rachando", "material_pedra": "pedra trincando", "material_vidro": "vidro estilhaçando",
+	"material_pano": "pano rasgando", "material_osso": "osso estalando", "material_gelo": "gelo trincando", "conserto": "conserto",
 }
 
 

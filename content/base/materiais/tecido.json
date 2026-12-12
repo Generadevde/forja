@@ -1,0 +1,25 @@
+{
+	"id": "base:material.tecido",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Tecido",
+	"descricao": "Quase não protege: rasga e queima à toa.",
+	"familia": "tecido",
+	"propriedades": {
+		"dureza": 8,
+		"elasticidade": 85,
+		"res_calor": 10,
+		"res_frio": 50,
+		"res_corte": 12,
+		"condutividade": 1
+	},
+	"densidade": 0.3,
+	"aparencia": {
+		"cor": "#8c8478"
+	}
+}

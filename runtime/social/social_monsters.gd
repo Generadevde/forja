@@ -34,8 +34,14 @@ func _sp(nest: Dictionary) -> Dictionary:
 func _vars(nest: Dictionary, extra: Dictionary = {}) -> Dictionary:
 	var sp := _sp(nest)
 	var pl := Species.plural(sp)
+	var nl := str(sp.get("ninho", {}).get("rotulo", "ninho"))
+	# Artigos concordando com o nome do ninho ("a pedreira", "o covil") e da espécie ("as serpes").
+	var nf := str(sp.get("ninho", {}).get("genero", "f" if nl.split(" ")[0].ends_with("a") else "m")) == "f"
+	var pf := Species.um(sp) == "uma"
 	var v := {"plural": pl, "plural_cap": pl.substr(0, 1).to_upper() + pl.substr(1), "especie": Species.nome(sp).to_lower(),
-		"ninho": str(sp.get("ninho", {}).get("rotulo", "ninho")), "lugar": sw.place_name(str(nest.get("regiao", ""))), "n": int(nest.get("n", 0))}
+		"ninho": nl, "lugar": sw.place_name(str(nest.get("regiao", ""))), "n": int(nest.get("n", 0)),
+		"um_ninho": ("uma " if nf else "um ") + nl, "Um_ninho": ("Uma " if nf else "Um ") + nl, "o_ninho": ("a " if nf else "o ") + nl, "O_ninho": ("A " if nf else "O ") + nl,
+		"do_ninho": ("da " if nf else "do ") + nl, "no_ninho": ("na " if nf else "no ") + nl, "ao_ninho": ("à " if nf else "ao ") + nl, "os_plural": ("as " if pf else "os ") + pl}
 	v.merge(extra, true)
 	return v
 
@@ -495,7 +501,7 @@ func tame(iid: String, nest_id: String) -> Dictionary:
 	d.domados[cid] = {"dono": iid, "especie": str(n.especie), "dia": sw._dia}
 	n.n = float(n.n) - 1.0
 	sw.chron("domou", _line("domou", {"quem": sw.nome(iid), "um": Species.um(sp), "especie": Species.nome(sp).to_lower(), "lugar": sw.place_name(rid), "ele": "ele" if not fem else "ela", "o": "a" if fem else "o"}, iid + cid), [iid], rid, {"bicho": cid, "especie": str(n.especie)})
-	sw.deed(iid, "domou", {"b": Species.nome(sp).to_lower()})
+	sw.deed(iid, "domou", {"b": Species.um(sp) + " " + Species.nome(sp).to_lower()})
 	if float(n.n) < 1.0:
 		d.ninhos.erase(nest_id)
 	return {"ok": true, "bicho": cid}

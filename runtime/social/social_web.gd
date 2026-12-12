@@ -71,6 +71,7 @@ var narrator: Narrator                # situações que viram fios e acontecimen
 var plans: SocialPlans                # planos de vilão, reação dos heróis, quem vem de longe (Etapa 5)
 var monsters: SocialMonsters          # ninhos de monstros, bestiário, domar (Etapa 7)
 var titans: SocialTitans              # titãs: dormem, despertam, andam, são enfrentados (Etapa 7)
+var crafts: SocialCrafts              # ofícios, conserto de itens e ferrugem (Etapa 8)
 
 
 func _init(session: UniverseSession) -> void:
@@ -101,6 +102,7 @@ func _init(session: UniverseSession) -> void:
 	plans = SocialPlans.new(self)
 	monsters = SocialMonsters.new(self)
 	titans = SocialTitans.new(self)
+	crafts = SocialCrafts.new(self)
 
 
 static func data() -> Dictionary:
@@ -117,7 +119,7 @@ static func data() -> Dictionary:
 
 ## Regras do drama (no estado do universo, não na definição): frequencia (calmo|normal|novela),
 ## mortes (duelos podem matar), surgimento (gente comum pode ganhar poder sozinha).
-const RULE_DEFAULTS := {"filhos": "normal", "frequencia": "normal", "mortes": true, "surgimento": "raro", "morte_encarnado": "definitiva", "romance": "livre", "vida_social_max": 200, "fios_por_regiao": 3, "ninhos": "nunca"}
+const RULE_DEFAULTS := {"filhos": "normal", "frequencia": "normal", "mortes": true, "surgimento": "raro", "morte_encarnado": "definitiva", "romance": "livre", "vida_social_max": 200, "fios_por_regiao": 3, "ninhos": "nunca", "ferrugem": false}
 
 
 func rule(key: String) -> Variant:
@@ -1019,6 +1021,7 @@ func _step(n: int) -> void:
 	groups.step(n)
 	monsters.step(n)
 	titans.step(n)
+	crafts.step(n)
 	rise.step(n)
 	family.step(n)
 	if (_dia % 7) < n or n >= 7:

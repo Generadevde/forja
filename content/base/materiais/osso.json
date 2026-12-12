@@ -1,0 +1,25 @@
+{
+	"id": "base:material.osso",
+	"tipo": "material",
+	"schema_version": 1,
+	"revision": 1,
+	"origem": "exemplo",
+	"tags": [
+		"exemplo"
+	],
+	"nome": "Osso",
+	"descricao": "Leve e rígido: trinca.",
+	"familia": "osso",
+	"propriedades": {
+		"dureza": 45,
+		"elasticidade": 20,
+		"res_calor": 45,
+		"res_frio": 70,
+		"res_corte": 50,
+		"condutividade": 2
+	},
+	"densidade": 1.9,
+	"aparencia": {
+		"cor": "#e0d8c0"
+	}
+}

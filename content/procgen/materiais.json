@@ -1,0 +1,595 @@
+{
+	"materiais": {
+		"descricao": "Regras dos materiais (Etapa 8): propriedades, gatilhos, reações por família, estados e os seus efeitos, conserto. Tudo aqui é dado: mude sem tocar em código.",
+		"versao": 1,
+		"propriedades": {
+			"dureza": {
+				"rotulo": "Dureza",
+				"ajuda": "Quanto aguenta pancada e vibração antes de entortar, amassar ou trincar."
+			},
+			"elasticidade": {
+				"rotulo": "Elasticidade",
+				"ajuda": "Quanto cede e volta. Elástico entorta em vez de partir; rígido parte."
+			},
+			"res_calor": {
+				"rotulo": "Resistência ao calor",
+				"ajuda": "Quanto aguenta fogo antes de queimar, derreter ou amolecer."
+			},
+			"res_frio": {
+				"rotulo": "Resistência ao frio",
+				"ajuda": "Quanto aguenta frio antes de ficar quebradiço."
+			},
+			"res_corte": {
+				"rotulo": "Resistência ao corte",
+				"ajuda": "Quanto aguenta lâmina antes de rasgar ou lascar."
+			},
+			"condutividade": {
+				"rotulo": "Condutividade",
+				"ajuda": "Quanto conduz eletricidade e calor. Ainda não muda nada no jogo: fica guardada para quando o choque passar pelo metal."
+			}
+		},
+		"densidade": {
+			"rotulo": "Peso por volume",
+			"ajuda": "Quilos por litro: decide o peso do item pelo tamanho.",
+			"min": 0.05,
+			"max": 25.0
+		},
+		"gatilhos": {
+			"impacto": {
+				"rotulo": "Pancada",
+				"prop": "dureza"
+			},
+			"vibracao": {
+				"rotulo": "Vibração",
+				"prop": "dureza"
+			},
+			"corte": {
+				"rotulo": "Corte",
+				"prop": "res_corte"
+			},
+			"calor": {
+				"rotulo": "Calor",
+				"prop": "res_calor"
+			},
+			"frio": {
+				"rotulo": "Frio",
+				"prop": "res_frio"
+			},
+			"agua_tempo": {
+				"rotulo": "Água e tempo",
+				"prop": ""
+			}
+		},
+		"tipos_dano": {
+			"impacto": [
+				[
+					"impacto",
+					1.0
+				]
+			],
+			"explosao": [
+				[
+					"impacto",
+					1.0
+				],
+				[
+					"calor",
+					0.5
+				]
+			],
+			"corte": [
+				[
+					"corte",
+					1.0
+				]
+			],
+			"perfuracao": [
+				[
+					"corte",
+					0.8
+				]
+			],
+			"fogo": [
+				[
+					"calor",
+					1.0
+				]
+			],
+			"gelo": [
+				[
+					"frio",
+					1.0
+				]
+			],
+			"energia": [
+				[
+					"impacto",
+					0.5
+				]
+			],
+			"eletrico": [
+				[
+					"calor",
+					0.3
+				]
+			],
+			"vibracao": [
+				[
+					"vibracao",
+					1.0
+				]
+			],
+			"sonico": [
+				[
+					"vibracao",
+					1.0
+				]
+			],
+			"absoluto": [
+				[
+					"corte",
+					4.0
+				],
+				[
+					"impacto",
+					4.0
+				]
+			]
+		},
+		"familias": {
+			"metal": {
+				"rotulo": "Metal",
+				"oficio": "ferreiro",
+				"som": "metal",
+				"aparencia": {
+					"metal": 0.9,
+					"rugosidade": 0.35
+				},
+				"reacoes": [
+					{
+						"gatilho": "impacto",
+						"estado": "amassado",
+						"limiar": 120,
+						"escala": 600,
+						"categorias": [
+							"armadura",
+							"escudo",
+							"construcao",
+							"outro"
+						]
+					},
+					{
+						"gatilho": "impacto",
+						"estado": "entortado",
+						"limiar": 120,
+						"escala": 500,
+						"categorias": [
+							"arma"
+						]
+					},
+					{
+						"gatilho": "vibracao",
+						"estado": "entortado",
+						"limiar": 40,
+						"escala": 200,
+						"categorias": [
+							"arma"
+						]
+					},
+					{
+						"gatilho": "vibracao",
+						"estado": "amassado",
+						"limiar": 40,
+						"escala": 200,
+						"categorias": [
+							"armadura",
+							"escudo",
+							"construcao",
+							"outro"
+						]
+					},
+					{
+						"gatilho": "calor",
+						"estado": "amolecido",
+						"limiar": 400,
+						"escala": 900
+					},
+					{
+						"gatilho": "frio",
+						"estado": "quebradico",
+						"limiar": 150,
+						"escala": 500
+					},
+					{
+						"gatilho": "agua_tempo",
+						"estado": "enferrujado",
+						"limiar": 0,
+						"escala": 360,
+						"so_se": "enferruja"
+					}
+				]
+			},
+			"madeira": {
+				"rotulo": "Madeira",
+				"oficio": "carpinteiro",
+				"som": "madeira",
+				"aparencia": {
+					"metal": 0.0,
+					"rugosidade": 0.8
+				},
+				"reacoes": [
+					{
+						"gatilho": "impacto",
+						"estado": "rachado",
+						"limiar": 80,
+						"escala": 350
+					},
+					{
+						"gatilho": "corte",
+						"estado": "rachado",
+						"limiar": 60,
+						"escala": 300
+					},
+					{
+						"gatilho": "calor",
+						"estado": "queimado",
+						"limiar": 40,
+						"escala": 250
+					}
+				]
+			},
+			"pedra": {
+				"rotulo": "Pedra",
+				"oficio": "pedreiro",
+				"som": "pedra",
+				"aparencia": {
+					"metal": 0.0,
+					"rugosidade": 0.9
+				},
+				"reacoes": [
+					{
+						"gatilho": "impacto",
+						"estado": "trincado",
+						"limiar": 150,
+						"escala": 500
+					},
+					{
+						"gatilho": "vibracao",
+						"estado": "esfarelado",
+						"limiar": 60,
+						"escala": 300
+					}
+				]
+			},
+			"vidro": {
+				"rotulo": "Vidro e cristal",
+				"oficio": "pedreiro",
+				"som": "vidro",
+				"aparencia": {
+					"metal": 0.1,
+					"rugosidade": 0.08
+				},
+				"reacoes": [
+					{
+						"gatilho": "impacto",
+						"estado": "estilhacado",
+						"limiar": 40,
+						"escala": 60
+					},
+					{
+						"gatilho": "vibracao",
+						"estado": "estilhacado",
+						"limiar": 20,
+						"escala": 40
+					},
+					{
+						"gatilho": "frio",
+						"estado": "trincado",
+						"limiar": 120,
+						"escala": 400
+					}
+				]
+			},
+			"tecido": {
+				"rotulo": "Tecido e couro",
+				"oficio": "costureiro",
+				"som": "pano",
+				"aparencia": {
+					"metal": 0.0,
+					"rugosidade": 0.95
+				},
+				"reacoes": [
+					{
+						"gatilho": "corte",
+						"estado": "rasgado",
+						"limiar": 50,
+						"escala": 300
+					},
+					{
+						"gatilho": "calor",
+						"estado": "queimado",
+						"limiar": 30,
+						"escala": 200
+					}
+				]
+			},
+			"osso": {
+				"rotulo": "Osso",
+				"oficio": "pedreiro",
+				"som": "madeira",
+				"aparencia": {
+					"metal": 0.0,
+					"rugosidade": 0.6
+				},
+				"reacoes": [
+					{
+						"gatilho": "impacto",
+						"estado": "trincado",
+						"limiar": 90,
+						"escala": 350
+					},
+					{
+						"gatilho": "calor",
+						"estado": "queimado",
+						"limiar": 150,
+						"escala": 500
+					}
+				]
+			},
+			"gelo": {
+				"rotulo": "Gelo",
+				"oficio": "",
+				"som": "vidro",
+				"aparencia": {
+					"metal": 0.0,
+					"rugosidade": 0.15
+				},
+				"reacoes": [
+					{
+						"gatilho": "calor",
+						"estado": "derretido",
+						"limiar": 5,
+						"escala": 120
+					},
+					{
+						"gatilho": "impacto",
+						"estado": "trincado",
+						"limiar": 60,
+						"escala": 200
+					}
+				]
+			}
+		},
+		"estados": {
+			"entortado": {
+				"rotulo": "entortado",
+				"frase": "{item} entortou",
+				"efeitos": {
+					"dano": 0.6,
+					"erro": 0.35
+				},
+				"visual": "dobrado",
+				"som": "metal_range"
+			},
+			"amassado": {
+				"rotulo": "amassado",
+				"frase": "{item} amassou",
+				"efeitos": {
+					"defesa": 0.5,
+					"velocidade": 0.85,
+					"bloqueio": 0.6
+				},
+				"visual": "amassado",
+				"som": "metal_range"
+			},
+			"amolecido": {
+				"rotulo": "amolecido pelo calor",
+				"frase": "{item} amoleceu com o calor",
+				"efeitos": {
+					"dano": 0.7,
+					"defesa": 0.6,
+					"bloqueio": 0.6
+				},
+				"visual": "incandescente",
+				"som": "chiado",
+				"passa": true
+			},
+			"quebradico": {
+				"rotulo": "quebradiço de frio",
+				"frase": "{item} ficou quebradiço",
+				"efeitos": {
+					"fragil": 0.5
+				},
+				"visual": "geada",
+				"som": "estalo",
+				"passa": true
+			},
+			"enferrujado": {
+				"rotulo": "enferrujado",
+				"frase": "{item} enferrujou",
+				"efeitos": {
+					"dano": 0.75,
+					"defesa": 0.8,
+					"integridade": 0.7
+				},
+				"visual": "ferrugem",
+				"som": ""
+			},
+			"rachado": {
+				"rotulo": "rachado",
+				"frase": "{item} rachou",
+				"efeitos": {
+					"dano": 0.7,
+					"defesa": 0.7,
+					"bloqueio": 0.5
+				},
+				"visual": "rachaduras",
+				"som": "estalo",
+				"quebra_em": 1.0
+			},
+			"trincado": {
+				"rotulo": "trincado",
+				"frase": "{item} trincou",
+				"efeitos": {
+					"defesa": 0.6,
+					"bloqueio": 0.5,
+					"dano": 0.8
+				},
+				"visual": "rachaduras",
+				"som": "estalo",
+				"quebra_em": 1.0
+			},
+			"esfarelado": {
+				"rotulo": "esfarelando",
+				"frase": "{item} começou a esfarelar",
+				"efeitos": {
+					"defesa": 0.4,
+					"bloqueio": 0.3,
+					"dano": 0.6
+				},
+				"visual": "rachaduras",
+				"som": "pedra_rola",
+				"quebra_em": 1.0
+			},
+			"estilhacado": {
+				"rotulo": "estilhaçado",
+				"frase": "{item} estilhaçou",
+				"efeitos": {},
+				"visual": "rachaduras",
+				"som": "vidro_quebra",
+				"quebra_em": 1.0
+			},
+			"queimado": {
+				"rotulo": "chamuscado",
+				"frase": "{item} pegou fogo",
+				"efeitos": {
+					"defesa": 0.5,
+					"dano": 0.7,
+					"bloqueio": 0.5
+				},
+				"visual": "chamuscado",
+				"som": "chiado",
+				"quebra_em": 1.0
+			},
+			"derretido": {
+				"rotulo": "derretendo",
+				"frase": "{item} está derretendo",
+				"efeitos": {
+					"defesa": 0.3,
+					"dano": 0.5,
+					"bloqueio": 0.3
+				},
+				"visual": "derretendo",
+				"som": "chiado",
+				"quebra_em": 1.0
+			},
+			"rasgado": {
+				"rotulo": "rasgado",
+				"frase": "{item} rasgou",
+				"efeitos": {
+					"defesa": 0.4
+				},
+				"visual": "rasgos",
+				"som": "pano_rasga"
+			}
+		},
+		"efeitos_rotulos": {
+			"dano": "bate {pct}% menos",
+			"erro": "erra {pct}% dos golpes",
+			"defesa": "defende {pct}% menos",
+			"velocidade": "pesa no movimento ({pct}% mais lento)",
+			"bloqueio": "bloqueia {pct}% menos",
+			"integridade": "aguenta {pct}% menos",
+			"fragil": "parte mais fácil na próxima pancada"
+		},
+		"oficios": {
+			"ferreiro": {
+				"rotulo": "ferreiro",
+				"horas_por_nivel": 8,
+				"esforco_por_nivel": 3
+			},
+			"carpinteiro": {
+				"rotulo": "carpinteiro",
+				"horas_por_nivel": 5,
+				"esforco_por_nivel": 2
+			},
+			"costureiro": {
+				"rotulo": "costureiro",
+				"horas_por_nivel": 3,
+				"esforco_por_nivel": 1
+			},
+			"pedreiro": {
+				"rotulo": "pedreiro",
+				"horas_por_nivel": 10,
+				"esforco_por_nivel": 3
+			}
+		},
+		"conserto": {
+			"um_em": 7,
+			"dias_espera_npc": 2,
+			"frases": {
+				"consertou": [
+					"{quem} levou {item} a {artesao}, {oficio} de {lugar}, e o trouxe de volta inteiro.",
+					"{artesao}, {oficio} de {lugar}, consertou {item} de {quem}."
+				],
+				"proprio": [
+					"{quem}, que é {oficio}, consertou o próprio {item}."
+				],
+				"sem_artesao": [
+					"{quem} procurou quem consertasse {item} em {lugar} e não achou."
+				]
+			}
+		},
+		"ferrugem": {
+			"regra_padrao": false,
+			"dias_no_chao": 360,
+			"dias_carregado": 3600,
+			"biomas_umidos": [
+				"bosque",
+				"pantano",
+				"litoral",
+				"cidade"
+			]
+		},
+		"bancada": {
+			"bater": [
+				"impacto",
+				300
+			],
+			"queimar": [
+				"calor",
+				300
+			],
+			"congelar": [
+				"frio",
+				300
+			],
+			"cortar": [
+				"corte",
+				300
+			],
+			"vibrar": [
+				"vibracao",
+				300
+			]
+		},
+		"categorias": {
+			"arma": [
+				"arma",
+				"lamina"
+			],
+			"escudo": [
+				"escudo"
+			],
+			"armadura": [
+				"armadura",
+				"roupa",
+				"traje"
+			],
+			"construcao": [
+				"construcao",
+				"parede"
+			]
+		}
+	}
+}

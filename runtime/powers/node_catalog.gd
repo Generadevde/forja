@@ -207,6 +207,11 @@ static func _ensure() -> void:
 		{"estado": {"tipo": "texto", "padrao": ""}, "pilhas": {"tipo": "numero", "padrao": 1.0}}, true, 2.0)
 	_reg("op.remover_estado", "Operações", "Remover estado", "Remove um estado dos alvos.", {"alvos": "conjunto"}, {}, {"estado": {"tipo": "texto", "padrao": ""}}, true, 1.0)
 	_reg("op.curar", "Operações", "Curar", "Recupera integridade pelo resolvedor central.", {"alvos": "conjunto", "quantidade": "numero"}, {"total": "numero"}, {}, true, 2.0)
+	_reg("op.consertar", "Operações", "Consertar itens", "Devolve ao normal os itens estragados (amassados, tortos, rachados…) que os alvos carregam ou vestem, e os itens soltos entre os alvos.",
+		{"alvos": "conjunto"}, {"consertados": "numero"}, {}, true, 3.0)
+	_reg("op.reagir_material", "Operações", "Agir no material", "Faz o material dos itens dos alvos reagir: entorta o aço, queima a madeira, estilhaça o vidro. Só afeta os materiais escolhidos.",
+		{"alvos": "conjunto", "intensidade": "numero"}, {"afetados": "numero"},
+		{"gatilho": {"tipo": "texto", "padrao": "vibracao"}, "materiais": {"tipo": "texto", "padrao": "familia:metal"}}, true, 3.0)
 	_reg("op.drenar", "Operações", "Drenar", "Causa dano e devolve parte ao conjurador como cura.", {"alvos": "conjunto", "quantidade": "numero"}, {"total": "numero"},
 		{"fracao": {"tipo": "numero", "padrao": 0.6}}, true, 3.0)
 	_reg("op.criar_campo", "Operações", "Criar campo", "Campo persistente: atrair, repelir, direcional (gravidade) ou tempo (lento/rápido).",

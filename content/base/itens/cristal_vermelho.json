@@ -52,5 +52,6 @@
 			"valor": 1.3,
 			"duracao": 20
 		}
-	]
+	],
+	"material": "base:material.cristal"
 }

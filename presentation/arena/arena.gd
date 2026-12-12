@@ -314,6 +314,11 @@ func _lab_items(arena: Dictionary) -> Array:
 		# O item em teste fica logo à frente de quem começa (E pega).
 		var tp := base + toward * 1.6
 		out.append({"def": test_item, "pos": [tp.x, 0.0, tp.z]})
+	# Forja de Materiais: as amostras do material (espada, escudo, armadura) lado a lado, à frente.
+	var tests: Array = enc_nav_cache.get("teste_itens", []) if enc_nav_cache.get("teste_itens") is Array else []
+	for ti in tests.size():
+		var tq := base + toward * 1.6 + side * (float(ti) - float(tests.size() - 1) * 0.5) * 1.2
+		out.append({"def": tests[ti], "pos": [tq.x, 0.0, tq.z]})
 	var ids := ["base:item.espada_simples", "base:item.pocao_vital", "base:item.cristal_vermelho", "base:item.escudo_redondo", "base:item.mochila_couro", "base:item.bau_madeira", "base:item.cajado_chamas", "base:item.martelo_trovao", "base:item.escudo_espelho", "base:item.amuleto_fenix", "base:item.lamina_sombria", "base:item.saco_pancadas", "base:item.pedra_meditacao", "base:item.lamina_faminta"]
 	for i in ids.size():
 		# Duas fileiras: itens comuns na primeira, artefatos na segunda.
